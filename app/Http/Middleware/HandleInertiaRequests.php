@@ -40,6 +40,13 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                // Permission names (spatie, cached) so the UI can hide links;
+                // the server still authorizes every request.
+                'permissions' => fn (): array => $request->user()
+                    ?->getAllPermissions()
+                    ->pluck('name')
+                    ->values()
+                    ->all() ?? [],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

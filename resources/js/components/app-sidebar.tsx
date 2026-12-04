@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { BookOpen, FolderGit2, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,7 +13,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useCan } from '@/hooks/use-can';
 import { dashboard } from '@/routes';
+import users from '@/routes/administrator/users';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -21,6 +23,16 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+];
+
+/** Admin links, each shown only with its permission. */
+const adminNavItems: (NavItem & { permission: string })[] = [
+    {
+        title: 'Users',
+        href: users.index(),
+        icon: Users,
+        permission: 'view_any_user',
     },
 ];
 
@@ -38,6 +50,9 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const can = useCan();
+    const adminItems = adminNavItems.filter((item) => can(item.permission));
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -54,6 +69,9 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {adminItems.length > 0 && (
+                    <NavMain items={adminItems} label="Administrator" />
+                )}
             </SidebarContent>
 
             <SidebarFooter>

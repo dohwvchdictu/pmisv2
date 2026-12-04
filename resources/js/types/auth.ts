@@ -11,4 +11,6 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** Spatie permission names, e.g. "view_any_user". UI hints only. */
+    permissions: string[];
 };
