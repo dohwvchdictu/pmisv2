@@ -32,6 +32,15 @@ return [
 
     'connections' => [
 
+        // Telescope (local development only) keeps its entries in a SQLite file so
+        // debugging data never lands in the shared PMIS MySQL database.
+        'telescope' => [
+            'driver' => 'sqlite',
+            'database' => env('TELESCOPE_DB_DATABASE', storage_path('telescope.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),

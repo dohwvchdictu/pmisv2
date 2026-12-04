@@ -3,10 +3,16 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Telescope is a dev dependency: load it only locally, and only when installed.
+        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+            $this->loadMigrationsFrom(database_path('migrations/telescope'));
+        }
     }
 
     /**
@@ -24,6 +35,46 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configurePerformanceLogging();
+    }
+
+    /**
+     * Log slow queries and slow requests to storage/logs/performance-*.log.
+     * Thresholds (ms) come from config/app.php: slow_query_ms, slow_request_ms.
+     */
+    protected function configurePerformanceLogging(): void
+    {
+        $slowQueryMs = (int) config('app.slow_query_ms');
+        $slowRequestMs = (int) config('app.slow_request_ms');
+
+        if ($slowQueryMs > 0) {
+            DB::listen(function (QueryExecuted $query) use ($slowQueryMs): void {
+                if ($query->time >= $slowQueryMs && $query->connectionName !== 'telescope') {
+                    Log::channel('performance')->warning('Slow query', [
+                        'ms' => $query->time,
+                        'sql' => $query->sql,
+                        'connection' => $query->connectionName,
+                        'url' => app()->runningInConsole() ? 'console' : request()->fullUrl(),
+                    ]);
+                }
+            });
+        }
+
+        if ($slowRequestMs > 0 && ! $this->app->runningInConsole()) {
+            $this->app->make(Kernel::class)->whenRequestLifecycleIsLongerThan(
+                $slowRequestMs,
+                function (CarbonInterface $startedAt, Request $request, Response $response): void {
+                    Log::channel('performance')->warning('Slow request', [
+                        'ms' => (int) $startedAt->diffInMilliseconds(),
+                        'method' => $request->method(),
+                        'url' => $request->fullUrl(),
+                        'route' => $request->route()?->getName(),
+                        'status' => $response->getStatusCode(),
+                        'user_id' => $request->user()?->id,
+                    ]);
+                },
+            );
+        }
     }
 
     /**
