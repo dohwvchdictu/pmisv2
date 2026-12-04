@@ -18,7 +18,7 @@ export default function HrisAuthLayout({ children }: Props) {
             className="relative isolate min-h-dvh overflow-x-hidden bg-emerald-950"
         >
             <img
-                src="/img/dohfacade.svg"
+                src="/img/dohfacade.jpg"
                 alt=""
                 aria-hidden="true"
                 className="fixed inset-0 -z-20 size-full object-cover object-center"
