@@ -5,109 +5,48 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Fortify\Features;
 use Tests\TestCase;
 
+/**
+ * Accounts are managed in HRIS and the users table is shared with the live
+ * PMIS: PMISv2 must not create, edit or delete user rows from the UI.
+ */
 class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_page_is_displayed(): void
+    public function test_profile_page_shows_the_users_details_read_only(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['name' => 'Juan Dela Cruz', 'email' => 'juan@doh.test']);
 
-        $response = $this
-            ->actingAs($user)
-            ->get(route('profile.edit'));
-
-        $response->assertOk();
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('settings/profile')
+                ->where('profile.name', 'Juan Dela Cruz')
+                ->where('profile.email', 'juan@doh.test')
+                ->has('profile.hris_id'),
+            );
     }
 
-    public function test_profile_information_can_be_updated(): void
+    public function test_profile_cannot_be_updated(): void
     {
-        $user = User::factory()->create();
+        $this->assertFalse(Route::has('profile.update'));
 
-        $response = $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
+        $user = User::factory()->create(['name' => 'Original Name']);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('profile.edit'));
+        $this->actingAs($user)
+            ->patch('/settings/profile', ['name' => 'Changed', 'email' => 'changed@example.test'])
+            ->assertMethodNotAllowed();
 
-        $user->refresh();
-
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
-    }
-
-    public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in(): void
-    {
-        $user = User::factory()->create();
-
-        $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => 'Test@Example.com',
-            ])
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame('test@example.com', $user->refresh()->email);
-
-        $this->post(route('logout'));
-
-        $this->post(route('login.store'), [
-            'email' => 'Test@Example.com',
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($user);
-    }
-
-    public function test_email_must_be_unique_regardless_of_case(): void
-    {
-        User::factory()->create(['email' => 'taken@example.com']);
-
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from(route('profile.edit'))
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => 'Taken@Example.com',
-            ]);
-
-        $response
-            ->assertSessionHasErrors('email')
-            ->assertRedirect(route('profile.edit'));
-    }
-
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => $user->email,
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('profile.edit'));
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $this->assertSame('Original Name', $user->fresh()?->name);
     }
 
     public function test_account_deletion_is_not_available(): void
     {
-        // PMISv2 shares the live PMIS users table: users must never delete their own row.
         $this->assertFalse(Route::has('profile.destroy'));
 
         $user = User::factory()->create();
@@ -117,5 +56,22 @@ class ProfileUpdateTest extends TestCase
             ->assertMethodNotAllowed();
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_registration_is_disabled(): void
+    {
+        $this->assertFalse(Features::enabled(Features::registration()));
+        $this->assertFalse(Route::has('register'));
+        $this->assertFalse(Route::has('register.store'));
+
+        $this->get('/register')->assertNotFound();
+        $this->post('/register', [
+            'name' => 'Walk In',
+            'email' => 'walk-in@example.test',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertNotFound();
+
+        $this->assertDatabaseMissing('users', ['email' => 'walk-in@example.test']);
     }
 }

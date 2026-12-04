@@ -143,7 +143,6 @@ return [
     */
 
     'features' => [
-        Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
         // Two-factor and passkeys are disabled: PMISv2 signs users in through HRIS.
