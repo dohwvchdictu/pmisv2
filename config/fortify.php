@@ -127,7 +127,9 @@ return [
     |
     */
 
-    'views' => true,
+    // Off: the login page is served by App\Http\Controllers\Auth\LoginPageController at '/'.
+    // Fortify still handles POST /login and POST /logout.
+    'views' => false,
 
     /*
     |--------------------------------------------------------------------------

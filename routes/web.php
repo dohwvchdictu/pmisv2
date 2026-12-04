@@ -1,12 +1,18 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginPageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeePhotoController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExportDownloadController;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+// The login page is the home page (as in DDMS). Fortify handles POST /login and /logout.
+Route::middleware('guest')->group(function (): void {
+    Route::get('/', LoginPageController::class)->name('login');
+    Route::get('login', fn (): RedirectResponse => to_route('login'));
+});
 
 Route::middleware(['auth'])->group(function (): void {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

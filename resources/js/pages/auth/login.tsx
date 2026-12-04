@@ -1,93 +1,297 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
+import { Head, router, useForm } from '@inertiajs/react';
+import {
+    ArrowRight,
+    CircleAlert,
+    Eye,
+    EyeOff,
+    Info,
+    Loader2,
+    LockKeyhole,
+    Mail,
+    ShieldCheck,
+} from 'lucide-react';
+import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import HrisAuthLayout from '@/layouts/auth/hris-auth-layout';
 import { store } from '@/routes/login';
 
 type Props = {
-    /** e.g. "Your session has expired. Please sign in again." */
-    status?: string;
+    /** Informational, e.g. "Your session has expired. Please sign in again." */
+    status?: string | null;
+    /** Problem that ended a session, e.g. the account left HRIS. */
+    error?: string | null;
 };
 
-/**
- * Sign in with the HRIS account (same credentials as PMIS v1 and DTIS).
- * No sign-up, password reset or "remember me": accounts live in HRIS.
- */
-export default function Login({ status }: Props) {
-    return (
-        <>
-            <Head title="Log in" />
+const LAST_EMAIL_KEY = 'lastLoginEmail';
 
-            {status && (
+/** How long the "Welcome back" animation plays before leaving the page. */
+const SUCCESS_DELAY_MS = 900;
+
+function readLastEmail(): string {
+    try {
+        return localStorage.getItem(LAST_EMAIL_KEY) ?? '';
+    } catch {
+        return '';
+    }
+}
+
+function rememberEmail(email: string): void {
+    try {
+        localStorage.setItem(LAST_EMAIL_KEY, email);
+    } catch {
+        // Storage is blocked (private window, browser policy); prefilling is only a nicety.
+    }
+}
+
+/**
+ * Login page copied from DDMS. Signs in with the HRIS account (see
+ * App\Actions\Auth\AuthenticateUser); no sign-up or password reset.
+ */
+export default function Login({ status, error }: Props) {
+    const [showPassword, setShowPassword] = useState(false);
+    const [signedIn, setSignedIn] = useState(false);
+
+    const form = useForm({
+        email: '',
+        password: '',
+    });
+    const { setData } = form;
+
+    useEffect(() => {
+        const last = readLastEmail();
+
+        if (last) {
+            setData('email', last);
+        }
+    }, [setData]);
+
+    // A successful sign-in answers with Inertia::location (a full page load to
+    // the dashboard, so the app starts fresh). Hold that navigation briefly so
+    // the success animation can play, then follow it ourselves.
+    useEffect(
+        () =>
+            router.on('location', (event) => {
+                event.preventDefault();
+                setSignedIn(true);
+
+                const url = event.detail.url.href;
+                window.setTimeout(
+                    () => window.location.assign(url),
+                    SUCCESS_DELAY_MS,
+                );
+            }),
+        [],
+    );
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+
+        // Saved up front: a successful sign-in is a full page load to the
+        // dashboard (Inertia::location), so onSuccess never runs.
+        rememberEmail(form.data.email);
+
+        form.submit(store(), {
+            onFinish: () => form.reset('password'),
+        });
+    };
+
+    const emailError = form.errors.email;
+    const passwordError = form.errors.password;
+
+    return (
+        <HrisAuthLayout>
+            <Head title="Login" />
+
+            {signedIn && (
                 <div
                     role="status"
-                    className="rounded-md border bg-muted/50 px-3 py-2 text-center text-sm"
+                    aria-live="polite"
+                    className="fixed inset-0 z-50 flex animate-in flex-col items-center justify-center gap-6 bg-emerald-950/90 px-6 text-center text-white backdrop-blur-md duration-300 fade-in"
                 >
-                    {status}
+                    <div className="relative flex size-24 items-center justify-center">
+                        <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" />
+                        <img
+                            src="/img/doh.png"
+                            alt=""
+                            className="relative size-24 animate-in drop-shadow-lg duration-500 zoom-in-50"
+                        />
+                    </div>
+
+                    <div className="grid gap-1.5">
+                        <p className="text-2xl font-semibold tracking-tight">
+                            Welcome back
+                        </p>
+                        <p className="flex items-center justify-center gap-2 text-sm text-emerald-100/90">
+                            <Loader2 className="size-4 animate-spin" />
+                            Loading your dashboard…
+                        </p>
+                    </div>
+
+                    <div className="h-1 w-56 overflow-hidden rounded-full bg-white/15">
+                        <div className="login-progress h-full rounded-full bg-emerald-400" />
+                    </div>
                 </div>
             )}
 
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <div className="grid gap-6">
+            <Card className="mx-auto w-full max-w-sm gap-0 overflow-hidden py-0 shadow-2xl ring-1 ring-black/5 lg:mr-0 lg:ml-auto">
+                <div aria-hidden="true" className="h-1.5 bg-emerald-700" />
+
+                <CardHeader className="gap-1.5 px-6 pt-7 pb-2 text-center">
+                    <CardTitle className="text-xl font-bold">Login</CardTitle>
+                    <CardDescription>
+                        Sign in with your HRIS account.
+                    </CardDescription>
+                </CardHeader>
+
+                <CardContent className="px-6 pt-4 pb-7">
+                    {/* Messages redirected here from elsewhere, e.g. an expired
+                        session or an account that is no longer in HRIS. */}
+                    {error && (
+                        <Alert variant="destructive" className="mb-4">
+                            <CircleAlert />
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    {status && (
+                        <Alert className="mb-4">
+                            <Info />
+                            <AlertDescription>{status}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    <form onSubmit={submit} className="grid gap-5" noValidate>
                         <div className="grid gap-2">
                             <Label htmlFor="email">Email address</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                name="email"
-                                required
-                                autoFocus
-                                tabIndex={1}
-                                autoComplete="username"
-                                placeholder="email@example.com"
-                            />
-                            <InputError message={errors.email} />
+                            <div className="relative">
+                                <Mail
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                />
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    inputMode="email"
+                                    autoComplete="off"
+                                    placeholder="Enter your email"
+                                    autoFocus
+                                    required
+                                    className="h-10 pl-9"
+                                    value={form.data.email}
+                                    onChange={(e) =>
+                                        form.setData('email', e.target.value)
+                                    }
+                                    aria-invalid={!!emailError}
+                                    aria-describedby={
+                                        emailError ? 'email-error' : undefined
+                                    }
+                                />
+                            </div>
+                            {emailError && (
+                                <p
+                                    id="email-error"
+                                    role="alert"
+                                    className="text-xs text-destructive"
+                                >
+                                    {emailError}
+                                </p>
+                            )}
                         </div>
 
                         <div className="grid gap-2">
                             <Label htmlFor="password">Password</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                required
-                                tabIndex={2}
-                                autoComplete="current-password"
-                                placeholder="Password"
-                            />
-                            <InputError message={errors.password} />
+                            <div className="relative">
+                                <LockKeyhole
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                />
+                                <Input
+                                    id="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    autoComplete="current-password"
+                                    placeholder="Enter your password"
+                                    required
+                                    className="h-10 pr-10 pl-9"
+                                    value={form.data.password}
+                                    onChange={(e) =>
+                                        form.setData('password', e.target.value)
+                                    }
+                                    aria-invalid={!!passwordError}
+                                    aria-describedby={
+                                        passwordError
+                                            ? 'password-error'
+                                            : undefined
+                                    }
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setShowPassword((show) => !show)
+                                    }
+                                    className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                    aria-label={
+                                        showPassword
+                                            ? 'Hide password'
+                                            : 'Show password'
+                                    }
+                                    aria-pressed={showPassword}
+                                >
+                                    {showPassword ? (
+                                        <EyeOff className="size-4" />
+                                    ) : (
+                                        <Eye className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                            {passwordError && (
+                                <p
+                                    id="password-error"
+                                    role="alert"
+                                    className="text-xs text-destructive"
+                                >
+                                    {passwordError}
+                                </p>
+                            )}
                         </div>
 
                         <Button
                             type="submit"
-                            className="mt-2 w-full"
-                            tabIndex={3}
-                            disabled={processing}
+                            size="lg"
+                            className="mt-1 h-10 w-full"
+                            disabled={form.processing || signedIn}
                             data-test="login-button"
                         >
-                            {processing && <Spinner />}
-                            Log in
+                            {form.processing ? (
+                                <>
+                                    <Loader2 className="animate-spin" />
+                                    Signing in…
+                                </>
+                            ) : (
+                                <>
+                                    Sign in
+                                    <ArrowRight />
+                                </>
+                            )}
                         </Button>
+                    </form>
 
-                        <p className="text-center text-xs text-muted-foreground">
-                            Use your HRIS account. To reset your password,
-                            contact the HRIS team.
-                        </p>
-                    </div>
-                )}
-            </Form>
-        </>
+                    <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                        <ShieldCheck className="size-3.5" />
+                        For authorized DOH Western Visayas personnel only.
+                    </p>
+                </CardContent>
+            </Card>
+        </HrisAuthLayout>
     );
 }
-
-Login.layout = {
-    title: 'Log in to PMIS',
-    description: 'Sign in with your HRIS email and password',
-};

@@ -45,7 +45,7 @@ class EnforceHrisSession
         }
 
         if ($user->hris_id !== null && ($message = $this->revalidate($request, $user)) !== null) {
-            return $this->signOut($request, $message);
+            return $this->signOut($request, $message, 'error');
         }
 
         return $next($request);
@@ -94,7 +94,10 @@ class EnforceHrisSession
         return null;
     }
 
-    private function signOut(Request $request, string $message): Response
+    /**
+     * @param  'status'|'error'  $kind  shown as info or as an error on the login page
+     */
+    private function signOut(Request $request, string $message, string $kind = 'status'): Response
     {
         Auth::guard('web')->logout();
         $request->session()->invalidate();
@@ -104,6 +107,6 @@ class EnforceHrisSession
             abort(401, $message);
         }
 
-        return to_route('login')->with('status', $message);
+        return to_route('login')->with($kind, $message);
     }
 }
