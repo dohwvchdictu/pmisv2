@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Support\EmployeePhoto;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,7 +42,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn (): ?array => $this->sharedUser($request),
                 // Permission names (spatie, cached) so the UI can hide links;
                 // the server still authorizes every request.
                 'permissions' => fn (): array => $request->user()
@@ -50,6 +52,25 @@ class HandleInertiaRequests extends Middleware
                     ->all() ?? [],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * The signed-in user for the UI, with the cached HRIS photo as vatar.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function sharedUser(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        return [
+            ...$user->toArray(),
+            'avatar' => EmployeePhoto::exists($user->hris_id) ? route('user.photo') : null,
         ];
     }
 }

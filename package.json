@@ -6,8 +6,8 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
-        "check": "vp check",
-        "check:fix": "vp check --fix",
+        "check": "vp fmt --check --threads=1 && vp lint",
+        "check:fix": "vp fmt --threads=1 && vp lint --fix",
         "types:check": "tsc --noEmit"
     },
     "dependencies": {

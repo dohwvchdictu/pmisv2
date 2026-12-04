@@ -1,7 +1,5 @@
 <?php
 
-use Laravel\Fortify\Features;
-
 return [
 
     /*
@@ -143,9 +141,8 @@ return [
     */
 
     'features' => [
-        Features::resetPasswords(),
-        Features::emailVerification(),
-        // Two-factor and passkeys are disabled: PMISv2 signs users in through HRIS.
+        // None: PMISv2 signs users in through HRIS (App\Actions\Auth\AuthenticateUser).
+        // Registration, password reset, email verification, 2FA and passkeys stay off.
     ],
 
 ];
