@@ -18,7 +18,7 @@
         "laravel/wayfinder": "^0.1.14",
         "maatwebsite/excel": "^4.0",
         "owen-it/laravel-auditing": "^14.0",
-        "spatie/laravel-permission": "^6.25"
+        "spatie/laravel-permission": "^8.5"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
