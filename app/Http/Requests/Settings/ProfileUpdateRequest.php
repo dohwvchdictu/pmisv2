@@ -28,6 +28,10 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        // Route is behind uth; abort defensively rather than validate against no user.
+        $userId = $this->user()?->getKey();
+        abort_if($userId === null, 401);
+
+        return $this->profileRules((int) $userId);
     }
 }
