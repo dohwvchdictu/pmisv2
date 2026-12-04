@@ -1,9 +1,9 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { FileSpreadsheet } from 'lucide-react';
 import { useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
-import Heading from '@/components/heading';
+import { AdminPage } from '@/components/admin/admin-page';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +14,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { exportMethod, index } from '@/routes/administrator/users';
+import { exportMethod } from '@/routes/administrator/users';
 import type { Paginated, TableState } from '@/types';
 
 type UserRow = {
@@ -84,34 +84,29 @@ export default function UsersIndex({ users, table, roles }: Props) {
     const [exporting, setExporting] = useState(false);
 
     return (
-        <>
-            <Head title="Users" />
-
-            <div className="space-y-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Users"
-                        description="Filtering, sorting and paging run on the server."
-                    />
-                    <Button
-                        variant="outline"
-                        disabled={exporting}
-                        onClick={() =>
-                            router.post(
-                                exportMethod.url(),
-                                { filter: table.filter, sort: table.sort },
-                                {
-                                    onStart: () => setExporting(true),
-                                    onFinish: () => setExporting(false),
-                                },
-                            )
-                        }
-                    >
-                        {exporting ? <Spinner /> : <FileSpreadsheet />}
-                        Export to Excel
-                    </Button>
-                </div>
-
+        <AdminPage
+            title="Users"
+            actions={
+                <Button
+                    variant="outline"
+                    disabled={exporting}
+                    onClick={() =>
+                        router.post(
+                            exportMethod.url(),
+                            { filter: table.filter, sort: table.sort },
+                            {
+                                onStart: () => setExporting(true),
+                                onFinish: () => setExporting(false),
+                            },
+                        )
+                    }
+                >
+                    {exporting ? <Spinner /> : <FileSpreadsheet />}
+                    Export to Excel
+                </Button>
+            }
+        >
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-neutral-600 dark:bg-neutral-700">
                 <DataTable
                     columns={columns}
                     rows={users}
@@ -146,15 +141,6 @@ export default function UsersIndex({ users, table, roles }: Props) {
                     )}
                 />
             </div>
-        </>
+        </AdminPage>
     );
 }
-
-UsersIndex.layout = {
-    breadcrumbs: [
-        {
-            title: 'Users',
-            href: index(),
-        },
-    ],
-};

@@ -1,5 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
+import { FlashAlerts } from '@/components/pmis/flash-alerts';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
@@ -25,13 +25,12 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
-                <Toaster />
+                <FlashAlerts />
             </TooltipProvider>
         );
     },
-    progress: {
-        color: '#4B5563',
-    },
+    // PMIS v1's own emerald bar under the breadcrumb (PmisProgressBar).
+    progress: false,
 });
 
 // This will set light / dark mode on load...

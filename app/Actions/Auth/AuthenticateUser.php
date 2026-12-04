@@ -94,14 +94,18 @@ class AuthenticateUser
             $user = User::query()->where('hris_id', $hrisId)->lockForUpdate()->first();
 
             if (! $user instanceof User) {
+                $email = $this->emailIsFree($hrisEmail, null) ? $hrisEmail : null;
+
+                // As PMIS v1: created without model events, so no audit row
+                // (nobody is signed in yet to attribute it to).
                 // forceCreate: hris_id is deliberately not mass-assignable.
-                $user = User::query()->forceCreate([
+                $user = User::withoutEvents(fn (): User => User::query()->forceCreate([
                     'hris_id' => $hrisId,
                     'name' => $name,
-                    'email' => $this->emailIsFree($hrisEmail, null) ? $hrisEmail : null,
+                    'email' => $email,
                     // HRIS accounts never use a local password; this one is unusable.
                     'password' => Hash::make(Str::random(64)),
-                ]);
+                ]));
                 $user->assignRole((string) config('hris.default_role', 'User'));
 
                 Log::info('HRIS sign-in created PMIS user', ['user_id' => $user->id, 'hris_id' => $hrisId]);

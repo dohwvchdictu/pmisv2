@@ -6,10 +6,10 @@ use App\Exports\UsersExport;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Queries\UserIndexQuery;
+use App\Support\Alert;
 use App\Support\QueuedExports;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 
 class UserExportController extends Controller
 {
@@ -35,10 +35,7 @@ class UserExportController extends Controller
             makeExport: fn (int $exportId): UsersExport => new UsersExport($exportId, $query),
         );
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __('Export of :count users started. It will be ready on the Exports page.', ['count' => $rowCount]),
-        ]);
+        Alert::success(__('Export started!'), __('Export of :count users started. It will be ready on the Exports page.', ['count' => $rowCount]));
 
         return to_route('exports.index');
     }

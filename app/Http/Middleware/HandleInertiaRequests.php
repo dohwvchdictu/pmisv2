@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\Breadcrumbs;
 use App\Support\EmployeePhoto;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -51,6 +52,8 @@ class HandleInertiaRequests extends Middleware
                     ->values()
                     ->all() ?? [],
             ],
+            // PMIS v1 breadcrumb trail for the current route (rendered by the layout).
+            'breadcrumbs' => fn (): array => Breadcrumbs::forRoute($request->route()?->getName()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            /** PMIS v1 breadcrumb trail for the current route (App\\Support\\Breadcrumbs). */
+            breadcrumbs: { label: string; url: string }[];
             [key: string]: unknown;
         };
     }

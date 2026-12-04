@@ -202,9 +202,9 @@ export function DataTable<T extends RowData>({
                 {loading && <Spinner className="text-muted-foreground" />}
             </div>
 
-            <div className="rounded-md border">
+            <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-neutral-600">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-gray-50 dark:bg-neutral-800/60">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -219,6 +219,7 @@ export function DataTable<T extends RowData>({
                                     return (
                                         <TableHead
                                             key={header.id}
+                                            className="h-10 text-xs font-semibold text-gray-600 dark:text-neutral-300"
                                             aria-sort={
                                                 direction === 'asc'
                                                     ? 'ascending'
@@ -258,9 +259,15 @@ export function DataTable<T extends RowData>({
                     >
                         {table.getRowModel().rows.length > 0 ? (
                             table.getRowModel().rows.map((row) => (
-                                <TableRow key={row.id}>
+                                <TableRow
+                                    key={row.id}
+                                    className="hover:bg-emerald-50/60 dark:hover:bg-emerald-500/5"
+                                >
                                     {row.getAllCells().map((cell) => (
-                                        <TableCell key={cell.id}>
+                                        <TableCell
+                                            key={cell.id}
+                                            className="py-2.5"
+                                        >
                                             <table.FlexRender cell={cell} />
                                         </TableCell>
                                     ))}

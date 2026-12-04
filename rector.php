@@ -2,6 +2,7 @@
 
 use Rector\Config\RectorConfig;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
+use RectorLaravel\Rector\Class_\EmptyGuardedPropertyToUnguardedAttributeRector;
 use RectorLaravel\Set\LaravelLevelSetList;
 use RectorLaravel\Set\LaravelSetList;
 
@@ -24,6 +25,9 @@ return RectorConfig::configure()
         __DIR__.'/bootstrap/cache',
         // Laravel convention: no strict_types; adding it to only some files is inconsistent.
         SafeDeclareStrictTypesRector::class,
+        // Would turn `$guarded = []` into #[Unguarded], which ignores $fillable and
+        // makes every attribute mass-assignable (ScheduleForProcurement has both).
+        EmptyGuardedPropertyToUnguardedAttributeRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use OwenIt\Auditing\Models\Audit;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -62,6 +63,7 @@ class HrisLoginTest extends TestCase
 
     public function test_first_hris_login_creates_the_user_with_the_default_role(): void
     {
+        config(['audit.console' => true]);
         $this->fakeHrisLogin();
 
         $this->post(route('login.store'), ['email' => 'Juan@DOH.test', 'password' => 'secret'])
@@ -72,6 +74,8 @@ class HrisLoginTest extends TestCase
         $this->assertSame('Juan Dela Cruz', $user->name);
         $this->assertSame('juan@doh.test', $user->email);
         $this->assertTrue($user->hasRole('User'));
+        // As v1: created without model events, so no audit row (auditing is on for this check).
+        $this->assertFalse(Audit::query()->where('auditable_type', User::class)->where('auditable_id', $user->id)->where('event', 'created')->exists());
         // The local password is random and unusable.
         $this->assertFalse(Hash::check('secret', (string) $user->password));
 
