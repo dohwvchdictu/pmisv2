@@ -21,7 +21,7 @@ class UserIndexQuery
      */
     public static function make(Request $request): QueryBuilder
     {
-        return QueryBuilder::for(User::query()->with('roles:id,name'), $request)
+        $query = QueryBuilder::for(User::query()->with('roles:id,name'), $request)
             ->allowedFilters(
                 AllowedFilter::callback('search', function (Builder $query, mixed $value): void {
                     $term = '%'.str_replace(['%', '_'], ['\%', '\_'], (string) $value).'%';
@@ -36,5 +36,10 @@ class UserIndexQuery
             )
             ->allowedSorts('name', 'email', 'created_at')
             ->defaultSort(self::DEFAULT_SORT);
+
+        // Tie-breaker after the requested sort: stable order across pages and export chunks.
+        $query->getEloquentBuilder()->orderBy('users.id');
+
+        return $query;
     }
 }

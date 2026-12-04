@@ -1,8 +1,11 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { FileSpreadsheet } from 'lucide-react';
+import { useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Select,
     SelectContent,
@@ -10,7 +13,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { index } from '@/routes/administrator/users';
+import { Spinner } from '@/components/ui/spinner';
+import { exportMethod, index } from '@/routes/administrator/users';
 import type { Paginated, TableState } from '@/types';
 
 type UserRow = {
@@ -77,15 +81,36 @@ const columns: DataTableColumn<UserRow>[] = [
 ];
 
 export default function UsersIndex({ users, table, roles }: Props) {
+    const [exporting, setExporting] = useState(false);
+
     return (
         <>
             <Head title="Users" />
 
             <div className="space-y-6 p-4">
-                <Heading
-                    title="Users"
-                    description="Filtering, sorting and paging run on the server."
-                />
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <Heading
+                        title="Users"
+                        description="Filtering, sorting and paging run on the server."
+                    />
+                    <Button
+                        variant="outline"
+                        disabled={exporting}
+                        onClick={() =>
+                            router.post(
+                                exportMethod.url(),
+                                { filter: table.filter, sort: table.sort },
+                                {
+                                    onStart: () => setExporting(true),
+                                    onFinish: () => setExporting(false),
+                                },
+                            )
+                        }
+                    >
+                        {exporting ? <Spinner /> : <FileSpreadsheet />}
+                        Export to Excel
+                    </Button>
+                </div>
 
                 <DataTable
                     columns={columns}

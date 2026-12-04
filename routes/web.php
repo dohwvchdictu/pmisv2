@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\ExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+});
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
+    Route::get('exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
 });
 
 require __DIR__.'/settings.php';
