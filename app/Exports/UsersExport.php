@@ -2,9 +2,9 @@
 
 namespace App\Exports;
 
-use App\Http\Queries\UserIndexQuery;
 use App\Models\Export;
 use App\Models\User;
+use App\Queries\UserIndexQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Concerns\Exportable;

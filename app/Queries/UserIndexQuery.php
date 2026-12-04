@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Queries;
+namespace App\Queries;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;

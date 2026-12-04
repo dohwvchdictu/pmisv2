@@ -4,10 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Export;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportController extends Controller
 {
@@ -36,18 +34,5 @@ class ExportController extends Controller
             'exports' => $exports,
             'keepDays' => Export::KEEP_DAYS,
         ]);
-    }
-
-    public function download(Request $request, Export $export): StreamedResponse
-    {
-        abort_unless($export->user_id === $request->user()?->id, 403);
-        abort_unless(
-            $export->status === Export::COMPLETED
-                && $export->file_path
-                && Storage::disk($export->disk)->exists($export->file_path),
-            404,
-        );
-
-        return Storage::disk($export->disk)->download((string) $export->file_path, $export->file_name);
     }
 }

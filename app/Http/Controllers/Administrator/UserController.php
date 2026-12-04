@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Administrator;
 
 use App\Http\Controllers\Controller;
-use App\Http\Queries\UserIndexQuery;
 use App\Http\Resources\UserResource;
+use App\Queries\UserIndexQuery;
 use App\Support\DataTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

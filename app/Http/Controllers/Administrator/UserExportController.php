@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Administrator;
 
 use App\Exports\UsersExport;
 use App\Http\Controllers\Controller;
-use App\Http\Queries\UserIndexQuery;
 use App\Models\User;
+use App\Queries\UserIndexQuery;
 use App\Support\QueuedExports;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
