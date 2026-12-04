@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Guarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
+#[Guarded(['id'])]
 class Export extends Model
 {
     use Prunable;
@@ -41,8 +43,6 @@ class Export extends Model
 
     /** Days to keep export files before they are pruned. */
     public const int KEEP_DAYS = 7;
-
-    protected $guarded = ['id'];
 
     protected function casts(): array
     {

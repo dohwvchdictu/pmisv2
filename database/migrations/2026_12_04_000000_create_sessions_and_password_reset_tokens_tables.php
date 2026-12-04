@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasTable('password_reset_tokens')) {
-            Schema::create('password_reset_tokens', function (Blueprint $table) {
+            Schema::create('password_reset_tokens', function (Blueprint $table): void {
                 $table->string('email')->primary();
                 $table->string('token');
                 $table->timestamp('created_at')->nullable();
@@ -21,7 +21,7 @@ return new class extends Migration
         }
 
         if (! Schema::hasTable('sessions')) {
-            Schema::create('sessions', function (Blueprint $table) {
+            Schema::create('sessions', function (Blueprint $table): void {
                 $table->string('id')->primary();
                 $table->foreignId('user_id')->nullable()->index();
                 $table->string('ip_address', 45)->nullable();

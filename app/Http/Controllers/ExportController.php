@@ -21,7 +21,7 @@ class ExportController extends Controller
             ->latest('id')
             ->limit(50)
             ->get()
-            ->map(fn (Export $export) => [
+            ->map(fn (Export $export): array => [
                 'id' => $export->id,
                 'type' => $export->type,
                 'file_name' => $export->file_name,

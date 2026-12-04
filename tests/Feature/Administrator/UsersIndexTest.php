@@ -20,7 +20,7 @@ class UsersIndexTest extends TestCase
     {
         parent::setUp();
 
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        resolve(PermissionRegistrar::class)->forgetCachedPermissions();
 
         Permission::create(['name' => 'view_any_user', 'guard_name' => 'web']);
         $role = Role::create(['name' => 'BAC Admin', 'guard_name' => 'web']);
@@ -48,7 +48,7 @@ class UsersIndexTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('administrator/users/index')
                 ->has('users.data', 1)
                 ->where('users.data.0.name', 'Admin Person')
@@ -68,7 +68,7 @@ class UsersIndexTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index', ['filter' => ['search' => 'doh.test']]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->has('users.data', 1)
                 ->where('users.data.0.name', 'Maria Clara')
                 ->where('table.filter', ['search' => 'doh.test']),
@@ -81,7 +81,7 @@ class UsersIndexTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index', ['filter' => ['search' => '%']]))
-            ->assertInertia(fn (Assert $page) => $page->has('users.data', 0));
+            ->assertInertia(fn (Assert $page): Assert => $page->has('users.data', 0));
     }
 
     public function test_filters_by_role(): void
@@ -91,7 +91,7 @@ class UsersIndexTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index', ['filter' => ['role' => 'PMU Encoder']]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->has('users.data', 1)
                 ->where('users.data.0.name', 'Encoder One'),
             );
@@ -105,7 +105,7 @@ class UsersIndexTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index', ['sort' => '-name', 'per_page' => 10, 'page' => 1]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('users.data.0.name', 'Cris')
                 ->where('users.meta.per_page', 10)
                 ->where('users.meta.total', 4)
@@ -124,7 +124,7 @@ class UsersIndexTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index', ['per_page' => 100000]))
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('users.meta.per_page', 25)
                 ->where('table.per_page', 25),
             );
@@ -134,8 +134,8 @@ class UsersIndexTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->get(route('administrator.users.index'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->reloadOnly(['users', 'table'], fn (Assert $reload) => $reload
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->reloadOnly(['users', 'table'], fn (Assert $reload): Assert => $reload
                     ->has('users')
                     ->has('table')
                     ->missing('roles'),

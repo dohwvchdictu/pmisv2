@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create('exports', function (Blueprint $table) {
+        Schema::create('exports', function (Blueprint $table): void {
             $table->id();
             // No foreign key: `users` belongs to PMIS and stays untouched.
             $table->unsignedBigInteger('user_id')->index();

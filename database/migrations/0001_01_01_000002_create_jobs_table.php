@@ -13,7 +13,7 @@ return new class extends Migration
     {
         // Additive only: skip tables that already exist in the shared PMIS database.
         if (! Schema::hasTable('jobs')) {
-            Schema::create('jobs', function (Blueprint $table) {
+            Schema::create('jobs', function (Blueprint $table): void {
                 $table->id();
                 $table->string('queue')->index();
                 $table->longText('payload');
@@ -25,7 +25,7 @@ return new class extends Migration
         }
 
         if (! Schema::hasTable('job_batches')) {
-            Schema::create('job_batches', function (Blueprint $table) {
+            Schema::create('job_batches', function (Blueprint $table): void {
                 $table->string('id')->primary();
                 $table->string('name');
                 $table->integer('total_jobs');
@@ -40,7 +40,7 @@ return new class extends Migration
         }
 
         if (! Schema::hasTable('failed_jobs')) {
-            Schema::create('failed_jobs', function (Blueprint $table) {
+            Schema::create('failed_jobs', function (Blueprint $table): void {
                 $table->id();
                 $table->string('uuid')->unique();
                 $table->string('connection');

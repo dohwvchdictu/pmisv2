@@ -13,7 +13,7 @@ class SecurityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_security_page_is_displayed()
+    public function test_security_page_is_displayed(): void
     {
         $user = User::factory()->create();
 
@@ -21,7 +21,7 @@ class SecurityTest extends TestCase
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('settings/security')
                 ->has('passwordRules')
                 ->missing('canManageTwoFactor')
@@ -29,7 +29,7 @@ class SecurityTest extends TestCase
             );
     }
 
-    public function test_security_page_requires_password_confirmation()
+    public function test_security_page_requires_password_confirmation(): void
     {
         $user = User::factory()->create();
 
@@ -38,14 +38,14 @@ class SecurityTest extends TestCase
             ->assertRedirect(route('password.confirm'));
     }
 
-    public function test_two_factor_and_passkey_routes_are_not_registered()
+    public function test_two_factor_and_passkey_routes_are_not_registered(): void
     {
         $this->assertFalse(Route::has('two-factor.login'));
         $this->assertFalse(Route::has('two-factor.enable'));
         $this->assertFalse(Route::has('passkeys.store'));
     }
 
-    public function test_password_can_be_updated()
+    public function test_password_can_be_updated(): void
     {
         $user = User::factory()->create();
 
@@ -65,7 +65,7 @@ class SecurityTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
     }
 
-    public function test_correct_password_must_be_provided_to_update_password()
+    public function test_correct_password_must_be_provided_to_update_password(): void
     {
         $user = User::factory()->create();
 

@@ -25,7 +25,7 @@ class ExportsTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        resolve(PermissionRegistrar::class)->forgetCachedPermissions();
 
         Permission::create(['name' => 'view_any_user', 'guard_name' => 'web']);
         Role::create(['name' => 'BAC Admin', 'guard_name' => 'web'])->givePermissionTo('view_any_user');
@@ -48,7 +48,7 @@ class ExportsTest extends TestCase
             ->assertRedirect(route('exports.index'));
 
         // QUEUE_CONNECTION=sync in tests: the whole job chain has already run.
-        $export = Export::sole();
+        $export = Export::query()->sole();
         $this->assertSame(Export::COMPLETED, $export->status);
         $this->assertSame(2, $export->row_count);
         $this->assertSame($this->admin->id, $export->user_id);
@@ -72,7 +72,7 @@ class ExportsTest extends TestCase
             ->post(route('administrator.users.export'))
             ->assertForbidden();
 
-        $this->assertSame(0, Export::count());
+        $this->assertSame(0, Export::query()->count());
     }
 
     public function test_export_with_an_unknown_sort_is_rejected(): void
@@ -81,7 +81,7 @@ class ExportsTest extends TestCase
             ->post(route('administrator.users.export'), ['sort' => 'password'])
             ->assertStatus(400);
 
-        $this->assertSame(0, Export::count());
+        $this->assertSame(0, Export::query()->count());
     }
 
     public function test_exports_page_lists_only_the_users_own_exports(): void
@@ -92,7 +92,7 @@ class ExportsTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('exports.index'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('exports/index')
                 ->has('exports', 1)
                 ->where('exports.0.id', $mine->id)
@@ -147,7 +147,7 @@ class ExportsTest extends TestCase
         $path = 'exports/'.$user->id.'/'.fake()->uuid().'.xlsx';
         Storage::disk('local')->put($path, 'xlsx-bytes');
 
-        return Export::create([
+        return Export::query()->create([
             'user_id' => $user->id,
             'type' => 'users',
             'status' => $status,

@@ -50,7 +50,7 @@ class DataTable
         /** @var array<string, string> $filter */
         $filter = array_filter(
             (array) $request->query('filter', []),
-            fn ($value) => is_string($value) && $value !== '',
+            fn ($value): bool => is_string($value) && $value !== '',
         );
 
         return [

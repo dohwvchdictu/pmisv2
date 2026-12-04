@@ -12,7 +12,7 @@ class DashboardController extends Controller
     {
         return Inertia::render('dashboard', [
             // Deferred: the page renders at once, then fetches the figures.
-            'stats' => Inertia::defer(fn () => DashboardStats::get()),
+            'stats' => Inertia::defer(fn (): array => DashboardStats::get()),
         ]);
     }
 }

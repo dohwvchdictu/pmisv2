@@ -30,7 +30,7 @@ class QueuedExports
         int $rowCount,
         Closure $makeExport,
     ): Export {
-        $export = Export::create([
+        $export = Export::query()->create([
             'user_id' => $user->id,
             'type' => $type,
             'query' => $query,

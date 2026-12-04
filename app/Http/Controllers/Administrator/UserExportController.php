@@ -32,7 +32,7 @@ class UserExportController extends Controller
             baseName: 'users',
             query: $query,
             rowCount: $rowCount,
-            makeExport: fn (int $exportId) => new UsersExport($exportId, $query),
+            makeExport: fn (int $exportId): UsersExport => new UsersExport($exportId, $query),
         );
 
         Inertia::flash('toast', [

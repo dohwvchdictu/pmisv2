@@ -19,10 +19,10 @@ class DashboardStatsTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('dashboard')
                 ->missing('stats')
-                ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->loadDeferredProps(fn (Assert $reload): Assert => $reload
                     ->has('stats.procurements')
                     ->has('stats.abc_total'),
                 ),
