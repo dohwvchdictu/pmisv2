@@ -76,9 +76,15 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "@security:audit",
             "npm run check",
             "npm run types:check",
+            "@rector:check",
             "@test"
+        ],
+        "security:audit": [
+            "@composer audit --locked",
+            "npm audit --audit-level=moderate"
         ],
         "types:check": [
             "phpstan analyse --memory-limit=1G"
@@ -128,6 +134,9 @@
         },
         "platform": {
             "php": "8.5.0"
+        },
+        "audit": {
+            "abandoned": "report"
         }
     },
     "minimum-stability": "stable",
