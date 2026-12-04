@@ -9,18 +9,13 @@ function getInitial(name: string): string {
 export function useInitials(): GetInitialsFn {
     return useCallback((fullName: string): string => {
         const names = fullName.trim().split(/\s+/u).filter(Boolean);
+        const first = names[0];
+        const last = names.length > 1 ? names.at(-1) : undefined;
 
-        if (names.length === 0) {
+        if (first === undefined) {
             return '';
         }
 
-        if (names.length === 1) {
-            return getInitial(names[0]).toUpperCase();
-        }
-
-        const firstInitial = getInitial(names[0]);
-        const lastInitial = getInitial(names[names.length - 1]);
-
-        return `${firstInitial}${lastInitial}`.toUpperCase();
+        return `${getInitial(first)}${last === undefined ? '' : getInitial(last)}`.toUpperCase();
     }, []);
 }
