@@ -404,42 +404,37 @@ export function PmisSidebar({
                                         )}
                                     </>
                                 )}
+
+                                {/* Administrator: the last menu item (v1 pinned it to
+                                    the bottom of the sidebar and opened a new tab). */}
+                                {can('view_any_administrator') && (
+                                    <li className="mt-4 border-t border-gray-200 pt-4 dark:border-neutral-600">
+                                        <WithTip
+                                            label="Administrator"
+                                            collapsed={collapsed}
+                                        >
+                                            <Link
+                                                href="/administrator"
+                                                title="Administrator"
+                                                onClick={onCloseMobile}
+                                                className={cn(
+                                                    ITEM,
+                                                    isActive('/administrator')
+                                                        ? ITEM_ACTIVE
+                                                        : ITEM_IDLE,
+                                                    collapsed &&
+                                                        'lg:justify-center lg:gap-0 lg:px-0',
+                                                )}
+                                            >
+                                                <AdministratorIcon className="size-5 flex-shrink-0" />
+                                                {label('Administrator')}
+                                            </Link>
+                                        </WithTip>
+                                    </li>
+                                )}
                             </ul>
                         </nav>
                     </div>
-
-                    {/* Fixed Administrator button: opens the admin section
-                        inside this layout, same tab (v1 used a new tab). */}
-                    {can('view_any_administrator') && (
-                        <div
-                            className={cn(
-                                'bg-white px-4 py-0.5 dark:bg-neutral-700',
-                                collapsed && 'lg:px-0',
-                            )}
-                        >
-                            <WithTip
-                                label="Administrator"
-                                collapsed={collapsed}
-                            >
-                                <Link
-                                    href="/administrator"
-                                    title="Administrator"
-                                    className={cn(
-                                        ITEM,
-                                        'mt-4 mb-4',
-                                        isActive('/administrator')
-                                            ? 'border-l-indigo-600 bg-indigo-50 text-indigo-700 dark:border-l-indigo-400 dark:bg-indigo-900/30 dark:text-white'
-                                            : ITEM_IDLE,
-                                        collapsed &&
-                                            'lg:justify-center lg:gap-0 lg:px-0',
-                                    )}
-                                >
-                                    <AdministratorIcon className="size-5 flex-shrink-0" />
-                                    {label('Administrator')}
-                                </Link>
-                            </WithTip>
-                        </div>
-                    )}
                 </div>
             </div>
         </>

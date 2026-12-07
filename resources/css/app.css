@@ -235,3 +235,8 @@ html:has([data-auth-layout]) {
 .pmis-fade-in {
     animation: pmis-drill-in 0.3s ease-out;
 }
+
+/* Multi-line alert text (v1 listed every validation message on its own line). */
+.swal2-html-container {
+    white-space: pre-line;
+}

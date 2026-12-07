@@ -5,6 +5,17 @@ PMISv2 reproduces PMIS v1's behavior exactly. v1's bugs and oddities are
 so each module port knows what not to rely on. Mark an entry _fixed (approved
 YYYY-MM-DD)_ if one is ever changed.
 
+## Timezone (applies everywhere)
+
+- **The shared database stores UTC.** v1 doesn't set `APP_TIMEZONE`, so it
+  runs on Laravel's default, UTC (activity in the data peaks between 23:00 and
+  10:00, which is 07:00–18:00 in Manila). v2 must run on UTC too
+  (`APP_TIMEZONE=UTC`, also in production), or v1 and v2 would read and write
+  times 8 hours apart. v2 was briefly set to Asia/Manila; corrected on
+  2026-12-07 before any v2 write path existed.
+- Like v1, screens show stored times as they are (UTC), except where v1
+  converted to Manila: the Audit Trail.
+
 ## Models (Phase 1)
 
 ### Relations that cannot run
@@ -87,13 +98,249 @@ kept for the policies.
   were never granted outside `super_admin`, so in practice only super admins
   saw them. v2 makes that explicit (super_admin only).
 - **UI changes (approved)**:
-    - The admin opens in the same tab, inside the normal PMIS layout. The overview page is the hub; dialogs use an emerald header and a light emerald backdrop.
+    - The admin opens in the same tab, inside the normal PMIS layout. Its sidebar link is the last menu item (after BAC), not pinned to the bottom as in v1. The overview page is the hub; dialogs use an emerald header and a light emerald backdrop.
     - Create, edit and view open in a dialog instead of separate pages. v1's
       `/{slug}/create` and `/{slug}/{id}/edit` URLs still work: they open the
       dialog.
     - Every table with an active flag gets an All / Active / Inactive filter.
       v1 only had this filter on BAC Categories.
+- **Users**: v1's three fields (HRIS ID, Employee Name from HRIS, one Role)
+  and no delete. Changes from v1:
+    - **Employee name comes from HRIS on the server.** v1 saved whatever name
+      the picker showed and called a hard-coded HRIS address
+      (`192.168.100.162:8081/public/get-employees`) twice per pick. v2 looks the
+      employee up through `HrisClient` (configured base URL, cached list).
+    - **Editing a super admin, FIXED**: v1 hid `super_admin` from the role
+      list for non-super admins, but still let them open a super admin's
+      account and save, which silently demoted it. v2 only lets a super admin
+      edit a super admin's account.
+    - **HRIS down**: a role-only edit still saves (the employee is unchanged);
+      picking a new employee needs HRIS.
+- **Roles** (`/administrator/shield/roles`, Shield RoleResource):
+    - **Who can open it**: v1 checks `hasAnyRole(['super_admin', 'BAC ADMIN'])`.
+      Role names are compared exactly and the stored role is "BAC Admin" (a
+      second "BAC ADMIN" can't exist: the name is unique, case-insensitive), so
+      only super admins could open Roles in v1. Kept as is.
+    - **Saving permissions, FIXED**: v1's own CreateRole / EditRole pages
+      replace Shield's pages, which are the ones that sync the checked
+      permissions. v2 saves the checked permissions as Shield intends, and
+      keeps v1's rule that a role named `super_admin` gets every permission.
+    - **Guard**: always `web` (the only guard). v1 showed an editable Guard
+      Name; any other value would have failed when saving permissions.
+    - **Delete**: kept (with a confirmation), except the `super_admin` role,
+      which can't be deleted (it would lock everyone out of the admin).
+- **Permissions** (`/administrator/permissions`): super_admin only even if
+  another role has `view_any_permission`; name required and unique, guard
+  `web`, no delete. **Moved (user's choice)**: v1 listed it under System
+  Management; v2 shows it under Settings with Users and Roles.
+- **Audit Trail** (`/administrator/audits`, v1 AuditResource, read-only):
+    - **Who can open it**: v1 checks `hasRole('super_admin') || hasRole('Admin')`.
+      There is no "Admin" role, so in practice super admins only. Kept.
+    - **Menu**: v1 had its own "System Administration" group; v2 lists it last
+      under Settings with Users, Roles and Permissions.
+    - **"This Month" tab, FIXED**: v1 used `whereMonth()` alone, which also
+      counted the same month of earlier years (e.g. December 2025 in
+      December 2026). v2 counts the current month of this year only.
+    - **Today / This Week** use UTC day boundaries, as v1 did.
+    - v1's 30-second auto refresh and Refresh button are kept; v1's separate
+      view page (`/audits/{id}`) opens the details modal.
+    - **No Excel export** on Users, as in v1. The v2 starter export was removed;
+      the background-export feature (`/exports`) stays for later reports.
 
-## Pages (later phases)
+## Procurements (Phase 5)
 
-- **BAC Approved PR edit** calls `route('pdf.proxy')`, which doesn't exist (Phase 6).
+- **Index**:
+    - **Edit link**: shown to users with `edit_procurement`, but the Edit page
+      itself needs `update_procurement` (as in v1). A BAC Encoder has
+      `update_procurement` only, so they get no Edit link but can open the URL.
+      Kept.
+    - **Remarks filter**: a PR matches if _any_ of its remark rows (current or
+      past) has that remark. The dropdown, however, lists only current
+      remarks. Kept.
+    - **"Last Updated"** is the latest of the PR, its stages, remarks and
+      post-procurement rows, as in v1.
+    - **Changes (UI)**: you can sort by PR Number, Date Receipt, ABC and Last
+      Updated; v1 always sorted by PR number, newest first, which is still the
+      default. Old v1 links (`?divisionFilter=3&search=…`) still work.
+- **Create**:
+    - The success message says "Your Mode of Procurement has been created
+      successfully." (v1's wording). Kept.
+    - **Per Item**: items are saved in reverse order, so the _last_ item gets
+      `{procID}-1`. Kept, since other modules read these IDs.
+- **Create / Edit**:
+    - v1 wrote the PR, items, mode and stage rows one at a time, so a failure
+      left a partial PR. v2 writes them in one transaction.
+    - **Changes (UI)**: v1 listed validation errors only in a toast. v2 shows
+      the same toast and also marks each field.
+- **Edit**:
+    - **Blank PR number**: a new one is generated on save; Early Procurement
+      uses next year's series. Kept.
+    - **New items** get `{procID}-{item_no}` after renumbering. If that ID
+      still belongs to another item of the PR (e.g. after deleting one), v1
+      overwrites that row instead of adding one. The row keeps its old stage
+      and mode rows. Kept.
+    - **Removing an item** deletes only its `pr_items` row. Its `mop_item`
+      and `pr_item_prstage` rows stay. An item that has a remark can't be
+      removed (the `pr_item_remark` foreign key blocks it): v1 errored, v2
+      rolls the whole save back. Kept.
+- **Update Status**:
+    - **Duplicate remarks**: the current remark is pre-selected, so every save
+      adds the same remark again as a new history row (Per Lot and Per Item).
+      Kept.
+    - **Messages**: Per Lot always says "Saved!", even when nothing changed.
+      Per Item says "No Changes" only when no stage changed and no remark or
+      notes were given.
+    - **Validation (Per Item)**: v1 didn't check item values; v2 checks that
+      the stage and remark exist, so a bad value gives an error instead of a
+      server error.
+- **View** (read-only):
+    - **Date fields**: "Immediate Date Needed" and "Date Needed" are free text,
+      but v1 runs them through its date formatter. Text that looks like a date
+      is reformatted ("2026-05-04" → "May 4, 2026", "January 2027" →
+      "Jan 1, 2027"); anything else shows as typed. Kept.
+    - **Per Item list**: the Details table shows an item once for each Mode of
+      Procurement it went through, so an item with two modes appears twice.
+      Kept.
+    - **Step rules**: PMU opens once the PR (or any of its items) has an award
+      and has ever reached stage 7. Supply opens once it has reached stage 14
+      and only shows a "Forwarded to Supply" note. Kept.
+    - **Mode history, FIXED under the UI permission**: v1's history cards
+      mislabelled fields (PhilGEPS as "IB No.", the observers as "Pre-Proc
+      Conf", evaluation dates as "Sub/Open Bids"). They also decided what to
+      show from the _current_ mode's data. v2 shows past modes with the same
+      labels and rules as the current mode. The data shown is unchanged.
+    - **Supplier contact modal**: v1 has one, but nothing opens it. Not ported.
+
+## BAC Approved PR and Schedule for PR (Phase 6)
+
+- **BAC Approved PR**:
+    - **`pdf.proxy`**: the edit page's `viewPdf()` called a route that doesn't
+      exist, but nothing on the page called `viewPdf()`. The page only links
+      to the document, and so does v2. Nothing to fix.
+    - **View page** (`/bac-approved-pr/{procID}`): empty in v1. v2 shows the
+      record read-only.
+    - **Filters**: every filter option is limited to PRs that have an approved
+      PR. The Remarks filter matches a lot remark or an item remark, whatever
+      the PR type (unlike the Procurements list). Kept.
+    - **Edit**: only the document URL and remarks can change, as in v1.
+- **Schedule for PR**:
+    - **Picker search**: v1 adds the search with an ungrouped `OR`, so a project
+      (Per Lot) or PR-number (Per Item) search can also list PRs or items of
+      the other type. Kept.
+    - **No selection**: a schedule can be saved without any PR (v1's check is
+      commented out); its ABC is then 0. Kept.
+    - **Edit**: the type comes from the first linked row. Links whose PR or
+      item no longer exists are dropped when the schedule is saved. Kept.
+    - **PR No. of picked items, FIXED (display only)**: v1 grouped the picked
+      items by a column that doesn't exist, so every item showed the first
+      item's PR number until the page was reloaded. v2 shows each item's own
+      PR number. The saved links were always right.
+    - **Totals**: ABC, 2%, 5% and 30% are recomputed on the server from the
+      picked PRs and items, not taken from the page.
+- **Supply**:
+    - **`supply_po` columns**: the local copy of the v1 database had not run
+      v1's `2026_04_13_000001_alter_supply_po_replace_batch_no_with_new_fields`,
+      so it had no `description`, `deadline`, `date_of_delivery` or
+      `date_of_acceptance` columns. v2's
+      `2026_12_07_000000_add_v1_supply_detail_columns_to_supply_po_table` adds
+      them when they are missing (a database where v1 already ran its migration
+      is left alone). v1's drop of `batch_no` and `soa_amount` is not repeated.
+    - **Date Forwarded from PMU, FIXED (display only)**: v1's list printed the
+      stored UTC `pmu_po.forwarded_to_supply_at` as-is, 8 hours early. v2 shows
+      Manila time, like the PMU edit page.
+      The edit page header shows the same timestamp as a Manila date (v1 showed
+      `supplies.date_forwarded`, the UTC date, which can be a day earlier).
+    - **Date Received from End User, FIXED**: v1's bulk edit filled this
+      date-and-time field with a plain date, which the input can't show, so
+      saving blanked it unless it was typed again. v2 fills it correctly. The
+      value is stored as typed (Manila wall time), as v1 does.
+    - **Date Forwarded to Budget, FIXED**: v1's bulk edit has no field for it
+      and set it to empty on every save. v2 leaves it alone.
+    - **Bulk edit scope**: v2 only saves the selected rows that belong to the
+      record's own PO / Contract No.
+    - **Not ported**: the "Supply Category" / "Sub Category" boxes and their
+      panels (marked "Sample UI Only" in v1; they saved nothing), the single
+      "Mark as Received" modal and the edit page's `save()` (nothing on v1's
+      pages opened or called them).
+    - **Bulk receive**: the date is a plain date and overwrites the remarks of
+      every selected record, as in v1.
+- **Reports (Phase 8)**:
+    - **Exports run in the background**: v1 built the Excel file while the
+      user waited. v2 queues it, opens the Exports page and downloads the
+      file as soon as it is ready. The queue worker needs about 200 MB for the
+      largest file (PMR CAT A, a full year): run it with
+      `php -d memory_limit=512M artisan queue:work --memory=512`.
+    - **PMR CAT A**: the page reads the mode of Per Lot PRs only (a Per Item
+      PR shows "Multiple" and no bidding / SVP dates); the export reads every
+      PR's lot modes. Kept.
+    - **PMR CAT B and PR's Received CAT B**: paged by PR, but a Per Item PR is
+      shown as one row per item. v1 loaded every PR of the report on every page
+      to count rows; v2 counts them in SQL.
+    - **PR's Received CAT B, IB No of Per Lot PRs, FIXED**: v1's page looked
+      up the bid schedule by the mode's uid alone (not unique across PRs), so
+      it could show another PR's IB No. v2 matches PR and uid, as v1's export
+      does.
+    - **PR's Received**: the page limits the Remarks filter to Per Lot PRs;
+      the exports don't. CAT A's export puts Current Mode before Remarks and
+      writes Immediate Date Needed as entered; CAT A export item rows take the
+      PR's remark, award and PO. Approved PPMP shows the stored value ("0")
+      when not approved (the export's cell is empty). Date Forwarded to Supply
+      is the date of the stored UTC time. All kept.
+    - **Procurement Status export, FIXED**: v1 started the data at A6 with a
+      custom start cell. A6 (the blank section row) was never written, so
+      Laravel Excel restarted every 1,000-row chunk at A6: in a report of more
+      than 1,000 rows, rows 1,006 on overwrote rows 6 on, mixing two PRs' cells
+      in one row and dropping rows (2026 Q4 on the dev data: 1,440 rows instead
+      of 1,451). v2 writes every row. Up to 1,000 rows v1 and v2 match cell for
+      cell (2026 Q1: 677 rows), except the totals, which v2 rounds to cents (v1's
+      float sums showed e.g. 40372587.399999976; the printed figure is the same).
+    - **Procurement Status**: a completed Per Item PR lists all its items,
+      while the totals count only items whose latest stage is 7 (the others
+      go to the on-going budget); "Showing X to Y" counts PRs while "of N"
+      counts rows. Kept. The totals and summary are loaded after the page.
+    - **Sorting**: lists sorted by date received or PR number also sort by
+      procID, so paging (and export chunks) are stable when values repeat.
+    - **Parity (2026-12-07, dev data)**: PMR A, PMR B, PMR A mode=2 and PR's
+      Received A/B (all, Mar–Jun, mode=2) exports are cell-for-cell identical to
+      v1's export classes (sorted rows).
+
+## Mode of Procurement (Phase 9)
+
+- **Not ported (user, 2026-12-07)**: v1's Create page (mop_groups / mops,
+  both empty) and its generic Update / Edit / View pages. Their URLs go to the
+  list, or to the PR's Update per Lot / per Item page.
+- **Error toasts**: v1 listed every schedule error in one toast. Inertia
+  passes one message per field, so v2 joins the messages into one.
+- **Update per Item (9e)**, kept as v1 does:
+    - **PMU PO date, NEEDS A DECISION**: per-item Forward to PMU writes the
+      ten-days-after-NOA date to `pmu_po.po_date`; Update per Lot writes it to
+      `po_date_deadline`. PMU therefore shows these items as having a PO date
+      and no deadline. Dev data: all 37 per-item PMU POs have `po_date` and
+      none has `po_date_deadline`.
+    - **Bulk Edit "Add Mode"** never adds a row. It changes the item's current
+      row in place, like any other mode change in the modal.
+    - **A mode change** on a saved row rewrites the mop_item uid
+      (MOP-{mode}-{order}). Its old bid schedule / SVP row stays under the old
+      uid and is no longer shown.
+    - **A new mode row** takes the item's highest saved mode_order plus one.
+    - **Award details**: only the award resolution number is required (per
+      lot also needs its date). The supplier's NOA receipt date alone does not
+      trigger validation, but it is still saved when another item has data.
+    - **Post Bulk Edit** writes all nine values to every selected item, blanks
+      included. It does not update stages.
+    - **Forward to PMU**: needs six award fields per item (no NOA receipt
+      date). The button shows once one selected item has all seven.
+    - **Inline inputs** lock once an item has award details (no
+      edit_mode::of::procurement). Inline inputs do not lock after forwarding.
+    - **Every item must have a mode** to save, Bulk Edit included.
+- **Update per Item, changed in v2**:
+    - The server rejects changes to rows the page locks: history rows, and an
+      item's current row once it has award details, without
+      edit_mode::of::procurement. v1 only disabled those inputs. Bulk Edit
+      keeps v1's narrower check: a SUCCESSFUL bidding with award details.
+    - Re-forwarding an already forwarded item needs
+      edit_mode::of::procurement. v1 offered only the pencil to those users.
+    - Post Bulk Edit checks the values' types (dates, amount, supplier). v1
+      saved them unchecked.
+    - A failed save in Bulk Edit no longer also shows "Bulk Edit Applied".
+    - Items are paged in the browser (10 / 20 / 50 / 100).

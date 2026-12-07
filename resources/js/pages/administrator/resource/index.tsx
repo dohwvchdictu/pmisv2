@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { Columns3, Eye, Pencil, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -11,14 +12,6 @@ import {
 } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -34,7 +27,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 
 type FieldDef = {
@@ -530,71 +522,45 @@ function RecordDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent
-                className={cn(
-                    // Simple modal with an emerald accent on top.
-                    'border-t-4 border-t-emerald-600 sm:max-w-2xl',
-                    // Long forms scroll; short ones stay open so dropdown lists are not clipped.
-                    resource.fields.length > 6 &&
-                        'max-h-[90dvh] overflow-y-auto',
-                )}
+        <AdminDialog
+            title={mode === 'create' ? title : `${resource.singular}: ${title}`}
+            description={
+                resource.sectionTitle ??
+                (readOnly
+                    ? `Viewing this ${resource.singular.toLowerCase()}.`
+                    : undefined)
+            }
+            mode={mode}
+            formId="resource-form"
+            processing={form.processing}
+            scroll={resource.fields.length > 6}
+            onClose={onClose}
+        >
+            <form
+                id="resource-form"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    submit();
+                }}
+                className="space-y-6"
             >
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {mode === 'create'
-                            ? title
-                            : `${resource.singular}: ${title}`}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {resource.sectionTitle ??
-                            (readOnly
-                                ? `Viewing this ${resource.singular.toLowerCase()}.`
-                                : 'Fields marked * are required.')}
-                    </DialogDescription>
-                </DialogHeader>
-
-                <form
-                    id="resource-form"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        submit();
-                    }}
-                    className="space-y-6"
-                >
-                    {sections(resource.fields).map(({ heading, fields }) => (
-                        <fieldset
-                            key={heading ?? '__default'}
-                            className="space-y-4"
-                        >
-                            {heading && (
-                                <legend className="mb-3 w-full border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
-                                    {heading}
-                                </legend>
-                            )}
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                {fields.map((field) => renderField(field))}
-                            </div>
-                        </fieldset>
-                    ))}
-                </form>
-
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-gray-100 bg-background px-6 py-4 dark:border-neutral-700">
-                    <Button variant="outline" type="button" onClick={onClose}>
-                        {readOnly ? 'Close' : 'Cancel'}
-                    </Button>
-                    {!readOnly && (
-                        <Button
-                            type="submit"
-                            form="resource-form"
-                            disabled={form.processing}
-                        >
-                            {mode === 'create' ? 'Save' : 'Save changes'}
-                        </Button>
-                    )}
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                {sections(resource.fields).map(({ heading, fields }) => (
+                    <fieldset
+                        key={heading ?? '__default'}
+                        className="space-y-4"
+                    >
+                        {heading && (
+                            <legend className="mb-3 w-full border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
+                                {heading}
+                            </legend>
+                        )}
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            {fields.map((field) => renderField(field))}
+                        </div>
+                    </fieldset>
+                ))}
+            </form>
+        </AdminDialog>
     );
 }
 

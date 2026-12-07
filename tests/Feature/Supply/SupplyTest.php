@@ -1,0 +1,220 @@
+<?php
+
+namespace Tests\Feature\Supply;
+
+use App\Models\Pmu;
+use App\Models\PmuPo;
+use App\Models\PostProcurement;
+use App\Models\Procurement;
+use App\Models\ProcurementStage;
+use App\Models\Supply;
+use App\Models\SupplyPo;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+/**
+ * /supply (v1 App\Livewire\Supply\SupplyIndexPage and SupplyEditPage).
+ */
+class SupplyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+        Date::setTestNow('2026-12-07 02:00:00'); // 10:00 in Manila
+        $this->user = User::factory()->create();
+        foreach (['view_any_supply', 'update_supply'] as $name) {
+            $this->user->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+        foreach ([1, 14] as $id) {
+            ProcurementStage::factory()->create(['id' => $id]);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Date::setTestNow();
+
+        parent::tearDown();
+    }
+
+    /**
+     * A Per Lot PR whose PMU PO $po was forwarded to Supply (stage 14),
+     * and the Supply record that forwarding upserts.
+     */
+    private function forwarded(string $po, string $pr, ?string $received = null, bool $stage14 = true): Procurement
+    {
+        $procurement = Procurement::factory()->create(['pr_number' => $pr, 'procurement_program_project' => "Project {$pr}"]);
+        $procID = $procurement->procID;
+        $noa = "NOA-{$pr}";
+
+        if ($stage14) {
+            DB::table('pr_lot_prstage')->insert(['procID' => $procID, 'pr_stage_id' => 14, 'stage_history' => '1', 'created_at' => '2026-12-05 00:00:00']);
+        }
+        PostProcurement::query()->create(['ref_id' => $procID, 'notice_of_award_number' => $noa, 'notice_of_award' => '2026-11-20']);
+        $pmu = Pmu::query()->create(['notice_of_award_number' => $noa, 'date_forwarded' => '2026-12-01 01:30:00', 'date_received' => '2026-12-02 01:30:00']);
+        PmuPo::query()->create([
+            'pmu_id' => $pmu->id, 'ref_id' => $procID, 'po_contract_number' => $po, 'contract_amount' => 1234.5,
+            'date_po_receipt_by_supplier' => '2026-12-03', 'forwarded_to_supply_at' => '2026-12-05 06:15:00',
+        ]);
+        Supply::query()->firstOrCreate(['po_contract_number' => $po], ['date_forwarded' => '2026-12-05', 'date_received' => $received]);
+
+        return $procurement;
+    }
+
+    public function test_it_needs_view_any_supply(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/supply')->assertForbidden();
+    }
+
+    public function test_pending_and_received_lists(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+        $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
+        // Not yet at stage 14: not listed.
+        $this->forwarded('PO-3', '2026-0003', stage14: false);
+
+        $this->actingAs($this->user)
+            ->get('/supply')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('supply/index')
+                ->where('pending.total', 1)
+                ->where('pending.data.0.po_contract_number', 'PO-1')
+                // Stored in UTC, shown in Manila time.
+                ->where('pending.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
+                ->where('received.total', 1)
+                ->where('received.data.0.po_contract_number', 'PO-2')
+                ->where('received.data.0.date_received', 'Dec 06, 2026'));
+
+        $this->actingAs($this->user)
+            ->get('/supply?search=PO-2')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('pending.total', 0)
+                ->where('received.total', 1));
+    }
+
+    public function test_expanded_rows_show_the_supply_details(): void
+    {
+        $procurement = $this->forwarded('PO-1', '2026-0001');
+        $procID = $procurement->procID;
+        SupplyPo::query()->create(['supply_id' => Supply::query()->value('id'), 'ref_id' => $procID, 'description' => '10 boxes', 'date_of_acceptance' => '2026-12-06']);
+
+        $this->actingAs($this->user)
+            ->get('/supply?po=PO-1')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload
+                    ->has('expanded', 1)
+                    ->where('expanded.0.pr_number', '2026-0001')
+                    ->where('expanded.0.description', 'Project 2026-0001')
+                    ->where('expanded.0.items', '10 boxes')
+                    ->where('expanded.0.contract_amount', '₱ 1,234.50')
+                    ->where('expanded.0.date_po_receipt_by_supplier', 'Dec 03, 2026')
+                    ->where('expanded.0.date_of_acceptance', 'Dec 06, 2026')));
+    }
+
+    public function test_bulk_receive(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+        $this->forwarded('PO-2', '2026-0002');
+        $ids = Supply::query()->pluck('id')->all();
+
+        $this->actingAs($this->user)
+            ->from('/supply')
+            ->post('/supply/receive', ['ids' => $ids, 'date_received' => '2026-12-07', 'remarks' => 'Complete docs'])
+            ->assertRedirect('/supply');
+
+        $this->assertSame(2, Supply::query()->where('date_received', '2026-12-07')->where('remarks', 'Complete docs')->count());
+    }
+
+    public function test_receive_and_edit_need_update_supply(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_any_supply');
+        $id = Supply::query()->value('id');
+
+        $this->actingAs($viewer)->post('/supply/receive', ['ids' => [$id], 'date_received' => '2026-12-07'])->assertForbidden();
+        $this->actingAs($viewer)->get("/supply/{$id}/edit")->assertForbidden();
+    }
+
+    public function test_bulk_edit_saves_the_details_of_this_pos_rows_only(): void
+    {
+        $a = $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
+        $aID = $a->procID;
+        $other = $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
+        $otherID = $other->procID;
+        $supply = Supply::query()->where('po_contract_number', 'PO-1')->firstOrFail();
+        SupplyPo::query()->create(['supply_id' => $supply->id, 'ref_id' => $aID, 'date_forwarded_to_budget' => '2026-12-01 08:00:00']);
+
+        $this->actingAs($this->user)
+            ->from("/supply/{$supply->id}/edit")
+            ->put("/supply/{$supply->id}/po", [
+                'rows' => [$aID, $otherID],
+                'description' => 'Delivered in full',
+                'deadline' => '2026-12-20',
+                'date_of_acceptance' => '2026-12-21',
+                'date_received_from_end_user' => '2026-12-22T09:30',
+            ])
+            ->assertRedirect("/supply/{$supply->id}/edit")
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('supply_po', [
+            'supply_id' => $supply->id, 'ref_id' => $aID, 'description' => 'Delivered in full',
+            'deadline' => '2026-12-20', 'date_of_acceptance' => '2026-12-21', 'date_of_delivery' => null,
+            'date_received_from_end_user' => '2026-12-22 09:30:00',
+            // Not on v1's form, so kept.
+            'date_forwarded_to_budget' => '2026-12-01 08:00:00',
+        ]);
+        $this->assertDatabaseMissing('supply_po', ['ref_id' => $otherID]);
+
+        $this->actingAs($this->user)
+            ->get("/supply/{$supply->id}/edit")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('supply/edit')
+                ->where('supply.po_contract_number', 'PO-1')
+                ->where('supply.date_forwarded', 'Dec 05, 2026')
+                ->has('rows', 1)
+                ->where('rows.0.key', $aID)
+                ->where('rows.0.spo.deadline', '2026-12-20')
+                ->where('rows.0.spo.date_received_from_end_user', '2026-12-22T09:30'));
+    }
+
+    public function test_edit_header_date_matches_the_list(): void
+    {
+        $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
+        // Forwarded at 07:30 on Dec 05 in Manila: Dec 04 in UTC.
+        PmuPo::query()->update(['forwarded_to_supply_at' => '2026-12-04 23:30:00']);
+        Supply::query()->update(['date_forwarded' => '2026-12-04']);
+        $id = Supply::query()->value('id');
+
+        $this->actingAs($this->user)
+            ->get('/supply')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('received.data.0.forwarded_at', 'Dec 05, 2026 7:30 AM'));
+        $this->actingAs($this->user)
+            ->get("/supply/{$id}/edit")
+            ->assertInertia(fn (Assert $page): Assert => $page->where('supply.date_forwarded', 'Dec 05, 2026'));
+    }
+
+    public function test_remarks(): void
+    {
+        $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
+        $id = Supply::query()->value('id');
+
+        $this->actingAs($this->user)->put("/supply/{$id}/remarks", ['remarks' => 'Partial delivery'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('supplies', ['id' => $id, 'remarks' => 'Partial delivery']);
+
+        $this->actingAs($this->user)->put("/supply/{$id}/remarks", ['remarks' => ''])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('supplies', ['id' => $id, 'remarks' => null]);
+    }
+}

@@ -2,7 +2,6 @@
 
 namespace App\Admin;
 
-use App\Models\Audit;
 use App\Models\BACType;
 use App\Models\BiddingStatus;
 use App\Models\Category;
@@ -23,7 +22,6 @@ use App\Models\VenueSpecific;
 use App\Support\PermissionCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 /**
  * PMIS v1's Filament admin resources (app/Filament/Resources), in v1's
@@ -225,6 +223,23 @@ final class Registry
                     Column::datetime('created_at', 'Created at'),
                 ],
             ),
+            // v1 PermissionResource: shown under Settings with Users and Roles
+            // (the user's choice; v1 listed it under System Management), super_admin
+            // only (canViewAny: hasAnyRole(['super_admin'])). The guard is always
+            // "web" (spatie's default for new permissions); no delete.
+            new AdminResource(
+                slug: 'permissions', model: Permission::class, entity: 'permission',
+                singular: 'Permission', plural: 'Permissions', icon: 'heroicon-o-key',
+                group: AdminResource::SETTINGS,
+                fields: [
+                    Field::text('name', 'Name', required: true, unique: true),
+                ],
+                columns: [
+                    Column::text('name', 'Name', sortable: true),
+                    Column::text('guard_name', 'Guard name', searchable: false),
+                ],
+                onlyRoles: [PermissionCatalog::SUPER_ADMIN],
+            ),
         ];
 
         $resources = [];
@@ -250,9 +265,16 @@ final class Registry
     public static function navigation(User $user): array
     {
         $system = [];
+        $settingsTables = [];
         foreach (self::all() as $resource) {
             if ($resource->canViewAny($user)) {
-                $system[] = ['label' => $resource->plural, 'href' => "/administrator/{$resource->slug}", 'icon' => $resource->icon];
+                $item = ['label' => $resource->plural, 'href' => "/administrator/{$resource->slug}", 'icon' => $resource->icon];
+
+                if ($resource->group === AdminResource::SETTINGS) {
+                    $settingsTables[] = $item;
+                } else {
+                    $system[] = $item;
+                }
             }
         }
 
@@ -260,10 +282,15 @@ final class Registry
         if ($user->can('view_any_user')) {
             $settings[] = ['label' => 'Users', 'href' => '/administrator/users', 'icon' => 'heroicon-o-user-group'];
         }
-        if ($user->hasRole(PermissionCatalog::SUPER_ADMIN)) {
-            $settings[] = ['label' => 'Roles', 'href' => '/administrator/shield/roles', 'icon' => 'heroicon-o-shield-check'];
-            $settings[] = ['label' => 'Permissions', 'href' => '/administrator/permissions', 'icon' => 'heroicon-o-key'];
-            $settings[] = ['label' => 'Audit Trail', 'href' => '/administrator/audits', 'icon' => 'heroicon-o-document-magnifying-glass'];
+        if (self::canViewRoles($user)) {
+            $settings[] = ['label' => 'Roles', 'href' => '/administrator/shield/roles', 'icon' => 'heroicon-o-lock-closed'];
+        }
+        // Settings tables from the registry (Permissions), after Users and Roles.
+        $settings = [...$settings, ...$settingsTables];
+        // v1 had the Audit Trail in its own "System Administration" group; it
+        // sits last under Settings with the other access pages.
+        if (self::canViewAudits($user)) {
+            $settings[] = ['label' => 'Audit Trail', 'href' => '/administrator/audits', 'icon' => 'heroicon-o-clipboard-document-list'];
         }
 
         return array_values(array_filter([
@@ -273,23 +300,21 @@ final class Registry
     }
 
     /**
-     * Record counts for the overview tiles.
-     *
-     * @return array<string, int>
+     * v1 RoleResource::canViewAny(): hasAnyRole(['super_admin', 'BAC ADMIN']).
+     * Role names match exactly, so the "BAC Admin" role does not qualify (as in v1).
      */
-    public static function counts(): array
+    public static function canViewRoles(User $user): bool
     {
-        $counts = [];
-        foreach (self::all() as $resource) {
-            $counts["/administrator/{$resource->slug}"] = $resource->model::query()->count();
-        }
+        return $user->hasAnyRole([PermissionCatalog::SUPER_ADMIN, 'BAC ADMIN']);
+    }
 
-        $counts['/administrator/users'] = User::query()->count();
-        $counts['/administrator/shield/roles'] = Role::query()->count();
-        $counts['/administrator/permissions'] = Permission::query()->count();
-        $counts['/administrator/audits'] = Audit::query()->count();
-
-        return $counts;
+    /**
+     * v1 AuditResource::canViewAny(): hasRole('super_admin') || hasRole('Admin').
+     * There is no "Admin" role, so in practice super admins only (as in v1).
+     */
+    public static function canViewAudits(User $user): bool
+    {
+        return $user->hasAnyRole([PermissionCatalog::SUPER_ADMIN, 'Admin']);
     }
 
     /**

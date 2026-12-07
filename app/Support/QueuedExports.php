@@ -3,10 +3,12 @@
 namespace App\Support;
 
 use App\Jobs\MarkExportCompleted;
+use App\Jobs\StoreExport;
 use App\Models\Export;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Concerns\Export as ExcelExport;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -30,7 +32,41 @@ class QueuedExports
         int $rowCount,
         Closure $makeExport,
     ): Export {
-        $export = Export::query()->create([
+        $export = self::record($user, $type, $baseName, $query, $rowCount);
+
+        Excel::queue($makeExport($export->id), (string) $export->file_path, self::DISK)
+            ->chain([new MarkExportCompleted($export->id)]);
+
+        return $export;
+    }
+
+    /**
+     * Like start(), for an export built in one piece (its totals or layout
+     * need every row first): one background job writes the whole file.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    public static function startWhole(
+        User $user,
+        string $type,
+        string $baseName,
+        array $query,
+        ?int $rowCount,
+        ExcelExport $export,
+    ): Export {
+        $record = self::record($user, $type, $baseName, $query, $rowCount);
+
+        dispatch(new StoreExport($record->id, $export, (string) $record->file_path, self::DISK));
+
+        return $record;
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    private static function record(User $user, string $type, string $baseName, array $query, ?int $rowCount): Export
+    {
+        return Export::query()->create([
             'user_id' => $user->id,
             'type' => $type,
             'query' => $query,
@@ -40,10 +76,5 @@ class QueuedExports
             'file_path' => sprintf('exports/%d/%s.xlsx', $user->id, Str::uuid()),
             'file_name' => sprintf('%s-%s.xlsx', $baseName, now()->format('Ymd-His')),
         ]);
-
-        Excel::queue($makeExport($export->id), (string) $export->file_path, self::DISK)
-            ->chain([new MarkExportCompleted($export->id)]);
-
-        return $export;
     }
 }

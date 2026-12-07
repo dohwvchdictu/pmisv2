@@ -1,5 +1,6 @@
 <?php
 
+use App\Exports\ProcurementStatusExport;
 use App\Providers\TelescopeServiceProvider;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -42,10 +43,13 @@ arch('list queries are *IndexQuery classes building a QueryBuilder')
     ->toHaveSuffix('IndexQuery')
     ->toHaveMethod('make');
 
+// ProcurementStatusExport needs every row before its totals and summary, so
+// it is built whole by App\Jobs\StoreExport (QueuedExports::startWhole()).
 arch('Excel exports are suffixed and query-based (chunked, queue-safe)')
     ->expect('App\Exports')
     ->toHaveSuffix('Export')
-    ->toImplement(FromQuery::class);
+    ->toImplement(FromQuery::class)
+    ->ignoring(ProcurementStatusExport::class);
 
 arch('support helpers do not depend on HTTP controllers')
     ->expect('App\Support')

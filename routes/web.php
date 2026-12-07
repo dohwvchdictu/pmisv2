@@ -22,4 +22,11 @@ Route::middleware(['auth'])->group(function (): void {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/procurements.php';
+require __DIR__.'/bac-approved-pr.php';
+require __DIR__.'/schedule-for-procurement.php';
+require __DIR__.'/pmu.php';
+require __DIR__.'/supply.php';
+require __DIR__.'/reports.php';
+require __DIR__.'/mode-of-procurement.php';
 require __DIR__.'/administrator.php';

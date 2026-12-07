@@ -19,7 +19,7 @@ import {
     Search,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -50,6 +50,8 @@ type Query = {
 export type DataTableApi = {
     state: TableState;
     setFilter: (name: string, value: string | null) => void;
+    /** Several filters in one visit (null or "" removes one). */
+    setFilters: (changes: Record<string, string | null>) => void;
     loading: boolean;
 };
 
@@ -73,6 +75,8 @@ type Props<T extends RowData> = {
     /** Extra filter controls, rendered next to the search box. */
     toolbar?: (api: DataTableApi) => ReactNode;
     getRowId?: (row: T) => string;
+    /** Extra full-width content under a row (e.g. expanded items); null for none. */
+    renderSubRow?: (row: T) => ReactNode;
 };
 
 const SEARCH_DEBOUNCE_MS = 350;
@@ -110,6 +114,7 @@ export function DataTable<T extends RowData>({
     searchPlaceholder = 'Search...',
     toolbar,
     getRowId,
+    renderSubRow,
 }: Props<T>) {
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState(state.filter.search ?? '');
@@ -134,17 +139,22 @@ export function DataTable<T extends RowData>({
         });
     };
 
-    const setFilter = (name: string, value: string | null) => {
+    const setFilters = (changes: Record<string, string | null>) => {
         const filter = { ...state.filter };
 
-        if (value === null || value === '') {
-            delete filter[name];
-        } else {
-            filter[name] = value;
+        for (const [name, value] of Object.entries(changes)) {
+            if (value === null || value === '') {
+                delete filter[name];
+            } else {
+                filter[name] = value;
+            }
         }
 
         visit({ filter, page: 1 });
     };
+
+    const setFilter = (name: string, value: string | null) =>
+        setFilters({ [name]: value });
 
     const sendSearch = useEffectEvent((value: string) => {
         lastSentSearch.current = value;
@@ -198,7 +208,7 @@ export function DataTable<T extends RowData>({
                         aria-label="Search"
                     />
                 </div>
-                {toolbar?.({ state, setFilter, loading })}
+                {toolbar?.({ state, setFilter, setFilters, loading })}
                 {loading && <Spinner className="text-muted-foreground" />}
             </div>
 
@@ -258,21 +268,36 @@ export function DataTable<T extends RowData>({
                         }
                     >
                         {table.getRowModel().rows.length > 0 ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow
-                                    key={row.id}
-                                    className="hover:bg-emerald-50/60 dark:hover:bg-emerald-500/5"
-                                >
-                                    {row.getAllCells().map((cell) => (
-                                        <TableCell
-                                            key={cell.id}
-                                            className="py-2.5"
-                                        >
-                                            <table.FlexRender cell={cell} />
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
+                            table.getRowModel().rows.map((row) => {
+                                const sub = renderSubRow?.(row.original);
+
+                                return (
+                                    <Fragment key={row.id}>
+                                        <TableRow className="hover:bg-emerald-50/60 dark:hover:bg-emerald-500/5">
+                                            {row.getAllCells().map((cell) => (
+                                                <TableCell
+                                                    key={cell.id}
+                                                    className="py-2.5"
+                                                >
+                                                    <table.FlexRender
+                                                        cell={cell}
+                                                    />
+                                                </TableCell>
+                                            ))}
+                                        </TableRow>
+                                        {sub != null && (
+                                            <TableRow className="hover:bg-transparent">
+                                                <TableCell
+                                                    colSpan={columns.length}
+                                                    className="p-0"
+                                                >
+                                                    {sub}
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </Fragment>
+                                );
+                            })
                         ) : (
                             <TableRow>
                                 <TableCell

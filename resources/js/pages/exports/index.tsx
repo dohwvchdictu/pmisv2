@@ -1,6 +1,6 @@
 import { Head, usePoll } from '@inertiajs/react';
 import { Download } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -81,6 +81,27 @@ export default function ExportsIndex({ exports, keepDays }: Props) {
         return stop;
     }, [hasPending, start, stop]);
 
+    // A report's Export button lands here with ?new={id}: download that
+    // file as soon as it is ready (v1 downloaded it straight away).
+    const [newId, setNewId] = useState<number | null>(null);
+    const downloaded = useRef(false);
+
+    useEffect(() => {
+        const id = Number(
+            new URLSearchParams(window.location.search).get('new'),
+        );
+        setNewId(id > 0 ? id : null);
+    }, []);
+
+    const newRow = exports.find((row) => row.id === newId);
+
+    useEffect(() => {
+        if (newRow?.status === 'completed' && !downloaded.current) {
+            downloaded.current = true;
+            window.location.assign(download.url(newRow.id));
+        }
+    }, [newRow?.status, newRow?.id]);
+
     return (
         <>
             <Head title="Exports" />
@@ -90,6 +111,16 @@ export default function ExportsIndex({ exports, keepDays }: Props) {
                     title="Exports"
                     description={`Excel files are generated in the background. Files are kept for ${keepDays} days.`}
                 />
+
+                {newRow &&
+                    (newRow.status === 'queued' ||
+                        newRow.status === 'processing') && (
+                        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+                            <Spinner className="size-4" />
+                            Preparing {newRow.file_name}. It will download
+                            automatically when it is ready.
+                        </div>
+                    )}
 
                 <div className="rounded-md border">
                     <Table>

@@ -21,6 +21,7 @@ final readonly class AdminResource
      * @param  class-string<Model>  $model
      * @param  list<Field>  $fields
      * @param  list<Column>  $columns
+     * @param  list<string>  $onlyRoles  Roles required on top of the permission (v1 hasAnyRole checks)
      * @param  string  $icon  Filament heroicon name, e.g. "heroicon-o-building-office"
      */
     public function __construct(
@@ -36,11 +37,21 @@ final readonly class AdminResource
         public ?string $sectionTitle = null,
         public int $gridColumns = 2,
         public bool $canCreate = true,
+        public array $onlyRoles = [],
     ) {}
 
     public function can(?User $user, string $ability): bool
     {
-        return $user instanceof User && $user->can("{$ability}_{$this->entity}");
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        // v1 canViewAny() overrides such as hasAnyRole(['super_admin']).
+        if ($this->onlyRoles !== [] && ! $user->hasAnyRole($this->onlyRoles)) {
+            return false;
+        }
+
+        return $user->can("{$ability}_{$this->entity}");
     }
 
     public function canViewAny(?User $user): bool

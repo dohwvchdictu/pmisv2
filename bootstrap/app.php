@@ -3,11 +3,13 @@
 use App\Http\Middleware\EnforceHrisSession;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Support\Alert;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,4 +31,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // 419 "Page Expired" (stale CSRF token, e.g. a tab left open past the
+        // idle timeout): instead of the bare error page, which Inertia shows
+        // in a modal, go to the login page if the session is gone, otherwise
+        // back to the page with a message so the user can retry.
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            if ($response->getStatusCode() !== 419 || $request->expectsJson()) {
+                return $response;
+            }
+
+            if ($request->user() === null) {
+                return to_route('login')->with('status', __('Your session has expired. Please sign in again.'));
+            }
+
+            Alert::warning(__('Page expired'), __('The page was open too long. Please try again.'), toast: false);
+
+            return back();
+        });
     })->create();

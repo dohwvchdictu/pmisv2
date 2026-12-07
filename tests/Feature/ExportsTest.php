@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Exports\UsersExport;
 use App\Models\Export;
 use App\Models\User;
+use App\Support\QueuedExports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
@@ -34,18 +36,23 @@ class ExportsTest extends TestCase
         $this->admin->assignRole('BAC Admin');
     }
 
-    public function test_users_export_runs_in_the_queue_and_matches_the_table_filters(): void
+    public function test_a_queued_export_runs_and_matches_the_table_filters(): void
     {
         User::factory()->create(['name' => 'Juan Dela Cruz', 'email' => 'juan@doh.test']);
         User::factory()->create(['name' => 'Maria Clara', 'email' => 'maria@doh.test']);
         User::factory()->create(['name' => 'Other Person', 'email' => 'other@example.test']);
 
-        $this->actingAs($this->admin)
-            ->post(route('administrator.users.export'), [
-                'filter' => ['search' => 'doh.test'],
-                'sort' => '-name',
-            ])
-            ->assertRedirect(route('exports.index'));
+        // The background-export pipeline, driven with the sample UsersExport
+        // (the Users page itself has no export, as in v1).
+        $query = ['filter' => ['search' => 'doh.test'], 'sort' => '-name'];
+        QueuedExports::start(
+            user: $this->admin,
+            type: 'users',
+            baseName: 'users',
+            query: $query,
+            rowCount: 2,
+            makeExport: fn (int $exportId): UsersExport => new UsersExport($exportId, $query),
+        );
 
         // QUEUE_CONNECTION=sync in tests: the whole job chain has already run.
         $export = Export::query()->sole();
@@ -64,24 +71,6 @@ class ExportsTest extends TestCase
         $this->assertSame('Maria Clara', $rows[1][2]);
         $this->assertSame('Juan Dela Cruz', $rows[2][2]);
         $this->assertCount(3, $rows);
-    }
-
-    public function test_export_requires_permission(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->post(route('administrator.users.export'))
-            ->assertForbidden();
-
-        $this->assertSame(0, Export::query()->count());
-    }
-
-    public function test_export_with_an_unknown_sort_is_rejected(): void
-    {
-        $this->actingAs($this->admin)
-            ->post(route('administrator.users.export'), ['sort' => 'password'])
-            ->assertStatus(400);
-
-        $this->assertSame(0, Export::query()->count());
     }
 
     public function test_exports_page_lists_only_the_users_own_exports(): void

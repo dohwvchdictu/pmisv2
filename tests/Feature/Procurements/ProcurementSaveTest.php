@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature\Procurements;
+
+use App\Http\Requests\Procurements\ProcurementRequest;
+use App\Models\BACType;
+use App\Models\Category;
+use App\Models\ClusterCommittee;
+use App\Models\Division;
+use App\Models\EndUser;
+use App\Models\FundSource;
+use App\Models\ModeOfProcurement;
+use App\Models\MopLot;
+use App\Models\PrItem;
+use App\Models\Procurement;
+use App\Models\ProcurementStage;
+use App\Models\ProvinceHuc;
+use App\Models\User;
+use App\Models\VenueSpecific;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+/**
+ * Create and Edit (v1 ProcurementCreatePage / ProcurementEditPage
+ * confirmSave): the rows v1 writes for the same form.
+ */
+class ProcurementSaveTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    /** @var array<string, mixed> */
+    private array $form;
+
+    private Category $category;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+        Date::setTestNow('2026-12-07 09:15:30');
+
+        $this->user = User::factory()->create();
+        foreach (['view_any_procurement', 'create_procurement', 'update_procurement'] as $name) {
+            $this->user->givePermissionTo(Permission::findOrCreate($name, 'web'));
+        }
+
+        // Seeded rows every PR starts on (Mode 1, Stage 1).
+        ModeOfProcurement::factory()->create(['id' => 1]);
+        ProcurementStage::factory()->create(['id' => 1]);
+        ProcurementStage::factory()->create(['id' => 3]);
+
+        $bac = BACType::query()->create(['abbreviation' => 'CAT A', 'name' => 'Category A', 'slug' => 'cat-a']);
+        $this->category = Category::factory()->create(['category' => 'Drugs & Medicines', 'bac_type_id' => $bac->id]);
+
+        $this->form = [
+            'pr_number' => '2026-0042',
+            'procurement_program_project' => 'Purchase of medicines',
+            'procurement_type' => 'perLot',
+            'date_receipt' => '2026-12-01',
+            'dtrack_no' => '',
+            'unicode' => 'UC-1',
+            'divisions_id' => Division::factory()->create()->id,
+            'cluster_committees_id' => ClusterCommittee::factory()->create()->id,
+            'category_id' => $this->category->id,
+            'venue_specific_id' => VenueSpecific::query()->create(['name' => 'Iloilo City Hall', 'slug' => 'ich', 'is_active' => true])->id,
+            'venue_province_huc_id' => ProvinceHuc::query()->create(['province_huc' => 'Iloilo City', 'slug' => 'ic', 'is_active' => true])->id,
+            'approved_ppmp' => true,
+            'app_updated' => false,
+            'immediate_date_needed' => 'ASAP',
+            'date_needed' => 'January 2027',
+            'end_users_id' => EndUser::factory()->create()->id,
+            'early_procurement' => false,
+            'fund_source_id' => FundSource::query()->create(['fundsources' => 'GAA 2026', 'slug' => 'gaa', 'is_active' => true])->id,
+            'expense_class' => '',
+            'abc' => '75,000.50',
+            'items' => [],
+        ];
+    }
+
+    protected function tearDown(): void
+    {
+        Date::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_create_needs_create_procurement(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/procurements/create')->assertForbidden();
+        $this->actingAs($this->user)
+            ->get('/procurements/create?early=1')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('procurements/form')
+                ->where('mode', 'create')
+                ->where('procurement.early_procurement', true));
+    }
+
+    public function test_review_validates_without_saving(): void
+    {
+        $this->actingAs($this->user)
+            ->from('/procurements/create')
+            ->post('/procurements', [...$this->form, 'review' => true])
+            ->assertRedirect('/procurements/create')
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('procurements', 0);
+    }
+
+    public function test_v1_validation(): void
+    {
+        Procurement::factory()->create(['pr_number' => '2026-0042']);
+
+        $this->actingAs($this->user)
+            ->post('/procurements', [...$this->form, 'unicode' => '', 'abc' => '0', 'pr_number' => '2026-0042'])
+            ->assertSessionHasErrors([
+                'pr_number' => 'The PR Number has already been taken.',
+                'unicode' => 'The UniCode field is required.',
+                'abc' => 'The ABC field must be at least 1.',
+            ]);
+
+        $this->actingAs($this->user)
+            ->post('/procurements', [...$this->form, 'pr_number' => '26-1'])
+            ->assertSessionHasErrors(['pr_number' => 'The PR Number field format is invalid.']);
+
+        $this->actingAs($this->user)
+            ->post('/procurements', [...$this->form, 'procurement_type' => 'perItem', 'items' => [
+                ['uid' => 'a', 'item_no' => 1, 'description' => '', 'amount' => '10'],
+            ]])
+            ->assertSessionHasErrors(['items.0.description' => 'Item Description is Empty']);
+    }
+
+    public function test_create_per_lot_writes_v1_rows(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/procurements', $this->form)
+            ->assertRedirect('/procurements');
+
+        $procID = 'BAC2026-004220261207091530';
+        $procurement = Procurement::query()->findOrFail($procID);
+
+        $this->assertSame('perLot', $procurement->procurement_type);
+        $this->assertSame('75000.50', (string) $procurement->abc);
+        $this->assertSame('above 50k', $procurement->abc_50k);
+        $this->assertSame('Drugs & Medicines - Iloilo City Hall, Iloilo City', $procurement->category_venue);
+        $this->assertSame($this->category->category_type_id, $procurement->category_type_id);
+        $this->assertSame((string) $this->category->bac_type_id, (string) $procurement->bac_type_id);
+        $this->assertNull($procurement->dtrack_no);
+        $this->assertNull($procurement->expense_class);
+        $this->assertSame(1, (int) $procurement->approved_ppmp);
+
+        $this->assertDatabaseHas('mop_lot', ['procID' => $procID, 'uid' => 'MOP-1-1', 'mode_of_procurement_id' => 1, 'mode_order' => 1]);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $procID, 'pr_stage_id' => 1, 'stage_history' => '1']);
+        $this->assertDatabaseCount('pr_items', 0);
+    }
+
+    public function test_create_per_item_saves_items_in_reverse_like_v1(): void
+    {
+        $this->actingAs($this->user)
+            ->post('/procurements', [...$this->form, 'procurement_type' => 'perItem', 'abc' => '1', 'items' => [
+                ['uid' => 'a', 'item_no' => 1, 'description' => 'Paracetamol', 'amount' => '1,000.00'],
+                ['uid' => 'b', 'item_no' => 2, 'description' => 'Amoxicillin', 'amount' => '2500.25'],
+            ]])
+            ->assertRedirect('/procurements');
+
+        $procID = 'BAC2026-004220261207091530';
+        // v1 saved array_reverse(items): the last item is "-1".
+        $this->assertSame('Amoxicillin', PrItem::query()->findOrFail("{$procID}-1")->description);
+        $this->assertSame('2', (string) PrItem::query()->findOrFail("{$procID}-1")->item_no);
+        $this->assertSame('Paracetamol', PrItem::query()->findOrFail("{$procID}-2")->description);
+        // ABC is the item total.
+        $this->assertSame('3500.25', (string) Procurement::query()->findOrFail($procID)->abc);
+
+        foreach (["{$procID}-1", "{$procID}-2"] as $prItemID) {
+            $this->assertDatabaseHas('mop_item', ['procID' => $procID, 'prItemID' => $prItemID, 'uid' => 'MOP-1-1', 'mode_of_procurement_id' => 1]);
+            $this->assertDatabaseHas('pr_item_prstage', ['procID' => $procID, 'prItemID' => $prItemID, 'pr_stage_id' => 1, 'stage_history' => '1']);
+        }
+        $this->assertDatabaseCount('mop_lot', 0);
+    }
+
+    public function test_edit_updates_and_returns_to_the_list(): void
+    {
+        $procurement = Procurement::factory()->create(['pr_number' => '2026-0042']);
+
+        $this->actingAs($this->user)
+            ->get("/procurements/{$procurement->procID}/edit?page=2&filter%5Bdivision%5D=3")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('mode', 'edit')
+                ->where('backQuery', 'page=2&filter%5Bdivision%5D=3')
+                ->where('procurement.pr_number', '2026-0042'));
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$procurement->procID}?page=2", [...$this->form, 'procurement_program_project' => 'Renamed'])
+            ->assertRedirect('/procurements?page=2');
+
+        $this->assertSame('Renamed', $procurement->fresh()?->procurement_program_project);
+    }
+
+    public function test_edit_with_a_blank_pr_number_generates_one(): void
+    {
+        $procurement = Procurement::factory()->create(['pr_number' => null]);
+        DB::table('pr_counters')->insert(['year' => 2027, 'last_number' => 7]);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$procurement->procID}", [...$this->form, 'pr_number' => '', 'early_procurement' => true])
+            ->assertSessionHasNoErrors();
+
+        // Early Procurement takes next year's series.
+        $this->assertSame('2027-0008', $procurement->fresh()?->pr_number);
+    }
+
+    public function test_type_conversion_rules(): void
+    {
+        // Untouched Per Lot PR: may become Per Item; lot rows stay as history.
+        $lot = Procurement::factory()->create(['pr_number' => '2026-0042']);
+        MopLot::query()->create(['procID' => $lot->procID, 'uid' => 'MOP-1-1', 'mode_of_procurement_id' => 1, 'mode_order' => 1]);
+        DB::table('pr_lot_prstage')->insert(['procID' => $lot->procID, 'pr_stage_id' => 1, 'stage_history' => '1']);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$lot->procID}", [...$this->form, 'procurement_type' => 'perItem', 'items' => [
+                ['uid' => 'x', 'item_no' => 1, 'description' => 'Gloves', 'amount' => '100'],
+            ]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('perItem', $lot->fresh()?->procurement_type);
+        $this->assertDatabaseHas('pr_items', ['prItemID' => "{$lot->procID}-1", 'item_no' => '1']);
+        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => "{$lot->procID}-1", 'pr_stage_id' => 1]);
+        $this->assertDatabaseHas('mop_lot', ['procID' => $lot->procID]);
+
+        // Per Item -> Per Lot is never allowed.
+        $this->actingAs($this->user)
+            ->put("/procurements/{$lot->procID}", [...$this->form, 'procurement_type' => 'perLot'])
+            ->assertSessionHasErrors(['procurement_type' => ProcurementRequest::TYPE_LOCKED]);
+
+        // A Per Lot PR past stage 1 is locked.
+        $moved = Procurement::factory()->create(['pr_number' => '2026-0050']);
+        DB::table('pr_lot_prstage')->insert(['procID' => $moved->procID, 'pr_stage_id' => 3]);
+        $this->actingAs($this->user)
+            ->put("/procurements/{$moved->procID}", [...$this->form, 'pr_number' => '2026-0050', 'procurement_type' => 'perItem', 'items' => [
+                ['uid' => 'x', 'item_no' => 1, 'description' => 'Gloves', 'amount' => '100'],
+            ]])
+            ->assertSessionHasErrors(['procurement_type' => ProcurementRequest::TYPE_LOCKED]);
+    }
+
+    public function test_edit_items_are_matched_renumbered_and_removed(): void
+    {
+        $procurement = Procurement::factory()->perItem()->create(['pr_number' => '2026-0042']);
+        $id = $procurement->procID;
+        foreach ([['-1', '2', 'Second'], ['-2', '1', 'First']] as [$suffix, $no, $description]) {
+            PrItem::factory()->create(['procID' => $id, 'prItemID' => $id.$suffix, 'item_no' => $no, 'description' => $description, 'amount' => 10]);
+        }
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}", [...$this->form, 'procurement_type' => 'perItem', 'items' => [
+                // "First" is removed; "Second" moves up to item 1; a new item is added.
+                ['uid' => $id.'-1', 'prItemID' => $id.'-1', 'item_no' => 2, 'description' => 'Second (edited)', 'amount' => '20'],
+                ['uid' => 'new', 'prItemID' => null, 'item_no' => 3, 'description' => 'Third', 'amount' => '30'],
+            ]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-1', 'item_no' => '1', 'description' => 'Second (edited)']);
+        // New item: "{procID}-{item_no}" after renumbering, so it takes over "-2" (v1).
+        $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-2', 'item_no' => '2', 'description' => 'Third']);
+        $this->assertDatabaseCount('pr_items', 2);
+        $this->assertSame('50.00', (string) $procurement->fresh()?->abc);
+    }
+}

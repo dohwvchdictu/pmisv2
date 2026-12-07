@@ -38,6 +38,17 @@ final class Alert
         self::flash('info', $title, $text, $toast, $position);
     }
 
+    /**
+     * A toast an action returned (title, text and its icon).
+     *
+     * @param  array{title: string, text: string, icon: string}  $alert
+     */
+    public static function show(array $alert): void
+    {
+        $icon = in_array($alert['icon'], ['success', 'error', 'warning', 'info'], true) ? $alert['icon'] : 'info';
+        self::flash($icon, $alert['title'], $alert['text'], true, self::TOP_END);
+    }
+
     private static function flash(string $icon, string $title, ?string $text, bool $toast, string $position): void
     {
         Inertia::flash('alert', [

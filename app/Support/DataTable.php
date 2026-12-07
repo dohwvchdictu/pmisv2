@@ -20,11 +20,14 @@ class DataTable
 
     public const int DEFAULT_PER_PAGE = 25;
 
-    public static function perPage(Request $request): int
+    /**
+     * @param  list<int>  $options
+     */
+    public static function perPage(Request $request, array $options = self::PER_PAGE_OPTIONS, int $default = self::DEFAULT_PER_PAGE): int
     {
-        $perPage = $request->integer('per_page', self::DEFAULT_PER_PAGE);
+        $perPage = $request->integer('per_page', $default);
 
-        return in_array($perPage, self::PER_PAGE_OPTIONS, true) ? $perPage : self::DEFAULT_PER_PAGE;
+        return in_array($perPage, $options, true) ? $perPage : $default;
     }
 
     /**
@@ -43,9 +46,10 @@ class DataTable
     /**
      * The current table state, echoed back so the page can render controls.
      *
+     * @param  list<int>  $options
      * @return array{filter: array<string, string>, sort: string|null, per_page: int, per_page_options: list<int>}
      */
-    public static function state(Request $request, string $defaultSort): array
+    public static function state(Request $request, string $defaultSort, array $options = self::PER_PAGE_OPTIONS, int $default = self::DEFAULT_PER_PAGE): array
     {
         /** @var array<string, string> $filter */
         $filter = array_filter(
@@ -56,8 +60,8 @@ class DataTable
         return [
             'filter' => $filter,
             'sort' => $request->string('sort')->toString() ?: $defaultSort,
-            'per_page' => self::perPage($request),
-            'per_page_options' => self::PER_PAGE_OPTIONS,
+            'per_page' => self::perPage($request, $options, $default),
+            'per_page_options' => $options,
         ];
     }
 }

@@ -53,7 +53,7 @@ class ResourceTest extends TestCase
         $this->assertSame([
             'b-a-c-types', 'categories', 'category-types', 'cluster-committees', 'divisions', 'end-users',
             'fund-source-groups', 'fund-sources', 'mode-of-procurements', 'procurement-stages', 'province-hucs',
-            'remarks', 'fund-classes', 'suppliers', 'venue-specifics', 'bidding-statuses',
+            'remarks', 'fund-classes', 'suppliers', 'venue-specifics', 'bidding-statuses', 'permissions',
         ], array_keys(Registry::all()));
     }
 
@@ -89,7 +89,6 @@ class ResourceTest extends TestCase
                 ->has('groups', 1)
                 ->has('groups.0.items', 1)
                 ->where('groups.0.items.0.href', '/administrator/divisions')
-                ->where('groups.0.items.0.count', 2)
                 ->has('adminNav', 1)
                 ->where('adminNav.0.items.0.label', 'Divisions'));
     }
@@ -118,7 +117,8 @@ class ResourceTest extends TestCase
             ->get('/administrator')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->has('adminNav', 1)
-                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Users', 'Roles', 'Permissions', 'Audit Trail']));
+                // Permissions needs the permission too (not granted here); Roles and Audit Trail follow the super_admin role.
+                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Users', 'Roles', 'Audit Trail']));
     }
 
     public function test_lists_searches_and_filters_records(): void

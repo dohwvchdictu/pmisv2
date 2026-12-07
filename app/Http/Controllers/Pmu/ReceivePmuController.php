@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\Pmu;
+
+use App\Http\Controllers\Controller;
+use App\Models\Pmu;
+use App\Support\Alert;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
+
+/**
+ * PMU list: v1's bulk "Mark as Received".
+ */
+class ReceivePmuController extends Controller
+{
+    /**
+     * v1 confirmBulkReceive(): the date (Manila time) and remarks go on every
+     * selected NOA, one update each so each is audited.
+     */
+    public function __invoke(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'noas' => ['required', 'array', 'min:1'],
+            'noas.*' => ['string'],
+            'date_received' => ['required', 'date'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'date_received.required' => 'Received date is required.',
+            'date_received.date' => 'Please enter a valid date.',
+        ]);
+
+        $at = Date::parse($data['date_received'], PmuController::TIMEZONE)->utc();
+
+        foreach ($data['noas'] as $noa) {
+            Pmu::query()->where('notice_of_award_number', $noa)->first()?->update([
+                'date_received' => $at,
+                'received_remarks' => ($data['remarks'] ?? '') !== '' ? $data['remarks'] : null,
+            ]);
+        }
+
+        $count = count($data['noas']);
+        Alert::success('Bulk Receive Successful!', "{$count} NOA(s) have been marked as received.");
+
+        return back();
+    }
+}

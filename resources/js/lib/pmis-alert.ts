@@ -37,3 +37,34 @@ export function showAlert({
         customClass: { container: 'swal-z-index-max' },
     });
 }
+
+/**
+ * A confirmation prompt (v1's Filament delete confirmations): resolves true
+ * when the user confirms.
+ */
+export async function confirmAlert({
+    title,
+    text,
+    confirmText = 'Confirm',
+    danger = false,
+}: {
+    title: string;
+    text?: string;
+    confirmText?: string;
+    danger?: boolean;
+}): Promise<boolean> {
+    const result = await Swal.fire({
+        title,
+        text,
+        icon: danger ? 'warning' : 'question',
+        showCancelButton: true,
+        confirmButtonText: confirmText,
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: danger ? '#dc2626' : '#059669',
+        reverseButtons: true,
+        focusCancel: danger,
+        customClass: { container: 'swal-z-index-max' },
+    });
+
+    return result.isConfirmed;
+}

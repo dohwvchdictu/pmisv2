@@ -1,12 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { AdminIcon } from '@/components/admin/admin-icon';
 
-type Tile = { label: string; href: string; icon: string; count: number | null };
+type Tile = { label: string; href: string; icon: string };
 type Group = { label: string; items: Tile[] };
 
 /**
  * Administrator overview: every table the user may manage, grouped as in
- * v1's panel navigation, with record counts. The breadcrumb names the page.
+ * v1's panel navigation. The breadcrumb names the page.
  */
 export default function AdminOverview({ groups }: { groups: Group[] }) {
     return (
@@ -43,14 +43,6 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                                         <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">
                                             {tile.label}
                                         </span>
-                                        {tile.count !== null && (
-                                            <span className="block text-xs text-gray-500 dark:text-neutral-400">
-                                                {tile.count.toLocaleString()}{' '}
-                                                {tile.count === 1
-                                                    ? 'record'
-                                                    : 'records'}
-                                            </span>
-                                        )}
                                     </span>
                                 </Link>
                             ))}

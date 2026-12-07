@@ -11,22 +11,14 @@ use Inertia\Response;
 
 /**
  * /administrator: the admin home (v1 opened the Filament panel's first page).
- * Lists every table the user may manage, with record counts.
+ * Lists every table the user may manage, grouped as in the admin navigation.
  */
 class OverviewController extends Controller
 {
     public function __invoke(#[CurrentUser] User $user): Response
     {
-        $counts = Registry::counts();
-
-        $groups = array_map(fn (array $group): array => [
-            'label' => $group['label'],
-            'items' => array_map(fn (array $item): array => [
-                ...$item,
-                'count' => $counts[$item['href']] ?? null,
-            ], $group['items']),
-        ], Registry::navigation($user));
-
-        return Inertia::render('administrator/overview', ['groups' => $groups]);
+        return Inertia::render('administrator/overview', [
+            'groups' => Registry::navigation($user),
+        ]);
     }
 }
