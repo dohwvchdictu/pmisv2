@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
+import { EMPTY, TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
 import { cn } from '@/lib/utils';
 
 export type PmuRow = {
@@ -29,15 +30,15 @@ export type PmuRow = {
 export type Badge = { label: string; tone: string };
 
 const TONES: Record<string, string> = {
-    gray: 'bg-gray-100 text-gray-700 dark:bg-neutral-700 dark:text-gray-200',
+    gray: 'bg-muted text-muted-foreground',
     slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
-    teal: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
+    teal: 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300',
     emerald:
-        'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-    red: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-    orange: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
-    blue: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-    amber: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+        'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+    red: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
+    orange: 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
+    blue: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
+    amber: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
 };
 
 export function Pill({
@@ -50,7 +51,7 @@ export function Pill({
     return (
         <span
             className={cn(
-                'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
+                'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
                 TONES[tone] ?? TONES.gray,
             )}
         >
@@ -80,7 +81,7 @@ export const ISSUANCE: Record<string, Badge> = {
     on_track: { label: 'On Track', tone: 'emerald' },
 };
 
-const Dash = () => <span className="text-gray-400">—</span>;
+const Dash = () => <span className="text-muted-foreground">—</span>;
 
 /** v1's PR link (to the Procurement view, for view_procurement). */
 export function PrLink({ procID, pr }: { procID: string; pr: string | null }) {
@@ -91,7 +92,7 @@ export function PrLink({ procID, pr }: { procID: string; pr: string | null }) {
             href={`/procurements/${procID}/view`}
             target="_blank"
             rel="noreferrer"
-            className="font-semibold whitespace-nowrap text-emerald-700 hover:underline dark:text-emerald-400"
+            className="font-medium whitespace-nowrap text-emerald-700 hover:underline dark:text-emerald-400"
         >
             {pr}
         </a>
@@ -156,13 +157,13 @@ export function Pager({
     }
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-gray-600 dark:text-gray-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <label className="flex items-center gap-2">
                 Show
                 <select
                     value={pager.perPage}
                     onChange={(e) => pager.setPerPage(Number(e.target.value))}
-                    className="rounded-lg border border-gray-300 px-2 py-1 dark:border-neutral-600 dark:bg-neutral-700"
+                    className="h-8 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                     {options.map((n) => (
                         <option key={n} value={n}>
@@ -217,15 +218,14 @@ export function PmuRowsTable({
     showStatus?: boolean;
 }) {
     const pager = usePager(rows);
-    const th =
-        'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300';
-    const td = 'px-3 py-2.5 text-sm whitespace-nowrap';
+    const th = TH;
+    const td = cn(TD, 'whitespace-nowrap');
 
     return (
         <div className="space-y-3">
-            <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
-                    <thead className="bg-gray-50 dark:bg-neutral-900">
+            <div className="overflow-x-auto rounded-lg border bg-card">
+                <table className="min-w-full">
+                    <thead className={THEAD}>
                         <tr>
                             <th className={th}>PR Number</th>
                             <th className={th}>Title / Description</th>
@@ -253,12 +253,12 @@ export function PmuRowsTable({
                             <th className={th}>Remarks</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 bg-white dark:divide-neutral-700 dark:bg-neutral-800">
+                    <tbody>
                         {pager.shown.length === 0 ? (
                             <tr>
                                 <td
                                     colSpan={16}
-                                    className="px-3 py-8 text-center text-sm text-gray-500"
+                                    className={EMPTY}
                                 >
                                     {showStatus
                                         ? 'No items found.'
@@ -273,14 +273,14 @@ export function PmuRowsTable({
                                         : null;
 
                                 return (
-                                    <tr key={`${r.procID}-${pager.offset + i}`}>
+                                    <tr key={`${r.procID}-${pager.offset + i}`} className={TROW}>
                                         <td className={td}>
                                             <PrLink
                                                 procID={r.procID}
                                                 pr={r.pr_number}
                                             />
                                         </td>
-                                        <td className="max-w-sm min-w-64 px-3 py-2.5 text-sm">
+                                        <td className={cn(TD, 'max-w-sm min-w-64')}>
                                             {r.description}
                                         </td>
                                         <td className={cn(td, 'text-right')}>
@@ -289,7 +289,7 @@ export function PmuRowsTable({
                                         <td className={cn(td, 'text-right')}>
                                             {r.awarded_amount ?? <Dash />}
                                         </td>
-                                        <td className="min-w-40 px-3 py-2.5 text-sm">
+                                        <td className={cn(TD, 'min-w-40')}>
                                             {r.supplier ?? <Dash />}
                                         </td>
                                         <td className={td}>
@@ -382,7 +382,7 @@ export function PmuRowsTable({
                                             />
                                         </td>
                                         <td
-                                            className="max-w-xs px-3 py-2.5 text-sm"
+                                            className={cn(TD, 'max-w-xs')}
                                             title={r.remarks ?? ''}
                                         >
                                             {r.remarks ? (

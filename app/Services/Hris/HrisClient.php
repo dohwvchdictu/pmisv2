@@ -156,7 +156,7 @@ class HrisClient
             : 'employee/image/'.rawurlencode($photoUrl);
 
         try {
-            $response = $this->http()->withToken($token)->timeout(5)->get($url);
+            $response = $this->http()->accept('image/*, */*')->withToken($token)->timeout(15)->retry(2, 500, throw: false)->get($url);
         } catch (Throwable $e) {
             Log::warning('HRIS photo fetch failed', ['message' => $e->getMessage()]);
 

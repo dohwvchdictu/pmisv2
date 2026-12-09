@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import { createInertiaApp } from '@inertiajs/react';
 import { FlashAlerts } from '@/components/pmis/flash-alerts';
 import { TooltipProvider } from '@/components/ui/tooltip';

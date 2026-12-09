@@ -1,6 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, PencilLine, Send, X } from 'lucide-react';
 import { useState } from 'react';
+import { EMPTY, TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
+import { PageHeader } from '@/components/pmis/page-header';
 import {
     ISSUANCE,
     Pill,
@@ -10,6 +12,8 @@ import {
     Pager,
 } from '@/components/pmis/pmu-rows';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -80,7 +84,7 @@ const FIELDS = [
 ] as const;
 
 const INPUT =
-    'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white';
+    'mt-1 block w-full rounded-md border bg-background px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
 const fmtDate = (value: string | null) =>
     value
@@ -159,19 +163,16 @@ export default function PmuEdit({
         });
     };
 
-    const th =
-        'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300';
-    const td = 'px-3 py-2.5 text-sm whitespace-nowrap';
-    const dash = <span className="text-gray-400">—</span>;
+    const th = TH;
+    const td = cn(TD, 'whitespace-nowrap');
+    const dash = <span className="text-muted-foreground">—</span>;
 
     return (
         <>
             <Head title="PMU" />
-            <div className="space-y-5 pb-4">
-                <div className="flex items-center justify-between gap-3">
-                    <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                        Update PMU
-                    </h1>
+            <PageHeader
+                title="Update PMU"
+                actions={
                     <Button
                         variant="outline"
                         onClick={() => router.get('/pmu')}
@@ -179,16 +180,17 @@ export default function PmuEdit({
                         <ArrowLeft />
                         Back to PMU
                     </Button>
-                </div>
+                }
+            />
+            <>
 
-                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-                    <div className="h-1.5 bg-emerald-600" />
-                    <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4">
-                        <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-900/20">
+                <Card className="p-5">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                        <div className="rounded-lg bg-emerald-100/60 p-3 dark:bg-emerald-500/10">
                             <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                 Notice of Award No.
                             </p>
-                            <p className="text-lg font-bold text-emerald-800 dark:text-emerald-200">
+                            <p className="text-lg font-semibold text-emerald-800 dark:text-emerald-200">
                                 {noa}
                             </p>
                         </div>
@@ -202,7 +204,7 @@ export default function PmuEdit({
                         />
                         <div>
                             <div className="flex items-center justify-between">
-                                <p className="text-xs font-medium text-gray-500">
+                                <p className="text-xs font-medium text-muted-foreground">
                                     Remarks
                                 </p>
                                 <button
@@ -214,15 +216,15 @@ export default function PmuEdit({
                                     Edit
                                 </button>
                             </div>
-                            <p className="mt-0.5 text-sm whitespace-pre-line text-gray-900 dark:text-white">
+                            <p className="mt-0.5 text-sm whitespace-pre-line">
                                 {remarks || '—'}
                             </p>
                         </div>
                     </div>
-                </div>
+                </Card>
 
                 {selected.length > 0 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 dark:border-emerald-800 dark:bg-emerald-900/20">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
                         <div>
                             <p className="font-semibold text-emerald-800 dark:text-emerald-200">
                                 {selected.length} item(s) selected
@@ -259,28 +261,27 @@ export default function PmuEdit({
                     </div>
                 )}
 
-                <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-                    <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
+                <Card className="gap-0 overflow-hidden p-0">
+                    <div className="p-4">
+                        <h2 className="text-sm font-semibold">
                             Linked PRs / Items{' '}
-                            <span className="ml-1 rounded-full bg-emerald-100 px-2 text-xs text-emerald-700">
+                            <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 tabular-nums dark:bg-emerald-500/20 dark:text-emerald-300">
                                 {rows.length}
                             </span>
-                        </h3>
-                        <p className="text-xs text-gray-500">
+                        </h2>
+                        <p className="text-xs text-muted-foreground">
                             Select items to bulk-edit PMU contract details
                         </p>
                     </div>
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-                        <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
-                            <thead className="bg-gray-50 dark:bg-neutral-900">
-                                <tr>
+                    <div className="overflow-x-auto border-t">
+                        <table className="min-w-full">
+                            <thead className={THEAD}>
+                                <tr className="border-b">
                                     <th className={cn(th, 'w-10')}>
-                                        <input
-                                            type="checkbox"
+                                        <Checkbox
                                             aria-label="Select all on this page"
                                             checked={pageAllSelected}
-                                            onChange={() =>
+                                            onCheckedChange={() =>
                                                 setSelected((s) =>
                                                     pageAllSelected
                                                         ? s.filter(
@@ -297,7 +298,6 @@ export default function PmuEdit({
                                                           ],
                                                 )
                                             }
-                                            className="size-4 accent-emerald-600"
                                         />
                                     </th>
                                     {[
@@ -326,13 +326,10 @@ export default function PmuEdit({
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
+                            <tbody>
                                 {pager.shown.length === 0 ? (
                                     <tr>
-                                        <td
-                                            colSpan={19}
-                                            className="px-3 py-8 text-center text-sm text-gray-500"
-                                        >
+                                        <td colSpan={19} className={EMPTY}>
                                             No linked PRs or items found.
                                         </td>
                                     </tr>
@@ -348,18 +345,18 @@ export default function PmuEdit({
                                             <tr
                                                 key={r.key}
                                                 className={cn(
+                                                    TROW,
                                                     selected.includes(r.key) &&
                                                         'bg-emerald-50/60 dark:bg-emerald-500/5',
                                                 )}
                                             >
                                                 <td className={td}>
-                                                    <input
-                                                        type="checkbox"
+                                                    <Checkbox
                                                         aria-label={`Select ${r.pr_number ?? ''} ${r.description ?? ''}`}
                                                         checked={selected.includes(
                                                             r.key,
                                                         )}
-                                                        onChange={() =>
+                                                        onCheckedChange={() =>
                                                             toggle(r.key)
                                                         }
                                                         title={
@@ -368,10 +365,8 @@ export default function PmuEdit({
                                                                 : undefined
                                                         }
                                                         className={cn(
-                                                            'size-4',
-                                                            r.forwarded
-                                                                ? 'accent-teal-600'
-                                                                : 'accent-emerald-600',
+                                                            r.forwarded &&
+                                                                'data-[state=checked]:border-teal-600 data-[state=checked]:bg-teal-600',
                                                         )}
                                                     />
                                                 </td>
@@ -381,7 +376,7 @@ export default function PmuEdit({
                                                         pr={r.pr_number}
                                                     />
                                                 </td>
-                                                <td className="max-w-sm min-w-64 px-3 py-2.5 text-sm">
+                                                <td className={cn(TD, 'max-w-sm min-w-64')}>
                                                     {r.description}
                                                 </td>
                                                 <td
@@ -400,7 +395,7 @@ export default function PmuEdit({
                                                 >
                                                     {r.awarded_amount ?? dash}
                                                 </td>
-                                                <td className="min-w-40 px-3 py-2.5 text-sm">
+                                                <td className={cn(TD, 'min-w-40')}>
                                                     {r.supplier ?? dash}
                                                 </td>
                                                 <td className={td}>
@@ -474,7 +469,7 @@ export default function PmuEdit({
                                                             }
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="text-blue-600 hover:underline"
+                                                            className="text-blue-600 hover:underline dark:text-blue-400"
                                                         >
                                                             Link
                                                         </a>
@@ -488,7 +483,7 @@ export default function PmuEdit({
                                                             href={r.po.ntp_link}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="text-blue-600 hover:underline"
+                                                            className="text-blue-600 hover:underline dark:text-blue-400"
                                                         >
                                                             Link
                                                         </a>
@@ -496,7 +491,7 @@ export default function PmuEdit({
                                                         dash
                                                     )}
                                                 </td>
-                                                <td className="max-w-xs px-3 py-2.5 text-sm">
+                                                <td className={cn(TD, 'max-w-xs')}>
                                                     {r.po.remarks || dash}
                                                 </td>
                                                 <td className={td}>
@@ -513,7 +508,7 @@ export default function PmuEdit({
                                                     )}
                                                     {r.forwarded &&
                                                         r.forwarded_at && (
-                                                            <p className="mt-1 text-[11px] text-gray-500">
+                                                            <p className="mt-1 text-[11px] text-muted-foreground">
                                                                 {r.forwarded_at}
                                                             </p>
                                                         )}
@@ -525,9 +520,11 @@ export default function PmuEdit({
                             </tbody>
                         </table>
                     </div>
-                    <Pager pager={pager} />
-                </section>
-            </div>
+                    <div className="border-t px-4 py-3">
+                        <Pager pager={pager} />
+                    </div>
+                </Card>
+            </>
 
             {editing && (
                 <BulkEditDialog
@@ -567,10 +564,10 @@ export default function PmuEdit({
 function Info({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <p className="text-xs font-medium text-gray-500">{label}</p>
-            <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
-                {value}
+            <p className="text-xs font-medium text-muted-foreground">
+                {label}
             </p>
+            <p className="mt-0.5 text-sm font-semibold">{value}</p>
         </div>
     );
 }
@@ -594,18 +591,16 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600',
+                    'max-h-[90dvh] overflow-y-auto',
                     wide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {title}
-                    </DialogTitle>
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description ?? ' '}</DialogDescription>
                 </DialogHeader>
                 {children}
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-gray-100 bg-background px-6 py-4 dark:border-neutral-700">
+                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t bg-background px-6 py-4">
                     {footer}
                 </DialogFooter>
             </DialogContent>
@@ -665,7 +660,7 @@ function BulkEditDialog({
         placeholder?: string,
     ) => (
         <label className="block">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+            <span className="text-sm font-medium">
                 {label}
                 {key === 'po_contract_number' && (
                     <span className="ml-1 text-red-500">*</span>
@@ -707,7 +702,7 @@ function BulkEditDialog({
             }
         >
             {deadline && (
-                <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+                <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                     PO Date Deadline: <strong>{fmtDate(deadline)}</strong>
                 </div>
             )}
@@ -720,11 +715,11 @@ function BulkEditDialog({
                     'e.g. 2026-01-0001',
                 )}
                 <label className="block">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                    <span className="text-sm font-medium">
                         Contract Amount
                     </span>
                     <div className="relative">
-                        <span className="absolute top-1/2 left-3 mt-0.5 -translate-y-1/2 text-sm text-gray-500">
+                        <span className="absolute top-1/2 left-3 mt-0.5 -translate-y-1/2 text-sm text-muted-foreground">
                             ₱
                         </span>
                         <input
@@ -762,7 +757,7 @@ function BulkEditDialog({
                 )}
                 {field('date_coa_stamped_received', 'Stamped Received of COA')}
                 <label className="block">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                    <span className="text-sm font-medium">
                         PO Status
                     </span>
                     <select
@@ -791,7 +786,7 @@ function BulkEditDialog({
                         )}
                 </label>
                 <label className="block md:col-span-2">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                    <span className="text-sm font-medium">
                         Remarks
                     </span>
                     <textarea
@@ -861,7 +856,7 @@ function ForwardDialog({
                     {pending > 0 && <Pill tone="amber">{pending} pending</Pill>}
                 </div>
                 {already > 0 && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                    <p className="rounded-lg bg-amber-50/70 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
                         <strong>Note:</strong> {already} item(s) already
                         forwarded — their date will be updated to the date you
                         enter below.
@@ -937,7 +932,7 @@ function RemarksDialog({
         >
             <label className="block">
                 <span className="text-sm font-medium">
-                    Remarks <span className="text-gray-400">(optional)</span>
+                    Remarks <span className="text-muted-foreground">(optional)</span>
                 </span>
                 <textarea
                     rows={4}

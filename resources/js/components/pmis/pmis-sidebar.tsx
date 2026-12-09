@@ -1,442 +1,320 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { ComponentType, ReactNode, SVGProps } from 'react';
-import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
-    AdministratorIcon,
-    ApprovedPrIcon,
-    ChartIcon,
-    DashboardIcon,
-    DocumentIcon,
-    ModeOfProcurementIcon,
-    PmuIcon,
-    ProcurementIcon,
-    ReportsIcon,
-    ScheduleIcon,
-    SupplyIcon,
-    TableIcon,
-} from '@/components/pmis/pmis-icons';
+    HoverCard,
+    HoverCardContent,
+    HoverCardTrigger,
+} from '@/components/ui/hover-card';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useCan } from '@/hooks/use-can';
+import {
+    administrator,
+    isActiveUrl,
+    isGroup,
+    main,
+    reports,
+} from '@/lib/navigation';
+import type { NavGroup, NavLinkItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-
-type MenuLink = {
-    label: string;
-    /** v1 URL (kept so bookmarks carry over). */
-    href: string;
-    icon: Icon;
-    /** Spatie permission v1 checks with @can; omitted = always shown. */
-    permission?: string;
-};
-
-/** v1 sidebar order (components/partials/sidebar.blade.php). */
-const MAIN: MenuLink[] = [
-    { label: 'Dashboard', href: '/dashboard', icon: DashboardIcon },
-    {
-        label: 'Procurement',
-        href: '/procurements',
-        icon: ProcurementIcon,
-        permission: 'view_any_procurement',
-    },
-    {
-        label: 'BAC Approved PR',
-        href: '/bac-approved-pr',
-        icon: ApprovedPrIcon,
-        permission: 'view_any_b::a::c::approved::p::r',
-    },
-    {
-        label: 'Schedule for PR',
-        href: '/schedule-for-procurement',
-        icon: ScheduleIcon,
-        permission: 'view_any_schedule::for::procurement',
-    },
-    {
-        label: 'Mode of PR',
-        href: '/mode-of-procurement',
-        icon: ModeOfProcurementIcon,
-        permission: 'view_any_mode::of::procurement',
-    },
-    { label: 'PMU', href: '/pmu', icon: PmuIcon, permission: 'view_any_pmu' },
-    {
-        label: 'Supply',
-        href: '/supply',
-        icon: SupplyIcon,
-        permission: 'view_any_supply',
-    },
-];
-
-const PMR_REPORTS: MenuLink[] = [
-    { label: 'PMR (CAT A)', href: '/reports/pmr-cat-a', icon: TableIcon },
-    { label: 'PMR (CAT B)', href: '/reports/pmr-cat-b', icon: TableIcon },
-];
-
-const BAC_REPORTS: MenuLink[] = [
-    {
-        label: "PR's Received (A)",
-        href: '/reports/bac/prs-received',
-        icon: DocumentIcon,
-    },
-    {
-        label: "PR's Received (B)",
-        href: '/reports/bac/prs-received-b',
-        icon: DocumentIcon,
-    },
-    {
-        label: 'Procurement Status',
-        href: '/reports/bac/procurement-status',
-        icon: ChartIcon,
-    },
-];
-
-const ITEM =
-    'flex w-full items-center gap-x-3 rounded-lg border-l-4 px-3 py-2 text-xs font-medium transition-all duration-200';
-const ITEM_ACTIVE =
-    'border-l-emerald-600 bg-emerald-50 text-emerald-600 dark:border-l-emerald-600 dark:bg-emerald-600/30 dark:text-white';
-const ITEM_IDLE =
-    'border-l-transparent bg-transparent text-gray-700 hover:bg-gray-100 dark:text-white dark:hover:bg-emerald-600/50';
-const SUB_ITEM =
-    'flex items-center gap-x-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200';
-const SUB_ACTIVE =
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-600/20 dark:text-emerald-300';
-const SUB_IDLE =
-    'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-emerald-600/20';
-
 type Props = {
-    collapsed: boolean;
-    onToggleCollapsed: () => void;
-    mobileOpen: boolean;
-    onCloseMobile: () => void;
+    /** Icon-only rail (desktop). Ignored inside the mobile sheet. */
+    collapsed?: boolean;
+    /** Called after a link is chosen, so the mobile sheet can close. */
+    onNavigate?: () => void;
 };
 
-/** Tooltip with the label, shown only while the sidebar is collapsed (as v1). */
-function WithTip({
+const OPEN_GROUPS_KEY = 'sidebarOpenGroups';
+
+function readOpenGroups(): Record<string, boolean> {
+    try {
+        const saved = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) ?? '{}');
+
+        return saved && typeof saved === 'object' && !Array.isArray(saved)
+            ? saved
+            : {};
+    } catch {
+        return {};
+    }
+}
+
+function CountBadge({ count }: { count: number }) {
+    return count > 0 ? (
+        <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[0.7rem] leading-none font-semibold text-white tabular-nums">
+            {count}
+        </span>
+    ) : null;
+}
+
+function RailBadge({ count }: { count: number }) {
+    return count > 0 ? (
+        <span className="absolute -top-2 left-2.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-500 px-1 text-[0.55rem] leading-none font-semibold text-white tabular-nums ring-2 ring-background">
+            {count > 99 ? '99+' : count}
+        </span>
+    ) : null;
+}
+
+const rowBase =
+    'group/row relative flex w-full items-center gap-3 rounded-lg px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50';
+const rowIdle = 'text-foreground/75 hover:bg-accent hover:text-foreground';
+const rowActive =
+    'bg-emerald-100/70 font-medium text-emerald-800 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300';
+
+const iconClass = (active: boolean) =>
+    cn(
+        'shrink-0',
+        active
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : 'text-muted-foreground group-hover/row:text-foreground',
+    );
+
+function RailTip({
+    show,
     label,
-    collapsed,
     children,
 }: {
+    show: boolean;
     label: string;
-    collapsed: boolean;
     children: ReactNode;
 }) {
-    if (!collapsed) {
-        return children;
+    if (!show) {
+        return <>{children}</>;
     }
 
     return (
         <Tooltip>
             <TooltipTrigger asChild>{children}</TooltipTrigger>
-            <TooltipContent side="right" className="text-[11px]">
+            <TooltipContent side="right" sideOffset={12}>
                 {label}
             </TooltipContent>
         </Tooltip>
     );
 }
 
-/**
- * PMIS v1 sidebar: same items, order, permissions, icons and active styles;
- * collapsible to icons on desktop, an overlay on mobile.
- */
-export function PmisSidebar({
-    collapsed,
-    onToggleCollapsed,
-    mobileOpen,
-    onCloseMobile,
-}: Props) {
+export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
+    const { url, props } = usePage();
     const can = useCan();
-    const path = new URL(
-        usePage().url,
-        typeof window === 'undefined'
-            ? 'http://localhost'
-            : window.location.origin,
-    ).pathname;
+    const path = ((url ?? '').split('?')[0] ?? '');
+    const counts = props.sidebarCounts;
+    const count = (key?: string) => (key && counts ? (counts[key] ?? 0) : 0);
 
-    const isActive = (href: string, exact = false) =>
-        exact ? path === href : path === href || path.startsWith(`${href}/`);
+    // Read after mount so server and first client render agree (SSR-safe).
+    const [flyout, setFlyout] = useState<string | null>(null);
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+    useEffect(() => setOpenGroups(readOpenGroups()), []);
 
-    const bacOpenByRoute = BAC_REPORTS.some((r) => isActive(r.href, true));
-    const [bacOpen, setBacOpen] = useState(bacOpenByRoute);
+    const visible = (item: NavLinkItem) =>
+        !item.permission || can(item.permission);
+    const withVisibleItems = (g: NavGroup): NavGroup | null => {
+        if (g.permission && !can(g.permission)) {
+            return null;
+        }
 
-    const label = (text: string) => (
-        <span
-            className={cn(
-                'overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-[250ms] ease-in-out',
-                collapsed ? 'lg:max-w-0 lg:opacity-0' : 'max-w-[200px]',
-            )}
-        >
-            {text}
-        </span>
-    );
+        const items = g.items.filter(visible);
 
-    const link = (item: MenuLink, exact = false) => (
-        <li key={item.href}>
-            <WithTip label={item.label} collapsed={collapsed}>
-                <Link
-                    href={item.href}
-                    onClick={onCloseMobile}
-                    className={cn(
-                        ITEM,
-                        isActive(item.href, exact) ? ITEM_ACTIVE : ITEM_IDLE,
-                        collapsed && 'lg:justify-center lg:gap-0 lg:px-0',
-                    )}
+        return items.length > 0 ? { ...g, items } : null;
+    };
+    const mainEntries = main
+        .map((e) => (isGroup(e) ? withVisibleItems(e) : visible(e) ? e : null))
+        .filter((e) => e !== null);
+    const reportsGroup = withVisibleItems(reports);
+
+    const groupActive = (g: NavGroup) =>
+        g.items.some((i) => isActiveUrl(path, i));
+    const isOpen = (g: NavGroup) =>
+        groupActive(g) || (openGroups[g.title] ?? g.defaultOpen ?? false);
+
+    const toggleGroup = (g: NavGroup) => {
+        const next = { ...openGroups, [g.title]: !isOpen(g) };
+        setOpenGroups(next);
+
+        try {
+            localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(next));
+        } catch {
+            // Storage blocked: the choice lasts for this page only.
+        }
+    };
+
+    const renderItem = (item: NavLinkItem, nested = false, inFlyout = false) => {
+        const Icon = item.icon;
+        const active = isActiveUrl(path, item);
+        const n = count(item.badge);
+        const rail = collapsed && !nested && !inFlyout;
+
+        return (
+            <li key={item.href}>
+                <RailTip
+                    show={rail}
+                    label={n > 0 ? `${item.title} · ${n}` : item.title}
                 >
-                    <item.icon className="size-5 flex-shrink-0" />
-                    {label(item.label)}
-                </Link>
-            </WithTip>
-        </li>
-    );
-
-    return (
-        <>
-            {/* Mobile backdrop */}
-            {mobileOpen && (
-                <div
-                    className="fixed inset-0 z-[69] bg-gray-900/50 lg:hidden"
-                    onClick={onCloseMobile}
-                    aria-hidden="true"
-                />
-            )}
-
-            <div
-                id="app-sidebar"
-                role="dialog"
-                aria-label="Sidebar"
-                className={cn(
-                    'fixed start-0 top-[124px] bottom-0 z-70 w-48 bg-white transition-[width,transform] duration-[250ms] ease-in-out dark:bg-neutral-700',
-                    mobileOpen ? 'translate-x-0' : '-translate-x-full',
-                    'lg:translate-x-0',
-                    collapsed ? 'lg:w-14' : 'lg:w-48',
-                )}
-            >
-                <div className="flex h-full flex-col">
-                    {/* Collapse toggle (desktop only) */}
-                    <button
-                        type="button"
-                        onClick={onToggleCollapsed}
-                        id="sidebar-collapse-btn"
-                        title="Toggle Sidebar"
+                    <Link
+                        href={item.href}
+                        onClick={() => {
+                            setFlyout(null);
+                            onNavigate?.();
+                        }}
+                        aria-current={active ? 'page' : undefined}
+                        aria-label={rail ? item.title : undefined}
                         className={cn(
-                            'hidden h-7 w-full items-center justify-between bg-white px-4 text-[9px] font-semibold tracking-widest text-gray-400 uppercase transition-colors duration-200 hover:bg-gray-100 focus:outline-none lg:flex dark:bg-neutral-700 dark:text-neutral-500 dark:hover:bg-neutral-600',
-                            collapsed && 'lg:justify-center lg:gap-0 lg:px-0',
+                            rowBase,
+                            nested ? 'h-8' : 'h-9',
+                            rail && 'justify-center px-0',
+                            active ? rowActive : rowIdle,
+                            inFlyout && 'before:hidden',
                         )}
                     >
-                        <span
-                            className={cn(
-                                'overflow-hidden whitespace-nowrap opacity-70 transition-[max-width,opacity] duration-[250ms]',
-                                collapsed
-                                    ? 'max-w-0 opacity-0'
-                                    : 'max-w-[100px]',
-                            )}
-                        >
-                            Menu
-                        </span>
-                        <svg
-                            className="size-3 flex-shrink-0 transition-transform duration-300"
-                            style={{
-                                transform: collapsed
-                                    ? 'rotate(180deg)'
-                                    : 'rotate(0deg)',
-                            }}
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            aria-hidden="true"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M11 19l-7-7 7-7M18 19l-7-7 7-7"
+                        <span className="relative">
+                            <Icon
+                                weight={active ? 'fill' : 'bold'}
+                                className={cn(
+                                    iconClass(active),
+                                    nested ? 'size-4' : 'size-[1.15rem]',
+                                )}
                             />
-                        </svg>
-                    </button>
+                            {rail && <RailBadge count={n} />}
+                        </span>
+                        {!rail && (
+                            <>
+                                <span className="truncate">{item.title}</span>
+                                <CountBadge count={n} />
+                            </>
+                        )}
+                    </Link>
+                </RailTip>
+            </li>
+        );
+    };
 
-                    {/* Scrollable menu */}
-                    <div className="flex-1 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-neutral-500 [&::-webkit-scrollbar-track]:bg-gray-100 dark:[&::-webkit-scrollbar-track]:bg-neutral-700">
-                        <nav className="flex w-full flex-col flex-wrap p-4">
-                            <ul className="flex flex-col space-y-2">
-                                {MAIN.filter(
-                                    (item) =>
-                                        !item.permission ||
-                                        can(item.permission),
-                                ).map((item) =>
-                                    link(item, item.href === '/dashboard'),
+    const renderGroup = (g: NavGroup) => {
+        const Icon = g.icon;
+        const active = groupActive(g);
+
+        if (collapsed) {
+            return (
+                <li key={g.title}>
+                    <HoverCard
+                        open={flyout === g.title}
+                        onOpenChange={(o) => setFlyout(o ? g.title : null)}
+                        openDelay={60}
+                        closeDelay={120}
+                    >
+                        <HoverCardTrigger asChild>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setFlyout((c) => (c === g.title ? null : g.title))
+                                }
+                                aria-label={g.title}
+                                aria-haspopup="menu"
+                                aria-expanded={flyout === g.title}
+                                className={cn(
+                                    rowBase,
+                                    'h-9 justify-center px-0',
+                                    active
+                                        ? 'bg-emerald-100/70 dark:bg-emerald-500/15'
+                                        : rowIdle,
+                                    flyout === g.title && !active && 'bg-accent',
                                 )}
-
-                                {can('view_reports') && (
-                                    <>
-                                        <li className="mt-4 border-t border-gray-200 pt-4 dark:border-neutral-600">
-                                            <WithTip
-                                                label="Reports"
-                                                collapsed={collapsed}
-                                            >
-                                                <div
-                                                    className={cn(
-                                                        'flex items-center gap-x-2 px-3 py-2 text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400',
-                                                        collapsed &&
-                                                            'lg:justify-center lg:gap-0 lg:px-0',
-                                                    )}
-                                                >
-                                                    <ReportsIcon className="size-4" />
-                                                    {label('Reports')}
-                                                </div>
-                                            </WithTip>
-                                        </li>
-
-                                        {PMR_REPORTS.map((item) =>
-                                            link(item, true),
-                                        )}
-
-                                        {can('view_bac_reports') && (
-                                            <li>
-                                                <WithTip
-                                                    label="BAC"
-                                                    collapsed={collapsed}
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setBacOpen(
-                                                                (open) => !open,
-                                                            )
-                                                        }
-                                                        aria-expanded={bacOpen}
-                                                        aria-controls="reports-bac-accordion-child"
-                                                        className={cn(
-                                                            ITEM,
-                                                            bacOpenByRoute
-                                                                ? ITEM_ACTIVE
-                                                                : ITEM_IDLE,
-                                                            collapsed &&
-                                                                'lg:justify-center lg:gap-0 lg:px-0',
-                                                        )}
-                                                    >
-                                                        <ChartIcon className="size-5 flex-shrink-0" />
-                                                        <span
-                                                            className={cn(
-                                                                'flex-1 overflow-hidden text-left whitespace-nowrap transition-[max-width,opacity] duration-[250ms]',
-                                                                collapsed
-                                                                    ? 'lg:max-w-0 lg:opacity-0'
-                                                                    : 'max-w-[200px]',
-                                                            )}
-                                                        >
-                                                            BAC
-                                                        </span>
-                                                        <svg
-                                                            className={cn(
-                                                                'size-4 transition-transform duration-200',
-                                                                bacOpen &&
-                                                                    'rotate-180',
-                                                                collapsed &&
-                                                                    'lg:hidden',
-                                                            )}
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            fill="none"
-                                                            viewBox="0 0 24 24"
-                                                            stroke="currentColor"
-                                                            aria-hidden="true"
-                                                        >
-                                                            <path
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                                strokeWidth="2"
-                                                                d="M19 9l-7 7-7-7"
-                                                            />
-                                                        </svg>
-                                                    </button>
-                                                </WithTip>
-
-                                                <div
-                                                    id="reports-bac-accordion-child"
-                                                    role="region"
-                                                    className={cn(
-                                                        'w-full overflow-hidden',
-                                                        !bacOpen && 'hidden',
-                                                        // v1 hides the children while collapsed (desktop).
-                                                        collapsed &&
-                                                            'lg:hidden',
-                                                    )}
-                                                >
-                                                    <ul className="space-y-1 ps-1 pt-1">
-                                                        {BAC_REPORTS.map(
-                                                            (item) => (
-                                                                <li
-                                                                    key={
-                                                                        item.href
-                                                                    }
-                                                                >
-                                                                    <Link
-                                                                        href={
-                                                                            item.href
-                                                                        }
-                                                                        onClick={
-                                                                            onCloseMobile
-                                                                        }
-                                                                        className={cn(
-                                                                            SUB_ITEM,
-                                                                            isActive(
-                                                                                item.href,
-                                                                                true,
-                                                                            )
-                                                                                ? SUB_ACTIVE
-                                                                                : SUB_IDLE,
-                                                                        )}
-                                                                    >
-                                                                        <item.icon className="size-5 flex-shrink-0" />
-                                                                        <span>
-                                                                            {
-                                                                                item.label
-                                                                            }
-                                                                        </span>
-                                                                    </Link>
-                                                                </li>
-                                                            ),
-                                                        )}
-                                                    </ul>
-                                                </div>
-                                            </li>
-                                        )}
-                                    </>
-                                )}
-
-                                {/* Administrator: the last menu item (v1 pinned it to
-                                    the bottom of the sidebar and opened a new tab). */}
-                                {can('view_any_administrator') && (
-                                    <li className="mt-4 border-t border-gray-200 pt-4 dark:border-neutral-600">
-                                        <WithTip
-                                            label="Administrator"
-                                            collapsed={collapsed}
-                                        >
-                                            <Link
-                                                href="/administrator"
-                                                title="Administrator"
-                                                onClick={onCloseMobile}
-                                                className={cn(
-                                                    ITEM,
-                                                    isActive('/administrator')
-                                                        ? ITEM_ACTIVE
-                                                        : ITEM_IDLE,
-                                                    collapsed &&
-                                                        'lg:justify-center lg:gap-0 lg:px-0',
-                                                )}
-                                            >
-                                                <AdministratorIcon className="size-5 flex-shrink-0" />
-                                                {label('Administrator')}
-                                            </Link>
-                                        </WithTip>
-                                    </li>
-                                )}
+                            >
+                                <span className="relative">
+                                    <Icon
+                                        weight="fill"
+                                        className={cn(iconClass(active), 'size-[1.15rem]')}
+                                    />
+                                    <RailBadge count={count(g.badge)} />
+                                </span>
+                            </button>
+                        </HoverCardTrigger>
+                        <HoverCardContent side="right" align="start" sideOffset={12} className="w-60 p-2">
+                            <p className="px-2.5 pt-1 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                {g.title}
+                            </p>
+                            <ul className="space-y-0.5">
+                                {g.items.map((item) => renderItem(item, true, true))}
                             </ul>
-                        </nav>
+                        </HoverCardContent>
+                    </HoverCard>
+                </li>
+            );
+        }
+
+        const open = isOpen(g);
+        const panelId = `sidebar-group-${g.title.toLowerCase().replace(/\s+/g, '-')}`;
+
+        return (
+            <li key={g.title}>
+                <button
+                    type="button"
+                    onClick={() => toggleGroup(g)}
+                    aria-expanded={open}
+                    aria-controls={panelId}
+                    className={cn(rowBase, 'h-9', rowIdle, active && 'text-foreground')}
+                >
+                    <Icon
+                        weight="fill"
+                        className={cn(iconClass(active), 'size-[1.15rem]')}
+                    />
+                    <span className="truncate">{g.title}</span>
+                    {!open && <CountBadge count={count(g.badge)} />}
+                    <ChevronDown
+                        className={cn(
+                            'size-4 shrink-0 text-muted-foreground transition-transform duration-200',
+                            (open || !count(g.badge)) && 'ml-auto',
+                            open && 'rotate-180',
+                        )}
+                        aria-hidden="true"
+                    />
+                </button>
+
+                <div
+                    id={panelId}
+                    className={cn(
+                        'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+                        open
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0',
+                    )}
+                    inert={!open}
+                >
+                    <div className="overflow-hidden">
+                        <ul className="mt-0.5 ml-[1.15rem] space-y-0.5 border-l pl-2.5">
+                            {g.items.map((item) => renderItem(item, true))}
+                        </ul>
                     </div>
                 </div>
+            </li>
+        );
+    };
+
+    return (
+        <nav id="app-sidebar" aria-label="Main" className="flex h-full flex-col">
+            <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
+                <ul className="space-y-0.5">
+                    {mainEntries.map((e) =>
+                        isGroup(e) ? renderGroup(e) : renderItem(e),
+                    )}
+                </ul>
+
+                {reportsGroup && (
+                    <>
+                        <hr className={cn('border-border', collapsed ? 'mx-2' : 'mx-1')} />
+                        <ul>{renderGroup(reportsGroup)}</ul>
+                    </>
+                )}
+
+                {visible(administrator) && (
+                    <>
+                        <hr className={cn('border-border', collapsed ? 'mx-2' : 'mx-1')} />
+                        <ul>{renderItem(administrator)}</ul>
+                    </>
+                )}
             </div>
-        </>
+        </nav>
     );
 }

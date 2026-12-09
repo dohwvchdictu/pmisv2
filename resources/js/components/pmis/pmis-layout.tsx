@@ -1,66 +1,135 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import { PageHeaderContext, usePageHeaderState } from '@/components/pmis/page-header';
 import { PmisBreadcrumb } from '@/components/pmis/pmis-breadcrumb';
-import { PmisFooter } from '@/components/pmis/pmis-footer';
 import { PmisNavbar } from '@/components/pmis/pmis-navbar';
 import { PmisProgressBar } from '@/components/pmis/pmis-progress-bar';
 import { PmisSidebar } from '@/components/pmis/pmis-sidebar';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { findNavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 /** Same cookie the server reads into the `sidebarOpen` shared prop. */
 const SIDEBAR_COOKIE = 'sidebar_state';
+
+/** Tailwind's `lg` breakpoint, where the sidebar is always on screen. */
+const DESKTOP_QUERY = '(min-width: 64rem)';
 
 function rememberSidebar(open: boolean): void {
     document.cookie = `${SIDEBAR_COOKIE}=${open};path=/;max-age=${60 * 60 * 24 * 365};SameSite=Lax`;
 }
 
 /**
- * PMIS v1's application layout (resources/views/components/layouts/app.blade.php):
- * DOH banner + emerald navbar (fixed, 124px), breadcrumb bar (to 152px),
- * collapsible sidebar (12rem / 3.5rem), content and a fixed footer.
+ * Application shell (ddms style): fixed emerald header (h-16), sidebar
+ * (w-64, icon rail w-16; a sheet below `lg`) and the page content with an
+ * optional page header (breadcrumbs, title, icon, actions).
  */
 export default function PmisLayout({ children }: { children: ReactNode }) {
-    const { sidebarOpen } = usePage().props;
+    const page = usePage();
+    const { sidebarOpen } = page.props;
     const [collapsed, setCollapsed] = useState(!sidebarOpen);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const { state, ctx, setActionsSlot } = usePageHeaderState();
 
-    // Close the mobile overlay on navigation.
+    // Close the mobile sheet on navigation.
     useEffect(() => router.on('navigate', () => setMobileOpen(false)), []);
 
-    const toggleCollapsed = () => {
-        setCollapsed((was) => {
-            rememberSidebar(was);
+    const toggleSidebar = () => {
+        if (window.matchMedia(DESKTOP_QUERY).matches) {
+            setCollapsed((was) => {
+                rememberSidebar(was);
 
-            return !was;
-        });
+                return !was;
+            });
+        } else {
+            setMobileOpen(true);
+        }
     };
 
+    const path = ((page.url ?? '').split('?')[0] ?? '');
+    const crumbs = page.props.breadcrumbs ?? [];
+    const title = state.title ?? undefined;
+    const TitleIcon = state.icon ?? findNavItem(path)?.icon;
+
     return (
-        <div className="min-h-dvh bg-gray-50 text-gray-800 dark:bg-neutral-800 dark:text-neutral-200">
-            <PmisProgressBar collapsed={collapsed} />
-            <PmisNavbar
-                onToggleMobileSidebar={() => setMobileOpen((open) => !open)}
-            />
-            <PmisBreadcrumb collapsed={collapsed} />
-            <PmisSidebar
-                collapsed={collapsed}
-                onToggleCollapsed={toggleCollapsed}
-                mobileOpen={mobileOpen}
-                onCloseMobile={() => setMobileOpen(false)}
-            />
+        <PageHeaderContext.Provider value={ctx}>
+            <div className="min-h-dvh bg-muted/40 text-foreground">
+                <PmisProgressBar />
+                <PmisNavbar
+                    onToggleSidebar={toggleSidebar}
+                    sidebarExpanded={!collapsed}
+                />
 
-            <div
-                id="main-content-wrapper"
-                className={cn(
-                    'w-full pt-[152px] pb-12 transition-[padding-left] duration-[250ms] ease-in-out',
-                    collapsed ? 'lg:pl-[3.5rem]' : 'lg:pl-[12rem]',
-                )}
-            >
-                <main className="page-content p-4 md:p-6">{children}</main>
+                <aside
+                    className={cn(
+                        'fixed top-16 bottom-0 left-0 z-30 hidden border-r bg-background transition-[width] duration-200 lg:block',
+                        collapsed ? 'w-16' : 'w-64',
+                    )}
+                >
+                    <PmisSidebar collapsed={collapsed} />
+                </aside>
+
+                <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                    <SheetContent side="left" className="w-72 p-0">
+                        <SheetTitle className="sr-only">Navigation</SheetTitle>
+                        <SheetDescription className="sr-only">
+                            Main menu
+                        </SheetDescription>
+                        <div className="h-full pt-10">
+                            <PmisSidebar
+                                onNavigate={() => setMobileOpen(false)}
+                            />
+                        </div>
+                    </SheetContent>
+                </Sheet>
+
+                <div
+                    id="main-content-wrapper"
+                    className={cn(
+                        'pt-16 transition-[padding] duration-200',
+                        collapsed ? 'lg:pl-16' : 'lg:pl-64',
+                    )}
+                >
+                    <main
+                        className={cn(
+                            'page-content mx-auto space-y-6 p-4 sm:p-6 lg:p-8',
+                            state.fullWidth ? 'max-w-none' : 'max-w-[85rem]',
+                            crumbs.length > 0 && 'lg:pt-1.5',
+                        )}
+                    >
+                        <header className="space-y-1">
+                            <PmisBreadcrumb />
+                            <div
+                                className={cn(
+                                    'flex-wrap items-center justify-between gap-x-4 gap-y-2',
+                                    title ? 'flex' : 'hidden',
+                                )}
+                            >
+                                {title && (
+                                    <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+                                        {TitleIcon && (
+                                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                                <TitleIcon
+                                                    weight="fill"
+                                                    className="size-5"
+                                                    aria-hidden="true"
+                                                />
+                                            </span>
+                                        )}
+                                        {title}
+                                    </h1>
+                                )}
+                                <div
+                                    ref={setActionsSlot}
+                                    className="flex flex-wrap items-center gap-2"
+                                />
+                            </div>
+                        </header>
+                        {children}
+                    </main>
+                </div>
             </div>
-
-            <PmisFooter />
-        </div>
+        </PageHeaderContext.Provider>
     );
 }

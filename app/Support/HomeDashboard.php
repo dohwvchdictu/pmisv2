@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Division;
 use App\Models\Procurement;
+use App\Queries\PmuIndexQuery;
+use App\Queries\SupplyIndexQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -111,6 +113,8 @@ final readonly class HomeDashboard
             'divisionCounts' => $this->divisionCounts(),
             'categoryCounts' => $this->categoryCounts(),
             'fundSourceCounts' => $this->fundSourceCounts(),
+            'monthly' => $this->monthly(),
+            'modes' => $this->modes(),
         ]);
     }
 
@@ -310,5 +314,71 @@ final readonly class HomeDashboard
             ->get()
             ->map(fn (object $row): array => ['name' => (string) $row->name, 'count' => (int) $row->count])
             ->all());
+    }
+    /**
+     * PRs received per month (and their ABC). A specific year shows its 12
+     * months by date_receipt; "all" the latest 24 months with data.
+     *
+     * @return list<array{month: string, count: int, abc: float}>
+     */
+    private function monthly(): array
+    {
+        $query = $this->baseQuery()->whereNotNull('procurements.date_receipt');
+
+        if ($this->year !== 'all') {
+            $query->whereYear('procurements.date_receipt', (int) $this->year);
+        }
+
+        $rows = $query
+            ->selectRaw("DATE_FORMAT(procurements.date_receipt, '%Y-%m') as ym, COUNT(*) as count, COALESCE(SUM(procurements.abc), 0) as total_abc")
+            ->groupBy('ym')
+            ->orderBy('ym')
+            ->toBase()
+            ->get()
+            ->map(fn (object $row): array => [
+                'month' => (string) $row->ym,
+                'count' => (int) $row->count,
+                'abc' => (float) $row->total_abc,
+            ]);
+
+        return array_values($this->year === 'all' ? $rows->take(-24)->all() : $rows->all());
+    }
+
+    /**
+     * Current mode of procurement (latest mop_lot per lot, mop_item per item).
+     *
+     * @return list<array{name: string, count: int}>
+     */
+    private function modes(): array
+    {
+        $lots = $this->baseQuery()
+            ->join('mop_lot as ml', 'ml.procID', '=', 'procurements.procID')
+            ->whereRaw('ml.id = (select max(m2.id) from mop_lot m2 where m2.procID = procurements.procID)')
+            ->join('mode_of_procurements as m', 'm.id', '=', 'ml.mode_of_procurement_id')
+            ->select('m.modeofprocurements as name', DB::raw('count(*) as count'))
+            ->groupBy('m.modeofprocurements')
+            ->toBase()
+            ->get();
+
+        $items = $this->baseQuery()
+            ->join('mop_item as mi', 'mi.procID', '=', 'procurements.procID')
+            ->whereRaw('mi.id = (select max(m2.id) from mop_item m2 where m2.prItemID = mi.prItemID)')
+            ->join('mode_of_procurements as m', 'm.id', '=', 'mi.mode_of_procurement_id')
+            ->select('m.modeofprocurements as name', DB::raw('count(*) as count'))
+            ->groupBy('m.modeofprocurements')
+            ->toBase()
+            ->get();
+
+        $merged = [];
+        foreach ($lots->concat($items) as $row) {
+            $merged[$row->name] = ($merged[$row->name] ?? 0) + (int) $row->count;
+        }
+        arsort($merged);
+
+        return array_values(array_map(
+            fn (string $name, int $count): array => ['name' => $name, 'count' => $count],
+            array_keys($merged),
+            $merged,
+        ));
     }
 }
