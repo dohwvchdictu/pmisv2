@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -77,13 +78,23 @@ class ProcurementIndexTest extends TestCase
                 ->where('procurements.data.0.remark', 'Ongoing')
                 ->where('procurements.data.0.division', 'LHSD')
                 ->where('procurements.data.0.date_receipt', '2026-01-05')
-                ->where('procurements.data.0.abc', '1,234,567.50')
+                ->where('procurements.data.0.abc', 1234567.5)
                 ->where('procurements.data.0.early_procurement', true)
                 ->where('procurements.data.0.bac_category', 'N/A')
                 ->where('procurements.data.0.last_updated', Date::parse($lot->updated_at)->max(Date::parse('2026-02-10 03:00:00'))->format('M j, Y'))
-                ->where('procurements.data.0.items', [])
+                ->where('procurements.data.0.items_count', 0)
+                ->where('procurements.data.0.remark_summary', [])
                 ->where('procurements.data.1.stage', null)
-                ->where('procurements.data.1.items.0.amount', '500.00'));
+                ->where('procurements.data.1.items_count', 1)
+                ->where('procurements.data.1.remark_summary', [['remark' => null, 'count' => 1]])
+                ->missing('expanded'));
+
+        // Items load on demand, as a partial reload of "expanded".
+        $this->actingAs($this->user)
+            ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia::getVersion(), 'X-Inertia-Partial-Component' => 'procurements/index', 'X-Inertia-Partial-Data' => 'expanded'])
+            ->get('/procurements?expand='.$item->procID)
+            ->assertJsonPath('props.expanded.procID', $item->procID)
+            ->assertJsonPath('props.expanded.items.0.amount', '500.00');
     }
 
     public function test_search_and_filters(): void
@@ -109,6 +120,32 @@ class ProcurementIndexTest extends TestCase
         $get('filter[early]=0')->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 1)
             ->where('options.divisions', [['value' => (string) $b->id, 'label' => $b->abbreviation]]));
         $get("filter[remark]={$ongoing->id}")->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 1));
+    }
+
+    public function test_pr_number_sorts_both_ways(): void
+    {
+        foreach (['2026-0002', '2026-0010', '2026-0001'] as $number) {
+            Procurement::factory()->create(['pr_number' => $number]);
+        }
+
+        // No ?sort: v1's pr_number DESC, which is also what the header shows.
+        $this->actingAs($this->user)->get('/procurements')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('table.sort', '-pr_number')
+                ->where('procurements.data.0.pr_number', '2026-0010')
+                ->where('procurements.data.2.pr_number', '2026-0001'));
+
+        $this->actingAs($this->user)->get('/procurements?sort=pr_number')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('table.sort', 'pr_number')
+                ->where('procurements.data.0.pr_number', '2026-0001')
+                ->where('procurements.data.1.pr_number', '2026-0002')
+                ->where('procurements.data.2.pr_number', '2026-0010'));
+
+        $this->actingAs($this->user)->get('/procurements?sort=-pr_number')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('procurements.data.0.pr_number', '2026-0010')
+                ->where('procurements.data.2.pr_number', '2026-0001'));
     }
 
     public function test_v1_query_string_links_still_work(): void

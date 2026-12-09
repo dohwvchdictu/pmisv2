@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -60,6 +61,8 @@ class ModeOfProcurementController extends Controller
 
         return Inertia::render('mode-of-procurement/index', [
             'procurements' => JsonResource::collection($page->through(fn (Procurement $p): array => $this->row($p, $bids))),
+            // Lazy, so an "expanded" partial reload doesn't re-run the list query.
+            'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
             'table' => DataTable::state($request, '', ModeOfProcurementIndexQuery::PER_PAGE_OPTIONS, ModeOfProcurementIndexQuery::DEFAULT_PER_PAGE),
             'options' => fn (): array => ModeOfProcurementIndexQuery::options(ModeOfProcurementIndexQuery::filters($request)),
         ]);
@@ -82,7 +85,8 @@ class ModeOfProcurementController extends Controller
                 $refs[] = (string) $p->procID;
                 $uids[] = (string) $mop->uid;
             }
-            foreach ($p->procurement_type === 'perItem' ? $p->pr_items : [] as $item) {
+            // Items are only loaded for an expanded PR (see expandedItems()).
+            foreach ($p->procurement_type === 'perItem' && $p->relationLoaded('pr_items') ? $p->pr_items : [] as $item) {
                 $itemMop = Pmr::latest($item->mopItems);
                 if ($itemMop instanceof MopItem) {
                     $refs[] = (string) $item->prItemID;
@@ -107,6 +111,7 @@ class ModeOfProcurementController extends Controller
     private function row(Procurement $p, Collection $bids): array
     {
         $perLot = $p->procurement_type === 'perLot';
+        $lastUpdated = (string) $p->getAttribute('last_updated_at');
         $current = $perLot ? $this->current((string) $p->procID, Pmr::latest($p->mopLots), $bids) : ['ib' => null, 'mode' => null, 'status' => null];
 
         return [
@@ -119,11 +124,40 @@ class ModeOfProcurementController extends Controller
             'mode' => $current['mode'],
             'status' => $current['status'],
             'cluster' => $p->clusterCommittee?->clustercommittee,
+            'division' => $p->division?->abbreviation,
             'category' => $p->category?->category,
+            'date_receipt' => $p->getRawOriginal('date_receipt'),
+            'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
+                ? Date::parse($lastUpdated)->format('M j, Y')
+                : null,
             'early_procurement' => (bool) $p->early_procurement,
             'fund_source' => $p->fundSource->fundsources ?? 'N/A',
-            'abc' => number_format((float) ($p->abc ?? 0), 2),
-            'items' => $perLot ? [] : array_values($p->pr_items->map(function (PrItem $item) use ($bids): array {
+            'abc' => (float) ($p->abc ?? 0),
+            'items_count' => $perLot ? 0 : (int) $p->getAttribute('pr_items_count'),
+        ];
+    }
+
+    /**
+     * A Per Item PR's items with their current mode, IB number and status,
+     * loaded when its row is expanded (?expand=procID).
+     *
+     * @return array{procID: string, items: list<array<string, mixed>>}
+     */
+    private function expandedItems(string $procID): array
+    {
+        $procurement = $procID === ''
+            ? null
+            : Procurement::query()->with('pr_items.mopItems.modeOfProcurement')->find($procID);
+
+        if (! $procurement instanceof Procurement || $procurement->procurement_type === 'perLot') {
+            return ['procID' => $procID, 'items' => []];
+        }
+
+        $bids = $this->bids([$procurement]);
+
+        return [
+            'procID' => $procID,
+            'items' => array_values($procurement->pr_items->map(function (PrItem $item) use ($bids): array {
                 $current = $this->current((string) $item->prItemID, Pmr::latest($item->mopItems), $bids);
 
                 return [

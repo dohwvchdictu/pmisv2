@@ -19,13 +19,24 @@ final class SupplyIndexQuery
 {
     public const int STAGE = 14;
 
+    public const array PER_PAGE_OPTIONS = [10, 25, 50];
+
+    public const int DEFAULT_PER_PAGE = 10;
+
+    /** Sortable columns: the table's column id => the query column. */
+    private const array SORTS = [
+        'po_contract_number' => 'supplies.po_contract_number',
+        'forwarded_at' => 'forwarded_to_supply_at',
+        'date_received' => 'supplies.date_received',
+    ];
+
     /**
      * Pending (no date_received) or received records, with the latest PMU
      * "forwarded to supply" time, searched by PO / Contract No. or remarks.
      *
      * @return Builder<Supply>
      */
-    public static function make(string $search, bool $received): Builder
+    public static function make(string $search, bool $received, ?string $sort = null): Builder
     {
         $query = Supply::query()
             ->select('supplies.*')
@@ -55,6 +66,13 @@ final class SupplyIndexQuery
                     ->where('supplies.po_contract_number', 'like', $like)
                     ->orWhere('supplies.remarks', 'like', $like));
             });
+
+        $column = self::SORTS[ltrim((string) $sort, '-')] ?? null;
+        if ($column !== null) {
+            return ($received ? $query->whereNotNull('supplies.date_received') : $query->whereNull('supplies.date_received'))
+                ->orderBy($column, str_starts_with((string) $sort, '-') ? 'desc' : 'asc')
+                ->orderByDesc('supplies.id');
+        }
 
         return $received
             ? $query->whereNotNull('supplies.date_received')->orderByDesc('supplies.date_received')->orderByDesc('supplies.id')

@@ -46,7 +46,7 @@ type Props = {
 };
 
 const DATE =
-    'w-36 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:border-neutral-600 dark:bg-neutral-800 dark:text-white';
+    'w-36 rounded-lg border border-border bg-card px-2.5 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
 
 /** v1 BacPrsReceivedPage / BacPrsReceivedBPage: PR's Received (Category A / B) Report. */
 export default function BacPrsReceived({
@@ -96,10 +96,10 @@ export default function BacPrsReceived({
                 searchPlaceholder="Search PR Number or Program/Project..."
                 toolbar={
                     <div className="shrink-0">
-                        <span className="mb-1 block text-[10px] font-semibold tracking-wide text-gray-400 uppercase dark:text-gray-500">
+                        <span className="mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                             Date Received
                         </span>
-                        <div className="flex items-center gap-1.5 text-xs text-gray-400">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             From
                             <input
                                 type="date"

@@ -11,7 +11,7 @@ export function LabelText({ label }: { label: string }) {
         <>
             {main}
             {hint !== undefined && (
-                <span className="text-xs text-gray-500"> ({hint})</span>
+                <span className="text-xs text-muted-foreground"> ({hint})</span>
             )}
         </>
     );
@@ -35,9 +35,7 @@ export function FieldLabel({
             htmlFor={htmlFor}
             className={cn(
                 'mb-1 block text-sm font-medium',
-                viewOnly
-                    ? 'text-gray-500 dark:text-neutral-400'
-                    : 'text-gray-700 dark:text-gray-200',
+                viewOnly ? 'text-muted-foreground' : 'text-foreground/80',
                 className,
             )}
         >
@@ -56,12 +54,14 @@ export function FieldError({ message }: { message?: string | null }) {
 }
 
 export function HelpText({ text }: { text?: string | null }) {
-    return text ? <p className="mt-1 text-xs text-gray-500">{text}</p> : null;
+    return text ? (
+        <p className="mt-1 text-xs text-muted-foreground">{text}</p>
+    ) : null;
 }
 
 /** v1 input border: red on error, grey with indigo focus otherwise. */
 export function borderClasses(error?: string | null): string {
     return error
         ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
-        : 'border-gray-300 focus:ring-indigo-500 focus:border-indigo-500';
+        : 'border-input focus:ring-indigo-500 focus:border-indigo-500';
 }

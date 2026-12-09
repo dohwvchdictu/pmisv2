@@ -1,21 +1,31 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
     ClipboardCheck,
-    Filter,
     MoreVertical,
     Pencil,
     X,
     XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
-import type { DataTableApi, DataTableColumn } from '@/components/data-table';
+import { useEffect, useState } from 'react';
+import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
-import { PmisSearchableSelect } from '@/components/pmis/forms/pmis-select';
+import {
+    Amount,
+    formatDate,
+    FundSource,
+    LastUpdated,
+    Muted,
+    relativeDay,
+} from '@/components/pmis/cells';
+import { FilterPanel } from '@/components/pmis/filter-panel';
+import { PageHeader } from '@/components/pmis/page-header';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -46,17 +56,22 @@ type Row = {
     mode: string | null;
     status: string | null;
     cluster: string | null;
+    division: string | null;
     category: string | null;
+    date_receipt: string | null;
+    last_updated: string | null;
     early_procurement: boolean;
     fund_source: string;
-    abc: string;
-    items: Item[];
+    abc: number;
+    items_count: number;
 };
 
 type Option = { value: string; label: string };
 
 type Props = {
     procurements: Paginated<Row>;
+    /** Items of the PR just expanded (partial reload with ?expand=procID). */
+    expanded?: { procID: string; items: Item[] };
     table: TableState;
     options: {
         bac_types: Option[];
@@ -67,14 +82,6 @@ type Props = {
 };
 
 const ITEMS_PER_PAGE = 10;
-
-function Muted({ children }: { children: string }) {
-    return (
-        <span className="text-xs text-gray-500 italic dark:text-gray-400">
-            {children}
-        </span>
-    );
-}
 
 function Ib({ value }: { value: string | null }) {
     return value ? (
@@ -88,9 +95,7 @@ function Ib({ value }: { value: string | null }) {
 
 function Mode({ value }: { value: string | null }) {
     return value ? (
-        <span className="inline-flex items-center rounded-lg border border-blue-300 bg-blue-100 px-3 py-1.5 text-xs font-semibold text-blue-800 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-200">
-            {value}
-        </span>
+        <StatusBadge tone="blue">{value}</StatusBadge>
     ) : (
         <Muted>No Mode</Muted>
     );
@@ -104,21 +109,12 @@ function Status({ value }: { value: string | null }) {
     const ok = ['SUCCESSFUL', 'COMPLETED'].includes(value.toUpperCase());
 
     return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold',
-                ok
-                    ? 'border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900/40 dark:text-green-200'
-                    : 'border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900/40 dark:text-red-200',
-            )}
+        <StatusBadge
+            tone={ok ? 'emerald' : 'red'}
+            icon={ok ? CheckCircle2 : XCircle}
         >
-            {ok ? (
-                <CheckCircle2 className="size-3" />
-            ) : (
-                <XCircle className="size-3" />
-            )}
             {value}
-        </span>
+        </StatusBadge>
     );
 }
 
@@ -127,9 +123,39 @@ export default function ModeOfProcurementIndex({
     procurements,
     table,
     options,
+    expanded: loadedItems,
 }: Props) {
     const can = useCan();
     const [expanded, setExpanded] = useState<string | null>(null);
+    // Items fetched so far, by procID, so re-opening a row costs nothing.
+    const [itemsCache, setItemsCache] = useState<Record<string, Item[]>>({});
+
+    useEffect(() => {
+        if (loadedItems) {
+            setItemsCache((prev) => ({
+                ...prev,
+                [loadedItems.procID]: loadedItems.items,
+            }));
+        }
+    }, [loadedItems]);
+
+    const toggleExpanded = (procID: string) => {
+        if (expanded === procID) {
+            setExpanded(null);
+
+            return;
+        }
+
+        setExpanded(procID);
+
+        if (!itemsCache[procID]) {
+            router.reload({
+                only: ['expanded'],
+                data: { expand: procID },
+                async: true,
+            });
+        }
+    };
     // v1 keeps the selection across pages; Per Lot PRs only.
     const [selected, setSelected] = useState<Row[]>([]);
     const listQuery =
@@ -198,87 +224,65 @@ export default function ModeOfProcurementIndex({
         {
             id: 'actions',
             header: () => <span className="sr-only">Actions</span>,
+            cell: ({ row }) => (
+                <div className="w-8">
+                    {can('update_mode::of::procurement') && (
+                        <RowMenu
+                            href={`/mode-of-procurement/${row.original.procID}/${row.original.procurement_type === 'perItem' ? 'update-per-item' : 'update-per-lot'}${listQuery}`}
+                        />
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'pr_number',
+            accessorKey: 'pr_number',
+            header: 'PR Number',
+            enableSorting: true,
             cell: ({ row }) => {
                 const p = row.original;
                 const isOpen = expanded === p.procID;
 
                 return (
-                    <div className="flex items-center justify-end gap-1">
-                        {p.procurement_type === 'perItem' && (
+                    <div className="flex items-center gap-2">
+                        {p.procurement_type === 'perItem' ? (
                             <Button
-                                variant="outline"
+                                variant="ghost"
                                 size="icon"
-                                className="size-8"
+                                className="size-7 shrink-0"
                                 aria-expanded={isOpen}
-                                aria-label={
-                                    isOpen ? 'Hide items' : 'Show items'
-                                }
-                                onClick={() =>
-                                    setExpanded(isOpen ? null : p.procID)
-                                }
+                                aria-label={isOpen ? 'Hide items' : 'Show items'}
+                                onClick={() => toggleExpanded(p.procID)}
                             >
                                 {isOpen ? (
-                                    <ChevronDown className="text-emerald-600" />
+                                    <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
                                 ) : (
-                                    <ChevronRight className="text-emerald-600" />
+                                    <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
                                 )}
                             </Button>
+                        ) : (
+                            <span className="size-7 shrink-0" aria-hidden />
                         )}
-                        {can('update_mode::of::procurement') && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        size="icon"
-                                        className="size-8"
-                                        aria-label="Actions"
-                                    >
-                                        <MoreVertical />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    align="start"
-                                    className="min-w-44"
-                                >
-                                    <DropdownMenuItem asChild>
-                                        <Link
-                                            href={`/mode-of-procurement/${p.procID}/${p.procurement_type === 'perItem' ? 'update-per-item' : 'update-per-lot'}${listQuery}`}
-                                            className="font-medium text-amber-600 dark:text-amber-400"
-                                        >
-                                            <Pencil className="size-4 text-amber-600 dark:text-amber-400" />
-                                            Update
-                                        </Link>
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
+                        <PrChip row={p} canView={can('view_procurement')} />
                     </div>
                 );
             },
-        },
-        {
-            id: 'pr_number',
-            header: 'PR Number',
-            cell: ({ row }) => (
-                <PrChip row={row.original} canView={can('view_procurement')} />
-            ),
         },
         {
             id: 'procurement_program_project',
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="min-w-72 text-xs font-medium whitespace-normal text-gray-900 dark:text-gray-100"
+                    className="line-clamp-2 max-w-md min-w-72 text-[13px] leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
-                    {row.original.procurement_program_project}
+                    {row.original.procurement_program_project || (
+                        <span className="font-normal text-muted-foreground">
+                            —
+                        </span>
+                    )}
                 </div>
             ),
-        },
-        {
-            id: 'bac_category',
-            accessorKey: 'bac_category',
-            header: 'BAC Category',
         },
         {
             id: 'ib_number',
@@ -311,35 +315,71 @@ export default function ModeOfProcurementIndex({
                 ),
         },
         {
-            id: 'cluster',
-            header: 'Cluster / Committee',
-            cell: ({ row }) => (
-                <span className="block min-w-32 whitespace-normal">
-                    {row.original.cluster}
-                </span>
-            ),
+            id: 'date_receipt',
+            accessorKey: 'date_receipt',
+            header: 'Date Receipt',
+            enableSorting: true,
+            cell: ({ row }) => {
+                const date = formatDate(row.original.date_receipt);
+
+                return date ? (
+                    <div className="leading-tight whitespace-nowrap">
+                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-[11px] text-muted-foreground">
+                            {relativeDay(date)}
+                        </div>
+                    </div>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                );
+            },
         },
         {
-            id: 'category',
-            header: 'Category',
-            cell: ({ row }) => (
-                <span className="block min-w-32 whitespace-normal">
-                    {row.original.category}
-                </span>
-            ),
+            id: 'classification',
+            header: 'Classification',
+            cell: ({ row }) => {
+                const p = row.original;
+                const bac =
+                    p.bac_category && p.bac_category !== 'N/A'
+                        ? p.bac_category
+                        : null;
+
+                return (
+                    <div className="min-w-48 space-y-1 whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span className="text-[13px] leading-snug font-medium">
+                                {p.cluster || '—'}
+                            </span>
+                            {p.division && (
+                                <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                                    {p.division}
+                                </span>
+                            )}
+                        </div>
+                        {(bac || p.category) && (
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                                {bac && (
+                                    <span className="rounded border px-1.5 py-px text-[11px] font-medium">
+                                        {bac}
+                                    </span>
+                                )}
+                                {p.category}
+                            </div>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             id: 'early_procurement',
             header: 'Early Procurement',
             cell: ({ row }) =>
                 row.original.early_procurement ? (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                        <CheckCircle2 className="size-4 text-emerald-600" />
+                    <StatusBadge tone="emerald" icon={CheckCircle2}>
                         Yes
-                    </span>
+                    </StatusBadge>
                 ) : (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
-                        <XCircle className="size-4 text-red-600" />
+                    <span className="pl-2.5 text-xs text-muted-foreground">
                         No
                     </span>
                 ),
@@ -347,48 +387,34 @@ export default function ModeOfProcurementIndex({
         {
             id: 'fund_source',
             header: 'Source of Funds',
-            cell: ({ row }) => (
-                <span className="block min-w-28 text-xs font-medium whitespace-normal">
-                    {row.original.fund_source}
-                </span>
-            ),
+            cell: ({ row }) => <FundSource value={row.original.fund_source} />,
         },
         {
             id: 'abc',
+            accessorKey: 'abc',
             header: 'ABC Amount',
-            cell: ({ row }) => (
-                <div className="text-right font-bold whitespace-nowrap">
-                    <span className="text-xs font-normal text-gray-500">₱</span>{' '}
-                    <span className="text-emerald-700 dark:text-emerald-400">
-                        {row.original.abc}
-                    </span>
-                </div>
-            ),
+            enableSorting: true,
+            cell: ({ row }) => <Amount value={row.original.abc} />,
+        },
+        {
+            id: 'last_updated_at',
+            accessorKey: 'last_updated',
+            header: 'Last Updated',
+            enableSorting: true,
+            cell: ({ row }) =>
+                row.original.last_updated ? (
+                    <LastUpdated value={row.original.last_updated} />
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
         },
     ];
 
     return (
         <>
             <Head title="Mode of Procurement" />
+            <PageHeader fullWidth />
             <div className="space-y-5">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                        Mode of Procurement
-                    </h1>
-                    {selected.length > 0 &&
-                        can('update_mode::of::procurement') && (
-                            <Button
-                                asChild
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
-                            >
-                                <Link href={bulkHref}>
-                                    <Pencil />
-                                    Edit ({selected.length})
-                                </Link>
-                            </Button>
-                        )}
-                </header>
-
                 {selected.length > 0 && (
                     <SelectedPanel
                         rows={selected}
@@ -409,16 +435,106 @@ export default function ModeOfProcurementIndex({
                     only={['procurements', 'table', 'options']}
                     searchPlaceholder="Search procurements..."
                     getRowId={(row) => row.procID}
-                    renderSubRow={(row) =>
-                        row.procurement_type === 'perItem' &&
-                        expanded === row.procID ? (
-                            <ItemsPanel items={row.items} />
-                        ) : null
-                    }
-                    toolbar={(api) => <Filters api={api} options={options} />}
+                    hasTitleRow={false}
+                    rightAlignedColumns={['abc']}
+                    renderSubRow={(row) => {
+                        if (
+                            row.procurement_type !== 'perItem' ||
+                            expanded !== row.procID
+                        ) {
+                            return null;
+                        }
+
+                        const items = itemsCache[row.procID];
+
+                        return items ? (
+                            <ItemsPanel items={items} />
+                        ) : (
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-6 text-sm text-muted-foreground">
+                                <Spinner />
+                                Loading items…
+                            </div>
+                        );
+                    }}
+                    toolbar={(api) => (
+                        <FilterPanel
+                            api={api}
+                            // Bulk edit appears once PRs are ticked.
+                            trailing={
+                                selected.length > 0 &&
+                                can('update_mode::of::procurement') ? (
+                                    <Button
+                                        asChild
+                                        className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    >
+                                        <Link href={bulkHref}>
+                                            <Pencil />
+                                            Edit ({selected.length})
+                                        </Link>
+                                    </Button>
+                                ) : undefined
+                            }
+                            fields={[
+                                {
+                                    key: 'bac',
+                                    label: 'BAC Category',
+                                    type: 'select',
+                                    options: options.bac_types,
+                                    // v1: a new BAC category narrows the category list.
+                                    resets: ['category'],
+                                },
+                                {
+                                    key: 'category',
+                                    label: 'Category',
+                                    type: 'select',
+                                    options: options.categories,
+                                },
+                                {
+                                    key: 'ib',
+                                    label: 'IB Number',
+                                    type: 'select',
+                                    options: options.ib_numbers,
+                                },
+                                {
+                                    key: 'mode',
+                                    label: 'Current Mode',
+                                    type: 'select',
+                                    options: options.modes,
+                                },
+                            ]}
+                        />
+                    )}
                 />
             </div>
         </>
+    );
+}
+
+function RowMenu({ href }: { href: string }) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    aria-label="Row actions"
+                >
+                    <MoreVertical />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-48">
+                <DropdownMenuItem asChild>
+                    <Link
+                        href={href}
+                        className="cursor-pointer gap-2.5 font-medium"
+                    >
+                        <Pencil className="size-4 text-amber-600 dark:text-amber-400" />
+                        Update
+                    </Link>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
@@ -440,93 +556,6 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
         </a>
     ) : (
         <span className={chip}>{row.pr_number}</span>
-    );
-}
-
-/** v1's expandable filter row: BAC Category, Category, IB Number, Current Mode. */
-function Filters({
-    api,
-    options,
-}: {
-    api: DataTableApi;
-    options: Props['options'];
-}) {
-    const { state, setFilter, setFilters } = api;
-    const keys = ['bac', 'category', 'ib', 'mode'] as const;
-    const active = keys.filter((k) => state.filter[k]).length;
-    const [open, setOpen] = useState(active > 0);
-    const lists: [string, string, Option[]][] = [
-        ['bac', 'BAC Category', options.bac_types],
-        ['category', 'Category', options.categories],
-        ['ib', 'IB Number', options.ib_numbers],
-        ['mode', 'Current Mode', options.modes],
-    ];
-
-    return (
-        <>
-            <Button
-                variant="outline"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
-                className={cn(
-                    open &&
-                        'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300',
-                )}
-            >
-                <Filter />
-                Filters
-                {active > 0 && (
-                    <span className="rounded-full bg-emerald-600 px-1.5 text-xs text-white">
-                        {active}
-                    </span>
-                )}
-            </Button>
-            {active > 0 && (
-                <Button
-                    variant="ghost"
-                    onClick={() =>
-                        setFilters(
-                            Object.fromEntries(keys.map((k) => [k, null])),
-                        )
-                    }
-                >
-                    Clear filters
-                </Button>
-            )}
-            {open && (
-                <div className="grid basis-full grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 md:grid-cols-4 dark:border-neutral-700 dark:bg-neutral-900/50">
-                    {lists.map(([key, label, list]) => (
-                        <div key={key}>
-                            <span className="mb-2 block text-xs font-semibold text-gray-700 dark:text-gray-400">
-                                {label}
-                            </span>
-                            <PmisSearchableSelect
-                                value={state.filter[key]}
-                                options={list}
-                                placeholder="All"
-                                onChange={(value) =>
-                                    // v1: a new BAC category narrows the category list.
-                                    key === 'bac'
-                                        ? setFilters({
-                                              bac:
-                                                  value === null
-                                                      ? null
-                                                      : String(value),
-                                              category: null,
-                                          })
-                                        : setFilter(
-                                              key,
-                                              value === null
-                                                  ? null
-                                                  : String(value),
-                                          )
-                                }
-                            />
-                        </div>
-                    ))}
-                </div>
-            )}
-        </>
     );
 }
 
@@ -574,7 +603,7 @@ function SelectedPanel({
                 </button>
             </div>
             {open && (
-                <div className="max-h-96 overflow-auto border-t border-emerald-200 bg-white dark:border-emerald-700 dark:bg-neutral-800">
+                <div className="max-h-96 overflow-auto border-t border-emerald-200 bg-card dark:border-emerald-700">
                     <table className="min-w-full">
                         <thead className="sticky top-0 bg-emerald-100 dark:bg-emerald-900/40">
                             <tr>
@@ -599,7 +628,7 @@ function SelectedPanel({
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
+                        <tbody className="divide-y divide-border">
                             {rows.map((r) => (
                                 <tr key={r.procID}>
                                     <td className={td}>
@@ -647,7 +676,7 @@ function SelectedPanel({
                                             'text-right font-bold whitespace-nowrap',
                                         )}
                                     >
-                                        ₱ {r.abc}
+                                        <Amount value={r.abc} />
                                     </td>
                                 </tr>
                             ))}
@@ -665,15 +694,14 @@ function ItemsPanel({ items }: { items: Item[] }) {
     const pages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
     const offset = (page - 1) * ITEMS_PER_PAGE;
     const shown = items.slice(offset, offset + ITEMS_PER_PAGE);
-    const th =
-        'px-4 py-2.5 text-xs font-semibold text-gray-600 dark:text-gray-300';
+    const th = 'px-4 py-2.5 text-xs font-semibold text-muted-foreground';
 
     return (
-        <div className="sticky left-0 w-[100cqw] bg-gray-50 p-4 dark:bg-neutral-900">
-            <div className="overflow-hidden rounded-lg border border-gray-300 bg-white dark:border-neutral-600 dark:bg-neutral-800">
+        <div className="sticky left-0 w-[100cqw] bg-muted/40 p-4">
+            <div className="overflow-hidden rounded-lg border border-input bg-card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className="bg-gray-100 dark:bg-neutral-900">
+                        <thead className="bg-muted">
                             <tr>
                                 <th className={cn(th, 'min-w-20 text-center')}>
                                     Item #
@@ -695,12 +723,12 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                        <tbody className="divide-y divide-border">
                             {shown.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={6}
-                                        className="px-4 py-10 text-center text-gray-500"
+                                        className="px-4 py-10 text-center text-muted-foreground"
                                     >
                                         No items found
                                     </td>
@@ -709,7 +737,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                 shown.map((item) => (
                                     <tr
                                         key={item.prItemID}
-                                        className="hover:bg-emerald-50 dark:hover:bg-neutral-700/50"
+                                        className="hover:bg-emerald-50"
                                     >
                                         <td className="px-4 py-2.5 text-center font-medium">
                                             {item.item_no}
@@ -727,7 +755,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                             <Status value={item.status} />
                                         </td>
                                         <td className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
-                                            <span className="text-xs text-gray-500">
+                                            <span className="text-xs text-muted-foreground">
                                                 ₱
                                             </span>{' '}
                                             {item.amount}
@@ -739,7 +767,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
                     </table>
                 </div>
                 {items.length > ITEMS_PER_PAGE && (
-                    <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-2.5 text-xs text-gray-600 dark:border-neutral-700 dark:text-gray-300">
+                    <div className="flex items-center justify-between gap-3 border-t px-4 py-2.5 text-xs text-muted-foreground">
                         <span>
                             Showing {offset + 1} to{' '}
                             {Math.min(offset + ITEMS_PER_PAGE, items.length)} of{' '}

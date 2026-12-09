@@ -172,7 +172,7 @@ export const FIELDS: Field[] = [
 ];
 
 export const INPUT =
-    'w-full rounded border border-gray-300 px-2 py-1 text-xs focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-600 dark:bg-neutral-800 dark:text-white';
+    'w-full rounded border border-border px-2 py-1 text-xs focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
 
 export const fieldShown = (
     field: Field,
@@ -210,7 +210,7 @@ export function Header({
         'inline-flex items-center rounded-tl-xl rounded-br-xl bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md';
 
     return (
-        <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white shadow dark:border-neutral-700 dark:bg-neutral-800">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow">
             <div className="absolute top-0 left-0 z-10">
                 {canView ? (
                     <a
@@ -240,10 +240,10 @@ export function Header({
             </div>
             <div className="h-1.5 bg-gradient-to-r from-emerald-600 to-emerald-500" />
             <div className="p-6 pt-10">
-                <p className="mb-1 text-xs text-gray-500">
+                <p className="mb-1 text-xs text-muted-foreground">
                     Procurement Program / Project
                 </p>
-                <h1 className="text-lg font-bold text-gray-900 md:text-xl dark:text-white">
+                <h1 className="text-lg font-bold text-foreground md:text-xl">
                     {procurement.procurement_program_project ??
                         'No project description available'}
                 </h1>
@@ -274,7 +274,7 @@ export function Stepper({
                         ? 'bg-emerald-600 text-white ring-3 ring-emerald-400'
                         : enabled
                           ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                          : 'cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-neutral-600',
+                          : 'cursor-not-allowed bg-muted text-muted-foreground',
                 )}
             >
                 {n}
@@ -283,8 +283,8 @@ export function Stepper({
                 className={cn(
                     'ml-2 text-sm font-semibold whitespace-nowrap',
                     enabled || tab === n
-                        ? 'text-gray-900 dark:text-white'
-                        : 'text-gray-400',
+                        ? 'text-foreground'
+                        : 'text-muted-foreground',
                 )}
             >
                 {label}
@@ -293,14 +293,12 @@ export function Stepper({
     );
 
     return (
-        <div className="flex items-center rounded-xl border border-gray-200 bg-white px-4 py-3 shadow dark:border-neutral-700 dark:bg-neutral-800">
+        <div className="flex items-center rounded-xl border border-border bg-card px-4 py-3 shadow">
             {step(1, 'Mode of Procurement', true)}
             <div
                 className={cn(
                     'mx-3 h-px flex-1',
-                    tab === 2 || available
-                        ? 'bg-emerald-500'
-                        : 'bg-gray-300 dark:bg-neutral-600',
+                    tab === 2 || available ? 'bg-emerald-500' : 'bg-border',
                 )}
             />
             {step(2, 'Post Procurement', available || tab === 2)}
@@ -445,9 +443,9 @@ export function HistoryDialog({
                         </div>
                     </div>
                 )}
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
+                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
                     <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-gray-100 dark:bg-neutral-900">
+                        <thead className="sticky top-0 bg-muted">
                             <tr>
                                 {fields.map((f) => (
                                     <th
@@ -596,7 +594,7 @@ export function ForwardDialog({
                                 e.target.value,
                             )
                         }
-                        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-white"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                     {form.errors.actual_date_forwarded && (
                         <p className="mt-1 text-xs text-red-600">
@@ -699,7 +697,7 @@ export function PostInput({
     if (field.type === 'amount') {
         return (
             <div className="relative">
-                <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-gray-500">
+                <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-muted-foreground">
                     ₱
                 </span>
                 <input
@@ -760,10 +758,10 @@ export function PostBulkDialog({
                         {labels.length > 1 ? 's' : ''}: {labels.join(', ')}
                     </DialogDescription>
                 </DialogHeader>
-                <p className="text-xs text-gray-500">{note}</p>
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
+                <p className="text-xs text-muted-foreground">{note}</p>
+                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
                     <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-gray-100 dark:bg-neutral-900">
+                        <thead className="sticky top-0 bg-muted">
                             <tr>
                                 {POST_FIELDS.map((f) => (
                                     <th
@@ -866,7 +864,7 @@ export function ForwardManyDialog({
                         required
                         value={at}
                         onChange={(e) => setAt(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-white"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                 </label>
                 <DialogFooter>

@@ -422,7 +422,7 @@ export default function BulkEdit(props: Props) {
                             </SelectionBar>
                         )}
 
-                        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                             <SectionTitle
                                 title="Selected Purchase Requests"
                                 text="Select PRs and use Bulk Edit to update multiple records"
@@ -433,7 +433,7 @@ export default function BulkEdit(props: Props) {
                                         Selected Purchase Requests for Bulk
                                         Editing
                                     </caption>
-                                    <thead className="sticky top-0 z-10 bg-gray-200 dark:bg-neutral-900">
+                                    <thead className="sticky top-0 z-10 bg-muted">
                                         <tr>
                                             <th className="w-12 px-2 py-3 text-center">
                                                 <input
@@ -454,7 +454,7 @@ export default function BulkEdit(props: Props) {
                                                                 : [],
                                                         )
                                                     }
-                                                    className="rounded border-gray-300 text-emerald-600"
+                                                    className="rounded border-input text-emerald-600"
                                                 />
                                             </th>
                                             <th className="w-16 px-2 py-3" />
@@ -480,12 +480,12 @@ export default function BulkEdit(props: Props) {
                                             ))}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                                    <tbody className="divide-y divide-border">
                                         {groups.length === 0 && (
                                             <tr>
                                                 <td
                                                     colSpan={FIELDS.length + 6}
-                                                    className="px-2 py-8 text-center text-gray-500"
+                                                    className="px-2 py-8 text-center text-muted-foreground"
                                                 >
                                                     No Per Lot procurement
                                                     requests to display.
@@ -578,7 +578,7 @@ export default function BulkEdit(props: Props) {
                                     {canForwardNow ? <Send /> : <Lock />}
                                     Forward to PMU
                                     {forwardedIds(selectedPost).length > 0 && (
-                                        <span className="ml-1 rounded-full bg-white/20 px-1.5 py-0.5 text-xs">
+                                        <span className="ml-1 rounded-full bg-card/20 px-1.5 py-0.5 text-xs">
                                             {forwardedIds(selectedPost).length}{' '}
                                             done
                                         </span>
@@ -587,7 +587,7 @@ export default function BulkEdit(props: Props) {
                             </SelectionBar>
                         )}
 
-                        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                             <SectionTitle
                                 title="Post-Procurement Data - Eligible PRs"
                                 text="Select PRs with SUCCESSFUL bidding or complete SVP data to bulk edit"
@@ -608,7 +608,7 @@ export default function BulkEdit(props: Props) {
                 )}
             </div>
 
-            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-gray-200 bg-white p-2 lg:left-48 dark:border-neutral-700 dark:bg-neutral-800">
+            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-border bg-card p-2 lg:left-48">
                 <div className="mx-auto flex w-full max-w-[110rem] justify-end gap-3 sm:px-6 lg:px-8">
                     <Button
                         variant="secondary"
@@ -728,7 +728,7 @@ function GroupRows({
         FIELDS.map((f) => (
             <td key={f.key} className="px-2 py-2 whitespace-nowrap">
                 {cell(row, f.key, f.type) ?? (
-                    <span className="text-gray-300">-</span>
+                    <span className="text-muted-foreground/50">-</span>
                 )}
             </td>
         ));
@@ -737,7 +737,7 @@ function GroupRows({
         <>
             <tr
                 className={cn(
-                    'hover:bg-gray-50 dark:hover:bg-neutral-700',
+                    'hover:bg-muted/40',
                     selected && 'bg-emerald-100 dark:bg-emerald-900/30',
                 )}
             >
@@ -747,7 +747,7 @@ function GroupRows({
                         aria-label={`Select PR #${group.pr_number}`}
                         checked={selected}
                         onChange={(e) => onSelect(e.target.checked)}
-                        className="rounded border-gray-300 text-emerald-600"
+                        className="rounded border-input text-emerald-600"
                     />
                 </td>
                 <td className="px-2 py-2 text-center">
@@ -758,7 +758,7 @@ function GroupRows({
                             title="Toggle History"
                             aria-expanded={open}
                             className={cn(
-                                'rounded p-1 text-gray-500 hover:bg-emerald-100',
+                                'rounded p-1 text-muted-foreground hover:bg-emerald-100',
                                 open && 'bg-emerald-100 text-emerald-600',
                             )}
                         >
@@ -784,7 +784,7 @@ function GroupRows({
                         <span className={chip}>{group.pr_number}</span>
                     )}
                 </td>
-                <td className="px-2 py-2 text-gray-700 dark:text-gray-300">
+                <td className="px-2 py-2 text-foreground/80">
                     <div
                         className="max-w-xs truncate"
                         title={group.procurement_program_project ?? undefined}
@@ -801,12 +801,14 @@ function GroupRows({
             {older.map((row) => (
                 <tr
                     key={row.uid}
-                    className="bg-amber-50 text-gray-600 dark:bg-amber-900/10 dark:text-gray-400"
+                    className="bg-amber-50 text-muted-foreground dark:bg-amber-900/10"
                 >
                     <td />
                     <td />
                     <td />
-                    <td className="px-2 py-2 text-gray-400 italic">History</td>
+                    <td className="px-2 py-2 text-muted-foreground italic">
+                        History
+                    </td>
                     <td className="px-2 py-2 text-right">
                         {peso(group.abc ?? 0)}
                     </td>
@@ -854,7 +856,7 @@ function PostTable({
 
     return (
         <table className="w-full min-w-max text-xs">
-            <thead className="sticky top-0 z-10 bg-gray-200 dark:bg-neutral-900">
+            <thead className="sticky top-0 z-10 bg-muted">
                 <tr>
                     <th className="w-12 px-2 py-3 text-center">
                         <input
@@ -873,7 +875,7 @@ function PostTable({
                                         : [],
                                 )
                             }
-                            className="rounded border-gray-300 text-emerald-600"
+                            className="rounded border-input text-emerald-600"
                         />
                     </th>
                     <th className="w-32 px-2 py-3 text-left font-semibold">
@@ -892,12 +894,12 @@ function PostTable({
                     ))}
                 </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+            <tbody className="divide-y divide-border">
                 {groups.length === 0 && (
                     <tr>
                         <td
                             colSpan={heads.length + 3}
-                            className="px-2 py-8 text-center text-gray-500"
+                            className="px-2 py-8 text-center text-muted-foreground"
                         >
                             No PR is ready for post-procurement yet.
                         </td>
@@ -913,7 +915,7 @@ function PostTable({
                         <tr
                             key={group.procID}
                             className={cn(
-                                'hover:bg-gray-50 dark:hover:bg-neutral-700',
+                                'hover:bg-muted/40',
                                 done && 'bg-blue-50 dark:bg-blue-900/20',
                                 isSelected &&
                                     'bg-emerald-100 outline outline-2 -outline-offset-2 outline-emerald-400 dark:bg-emerald-900/30',
@@ -946,7 +948,7 @@ function PostTable({
                                                       ),
                                             )
                                         }
-                                        className="rounded border-gray-300 text-emerald-600"
+                                        className="rounded border-input text-emerald-600"
                                     />
                                 )}
                             </td>
@@ -969,7 +971,7 @@ function PostTable({
                                     </span>
                                 )}
                             </td>
-                            <td className="px-2 py-2 text-gray-700 dark:text-gray-300">
+                            <td className="px-2 py-2 text-foreground/80">
                                 <div
                                     className="max-w-xs truncate"
                                     title={
@@ -1076,9 +1078,9 @@ function BulkDialog({
                         Mode of Procurement permission.
                     </div>
                 )}
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
+                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
                     <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-gray-100 dark:bg-neutral-900">
+                        <thead className="sticky top-0 bg-muted">
                             <tr>
                                 <th className="w-12 px-2 py-2 text-center font-semibold">
                                     Actions

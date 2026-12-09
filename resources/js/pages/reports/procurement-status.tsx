@@ -90,9 +90,9 @@ const DATE_LABELS = [
 ];
 
 const SELECT =
-    'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:border-neutral-600 dark:bg-neutral-800 dark:text-white';
+    'rounded-lg border border-border bg-card px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
 const LABEL =
-    'mb-1 block text-[10px] font-semibold tracking-wide text-gray-400 uppercase dark:text-gray-500';
+    'mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase';
 
 const money = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
@@ -150,16 +150,16 @@ export default function ProcurementStatus({
         <>
             <Head title="Procurement Status Report" />
             <div className="space-y-6">
-                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-sm dark:border-emerald-800 dark:bg-neutral-800">
-                    <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-6 py-3 dark:border-neutral-700">
+                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-sm dark:border-emerald-800">
+                    <div className="flex items-center justify-between gap-2 border-b border-border px-6 py-3">
                         <div>
                             <div className="flex items-center gap-2">
                                 <BarChart3 className="size-6 text-emerald-600 dark:text-emerald-400" />
-                                <h1 className="text-lg font-bold text-gray-800 dark:text-white">
+                                <h1 className="text-lg font-bold text-foreground">
                                     Procurement Status Report
                                 </h1>
                             </div>
-                            <p className="mt-0.5 pl-8 text-xs text-gray-400 dark:text-gray-500">
+                            <p className="mt-0.5 pl-8 text-xs text-muted-foreground">
                                 As of {quarterName} Quarter {filters.year} —
                                 DEPARTMENT OF HEALTH –WESTERN VISAYAS CENTER FOR
                                 HEALTH DEVELOPMENT
@@ -169,7 +169,7 @@ export default function ProcurementStatus({
                             type="button"
                             onClick={exportExcel}
                             disabled={exporting}
-                            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {exporting ? (
                                 <Spinner className="size-4" />
@@ -180,11 +180,11 @@ export default function ProcurementStatus({
                         </button>
                     </div>
 
-                    <div className="border-b border-gray-100 bg-gray-50 px-4 py-3 dark:border-neutral-700 dark:bg-neutral-900/50">
+                    <div className="border-b border-border bg-muted/40 px-4 py-3">
                         <div className="flex flex-wrap items-end gap-2">
                             <label className="relative min-w-[180px] flex-1">
                                 <span className={LABEL}>Search</span>
-                                <Search className="pointer-events-none absolute bottom-2.5 left-3 size-4 text-gray-400" />
+                                <Search className="pointer-events-none absolute bottom-2.5 left-3 size-4 text-muted-foreground" />
                                 <input
                                     type="search"
                                     value={search}
@@ -248,13 +248,13 @@ export default function ProcurementStatus({
                                         ? 'Hide Filters'
                                         : 'Show Filters'
                                 }
-                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-emerald-300 bg-white text-emerald-600 hover:bg-emerald-50 dark:border-emerald-600 dark:bg-neutral-800 dark:text-emerald-400"
+                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-emerald-300 bg-card text-emerald-600 hover:bg-emerald-50 dark:border-emerald-600 dark:text-emerald-400"
                             >
                                 <Filter className="size-5" />
                             </button>
                         </div>
                         {showFilters && (
-                            <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-gray-200 pt-3 dark:border-neutral-700">
+                            <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
                                 {(
                                     [
                                         [
@@ -305,7 +305,7 @@ export default function ProcurementStatus({
                         tone="emerald"
                         empty={`No procurement records found for ${quarterName} Quarter ${filters.year}.`}
                     />
-                    <div className="border-t border-gray-200 p-4 dark:border-neutral-700">
+                    <div className="border-t border-border p-4">
                         <ServerPager
                             page={{
                                 ...completed,
@@ -351,14 +351,14 @@ export default function ProcurementStatus({
                     </TotalsStrip>
                 </section>
 
-                <section className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-sm dark:border-amber-700 dark:bg-neutral-800">
+                <section className="overflow-hidden rounded-xl border border-amber-200 bg-card shadow-sm dark:border-amber-700">
                     <StatusTable
                         rows={ongoing.data}
                         title="ON-GOING PROCUREMENT ACTIVITIES"
                         tone="amber"
                         empty={`No procurement records found for ${quarterName} Quarter ${filters.year}.`}
                     />
-                    <div className="border-t border-gray-200 p-4 dark:border-neutral-700">
+                    <div className="border-t border-border p-4">
                         <ServerPager
                             page={{
                                 ...ongoing,
@@ -411,8 +411,8 @@ function StatusTable({
         'border px-2 py-2 text-center font-semibold',
         tone === 'emerald' ? 'border-emerald-900' : 'border-amber-900',
     );
-    const cell = 'border border-gray-200 px-2 py-2 dark:border-neutral-700';
-    const dash = <span className="text-gray-300 dark:text-neutral-600">—</span>;
+    const cell = 'border border-border px-2 py-2';
+    const dash = <span className="text-muted-foreground/50">—</span>;
     const amount = (n: number | null, hideZero = false) =>
         n === null || (hideZero && n === 0) ? dash : money.format(n);
 
@@ -490,11 +490,11 @@ function StatusTable({
                         )}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
+                <tbody className="divide-y divide-border">
                     <tr>
                         <td
                             colSpan={23}
-                            className="border border-gray-200 bg-gray-100 px-3 py-2 text-xs font-bold tracking-widest text-gray-700 uppercase dark:border-neutral-700 dark:bg-neutral-700 dark:text-gray-200"
+                            className="border border-border bg-muted px-3 py-2 text-xs font-bold tracking-widest text-foreground/80 uppercase"
                         >
                             {title}
                         </td>
@@ -503,7 +503,7 @@ function StatusTable({
                         <tr>
                             <td
                                 colSpan={23}
-                                className="px-6 py-12 text-center text-sm text-gray-400"
+                                className="px-6 py-12 text-center text-sm text-muted-foreground"
                             >
                                 {empty}
                             </td>
@@ -539,7 +539,7 @@ function StatusTable({
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center whitespace-nowrap text-gray-600 dark:text-gray-400',
+                                        'text-center whitespace-nowrap text-muted-foreground',
                                     )}
                                 >
                                     {r.end_user}
@@ -547,7 +547,7 @@ function StatusTable({
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center text-gray-600 dark:text-gray-400',
+                                        'text-center text-muted-foreground',
                                     )}
                                 >
                                     {r.mode}
@@ -566,7 +566,7 @@ function StatusTable({
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center whitespace-nowrap text-gray-600 dark:text-gray-400',
+                                        'text-center whitespace-nowrap text-muted-foreground',
                                     )}
                                 >
                                     {r.fund_source}
@@ -659,7 +659,7 @@ function Amount({
     className: string;
 }) {
     return (
-        <span className="text-xs text-gray-500 dark:text-gray-400">
+        <span className="text-xs text-muted-foreground">
             {label}:
             {value === undefined ? (
                 <Spinner className="ml-2 inline size-3" />
@@ -677,10 +677,10 @@ function Summary({ totals }: { totals?: Totals }) {
     const pct = (n: number | undefined) => `${money.format(n ?? 0)}%`;
 
     return (
-        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-            <div className="flex items-center gap-2 border-b border-gray-200 px-5 py-3 dark:border-neutral-700">
+        <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+            <div className="flex items-center gap-2 border-b border-border px-5 py-3">
                 <BarChart3 className="size-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-sm font-bold text-gray-800 dark:text-white">
+                <h3 className="text-sm font-bold text-foreground">
                     Procurement Summary
                 </h3>
             </div>
@@ -690,7 +690,7 @@ function Summary({ totals }: { totals?: Totals }) {
                 </div>
             ) : (
                 <div className="space-y-3 p-5">
-                    <div className="flex h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-neutral-700">
+                    <div className="flex h-3 overflow-hidden rounded-full bg-muted">
                         <div
                             className="bg-emerald-500"
                             style={{ width: `${totals.pct_completed}%` }}
@@ -720,11 +720,11 @@ function Summary({ totals }: { totals?: Totals }) {
                     ).map(([label, amount, share, bar, text]) => (
                         <div key={label} className="space-y-1">
                             <div className="flex items-center justify-between gap-3">
-                                <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">
+                                <span className="text-xs font-semibold text-foreground/80">
                                     {label}
                                 </span>
                                 <span className="flex items-center gap-3">
-                                    <span className="font-mono text-xs text-gray-600 dark:text-gray-300">
+                                    <span className="font-mono text-xs text-muted-foreground">
                                         {peso(amount)}
                                     </span>
                                     <span
@@ -737,7 +737,7 @@ function Summary({ totals }: { totals?: Totals }) {
                                     </span>
                                 </span>
                             </div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-neutral-700">
+                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                                 <div
                                     className={cn('h-full', bar)}
                                     style={{ width: `${share}%` }}
@@ -745,8 +745,8 @@ function Summary({ totals }: { totals?: Totals }) {
                             </div>
                         </div>
                     ))}
-                    <div className="flex items-center justify-between gap-3 border-t border-gray-200 pt-3 dark:border-neutral-700">
-                        <span className="text-xs font-bold tracking-wide text-gray-700 uppercase dark:text-gray-200">
+                    <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                        <span className="text-xs font-bold tracking-wide text-foreground/80 uppercase">
                             Total ABC (PhP)
                         </span>
                         <span className="flex items-center gap-3">

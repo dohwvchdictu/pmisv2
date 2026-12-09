@@ -160,14 +160,14 @@ export default function PerLot(props: Props) {
                 />
 
                 {tab === 1 ? (
-                    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                         <SectionTitle
                             title="Mode of Procurement Details"
                             text="Manage procurement methods and bidding information"
                         />
                         <div className="max-h-[60vh] overflow-auto">
                             <table className="w-full min-w-max text-xs">
-                                <thead className="sticky top-0 z-10 bg-gray-200 dark:bg-neutral-900">
+                                <thead className="sticky top-0 z-10 bg-muted">
                                     <tr>
                                         <th className="w-12 px-2 py-3" />
                                         <th className="w-16 px-2 py-3" />
@@ -184,12 +184,12 @@ export default function PerLot(props: Props) {
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                                <tbody className="divide-y divide-border">
                                     {rows.length === 0 && (
                                         <tr>
                                             <td
                                                 colSpan={FIELDS.length + 3}
-                                                className="px-2 py-8 text-center text-gray-500"
+                                                className="px-2 py-8 text-center text-muted-foreground"
                                             >
                                                 No items available
                                             </td>
@@ -248,7 +248,7 @@ export default function PerLot(props: Props) {
                                                                     'rounded p-1',
                                                                     showHistory
                                                                         ? 'bg-emerald-100 text-emerald-600'
-                                                                        : 'text-gray-500 hover:bg-emerald-100',
+                                                                        : 'text-muted-foreground hover:bg-emerald-100',
                                                                 )}
                                                             >
                                                                 {showHistory ? (
@@ -258,7 +258,7 @@ export default function PerLot(props: Props) {
                                                                 )}
                                                             </button>
                                                         ) : !isCurrent ? (
-                                                            <span className="text-gray-400 italic">
+                                                            <span className="text-muted-foreground italic">
                                                                 History
                                                             </span>
                                                         ) : null}
@@ -453,7 +453,7 @@ export default function PerLot(props: Props) {
                 )}
             </div>
 
-            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-gray-200 bg-white p-2 lg:left-48 dark:border-neutral-700 dark:bg-neutral-800">
+            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-border bg-card p-2 lg:left-48">
                 <div className="mx-auto flex w-full max-w-[110rem] justify-end gap-3 sm:px-6 lg:px-8">
                     <Button
                         variant="secondary"
@@ -533,7 +533,7 @@ function PostTab({
     const { data, setData } = form;
 
     return (
-        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
             <SectionTitle
                 title="Post-Procurement Data"
                 text="Award information and supplier details"
@@ -599,7 +599,7 @@ function PostTab({
             </SectionTitle>
             <div className="overflow-x-auto">
                 <table className="w-full min-w-max text-xs">
-                    <thead className="bg-gray-200 dark:bg-neutral-900">
+                    <thead className="bg-muted">
                         <tr>
                             {POST_FIELDS.map((f) => (
                                 <th
@@ -649,7 +649,7 @@ function PostTab({
                                         </select>
                                     ) : f.type === 'amount' ? (
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-gray-500">
+                                            <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-muted-foreground">
                                                 ₱
                                             </span>
                                             <input

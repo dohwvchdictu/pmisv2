@@ -55,7 +55,7 @@ export default function BacApprovedPrForm({
         <>
             <Head title="BAC Approved PR" />
             <div className="space-y-6 pb-4">
-                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="rounded-xl border border-border bg-card p-4 shadow">
                     <div className="grid grid-cols-2 gap-4 md:grid-cols-10">
                         {isCreate ? (
                             <PmisSelect
@@ -103,7 +103,7 @@ export default function BacApprovedPrForm({
                     </div>
                 </div>
 
-                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="rounded-xl border border-border bg-card p-4 shadow">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
                         <PmisInput
                             id="document_url"
@@ -129,7 +129,7 @@ export default function BacApprovedPrForm({
                         />
                     </div>
                     {!isCreate && record.filepath && (
-                        <div className="mt-4 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                        <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                             <span>Current Document:</span>
                             <a
                                 href={record.filepath}
@@ -146,7 +146,7 @@ export default function BacApprovedPrForm({
                 </div>
             </div>
 
-            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 dark:border-neutral-700 dark:bg-neutral-800/95">
+            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
                 {!isCreate && (
                     <Button
                         type="button"

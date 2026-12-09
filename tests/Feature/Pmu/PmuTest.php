@@ -68,7 +68,7 @@ class PmuTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/pmu')->assertForbidden();
     }
 
-    public function test_pending_and_received_lists(): void
+    public function test_pending_is_the_default_tab_and_received_is_one_filter_away(): void
     {
         $this->forwardedLot('NOA-1', '2026-0001');
         $received = $this->forwardedLot('NOA-2', '2026-0002', received: '2026-12-02 03:00:00');
@@ -79,16 +79,26 @@ class PmuTest extends TestCase
             ->get('/pmu')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('pmu/index')
-                ->where('pending.total', 1)
-                ->where('pending.data.0.noa', 'NOA-1')
+                ->where('tab', 'pending')
+                ->where('counts', ['pending' => 1, 'received' => 1])
+                ->where('noas.meta.total', 1)
+                ->where('noas.data.0.noa', 'NOA-1')
                 // Stored in UTC, shown in Manila time.
-                ->where('pending.data.0.date_forwarded', 'Dec 01, 2026 09:30 AM')
-                ->where('received.data.0.noa', 'NOA-2')
-                ->where('received.data.0.date_received', 'Dec 02, 2026 11:00 AM')
-                ->where('received.data.0.count', 1)
-                ->where('received.data.0.po_status', [['label' => '1/1 PO Preparation', 'tone' => 'amber']])
-                ->where('received.data.0.po_issuance', [['label' => 'On Track', 'tone' => 'emerald']])
+                ->where('noas.data.0.date_forwarded', 'Dec 01, 2026 09:30 AM')
+                ->where('table.sort', '-notice_of_award_number')
                 ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload->missing('expanded.0')));
+
+        $this->actingAs($this->user)
+            ->get('/pmu?filter[tab]=received')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('tab', 'received')
+                ->where('counts', ['pending' => 1, 'received' => 1])
+                ->where('noas.data.0.noa', 'NOA-2')
+                ->where('noas.data.0.date_received', 'Dec 02, 2026 11:00 AM')
+                ->where('noas.data.0.count', 1)
+                ->where('noas.data.0.po_status', [['label' => '1/1 PO Preparation', 'tone' => 'amber']])
+                ->where('noas.data.0.po_issuance', [['label' => 'On Track', 'tone' => 'emerald']])
+                ->where('table.sort', '-date_received'));
 
         $this->actingAs($this->user)
             ->get('/pmu?noa=NOA-2')
@@ -105,13 +115,47 @@ class PmuTest extends TestCase
         // Not issued and the deadline has passed: overdue.
         $this->po('NOA-L', $late->procID, ['po_date_deadline' => '2026-12-01', 'manual_status' => 'return_to_bac']);
 
-        $get = fn (string $query) => $this->actingAs($this->user)->get('/pmu?'.$query);
+        $get = fn (string $query) => $this->actingAs($this->user)->get('/pmu?filter[tab]=received&'.$query);
 
-        $get('po_issuance=overdue')->assertInertia(fn (Assert $page): Assert => $page->where('received.total', 1)->where('received.data.0.noa', 'NOA-L'));
-        $get('po_issuance=on_track')->assertInertia(fn (Assert $page): Assert => $page->where('received.total', 1)->where('received.data.0.noa', 'NOA-N'));
-        $get('po_status=return_to_bac')->assertInertia(fn (Assert $page): Assert => $page->where('received.total', 1));
-        $get('po_status=not_started')->assertInertia(fn (Assert $page): Assert => $page->where('received.data.0.noa', 'NOA-N'));
-        $get('search=2026-0012')->assertInertia(fn (Assert $page): Assert => $page->where('received.total', 1));
+        $get('filter[po_issuance]=overdue')->assertInertia(fn (Assert $page): Assert => $page->where('noas.meta.total', 1)->where('noas.data.0.noa', 'NOA-L'));
+        $get('filter[po_issuance]=on_track')->assertInertia(fn (Assert $page): Assert => $page->where('noas.meta.total', 1)->where('noas.data.0.noa', 'NOA-N'));
+        $get('filter[po_status]=return_to_bac')->assertInertia(fn (Assert $page): Assert => $page->where('noas.meta.total', 1));
+        $get('filter[po_status]=not_started')->assertInertia(fn (Assert $page): Assert => $page->where('noas.data.0.noa', 'NOA-N'));
+        $get('filter[search]=2026-0012')->assertInertia(fn (Assert $page): Assert => $page->where('noas.meta.total', 1));
+    }
+
+    public function test_sort_and_per_page_are_whitelisted(): void
+    {
+        $this->forwardedLot('NOA-A', '2026-0021', received: '2026-12-02 03:00:00');
+        $this->forwardedLot('NOA-B', '2026-0022', received: '2026-12-03 03:00:00');
+
+        $get = fn (string $query) => $this->actingAs($this->user)->get('/pmu?filter[tab]=received&'.$query);
+
+        $get('sort=notice_of_award_number&per_page=7')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('noas.data.0.noa', 'NOA-A')
+            ->where('table.per_page', 10));
+        $get('sort=-notice_of_award_number&per_page=25')->assertInertia(fn (Assert $page): Assert => $page
+            ->where('noas.data.0.noa', 'NOA-B')
+            ->where('table.per_page', 25));
+        // Newest received first by default; an unknown sort is ignored.
+        $get('sort=remarks;drop')->assertInertia(fn (Assert $page): Assert => $page->where('noas.data.0.noa', 'NOA-B'));
+    }
+
+    public function test_list_also_sorts_by_date_forwarded_and_noa_date(): void
+    {
+        $this->forwardedLot('NOA-A', '2026-0021', received: '2026-12-02 03:00:00');
+        $this->forwardedLot('NOA-B', '2026-0022', received: '2026-12-03 03:00:00');
+        Pmu::query()->where('notice_of_award_number', 'NOA-A')->update(['date_forwarded' => '2026-12-05 01:30:00']);
+        PostProcurement::query()->where('notice_of_award_number', 'NOA-B')->update(['notice_of_award' => '2026-11-25']);
+
+        $order = fn (string $sort): array => collect($this->actingAs($this->user)
+            ->get('/pmu?filter[tab]=received&sort='.$sort)
+            ->viewData('page')['props']['noas']['data'])->pluck('noa')->all();
+
+        $this->assertSame(['NOA-B', 'NOA-A'], $order('date_forwarded'));
+        $this->assertSame(['NOA-A', 'NOA-B'], $order('-date_forwarded'));
+        $this->assertSame(['NOA-A', 'NOA-B'], $order('notice_of_award'));
+        $this->assertSame(['NOA-B', 'NOA-A'], $order('-notice_of_award'));
     }
 
     public function test_bulk_receive_takes_manila_time(): void

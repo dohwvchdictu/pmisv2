@@ -8,7 +8,7 @@ import { DataTable } from '@/components/data-table';
 import { PmisInput } from '@/components/pmis/forms/pmis-fields';
 import type { SelectOption } from '@/components/pmis/forms/pmis-select';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -48,7 +48,7 @@ type Props = {
 const ALL_ROLES = '__all__';
 const SUPER_ADMIN = 'super_admin';
 const ROW_ACTION =
-    'size-8 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 dark:text-neutral-300 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
+    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
 
 function currentQuery(): Record<string, string> {
     return Object.fromEntries(new URLSearchParams(window.location.search));
@@ -104,7 +104,7 @@ export default function UsersIndex({
             header: 'HRIS ID',
             cell: ({ row }) =>
                 row.original.hris_id ?? (
-                    <span className="text-gray-400">—</span>
+                    <span className="text-muted-foreground">—</span>
                 ),
         },
         {
@@ -121,13 +121,9 @@ export default function UsersIndex({
             cell: ({ row }) => (
                 <div className="flex flex-wrap gap-1">
                     {row.original.roles.map((role) => (
-                        <Badge
-                            key={role}
-                            variant="secondary"
-                            className="bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                        >
+                        <StatusBadge key={role} tone="emerald">
                             {role}
-                        </Badge>
+                        </StatusBadge>
                     ))}
                 </div>
             ),
@@ -184,7 +180,7 @@ export default function UsersIndex({
                 )
             }
         >
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 dark:border-neutral-600 dark:bg-neutral-700">
+            <div>
                 <DataTable
                     columns={columns}
                     rows={users}
@@ -391,7 +387,7 @@ function UserDialog({
                 </div>
 
                 {!readOnly && employees === undefined && (
-                    <p className="text-xs text-gray-500 dark:text-neutral-400">
+                    <p className="text-xs text-muted-foreground">
                         Loading employees from HRIS…
                     </p>
                 )}

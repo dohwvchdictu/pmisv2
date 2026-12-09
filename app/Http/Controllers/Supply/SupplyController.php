@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Supply;
 use App\Models\SupplyPo;
 use App\Queries\SupplyIndexQuery;
+use App\Support\DataTable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Inertia\Inertia;
@@ -24,25 +25,38 @@ class SupplyController extends Controller
     /** v1 shows the PMU forwarding time in Manila time; the database is UTC. */
     public const string TIMEZONE = 'Asia/Manila';
 
-    private const array PER_PAGE = [10, 25, 50];
-
+    /**
+     * Two lists in one table: `filter[tab]` picks Pending Receipt (default) or
+     * Received; the search box narrows both, so both tab counts follow it.
+     */
     public function index(Request $request): Response
     {
-        $search = trim($request->string('search')->toString());
-        $perPage = fn (string $key): int => in_array($request->integer($key), self::PER_PAGE, true) ? $request->integer($key) : 10;
+        $search = trim($request->string('filter.search')->toString());
+        $received = $request->string('filter.tab')->toString() === 'received';
+        $sort = $request->string('sort')->toString() ?: null;
 
-        $pending = SupplyIndexQuery::make($search, received: false)
-            ->paginate($perPage('pending_per_page'), ['*'], 'pending_page', max(1, $request->integer('pending_page', 1)));
-        $received = SupplyIndexQuery::make($search, received: true)
-            ->paginate($perPage('received_per_page'), ['*'], 'received_page', max(1, $request->integer('received_page', 1)));
+        $page = SupplyIndexQuery::make($search, $received, $sort)
+            ->paginate(
+                DataTable::perPage($request, SupplyIndexQuery::PER_PAGE_OPTIONS, SupplyIndexQuery::DEFAULT_PER_PAGE),
+                ['*'],
+                'page',
+                max(1, $request->integer('page', 1)),
+            )
+            ->withQueryString();
 
         return Inertia::render('supply/index', [
-            'pending' => $this->page($pending),
-            'received' => $this->page($received),
-            'filters' => [
-                'search' => $search,
-                'pending_per_page' => $perPage('pending_per_page'),
-                'received_per_page' => $perPage('received_per_page'),
+            'supplies' => JsonResource::collection($page->through(fn (Supply $s): array => [
+                'id' => $s->id,
+                'po_contract_number' => $s->po_contract_number,
+                'forwarded_at' => $this->manila($s->getAttribute('forwarded_to_supply_at')),
+                'date_received' => $this->castDate($s->date_received)?->format('M d, Y'),
+                'remarks' => $s->remarks,
+            ])),
+            'table' => DataTable::state($request, $received ? '-date_received' : '-forwarded_at', SupplyIndexQuery::PER_PAGE_OPTIONS, SupplyIndexQuery::DEFAULT_PER_PAGE),
+            'tab' => $received ? 'received' : 'pending',
+            'counts' => [
+                'pending' => SupplyIndexQuery::make($search, received: false)->toBase()->getCountForPagination(),
+                'received' => SupplyIndexQuery::make($search, received: true)->toBase()->getCountForPagination(),
             ],
             // v1's expanded PO rows, on demand.
             'expanded' => Inertia::optional(fn (): array => $this->expanded($request->string('po')->toString())),
@@ -88,28 +102,6 @@ class SupplyController extends Controller
                     ];
                 })->all()),
         ]);
-    }
-
-    /**
-     * @param  LengthAwarePaginator<int, Supply>  $page
-     * @return array<string, mixed>
-     */
-    private function page(LengthAwarePaginator $page): array
-    {
-        return [
-            'data' => array_values(array_map(fn (Supply $s): array => [
-                'id' => $s->id,
-                'po_contract_number' => $s->po_contract_number,
-                'forwarded_at' => $this->manila($s->getAttribute('forwarded_to_supply_at')),
-                'date_received' => $this->castDate($s->date_received)?->format('M d, Y'),
-                'remarks' => $s->remarks,
-            ], $page->items())),
-            'current_page' => $page->currentPage(),
-            'last_page' => $page->lastPage(),
-            'from' => $page->firstItem(),
-            'to' => $page->lastItem(),
-            'total' => $page->total(),
-        ];
     }
 
     /**

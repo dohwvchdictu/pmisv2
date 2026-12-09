@@ -6,12 +6,13 @@ import {
     Clock,
     MoreVertical,
     PencilLine,
-    Search,
     X,
 } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Page } from '@/components/pmis/server-pager';
-import { ServerPager } from '@/components/pmis/server-pager';
+import { useState } from 'react';
+import type { DataTableColumn } from '@/components/data-table';
+import { DataTable } from '@/components/data-table';
+import { PageHeader } from '@/components/pmis/page-header';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import type { SupplyRow } from '@/components/pmis/supply-rows';
 import { SupplyRowsTable } from '@/components/pmis/supply-rows';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ import { useCan } from '@/hooks/use-can';
 import { manilaToday } from '@/lib/manila';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
+import type { Paginated, TableState } from '@/types';
 
 type Supply = {
     id: number;
@@ -43,72 +45,65 @@ type Supply = {
     remarks: string | null;
 };
 
-type Filters = {
-    search: string;
-    pending_per_page: number;
-    received_per_page: number;
-};
+type Tab = 'pending' | 'received';
 
 type Props = {
-    pending: Page<Supply>;
-    received: Page<Supply>;
-    filters: Filters;
+    supplies: Paginated<Supply>;
+    table: TableState;
+    tab: Tab;
+    counts: Record<Tab, number>;
     expanded?: SupplyRow[];
 };
 
 const INPUT =
-    'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white';
+    'mt-1 w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
-const th =
-    'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300';
-const td = 'px-3 py-2.5 text-sm';
-const dash = <span className="text-gray-400">—</span>;
+const ONLY = ['supplies', 'table', 'tab', 'counts'];
 
-/** v1 SupplyIndexPage. */
+const dash = <span className="text-muted-foreground">—</span>;
+
+/** v1 SupplyIndexPage: Pending Receipt and Received, as two tabs of one table. */
 export default function SupplyIndex({
-    pending,
-    received,
-    filters,
+    supplies,
+    table,
+    tab,
+    counts,
     expanded,
 }: Props) {
     const can = useCan();
     const canUpdate = can('update_supply');
     const [openPo, setOpenPo] = useState<string | null>(null);
     const [loadingPo, setLoadingPo] = useState(false);
-    const [pendingOpen, setPendingOpen] = useState(false);
+    // v1 keeps the selection across pages; Pending Receipt only.
     const [selected, setSelected] = useState<Supply[]>([]);
     const [receiving, setReceiving] = useState(false);
-    const [search, setSearch] = useState(filters.search);
-    const sentSearch = useRef(filters.search);
 
     // v1 refreshed the lists every 15 seconds (wire:poll.15s).
-    usePoll(15_000, { only: ['pending', 'received'] });
+    usePoll(15_000, { only: ['supplies', 'counts'] });
 
-    const visit = (changes: Record<string, string | number>) =>
+    const changeTab = (next: Tab) => {
+        if (next === tab) {
+            return;
+        }
+
+        const { tab: _tab, ...filter } = table.filter;
+
+        setOpenPo(null);
         router.get(
-            '/supply',
-            { ...filters, ...changes },
+            window.location.pathname,
             {
-                only: ['pending', 'received', 'filters'],
+                filter: next === 'received' ? { ...filter, tab: next } : filter,
+                per_page: table.per_page,
+                page: 1,
+            },
+            {
+                only: ONLY,
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
             },
         );
-
-    const sendSearch = useEffectEvent((value: string) => {
-        sentSearch.current = value;
-        visit({ search: value, pending_page: 1, received_page: 1 });
-    });
-
-    useEffect(() => {
-        if (search === sentSearch.current) {
-            return;
-        }
-        const timer = window.setTimeout(() => sendSearch(search), 350);
-
-        return () => window.clearTimeout(timer);
-    }, [search]);
+    };
 
     const togglePo = (po: string) => {
         if (openPo === po) {
@@ -116,6 +111,7 @@ export default function SupplyIndex({
 
             return;
         }
+
         setOpenPo(po);
         setLoadingPo(true);
         router.reload({
@@ -125,40 +121,6 @@ export default function SupplyIndex({
         });
     };
 
-    const expandedRow = (po: string, columns: number) =>
-        openPo === po ? (
-            <tr>
-                <td
-                    colSpan={columns}
-                    className="bg-gray-50 p-4 dark:bg-neutral-900"
-                >
-                    {loadingPo || !expanded ? (
-                        <div className="flex justify-center py-6">
-                            <Spinner />
-                        </div>
-                    ) : (
-                        <SupplyRowsTable rows={expanded} />
-                    )}
-                </td>
-            </tr>
-        ) : null;
-
-    const ExpandButton = ({ po }: { po: string }) => (
-        <button
-            type="button"
-            onClick={() => togglePo(po)}
-            aria-expanded={openPo === po}
-            aria-label={`${openPo === po ? 'Hide' : 'Show'} the PRs of ${po}`}
-            className="inline-flex items-center rounded-lg border border-gray-200 p-1 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 dark:border-neutral-600 dark:text-gray-300"
-        >
-            {openPo === po ? (
-                <ChevronDown className="size-4" />
-            ) : (
-                <ChevronRight className="size-4" />
-            )}
-        </button>
-    );
-
     const isSelected = (s: Supply) => selected.some((x) => x.id === s.id);
     const toggle = (s: Supply) =>
         setSelected((list) =>
@@ -166,44 +128,237 @@ export default function SupplyIndex({
                 ? list.filter((x) => x.id !== s.id)
                 : [...list, s],
         );
-    const allPendingSelected =
-        pending.data.length > 0 && pending.data.every(isSelected);
-    const pendingColumns = canUpdate ? 5 : 4;
+    const pageRows = supplies.data;
+    const allSelected = pageRows.length > 0 && pageRows.every(isSelected);
+
+    const columns: DataTableColumn<Supply>[] = [
+        ...(tab === 'pending' && canUpdate
+            ? [
+                  {
+                      id: 'select',
+                      header: () => (
+                          <input
+                              type="checkbox"
+                              aria-label="Select all on this page"
+                              checked={allSelected}
+                              onChange={() =>
+                                  setSelected((list) =>
+                                      allSelected
+                                          ? list.filter(
+                                                (x) =>
+                                                    !pageRows.some(
+                                                        (s) => s.id === x.id,
+                                                    ),
+                                            )
+                                          : [
+                                                ...list,
+                                                ...pageRows.filter(
+                                                    (s) =>
+                                                        !list.some(
+                                                            (x) =>
+                                                                x.id === s.id,
+                                                        ),
+                                                ),
+                                            ],
+                                  )
+                              }
+                              className="size-4 accent-emerald-600"
+                          />
+                      ),
+                      cell: ({ row }) => (
+                          <input
+                              type="checkbox"
+                              checked={isSelected(row.original)}
+                              aria-label={`Select ${row.original.po_contract_number}`}
+                              onChange={() => toggle(row.original)}
+                              className="size-4 accent-emerald-600"
+                          />
+                      ),
+                  } satisfies DataTableColumn<Supply>,
+              ]
+            : []),
+        // Received only; the Pending tab has nothing to act on per row.
+        ...(tab === 'received'
+            ? [
+                  {
+                      id: 'actions',
+                      header: () => <span className="sr-only">Actions</span>,
+                      // Fixed width even without permissions, so the pinned offsets hold.
+                      cell: ({ row }) => (
+                          <div className="w-8">
+                              {canUpdate && (
+                                  <RowMenu
+                                      po={row.original.po_contract_number}
+                                      editHref={`/supply/${row.original.id}/edit`}
+                                  />
+                              )}
+                          </div>
+                      ),
+                  } satisfies DataTableColumn<Supply>,
+              ]
+            : []),
+        {
+            id: 'po_contract_number',
+            accessorKey: 'po_contract_number',
+            header: 'PO / Contract No.',
+            enableSorting: true,
+            cell: ({ row }) => {
+                const s = row.original;
+                const open = openPo === s.po_contract_number;
+
+                return (
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 shrink-0"
+                            aria-expanded={open}
+                            aria-label={`${open ? 'Hide' : 'Show'} the PRs of ${s.po_contract_number}`}
+                            onClick={() => togglePo(s.po_contract_number)}
+                        >
+                            {open ? (
+                                <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                                <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
+                            )}
+                        </Button>
+                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            {s.po_contract_number}
+                        </span>
+                    </div>
+                );
+            },
+        },
+        {
+            id: 'forwarded_at',
+            accessorKey: 'forwarded_at',
+            header: 'Date Forwarded from PMU',
+            enableSorting: true,
+            cell: ({ row }) => (
+                <span className="text-sm font-medium whitespace-nowrap">
+                    {row.original.forwarded_at ?? dash}
+                </span>
+            ),
+        },
+        ...(tab === 'received'
+            ? [
+                  {
+                      id: 'date_received',
+                      accessorKey: 'date_received',
+                      header: 'Date Received',
+                      enableSorting: true,
+                      cell: ({ row }) => (
+                          <span className="text-sm font-medium whitespace-nowrap">
+                              {row.original.date_received ?? dash}
+                          </span>
+                      ),
+                  } satisfies DataTableColumn<Supply>,
+              ]
+            : []),
+        {
+            id: 'remarks',
+            header: 'Remarks',
+            cell: ({ row }) => (
+                <div
+                    className="max-w-xs truncate"
+                    title={row.original.remarks ?? ''}
+                >
+                    {row.original.remarks ?? dash}
+                </div>
+            ),
+        },
+    ];
+
+    const tabs: { key: Tab; label: string }[] = [
+        { key: 'pending', label: 'Pending Receipt' },
+        { key: 'received', label: 'Received' },
+    ];
 
     return (
         <>
             <Head title="Supply" />
-            <div className="space-y-6">
-                <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                    Supply
-                </h1>
-
-                {/* Pending Receipt */}
-                {pending.total > 0 && (
-                    <section className="overflow-hidden rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-800/50 dark:bg-neutral-800">
-                        <div className="flex flex-wrap items-center justify-between gap-3 bg-orange-50 px-5 py-3 dark:bg-orange-950/20">
-                            <button
-                                type="button"
-                                onClick={() => setPendingOpen((o) => !o)}
-                                aria-expanded={pendingOpen}
-                                className="flex items-center gap-2 font-semibold text-orange-800 dark:text-orange-300"
-                            >
-                                {pendingOpen ? (
-                                    <ChevronDown className="size-4" />
+            <PageHeader fullWidth />
+            <div className="space-y-5">
+                <DataTable
+                    // A fresh table per tab, so its columns never carry over.
+                    key={tab}
+                    columns={columns}
+                    rows={supplies}
+                    state={table}
+                    only={ONLY}
+                    searchPlaceholder="Search PO/contract number, remarks..."
+                    getRowId={(row) => String(row.id)}
+                    hasTitleRow={false}
+                    emptyAction={
+                        tab === 'pending' ? undefined : (
+                            <p className="text-xs text-muted-foreground">
+                                Mark pending items as received to see them here
+                            </p>
+                        )
+                    }
+                    stickyColumns={
+                        tab === 'pending'
+                            ? canUpdate
+                                ? { select: '0' }
+                                : { po_contract_number: '0' }
+                            : // Actions cell is 2rem wide + 0.5rem padding each side = 3rem.
+                              { actions: '0', po_contract_number: '3rem' }
+                    }
+                    renderSubRow={(row) =>
+                        openPo === row.po_contract_number ? (
+                            <div className="sticky left-0 w-[100cqw] bg-muted/40 p-4">
+                                {loadingPo || !expanded ? (
+                                    <div className="flex justify-center py-6">
+                                        <Spinner />
+                                    </div>
                                 ) : (
-                                    <ChevronRight className="size-4" />
+                                    <SupplyRowsTable rows={expanded} />
                                 )}
-                                <Clock className="size-4" />
-                                Pending Receipt
-                                <span className="rounded-full bg-orange-500 px-2 text-xs text-white">
-                                    {pending.total}
-                                </span>
-                            </button>
+                            </div>
+                        ) : null
+                    }
+                    toolbar={() => (
+                        <>
+                            <div
+                                role="tablist"
+                                className="flex gap-1 rounded-lg border bg-muted/40 p-0.5"
+                            >
+                                {tabs.map((t) => (
+                                    <button
+                                        key={t.key}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={tab === t.key}
+                                        onClick={() => changeTab(t.key)}
+                                        className={cn(
+                                            'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                                            tab === t.key
+                                                ? 'bg-emerald-600 text-white'
+                                                : 'text-muted-foreground hover:bg-muted',
+                                        )}
+                                    >
+                                        {t.key === 'pending' && (
+                                            <Clock className="size-4" />
+                                        )}
+                                        {t.label}
+                                        <span
+                                            className={cn(
+                                                'rounded-full px-1.5 text-xs tabular-nums',
+                                                tab === t.key
+                                                    ? 'bg-white/20'
+                                                    : 'bg-muted text-muted-foreground',
+                                            )}
+                                        >
+                                            {counts[t.key].toLocaleString()}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
                             {canUpdate && selected.length > 0 && (
-                                <div className="flex items-center gap-2 text-sm">
-                                    <span className="font-medium text-gray-700 dark:text-gray-200">
+                                <div className="ml-auto flex items-center gap-2 text-sm">
+                                    <StatusBadge tone="emerald">
                                         {selected.length} selected
-                                    </span>
+                                    </StatusBadge>
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -221,300 +376,9 @@ export default function SupplyIndex({
                                     </Button>
                                 </div>
                             )}
-                        </div>
-                        {pendingOpen && (
-                            <div className="space-y-3 p-4">
-                                <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-                                    <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
-                                        <thead className="bg-gray-50 dark:bg-neutral-900">
-                                            <tr>
-                                                {canUpdate && (
-                                                    <th
-                                                        className={cn(
-                                                            th,
-                                                            'w-10',
-                                                        )}
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            aria-label="Select all on this page"
-                                                            checked={
-                                                                allPendingSelected
-                                                            }
-                                                            onChange={() =>
-                                                                setSelected(
-                                                                    (list) =>
-                                                                        allPendingSelected
-                                                                            ? list.filter(
-                                                                                  (
-                                                                                      x,
-                                                                                  ) =>
-                                                                                      !pending.data.some(
-                                                                                          (
-                                                                                              s,
-                                                                                          ) =>
-                                                                                              s.id ===
-                                                                                              x.id,
-                                                                                      ),
-                                                                              )
-                                                                            : [
-                                                                                  ...list,
-                                                                                  ...pending.data.filter(
-                                                                                      (
-                                                                                          s,
-                                                                                      ) =>
-                                                                                          !list.some(
-                                                                                              (
-                                                                                                  x,
-                                                                                              ) =>
-                                                                                                  x.id ===
-                                                                                                  s.id,
-                                                                                          ),
-                                                                                  ),
-                                                                              ],
-                                                                )
-                                                            }
-                                                            className="size-4 accent-emerald-600"
-                                                        />
-                                                    </th>
-                                                )}
-                                                <th
-                                                    className={cn(th, 'w-12')}
-                                                />
-                                                <th className={th}>
-                                                    PO / Contract No.
-                                                </th>
-                                                <th className={th}>
-                                                    Date Forwarded from PMU
-                                                </th>
-                                                <th className={th}>Remarks</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
-                                            {pending.data.flatMap((s) => [
-                                                <tr
-                                                    key={s.id}
-                                                    className={cn(
-                                                        'border-l-4 border-l-orange-400',
-                                                        isSelected(s)
-                                                            ? 'bg-emerald-50 dark:bg-emerald-950/20'
-                                                            : 'hover:bg-orange-50/60 dark:hover:bg-orange-950/20',
-                                                    )}
-                                                >
-                                                    {canUpdate && (
-                                                        <td className={td}>
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isSelected(
-                                                                    s,
-                                                                )}
-                                                                aria-label={`Select ${s.po_contract_number}`}
-                                                                onChange={() =>
-                                                                    toggle(s)
-                                                                }
-                                                                className="size-4 accent-emerald-600"
-                                                            />
-                                                        </td>
-                                                    )}
-                                                    <td className={td}>
-                                                        <ExpandButton
-                                                            po={
-                                                                s.po_contract_number
-                                                            }
-                                                        />
-                                                    </td>
-                                                    <td
-                                                        className={cn(
-                                                            td,
-                                                            'font-semibold whitespace-nowrap text-gray-900 dark:text-white',
-                                                        )}
-                                                    >
-                                                        {s.po_contract_number}
-                                                    </td>
-                                                    <td
-                                                        className={cn(
-                                                            td,
-                                                            'whitespace-nowrap',
-                                                        )}
-                                                    >
-                                                        {s.forwarded_at ?? dash}
-                                                    </td>
-                                                    <td
-                                                        className={cn(
-                                                            td,
-                                                            'max-w-xs truncate',
-                                                        )}
-                                                        title={s.remarks ?? ''}
-                                                    >
-                                                        {s.remarks ?? dash}
-                                                    </td>
-                                                </tr>,
-                                                expandedRow(
-                                                    s.po_contract_number,
-                                                    pendingColumns,
-                                                ),
-                                            ])}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <ServerPager
-                                    page={pending}
-                                    perPage={filters.pending_per_page}
-                                    onPage={(p) => visit({ pending_page: p })}
-                                    onPerPage={(n) =>
-                                        visit({
-                                            pending_per_page: n,
-                                            pending_page: 1,
-                                        })
-                                    }
-                                />
-                            </div>
-                        )}
-                    </section>
-                )}
-
-                {/* Received */}
-                <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-                    <div className="relative w-full max-w-md">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
-                        <input
-                            type="search"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search PO/contract number, remarks..."
-                            aria-label="Search"
-                            className="w-full rounded-lg border border-gray-300 py-2 pr-3 pl-9 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white"
-                        />
-                    </div>
-
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-                        <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
-                            <thead className="bg-gray-50 dark:bg-neutral-900">
-                                <tr>
-                                    <th className={cn(th, 'w-12')} />
-                                    <th className={cn(th, 'w-12')}>
-                                        <span className="sr-only">Actions</span>
-                                    </th>
-                                    <th className={th}>PO / Contract No.</th>
-                                    <th className={th}>
-                                        Date Forwarded from PMU
-                                    </th>
-                                    <th className={th}>Date Received</th>
-                                    <th className={th}>Remarks</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
-                                {received.data.length === 0 ? (
-                                    <tr>
-                                        <td
-                                            colSpan={6}
-                                            className="px-3 py-10 text-center text-sm text-gray-500"
-                                        >
-                                            <p className="font-medium">
-                                                {filters.search !== ''
-                                                    ? 'No records match your search.'
-                                                    : 'No received records yet'}
-                                            </p>
-                                            <p className="text-xs">
-                                                Mark pending items as received
-                                                to see them here
-                                            </p>
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    received.data.flatMap((s) => [
-                                        <tr
-                                            key={s.id}
-                                            className="hover:bg-emerald-50/50 dark:hover:bg-emerald-500/5"
-                                        >
-                                            <td className={td}>
-                                                <ExpandButton
-                                                    po={s.po_contract_number}
-                                                />
-                                            </td>
-                                            <td className={td}>
-                                                {canUpdate && (
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger
-                                                            asChild
-                                                        >
-                                                            <Button
-                                                                variant="outline"
-                                                                size="icon"
-                                                                className="size-8"
-                                                                aria-label={`Actions for ${s.po_contract_number}`}
-                                                            >
-                                                                <MoreVertical />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent
-                                                            align="start"
-                                                            className="min-w-40"
-                                                        >
-                                                            <DropdownMenuItem
-                                                                asChild
-                                                            >
-                                                                <Link
-                                                                    href={`/supply/${s.id}/edit`}
-                                                                    className="font-medium text-amber-600"
-                                                                >
-                                                                    <PencilLine className="size-4 text-amber-600" />
-                                                                    Edit
-                                                                </Link>
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                )}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    td,
-                                                    'font-semibold whitespace-nowrap text-gray-900 dark:text-white',
-                                                )}
-                                            >
-                                                {s.po_contract_number}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    td,
-                                                    'whitespace-nowrap',
-                                                )}
-                                            >
-                                                {s.forwarded_at ?? dash}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    td,
-                                                    'font-medium whitespace-nowrap text-emerald-700 dark:text-emerald-300',
-                                                )}
-                                            >
-                                                {s.date_received ?? dash}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    td,
-                                                    'max-w-xs truncate',
-                                                )}
-                                                title={s.remarks ?? ''}
-                                            >
-                                                {s.remarks ?? dash}
-                                            </td>
-                                        </tr>,
-                                        expandedRow(s.po_contract_number, 6),
-                                    ])
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    <ServerPager
-                        page={received}
-                        perPage={filters.received_per_page}
-                        onPage={(p) => visit({ received_page: p })}
-                        onPerPage={(n) =>
-                            visit({ received_per_page: n, received_page: 1 })
-                        }
-                    />
-                </section>
+                        </>
+                    )}
+                />
             </div>
 
             {receiving && (
@@ -577,7 +441,7 @@ function ReceiveDialog({
                 </DialogHeader>
                 <div className="space-y-4">
                     <div>
-                        <p className="mb-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                        <p className="mb-2 text-xs font-semibold text-muted-foreground">
                             Selected PO / Contract Nos.
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -616,14 +480,16 @@ function ReceiveDialog({
                                 {form.errors.date_received}
                             </p>
                         )}
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-muted-foreground">
                             This date will be applied to all selected records.
                         </p>
                     </label>
                     <label className="block">
                         <span className="text-sm font-medium">
                             Remarks{' '}
-                            <span className="text-gray-400">(optional)</span>
+                            <span className="text-muted-foreground">
+                                (optional)
+                            </span>
                         </span>
                         <textarea
                             rows={3}
@@ -637,7 +503,7 @@ function ReceiveDialog({
                     </label>
                 </div>
                 <DialogFooter>
-                    <span className="mr-auto self-center text-xs text-gray-500">
+                    <span className="mr-auto self-center text-xs text-muted-foreground">
                         {supplies.length} record(s) will be updated
                     </span>
                     <Button variant="outline" onClick={onClose}>
@@ -654,5 +520,33 @@ function ReceiveDialog({
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function RowMenu({ po, editHref }: { po: string; editHref: string }) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    aria-label={`Actions for ${po}`}
+                >
+                    <MoreVertical />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-48">
+                <DropdownMenuItem asChild>
+                    <Link
+                        href={editHref}
+                        className="cursor-pointer gap-2.5 font-medium"
+                    >
+                        <PencilLine className="size-4 text-amber-600 dark:text-amber-400" />
+                        Edit
+                    </Link>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

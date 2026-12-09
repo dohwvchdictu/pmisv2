@@ -1,17 +1,17 @@
 import {
     CalendarCheckIcon,
     ChartBarIcon,
+    ClipboardTextIcon,
         FileTextIcon,
     HouseIcon,
     ListChecksIcon,
     PackageIcon,
-    SealCheckIcon,
     ShieldCheckIcon,
-    ShoppingCartIcon,
     StackIcon,
     TableIcon,
     type Icon,
 } from '@phosphor-icons/react';
+import { ClipboardCheckIcon } from '@/components/pmis/clipboard-check-icon';
 
 /** One sidebar link. `href` keeps the PMIS v1 URL so bookmarks carry over. */
 export type NavLinkItem = {
@@ -40,8 +40,8 @@ export type NavGroup = {
 /** v1 sidebar order: plain links. */
 export const main: (NavLinkItem | NavGroup)[] = [
     { title: 'Dashboard', href: '/dashboard', icon: HouseIcon, exact: true },
-    { title: 'Procurement', href: '/procurements', icon: ShoppingCartIcon, permission: 'view_any_procurement' },
-    { title: 'BAC Approved PR', href: '/bac-approved-pr', icon: SealCheckIcon, permission: 'view_any_b::a::c::approved::p::r' },
+    { title: 'Procurement', href: '/procurements', icon: ClipboardTextIcon, permission: 'view_any_procurement' },
+    { title: 'BAC Approved PR', href: '/bac-approved-pr', icon: ClipboardCheckIcon, permission: 'view_any_b::a::c::approved::p::r' },
     { title: 'Schedule for PR', href: '/schedule-for-procurement', icon: CalendarCheckIcon, permission: 'view_any_schedule::for::procurement' },
     { title: 'Mode of PR', href: '/mode-of-procurement', icon: StackIcon, permission: 'view_any_mode::of::procurement' },
     { title: 'PMU', href: '/pmu', icon: ListChecksIcon, permission: 'view_any_pmu' },

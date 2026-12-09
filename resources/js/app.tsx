@@ -33,7 +33,7 @@ void createInertiaApp({
             </TooltipProvider>
         );
     },
-    // PMIS v1's own emerald bar under the breadcrumb (PmisProgressBar).
+    // No top bar: page loads show a skeleton in the page body (PageLoadingSkeleton).
     progress: false,
 });
 

@@ -18,6 +18,8 @@ import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import type { StatusTone } from '@/components/pmis/status-badge';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -87,27 +89,11 @@ const TABS: { key: TabKey; label: string }[] = [
 ];
 
 /** v1's action badges: colour, icon and label per event. */
-const EVENTS: Record<string, { className: string; icon: LucideIcon }> = {
-    created: {
-        className:
-            'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300',
-        icon: PlusCircle,
-    },
-    updated: {
-        className:
-            'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-200',
-        icon: Pencil,
-    },
-    deleted: {
-        className:
-            'bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/15 dark:text-red-300',
-        icon: Trash2,
-    },
-    restored: {
-        className:
-            'bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-500/15 dark:text-sky-300',
-        icon: RotateCw,
-    },
+const EVENTS: Record<string, { tone: StatusTone; icon: LucideIcon }> = {
+    created: { tone: 'emerald', icon: PlusCircle },
+    updated: { tone: 'amber', icon: Pencil },
+    deleted: { tone: 'red', icon: Trash2 },
+    restored: { tone: 'blue', icon: RotateCw },
 };
 
 const OPTIONAL_COLUMNS = [
@@ -117,19 +103,15 @@ const OPTIONAL_COLUMNS = [
 
 function EventBadge({ event }: { event: string }) {
     const style = EVENTS[event];
-    const Icon = style?.icon;
 
     return (
-        <span
-            className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1',
-                style?.className ??
-                    'bg-gray-100 text-gray-700 ring-gray-500/20 dark:bg-neutral-600 dark:text-neutral-200',
-            )}
+        <StatusBadge
+            tone={style?.tone}
+            icon={style?.icon}
+            className="capitalize"
         >
-            {Icon && <Icon className="size-3.5" aria-hidden="true" />}
             {event}
-        </span>
+        </StatusBadge>
     );
 }
 
@@ -232,7 +214,7 @@ export default function AuditsIndex({
                     <span className="block font-medium">
                         {row.original.model}
                     </span>
-                    <span className="block text-xs text-gray-500 dark:text-neutral-400">
+                    <span className="block text-xs text-muted-foreground">
                         ID: {row.original.auditable_id}
                     </span>
                 </span>
@@ -257,7 +239,7 @@ export default function AuditsIndex({
             cell: ({ row }) => (
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                     <Clock
-                        className="size-4 text-gray-400"
+                        className="size-4 text-muted-foreground"
                         aria-hidden="true"
                     />
                     {row.original.created_at}
@@ -273,7 +255,7 @@ export default function AuditsIndex({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-neutral-300 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
+                        className="text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
                         onClick={() => visitDialog({ view: row.original.id })}
                     >
                         <Eye className="size-4" />
@@ -336,7 +318,7 @@ export default function AuditsIndex({
             {/* v1 tabs with their counts */}
             <div
                 role="tablist"
-                className="flex flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm dark:border-neutral-600 dark:bg-neutral-700"
+                className="flex flex-wrap gap-1 rounded-xl border bg-card p-1 shadow-sm"
             >
                 {TABS.map((t) => (
                     <button
@@ -349,7 +331,7 @@ export default function AuditsIndex({
                             'inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                             tab === t.key
                                 ? 'bg-emerald-600 text-white'
-                                : 'text-gray-600 hover:bg-gray-100 dark:text-neutral-300 dark:hover:bg-neutral-600',
+                                : 'text-muted-foreground hover:bg-muted',
                         )}
                     >
                         {t.label}
@@ -358,7 +340,7 @@ export default function AuditsIndex({
                                 'rounded-full px-1.5 text-xs tabular-nums',
                                 tab === t.key
                                     ? 'bg-white/20'
-                                    : 'bg-gray-100 text-gray-600 dark:bg-neutral-600 dark:text-neutral-200',
+                                    : 'bg-muted text-muted-foreground',
                             )}
                         >
                             {(tabs[t.key] ?? 0).toLocaleString()}
@@ -367,7 +349,7 @@ export default function AuditsIndex({
                 ))}
             </div>
 
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 dark:border-neutral-600 dark:bg-neutral-700">
+            <div>
                 <DataTable
                     columns={columns}
                     rows={audits}
@@ -480,7 +462,7 @@ function MultiFilter({
                 className="pmis-scrollbar max-h-80 overflow-y-auto"
             >
                 {options.length === 0 && (
-                    <p className="px-2 py-1.5 text-sm text-gray-500">
+                    <p className="px-2 py-1.5 text-sm text-muted-foreground">
                         No options
                     </p>
                 )}
@@ -521,7 +503,7 @@ function DateFilter({
     onChange: (value: string | null) => void;
 }) {
     return (
-        <label className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-neutral-300">
+        <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
             <span className="whitespace-nowrap">{label}</span>
             <input
                 type="date"
@@ -583,10 +565,10 @@ function AuditDialog({
                                 key={item.label}
                                 className={cn(item.wide && 'sm:col-span-3')}
                             >
-                                <dt className="text-xs font-medium text-gray-500 dark:text-neutral-400">
+                                <dt className="text-xs font-medium text-muted-foreground">
                                     {item.label}
                                 </dt>
-                                <dd className="mt-0.5 text-sm text-gray-900 dark:text-white">
+                                <dd className="mt-0.5 text-sm text-foreground">
                                     {item.value}
                                 </dd>
                             </div>
@@ -599,12 +581,12 @@ function AuditDialog({
                         <h3 className="mb-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                             Field Changes
                         </h3>
-                        <p className="mb-3 text-xs text-gray-500 dark:text-neutral-400">
+                        <p className="mb-3 text-xs text-muted-foreground">
                             Before and after values for modified fields
                         </p>
-                        <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-neutral-600">
-                            <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-neutral-600">
-                                <thead className="bg-gray-50 dark:bg-neutral-800/60">
+                        <div className="overflow-x-auto rounded-xl border">
+                            <table className="min-w-full divide-y divide-border text-sm">
+                                <thead className="bg-muted/40">
                                     <tr>
                                         {[
                                             'Field',
@@ -613,17 +595,17 @@ function AuditDialog({
                                         ].map((h) => (
                                             <th
                                                 key={h}
-                                                className="px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-neutral-300"
+                                                className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground"
                                             >
                                                 {h}
                                             </th>
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
+                                <tbody className="divide-y divide-border">
                                     {details.changes.map((change) => (
                                         <tr key={change.field}>
-                                            <td className="px-4 py-2 font-medium whitespace-nowrap text-gray-900 dark:text-white">
+                                            <td className="px-4 py-2 font-medium whitespace-nowrap text-foreground">
                                                 {change.field}
                                             </td>
                                             <td className="px-4 py-2">
@@ -646,23 +628,23 @@ function AuditDialog({
                     </section>
                 )}
 
-                <details className="group rounded-xl border border-gray-200 dark:border-neutral-600">
+                <details className="group rounded-xl border">
                     <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                         Raw Data
-                        <span className="ml-2 text-xs font-normal text-gray-500 dark:text-neutral-400">
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
                             JSON representation of the audit data
                         </span>
                     </summary>
-                    <div className="grid grid-cols-1 gap-3 border-t border-gray-200 p-4 sm:grid-cols-2 dark:border-neutral-600">
+                    <div className="grid grid-cols-1 gap-3 border-t p-4 sm:grid-cols-2">
                         {[
                             ['Old Values (JSON)', details.old_json],
                             ['New Values (JSON)', details.new_json],
                         ].map(([label, json]) => (
                             <div key={label}>
-                                <p className="mb-1 text-xs font-medium text-gray-500 dark:text-neutral-400">
+                                <p className="mb-1 text-xs font-medium text-muted-foreground">
                                     {label}
                                 </p>
-                                <pre className="pmis-scrollbar max-h-64 overflow-auto rounded-lg bg-gray-50 p-3 text-xs dark:bg-neutral-800">
+                                <pre className="pmis-scrollbar max-h-64 overflow-auto rounded-lg bg-muted/40 p-3 text-xs">
                                     {json}
                                 </pre>
                             </div>
@@ -682,7 +664,7 @@ function Value({
     className: string;
 }) {
     if (value === null) {
-        return <span className="text-gray-400 italic">N/A</span>;
+        return <span className="text-muted-foreground italic">N/A</span>;
     }
 
     return (

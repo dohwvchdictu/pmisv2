@@ -14,10 +14,7 @@ import {
     TrendCard,
     toNumber,
 } from '@/components/pmis/dashboard-parts';
-import type {
-    Count,
-    MonthlyPoint,
-} from '@/components/pmis/dashboard-parts';
+import type { Count, MonthlyPoint } from '@/components/pmis/dashboard-parts';
 import { PageHeader } from '@/components/pmis/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -104,7 +101,10 @@ function DashboardSkeleton() {
             <Card className="overflow-hidden p-0">
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-px bg-border">
                     {Array.from({ length: 4 }, (_, i) => (
-                        <div key={i} className="flex flex-col gap-2 bg-card p-5">
+                        <div
+                            key={i}
+                            className="flex flex-col gap-2 bg-card p-5"
+                        >
                             <Skeleton className="h-4 w-28" />
                             <Skeleton className="h-9 w-32" />
                             <Skeleton className="h-3 w-24" />
@@ -396,46 +396,50 @@ export default function Dashboard({
                                             ),
                                         );
 
-                                        return stats.divisionCounts.map((div) => (
-                                            <li key={div.id}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        toggleDivision(div.id)
-                                                    }
-                                                    aria-pressed={
-                                                        divisionDetail?.id ===
-                                                        div.id
-                                                    }
-                                                    className={cn(
-                                                        'grid w-full gap-1.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
-                                                        divisionDetail?.id ===
-                                                            div.id &&
-                                                            'bg-emerald-50 dark:bg-emerald-500/10',
-                                                    )}
-                                                >
-                                                    <span className="flex items-baseline justify-between gap-3">
-                                                        <span className="truncate text-sm font-medium">
-                                                            {div.name}
-                                                        </span>
-                                                        <span className="text-sm font-semibold tabular-nums">
-                                                            {div.count.toLocaleString()}
-                                                        </span>
-                                                    </span>
-                                                    <span
-                                                        className="h-1.5 overflow-hidden rounded-full bg-muted"
-                                                        aria-hidden="true"
+                                        return stats.divisionCounts.map(
+                                            (div) => (
+                                                <li key={div.id}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            toggleDivision(
+                                                                div.id,
+                                                            )
+                                                        }
+                                                        aria-pressed={
+                                                            divisionDetail?.id ===
+                                                            div.id
+                                                        }
+                                                        className={cn(
+                                                            'grid w-full gap-1.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
+                                                            divisionDetail?.id ===
+                                                                div.id &&
+                                                                'bg-emerald-50 dark:bg-emerald-500/10',
+                                                        )}
                                                     >
+                                                        <span className="flex items-baseline justify-between gap-3">
+                                                            <span className="truncate text-sm font-medium">
+                                                                {div.name}
+                                                            </span>
+                                                            <span className="text-sm font-semibold tabular-nums">
+                                                                {div.count.toLocaleString()}
+                                                            </span>
+                                                        </span>
                                                         <span
-                                                            className="block h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
-                                                            style={{
-                                                                width: `${(div.count / top) * 100}%`,
-                                                            }}
-                                                        />
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        ));
+                                                            className="h-1.5 overflow-hidden rounded-full bg-muted"
+                                                            aria-hidden="true"
+                                                        >
+                                                            <span
+                                                                className="block h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                                                                style={{
+                                                                    width: `${(div.count / top) * 100}%`,
+                                                                }}
+                                                            />
+                                                        </span>
+                                                    </button>
+                                                </li>
+                                            ),
+                                        );
                                     })()}
                                 </ul>
                             </Card>
@@ -458,10 +462,12 @@ export default function Dashboard({
                                             ),
                                         );
 
-                                        const sum = stats.summary.divisionAbc.reduce(
-                                            (t, d) => t + toNumber(d.totalAbc),
-                                            0,
-                                        );
+                                        const sum =
+                                            stats.summary.divisionAbc.reduce(
+                                                (t, d) =>
+                                                    t + toNumber(d.totalAbc),
+                                                0,
+                                            );
 
                                         return stats.summary.divisionAbc.map(
                                             (div) => (
@@ -491,7 +497,6 @@ export default function Dashboard({
                                 </ul>
                             </Card>
                         </section>
-
                     </div>
                 )}
             </Deferred>
@@ -540,7 +545,6 @@ export default function Dashboard({
                     </ul>
                 </SheetContent>
             </Sheet>
-
         </>
     );
 }

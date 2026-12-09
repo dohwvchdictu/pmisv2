@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { cn } from '@/lib/utils';
 
 /**
@@ -77,7 +78,7 @@ export function remarkTone(text: string): string {
         return 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700';
     }
 
-    return 'bg-gray-100 text-gray-700 border-gray-300 dark:bg-neutral-700 dark:text-gray-300 dark:border-neutral-600';
+    return 'bg-muted text-foreground/80 border-border';
 }
 
 export type ReportTone = 'emerald' | 'blue';
@@ -117,7 +118,9 @@ function Cell({
         column.kind !== 'epa'
     ) {
         return (
-            <span className="text-xs text-gray-400 italic">{column.empty}</span>
+            <span className="text-xs text-muted-foreground italic">
+                {column.empty}
+            </span>
         );
     }
 
@@ -145,23 +148,12 @@ function Cell({
                 </span>
             );
         case 'mode':
-            return (
-                <span className="inline-flex items-center rounded-lg border border-purple-300 bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-800 dark:border-purple-700 dark:bg-purple-900/40 dark:text-purple-200">
-                    {text}
-                </span>
-            );
+            return <StatusBadge tone="blue">{text}</StatusBadge>;
         case 'ppmp':
             return (
-                <span
-                    className={cn(
-                        'inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold',
-                        text === 'Yes'
-                            ? 'border-green-300 bg-green-100 text-green-700 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300'
-                            : 'border-gray-300 bg-gray-100 text-gray-600 dark:border-neutral-600 dark:bg-neutral-700 dark:text-gray-300',
-                    )}
-                >
+                <StatusBadge tone={text === 'Yes' ? 'emerald' : 'muted'}>
                     {text}
-                </span>
+                </StatusBadge>
             );
         case 'project':
             return (
@@ -186,9 +178,7 @@ function Cell({
         case 'money':
             return typeof value === 'number' ? (
                 <span className="inline-flex items-baseline gap-0.5 font-bold whitespace-nowrap">
-                    <span className="font-normal text-gray-500 dark:text-gray-400">
-                        ₱
-                    </span>
+                    <span className="font-normal text-muted-foreground">₱</span>
                     <span className={TONE[tone].money}>
                         {peso.format(value)}
                     </span>
@@ -199,32 +189,27 @@ function Cell({
             const on = value === true || value === 'Yes';
 
             return (
-                <span
-                    className={cn(
-                        'inline-flex items-center rounded border px-2 py-0.5 text-xs font-semibold',
+                <StatusBadge
+                    tone={
                         on
                             ? column.kind === 'yes'
-                                ? 'border-green-300 bg-green-100 text-green-700 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300'
-                                : 'border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                            : 'border-gray-300 bg-gray-100 text-gray-600 dark:border-neutral-600 dark:bg-neutral-700 dark:text-gray-300',
-                    )}
+                                ? 'emerald'
+                                : 'blue'
+                            : 'muted'
+                    }
                 >
                     {on ? 'Yes' : 'No'}
-                </span>
+                </StatusBadge>
             );
         }
         case 'stage':
-            return text ? (
-                <span className="inline-flex items-center rounded border border-blue-300 bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-200">
-                    {text}
-                </span>
-            ) : null;
+            return text ? <StatusBadge tone="blue">{text}</StatusBadge> : null;
         case 'remark':
             return text ? (
                 <span
                     title={text}
                     className={cn(
-                        'inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium',
+                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold',
                         remarkTone(text),
                     )}
                 >
@@ -275,19 +260,19 @@ export function ReportTable({
     tone?: ReportTone;
 }) {
     return (
-        <div className="max-h-[70vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-            <table className="w-max min-w-full divide-y divide-gray-200 text-xs dark:divide-neutral-700">
-                <thead className="sticky top-0 z-20 bg-gray-100 dark:bg-neutral-900">
+        <div className="max-h-[70vh] overflow-auto rounded-lg border border-border">
+            <table className="w-max min-w-full divide-y divide-border text-xs">
+                <thead className="sticky top-0 z-20 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]">
                     <tr>
                         {columns.map((c, i) => (
                             <th
                                 key={c.key}
                                 className={cn(
-                                    'px-3 py-3 text-center text-xs font-bold tracking-wider text-gray-700 uppercase dark:text-gray-200',
+                                    'px-3 py-3 text-center text-xs font-bold tracking-wider text-foreground/80 uppercase',
                                     c.kind === 'money' && 'text-right',
                                     width(c),
                                     i === 0 &&
-                                        'sticky left-0 z-30 bg-gray-100 dark:bg-neutral-900',
+                                        'sticky left-0 z-30 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]',
                                 )}
                             >
                                 {c.label}
@@ -300,14 +285,14 @@ export function ReportTable({
                         <tr>
                             <td
                                 colSpan={columns.length}
-                                className="px-6 py-12 text-gray-500 dark:text-gray-400"
+                                className="px-6 py-12 text-muted-foreground"
                             >
                                 <div className="sticky left-0 flex w-[min(100%,90vw)] flex-col items-center gap-3">
-                                    <FileText className="size-12 text-gray-300 dark:text-gray-600" />
+                                    <FileText className="size-12 text-muted-foreground/50" />
                                     <p className="text-sm font-medium">
                                         {empty}
                                     </p>
-                                    <p className="text-xs text-gray-400">
+                                    <p className="text-xs text-muted-foreground">
                                         Try adjusting your search or filters
                                     </p>
                                 </div>
@@ -318,18 +303,18 @@ export function ReportTable({
                             <tr
                                 key={`${String(row[columns[0]?.key ?? ''] ?? '')}-${r}`}
                                 className={cn(
-                                    'group border-b border-gray-100 dark:border-neutral-700',
+                                    'group border-b border-border',
                                     TONE[tone].hover,
                                     r % 2 === 1
-                                        ? 'bg-gray-50 dark:bg-neutral-900'
-                                        : 'bg-white dark:bg-neutral-800',
+                                        ? 'bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]'
+                                        : 'bg-card',
                                 )}
                             >
                                 {columns.map((c, i) => (
                                     <td
                                         key={c.key}
                                         className={cn(
-                                            'px-3 py-2 align-middle text-gray-700 dark:text-gray-300',
+                                            'px-3 py-2 align-middle text-foreground/80',
                                             align(c.kind),
                                             c.kind === 'text' &&
                                                 'whitespace-nowrap',

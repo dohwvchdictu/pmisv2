@@ -22,6 +22,7 @@ use App\Support\ProcurementViewData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,20 +56,34 @@ class ProcurementController extends Controller
 
         $perPage = DataTable::perPage($request, ProcurementIndexQuery::PER_PAGE_OPTIONS, ProcurementIndexQuery::DEFAULT_PER_PAGE);
 
-        $procurements = ProcurementIndexQuery::make($request)
-            ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
-            ->withQueryString()
-            ->through(fn (Procurement $procurement): array => $this->row($procurement));
-
         return Inertia::render('procurements/index', [
-            'procurements' => JsonResource::collection($procurements),
+            // Lazy, so an "expanded" partial reload doesn't re-run the list query.
+            'procurements' => fn () => JsonResource::collection(
+                ProcurementIndexQuery::make($request)
+                    ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
+                    ->withQueryString()
+                    ->through(fn (Procurement $procurement): array => $this->row($procurement)),
+            ),
+            'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
             'table' => DataTable::state(
                 $request,
                 ProcurementIndexQuery::DEFAULT_SORT,
                 ProcurementIndexQuery::PER_PAGE_OPTIONS,
                 ProcurementIndexQuery::DEFAULT_PER_PAGE,
             ),
-            'options' => fn (): array => ProcurementIndexQuery::options(ProcurementIndexQuery::filters($request)),
+            // Options ignore the search box, so paging, sorting and typing reuse
+            // one short-lived result per filter combination.
+            'options' => function () use ($request): array {
+                $filters = ProcurementIndexQuery::filters($request);
+                unset($filters['search']);
+                ksort($filters);
+
+                return Cache::remember(
+                    'procurements.filter-options.'.hash('sha256', json_encode($filters)),
+                    now()->addSeconds(60),
+                    fn (): array => ProcurementIndexQuery::options($filters),
+                );
+            },
         ]);
     }
 
@@ -267,20 +282,43 @@ class ProcurementController extends Controller
             'category' => $procurement->category?->category,
             'early_procurement' => (bool) $procurement->early_procurement,
             'fund_source' => $procurement->fundSource->fundsources ?? 'N/A',
-            'abc' => number_format((float) ($procurement->abc ?? 0), 2),
+            'abc' => (float) ($procurement->abc ?? 0),
             'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
                 ? Date::parse($lastUpdated)->format('M j, Y')
                 : null,
-            'items' => $perItem
-                ? $procurement->pr_items->map(fn (PrItem $item): array => [
-                    'prItemID' => $item->prItemID,
-                    'item_no' => $item->item_no,
-                    'description' => $item->description,
-                    'stage' => $item->prstage?->stage?->procurementstage,
-                    'remark' => $item->currentItemRemark?->remark?->remarks,
-                    'amount' => number_format((float) $item->amount, 2),
-                ])->values()->all()
+            'items_count' => $perItem ? $procurement->pr_items->count() : 0,
+            // [{remark, count}] — remark is null for items without one.
+            'remark_summary' => $perItem
+                ? $procurement->pr_items
+                    ->countBy(fn (PrItem $item): string => $item->currentItemRemark?->remark?->remarks ?? '')
+                    ->map(fn (int $count, string $remark): array => [
+                        'remark' => $remark === '' ? null : $remark,
+                        'count' => $count,
+                    ])->values()->all()
                 : [],
         ];
+    }
+
+    /**
+     * The items of one expanded Per Item PR (loaded on demand by the list).
+     *
+     * @return array{procID: string, items: list<array<string, mixed>>}
+     */
+    private function expandedItems(string $procID): array
+    {
+        $items = PrItem::query()
+            ->where('procID', $procID)
+            ->with(['prstage.stage', 'currentItemRemark.remark'])
+            ->get()
+            ->map(fn (PrItem $item): array => [
+                'prItemID' => $item->prItemID,
+                'item_no' => $item->item_no,
+                'description' => $item->description,
+                'stage' => $item->prstage?->stage?->procurementstage,
+                'remark' => $item->currentItemRemark?->remark?->remarks,
+                'amount' => number_format((float) $item->amount, 2),
+            ])->values()->all();
+
+        return ['procID' => $procID, 'items' => $items];
     }
 }

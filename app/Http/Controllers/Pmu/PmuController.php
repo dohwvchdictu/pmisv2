@@ -6,11 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Pmu;
 use App\Models\PostProcurement;
 use App\Queries\PmuIndexQuery;
+use App\Support\DataTable;
 use App\Support\PmuPoStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Inertia\Inertia;
@@ -25,35 +26,31 @@ class PmuController extends Controller
     /** v1 shows and takes these dates in Manila time; the database is UTC. */
     public const string TIMEZONE = 'Asia/Manila';
 
-    private const array PER_PAGE = [10, 25, 50];
-
+    /**
+     * Two lists in one table: `filter[tab]` picks Pending Receipt (default) or
+     * Received (with the PO Status / PO Issuance filters). The search box
+     * narrows both, so both tab counts follow it.
+     */
     public function index(Request $request): Response
     {
-        $search = trim($request->string('search')->toString());
+        $search = trim($request->string('filter.search')->toString());
+        $received = $request->string('filter.tab')->toString() === 'received';
         $filters = [
-            'po_status' => $request->string('po_status')->toString(),
-            'po_issuance' => $request->string('po_issuance')->toString(),
-            'sort' => $request->string('sort')->toString() ?: 'date_received',
-            'dir' => $request->string('dir')->toString() ?: 'desc',
+            'po_status' => $request->string('filter.po_status')->toString(),
+            'po_issuance' => $request->string('filter.po_issuance')->toString(),
+            'sort' => $request->string('sort')->toString(),
         ];
-        $perPage = fn (string $key): int => in_array($request->integer($key), self::PER_PAGE, true) ? $request->integer($key) : 10;
+        $perPage = DataTable::perPage($request, PmuIndexQuery::PER_PAGE_OPTIONS, PmuIndexQuery::DEFAULT_PER_PAGE);
+        $pageNumber = max(1, $request->integer('page', 1));
 
-        $statuses = PmuIndexQuery::statusCounts();
-        $warnings = PmuIndexQuery::warningCounts();
+        if ($received) {
+            $statuses = PmuIndexQuery::statusCounts();
+            $warnings = PmuIndexQuery::warningCounts();
 
-        $pending = PmuIndexQuery::make($search)
-            ->whereNull('date_received')
-            ->paginate($perPage('pending_per_page'), ['*'], 'pending_page', max(1, $request->integer('pending_page', 1)));
-
-        $received = PmuIndexQuery::received($search, $filters)
-            ->paginate($perPage('received_per_page'), ['*'], 'received_page', max(1, $request->integer('received_page', 1)));
-
-        return Inertia::render('pmu/index', [
-            'pending' => $this->page($pending, fn (\stdClass $g): array => [
-                ...$this->noa($g),
-                'count' => (int) $g->procurement_count,
-            ]),
-            'received' => $this->page($received, function (\stdClass $g) use ($statuses, $warnings): array {
+            $page = PmuIndexQuery::received($search, $filters)
+                ->paginate($perPage, ['*'], 'page', $pageNumber)
+                ->withQueryString();
+            $rows = $page->through(function (\stdClass $g) use ($statuses, $warnings): array {
                 $s = $statuses->get($g->notice_of_award_number);
                 $w = $warnings->get($g->notice_of_award_number);
 
@@ -65,12 +62,29 @@ class PmuController extends Controller
                     'po_status' => $this->statusBadges($s),
                     'po_issuance' => $this->issuanceBadges($w),
                 ];
-            }),
-            'filters' => [
-                'search' => $search,
-                ...$filters,
-                'pending_per_page' => $perPage('pending_per_page'),
-                'received_per_page' => $perPage('received_per_page'),
+            });
+        } else {
+            $page = PmuIndexQuery::sorted(PmuIndexQuery::make($search)->whereNull('date_received'), $filters['sort'], 'notice_of_award_number')
+                ->paginate($perPage, ['*'], 'page', $pageNumber)
+                ->withQueryString();
+            $rows = $page->through(fn (\stdClass $g): array => [
+                ...$this->noa($g),
+                'count' => (int) $g->procurement_count,
+            ]);
+        }
+
+        // The active tab's total is already known; the other one is counted by search alone.
+        $other = fn (bool $isReceived): int => PmuIndexQuery::count(
+            $isReceived ? PmuIndexQuery::make($search)->whereNotNull('date_received') : PmuIndexQuery::make($search)->whereNull('date_received'),
+        );
+
+        return Inertia::render('pmu/index', [
+            'noas' => JsonResource::collection($rows),
+            'table' => DataTable::state($request, $received ? '-date_received' : '-notice_of_award_number', PmuIndexQuery::PER_PAGE_OPTIONS, PmuIndexQuery::DEFAULT_PER_PAGE),
+            'tab' => $received ? 'received' : 'pending',
+            'counts' => [
+                'pending' => $received ? $other(false) : $page->total(),
+                'received' => $received ? $page->total() : $other(true),
             ],
             // v1's expanded NOA rows and View Details modal, on demand.
             'expanded' => Inertia::optional(fn (): array => $this->rows($request->string('noa')->toString())),
@@ -147,23 +161,6 @@ class PmuController extends Controller
     public function show(string $id): RedirectResponse
     {
         return to_route('pmu.index', ['view' => $id]);
-    }
-
-    /**
-     * @param  LengthAwarePaginator<int, \stdClass>  $page
-     * @param  callable(\stdClass): array<string, mixed>  $map
-     * @return array<string, mixed>
-     */
-    private function page(LengthAwarePaginator $page, callable $map): array
-    {
-        return [
-            'data' => array_values(array_map($map, $page->items())),
-            'current_page' => $page->currentPage(),
-            'last_page' => $page->lastPage(),
-            'from' => $page->firstItem(),
-            'to' => $page->lastItem(),
-            'total' => $page->total(),
-        ];
     }
 
     /**

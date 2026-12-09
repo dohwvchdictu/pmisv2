@@ -82,16 +82,57 @@ class IndexTest extends TestCase
                 // Newest first.
                 ->where('procurements.data.0.pr_number', '2026-0002')
                 ->where('procurements.data.0.procurement_type', 'perItem')
-                ->where('procurements.data.0.items.0.ib_number', 'IB-ITEM')
-                ->where('procurements.data.0.items.0.mode', 'Public Bidding')
-                ->where('procurements.data.0.items.0.status', 'Successful')
-                ->where('procurements.data.0.items.0.amount', '900.00')
+                // Items arrive only when the row is expanded.
+                ->where('procurements.data.0.items_count', 1)
+                ->missing('procurements.data.0.items')
+                ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload->where('expanded.items', []))
                 ->where('procurements.data.1.pr_number', '2026-0001')
                 ->where('procurements.data.1.bac_category', 'RBAC')
                 ->where('procurements.data.1.ib_number', 'IB-2026-0001')
                 ->where('procurements.data.1.mode', 'Public Bidding')
                 ->where('procurements.data.1.status', 'Failed')
-                ->where('procurements.data.1.abc', '1,500.00'));
+                ->where('procurements.data.1.abc', 1500)
+                ->where('procurements.data.1.items_count', 0));
+
+        $this->actingAs($this->user)
+            ->get('/mode-of-procurement?expand='.$items->procID)
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload
+                    ->where('expanded.procID', $items->procID)
+                    ->has('expanded.items', 1)
+                    ->where('expanded.items.0.ib_number', 'IB-ITEM')
+                    ->where('expanded.items.0.mode', 'Public Bidding')
+                    ->where('expanded.items.0.status', 'Successful')
+                    ->where('expanded.items.0.amount', '900.00')));
+
+        // A Per Lot PR (or an unknown id) has nothing to expand.
+        $this->actingAs($this->user)
+            ->get('/mode-of-procurement?expand=nope')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload->where('expanded.items', [])));
+    }
+
+    public function test_list_sorts_and_carries_the_new_columns(): void
+    {
+        $a = Procurement::factory()->create(['pr_number' => '2026-0001', 'abc' => 3000, 'date_receipt' => '2026-03-02', 'updated_at' => '2026-04-02']);
+        Procurement::factory()->create(['pr_number' => '2026-0002', 'abc' => 1000, 'date_receipt' => '2026-03-01', 'updated_at' => '2026-04-01']);
+
+        $order = fn (string $sort): array => collect($this->actingAs($this->user)
+            ->get('/mode-of-procurement?sort='.$sort)
+            ->viewData('page')['props']['procurements']['data'])->pluck('pr_number')->all();
+
+        $this->assertSame(['2026-0001', '2026-0002'], $order('pr_number'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('-pr_number'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('abc'));
+        $this->assertSame(['2026-0001', '2026-0002'], $order('-abc'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('date_receipt'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('last_updated_at'));
+        $this->assertSame(['2026-0001', '2026-0002'], $order('-last_updated_at'));
+
+        $row = collect($this->actingAs($this->user)->get('/mode-of-procurement')->viewData('page')['props']['procurements']['data'])->firstWhere('pr_number', '2026-0001');
+        $this->assertArrayHasKey('division', $row);
+        $this->assertSame($a->getRawOriginal('date_receipt'), $row['date_receipt']);
+        $this->assertSame('Apr 2, 2026', $row['last_updated']);
     }
 
     public function test_filters_use_the_current_mode(): void

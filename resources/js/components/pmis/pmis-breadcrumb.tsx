@@ -2,11 +2,14 @@ import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { Fragment } from 'react';
 
-/** Route-based trail built on the server (App\Support\Breadcrumbs). */
+/**
+ * Route-based trail built on the server (App\Support\Breadcrumbs). A single
+ * crumb would only repeat the page title, so the trail shows from two levels.
+ */
 export function PmisBreadcrumb() {
     const crumbs = usePage().props.breadcrumbs ?? [];
 
-    if (crumbs.length === 0) {
+    if (crumbs.length <= 1) {
         return null;
     }
 

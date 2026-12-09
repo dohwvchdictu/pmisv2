@@ -13,6 +13,7 @@ use App\Models\ProcurementStage;
 use App\Models\Remarks;
 use App\Models\User;
 use App\Queries\BacPrsReceivedIndexQuery;
+use App\Support\DataTable;
 use App\Support\QueuedExports;
 use App\Support\Reports\BacPrsReceived;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -34,7 +35,7 @@ class BacPrsReceivedController extends Controller
     {
         $filters = $this->filters($request);
         $category = $filters['category'];
-        $perPage = in_array($request->integer('per_page'), self::PER_PAGE, true) ? $request->integer('per_page') : 10;
+        $perPage = DataTable::perPage($request, self::PER_PAGE, 10);
 
         $query = BacPrsReceivedIndexQuery::make($filters);
         $page = $query->clone()->paginate($perPage)->withQueryString();

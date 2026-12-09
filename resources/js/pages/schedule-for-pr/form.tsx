@@ -132,7 +132,7 @@ export default function ScheduleForm({
         <>
             <Head title="Schedule for PR" />
             <div className="space-y-6 pb-4">
-                <div className="rounded-xl border border-gray-200 bg-white p-5 shadow dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="rounded-xl border border-border bg-card p-5 shadow">
                     <span className="mb-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                         {isLot ? 'Per Lot' : 'Per Item'}
                     </span>
@@ -220,7 +220,7 @@ export default function ScheduleForm({
                     </div>
                 </div>
 
-                <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow">
                     <div className="flex flex-wrap items-end justify-between gap-4">
                         <Button
                             type="button"
@@ -264,7 +264,7 @@ export default function ScheduleForm({
 
                     {selected.length > 0 && (
                         <>
-                            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                            <h3 className="text-sm font-semibold text-foreground/80">
                                 {isLot ? 'Selected PR' : 'Selected Items'}
                             </h3>
                             <PickTable
@@ -294,7 +294,7 @@ export default function ScheduleForm({
                 </div>
             </div>
 
-            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 dark:border-neutral-700 dark:bg-neutral-800/95">
+            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
                 {isEdit && (
                     <Button
                         type="button"
@@ -344,9 +344,9 @@ function PickTable({
     onRemove: (id: number) => void;
 }) {
     return (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-            <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-neutral-700">
-                <thead className="bg-gray-50 text-xs font-semibold text-gray-600 dark:bg-neutral-900 dark:text-gray-300">
+        <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="min-w-full divide-y divide-border text-sm">
+                <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                     <tr>
                         <th className="px-4 py-2.5 text-left">PR No.</th>
                         <th className="px-4 py-2.5 text-left">
@@ -360,7 +360,7 @@ function PickTable({
                         </th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                <tbody className="divide-y divide-border">
                     {rows.map((row) => (
                         <tr key={row.id}>
                             <td className="px-4 py-2.5 font-medium whitespace-nowrap">
@@ -404,7 +404,7 @@ function Pager({
     onPage: (page: number) => void;
 }) {
     return (
-        <div className="flex items-center justify-between gap-3 text-xs text-gray-600 dark:text-gray-300">
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>
                 Showing {from} to {to} of {total} items
             </span>
@@ -504,21 +504,21 @@ function PickerDialog({
                 </DialogHeader>
 
                 <div className="relative">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search..."
                         aria-label="Search"
-                        className="w-full rounded-lg border border-gray-300 py-2 pr-3 pl-9 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white"
+                        className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                     />
                 </div>
 
                 <div className={loading ? 'opacity-60' : ''}>
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-                        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-neutral-700">
-                            <thead className="bg-gray-50 text-xs font-semibold text-gray-600 dark:bg-neutral-900 dark:text-gray-300">
+                    <div className="overflow-x-auto rounded-lg border border-border">
+                        <table className="min-w-full divide-y divide-border text-sm">
+                            <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                                 <tr>
                                     <th className="w-10 px-3 py-2.5" />
                                     <th className="px-3 py-2.5 text-left">
@@ -534,7 +534,7 @@ function PickerDialog({
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                            <tbody className="divide-y divide-border">
                                 {!picker && loading ? (
                                     <tr>
                                         <td
@@ -548,7 +548,7 @@ function PickerDialog({
                                     <tr>
                                         <td
                                             colSpan={4}
-                                            className="py-8 text-center text-gray-500"
+                                            className="py-8 text-center text-muted-foreground"
                                         >
                                             {isLot
                                                 ? 'No available procurements found.'
@@ -560,7 +560,7 @@ function PickerDialog({
                                         <tr
                                             key={row.id}
                                             onClick={() => toggle(row)}
-                                            className="cursor-pointer hover:bg-emerald-50 dark:hover:bg-neutral-700/50"
+                                            className="cursor-pointer hover:bg-emerald-50"
                                         >
                                             <td className="px-3 py-2.5">
                                                 <input
@@ -605,7 +605,7 @@ function PickerDialog({
 
                 {chosen.length > 0 && (
                     <div className="space-y-2">
-                        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                        <h3 className="text-sm font-semibold text-foreground/80">
                             Selected ({chosen.length})
                         </h3>
                         <PickTable
@@ -618,7 +618,7 @@ function PickerDialog({
                     </div>
                 )}
 
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-gray-100 bg-background px-6 py-4 dark:border-neutral-700">
+                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>

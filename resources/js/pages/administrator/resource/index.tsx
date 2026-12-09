@@ -1,8 +1,16 @@
 import { router, useForm } from '@inertiajs/react';
-import { Columns3, Eye, Pencil, Plus } from 'lucide-react';
+import {
+    CheckCircle2,
+    Columns3,
+    Eye,
+    Pencil,
+    Plus,
+    XCircle,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import {
@@ -167,30 +175,29 @@ export default function ResourceIndex({
 
                     if (column.type === 'count') {
                         return (
-                            <span className="inline-flex min-w-7 justify-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums dark:bg-emerald-500/15 dark:text-emerald-300">
+                            <StatusBadge
+                                tone="emerald"
+                                className="min-w-7 justify-center tabular-nums"
+                            >
                                 {Number(value ?? 0).toLocaleString()}
-                            </span>
+                            </StatusBadge>
                         );
                     }
 
                     if (column.type === 'boolean') {
                         return value ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                <span className="size-1.5 rounded-full bg-emerald-500" />
+                            <StatusBadge tone="emerald" icon={CheckCircle2}>
                                 Active
-                            </span>
+                            </StatusBadge>
                         ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 ring-1 ring-gray-500/15 dark:bg-neutral-600 dark:text-neutral-200">
-                                <span className="size-1.5 rounded-full bg-gray-400" />
-                                Inactive
-                            </span>
+                            <StatusBadge icon={XCircle}>Inactive</StatusBadge>
                         );
                     }
 
                     return value === null ||
                         value === undefined ||
                         value === '' ? (
-                        <span className="text-gray-400">—</span>
+                        <span className="text-muted-foreground">—</span>
                     ) : (
                         String(value)
                     );
@@ -282,7 +289,7 @@ export default function ResourceIndex({
                 </>
             }
         >
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 dark:border-neutral-600 dark:bg-neutral-700">
+            <div>
                 <DataTable
                     columns={columns}
                     rows={records}
@@ -367,7 +374,7 @@ export default function ResourceIndex({
 const ALL = 'all';
 
 const ROW_ACTION =
-    'size-8 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 dark:text-neutral-300 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
+    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
 
 function openDialog(mode: 'edit' | 'view', id: number | string): void {
     router.get(

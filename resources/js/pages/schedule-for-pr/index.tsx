@@ -10,6 +10,10 @@ import {
 import { useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import { Amount, LastUpdated } from '@/components/pmis/cells';
+import { PageHeader } from '@/components/pmis/page-header';
+import type { StatusTone } from '@/components/pmis/status-badge';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -35,60 +39,41 @@ type Row = {
     project_name: string;
     is_framework: boolean;
     status: string;
-    abc: string;
-    two_percent: string;
-    five_percent: string;
-    thirty_percent: string;
+    abc: number;
+    two_percent: number;
+    five_percent: number;
+    thirty_percent: number;
     action_taken: string | null;
     next_bidding_schedule: string | null;
     google_drive_link: string | null;
+    last_updated: string | null;
 };
 
 type Props = { schedules: Paginated<Row>; table: TableState };
 
 const PERM = 'schedule::for::procurement';
 
-/** v1 bidding status colours. */
-function statusTone(status: string): string {
-    if (status === 'Awarded') {
-        return 'border-lime-300 bg-lime-100 text-lime-800 dark:border-lime-700 dark:bg-lime-900/40 dark:text-lime-200';
+/** v1 bidding status colours, folded into the shared badge tones. */
+function statusTone(status: string): StatusTone {
+    if (status.includes('Awarded') || status.includes('Post-Qualified')) {
+        return 'emerald';
     }
-    if (status.includes('Failed')) {
-        return 'border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-900/40 dark:text-red-200';
+    if (status.includes('Failed') || status.includes('For Checking')) {
+        return 'red';
     }
-    if (status.includes('For Checking')) {
-        return 'border-rose-300 bg-rose-100 text-rose-800 dark:border-rose-700 dark:bg-rose-900/40 dark:text-rose-200';
+    if (status === 'For Posting' || status === 'Posted') {
+        return 'blue';
     }
-    if (status.includes('On Hold') || status.includes('On-Hold')) {
-        return 'border-slate-300 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200';
-    }
-    if (status === 'For Posting') {
-        return 'border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-200';
-    }
-    if (status === 'Posted') {
-        return 'border-sky-300 bg-sky-100 text-sky-800 dark:border-sky-700 dark:bg-sky-900/40 dark:text-sky-200';
-    }
-    if (status.includes('Evaluation')) {
-        return 'border-orange-300 bg-orange-100 text-orange-800 dark:border-orange-700 dark:bg-orange-900/40 dark:text-orange-200';
-    }
-    if (status === 'For Bid Docs' || status === 'For Biddocs') {
-        return 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-200';
-    }
-    if (status.includes('Post-Qualified')) {
-        return 'border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200';
-    }
-    if (status === 'Partially Awarded') {
-        return 'border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-900/40 dark:text-green-200';
+    if (
+        status.includes('Evaluation') ||
+        status === 'For Bid Docs' ||
+        status === 'For Biddocs'
+    ) {
+        return 'amber';
     }
 
-    return 'border-gray-300 bg-gray-100 text-gray-800 dark:border-neutral-600 dark:bg-neutral-700 dark:text-gray-200';
+    return 'muted';
 }
-
-const peso = (value: string) => (
-    <div className="text-right whitespace-nowrap">
-        <span className="text-xs text-gray-500">₱</span> {value}
-    </div>
-);
 
 /** v1 ScheduleForPrIndexPage. */
 export default function ScheduleIndex({ schedules, table }: Props) {
@@ -101,78 +86,54 @@ export default function ScheduleIndex({ schedules, table }: Props) {
         {
             id: 'actions',
             header: () => <span className="sr-only">Actions</span>,
-            cell: ({ row }) =>
-                can(`view_${PERM}`) || can(`edit_${PERM}`) ? (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="size-8"
-                                aria-label="Actions"
-                            >
-                                <MoreVertical />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="min-w-40">
-                            {can(`view_${PERM}`) &&
-                                row.original.google_drive_link && (
-                                    <DropdownMenuItem asChild>
-                                        <a
-                                            href={
-                                                row.original.google_drive_link
-                                            }
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="font-medium text-blue-600 dark:text-blue-400"
-                                        >
-                                            <ExternalLink className="size-4 text-blue-600" />
-                                            View File
-                                        </a>
-                                    </DropdownMenuItem>
-                                )}
-                            {can(`edit_${PERM}`) && (
-                                <DropdownMenuItem asChild>
-                                    <Link
-                                        href={`/schedule-for-procurement/${row.original.id}/edit${listQuery}`}
-                                        className="font-medium text-amber-600 dark:text-amber-400"
-                                    >
-                                        <Pencil className="size-4 text-amber-600" />
-                                        Edit
-                                    </Link>
-                                </DropdownMenuItem>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                ) : null,
+            cell: ({ row }) => (
+                <div className="w-8">
+                    <RowMenu
+                        fileLink={row.original.google_drive_link}
+                        editHref={`/schedule-for-procurement/${row.original.id}/edit${listQuery}`}
+                        can={can}
+                    />
+                </div>
+            ),
         },
         {
             id: 'ib_number',
+            accessorKey: 'ib_number',
             header: 'IB Number',
+            enableSorting: true,
             cell: ({ row }) => (
-                <span className="font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     {row.original.ib_number}
                 </span>
             ),
         },
         {
             id: 'opening_of_bids',
+            accessorKey: 'opening_of_bids',
             header: 'Opening of Bids',
-            cell: ({ row }) => (
-                <span className="whitespace-nowrap">
-                    {row.original.opening_of_bids}
-                </span>
-            ),
+            enableSorting: true,
+            cell: ({ row }) =>
+                row.original.opening_of_bids ? (
+                    <span className="text-sm font-medium whitespace-nowrap">
+                        {row.original.opening_of_bids}
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
         },
         {
             id: 'project_name',
             header: 'Name of Project',
             cell: ({ row }) => (
                 <div
-                    className="min-w-72 whitespace-normal"
-                    title={row.original.project_name}
+                    className="line-clamp-2 max-w-md min-w-72 text-[13px] leading-snug font-medium whitespace-normal text-foreground"
+                    title={row.original.project_name ?? ''}
                 >
-                    {row.original.project_name}
+                    {row.original.project_name || (
+                        <span className="font-normal text-muted-foreground">
+                            —
+                        </span>
+                    )}
                 </div>
             ),
         },
@@ -181,13 +142,11 @@ export default function ScheduleIndex({ schedules, table }: Props) {
             header: 'Framework',
             cell: ({ row }) =>
                 row.original.is_framework ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                        <CheckCircle2 className="size-4" /> Yes
-                    </span>
+                    <StatusBadge tone="emerald" icon={CheckCircle2}>
+                        Yes
+                    </StatusBadge>
                 ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700">
-                        <XCircle className="size-4" /> No
-                    </span>
+                    <StatusBadge icon={XCircle}>No</StatusBadge>
                 ),
         },
         {
@@ -195,35 +154,35 @@ export default function ScheduleIndex({ schedules, table }: Props) {
             header: 'Bidding Status',
             cell: ({ row }) =>
                 row.original.status ? (
-                    <span
-                        className={cn(
-                            'inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
-                            statusTone(row.original.status),
-                        )}
+                    <StatusBadge
+                        tone={statusTone(row.original.status)}
+                        className="whitespace-nowrap"
                     >
                         {row.original.status}
-                    </span>
+                    </StatusBadge>
                 ) : null,
         },
         {
             id: 'abc',
-            header: () => <div className="text-right">ABC Amount</div>,
-            cell: ({ row }) => peso(row.original.abc),
+            accessorKey: 'abc',
+            header: 'ABC Amount',
+            enableSorting: true,
+            cell: ({ row }) => <Amount value={row.original.abc} />,
         },
         {
             id: 'two_percent',
-            header: () => <div className="text-right">2%</div>,
-            cell: ({ row }) => peso(row.original.two_percent),
+            header: '2%',
+            cell: ({ row }) => <Amount value={row.original.two_percent} />,
         },
         {
             id: 'five_percent',
-            header: () => <div className="text-right">5%</div>,
-            cell: ({ row }) => peso(row.original.five_percent),
+            header: '5%',
+            cell: ({ row }) => <Amount value={row.original.five_percent} />,
         },
         {
             id: 'thirty_percent',
-            header: () => <div className="text-right">30%</div>,
-            cell: ({ row }) => peso(row.original.thirty_percent),
+            header: '30%',
+            cell: ({ row }) => <Amount value={row.original.thirty_percent} />,
         },
         {
             id: 'action_taken',
@@ -232,34 +191,37 @@ export default function ScheduleIndex({ schedules, table }: Props) {
         },
         {
             id: 'next_bidding_schedule',
+            accessorKey: 'next_bidding_schedule',
             header: 'Next Bidding',
-            cell: ({ row }) => (
-                <span className="whitespace-nowrap">
-                    {row.original.next_bidding_schedule}
-                </span>
-            ),
+            enableSorting: true,
+            cell: ({ row }) =>
+                row.original.next_bidding_schedule ? (
+                    <span className="text-sm font-medium whitespace-nowrap">
+                        {row.original.next_bidding_schedule}
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
+        },
+        {
+            id: 'last_updated_at',
+            accessorKey: 'last_updated',
+            header: 'Last Updated',
+            enableSorting: true,
+            cell: ({ row }) =>
+                row.original.last_updated ? (
+                    <LastUpdated value={row.original.last_updated} />
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                ),
         },
     ];
 
     return (
         <>
             <Head title="Schedule for PR" />
+            <PageHeader fullWidth />
             <div className="space-y-5">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-                        Schedule for PR
-                    </h1>
-                    {can(`create_${PERM}`) && (
-                        <Button
-                            onClick={() => setChoosing(true)}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
-                        >
-                            <CalendarPlus />
-                            Schedule
-                        </Button>
-                    )}
-                </header>
-
                 <DataTable
                     columns={columns}
                     rows={schedules}
@@ -267,6 +229,37 @@ export default function ScheduleIndex({ schedules, table }: Props) {
                     only={['schedules', 'table']}
                     searchPlaceholder="Search by IB No. or Project Name..."
                     getRowId={(row) => String(row.id)}
+                    hasTitleRow={false}
+                    rightAlignedColumns={[
+                        'abc',
+                        'two_percent',
+                        'five_percent',
+                        'thirty_percent',
+                    ]}
+                    emptyAction={
+                        can(`create_${PERM}`) ? (
+                            <Button
+                                size="sm"
+                                onClick={() => setChoosing(true)}
+                                className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                <CalendarPlus />
+                                Schedule
+                            </Button>
+                        ) : undefined
+                    }
+                    stickyColumns={{ actions: '0', ib_number: '3rem' }}
+                    toolbar={() =>
+                        can(`create_${PERM}`) ? (
+                            <Button
+                                onClick={() => setChoosing(true)}
+                                className="ml-auto h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                <CalendarPlus />
+                                Schedule
+                            </Button>
+                        ) : null
+                    }
                 />
             </div>
 
@@ -297,5 +290,77 @@ export default function ScheduleIndex({ schedules, table }: Props) {
                 </DialogContent>
             </Dialog>
         </>
+    );
+}
+
+function RowMenu({
+    fileLink,
+    editHref,
+    can,
+}: {
+    fileLink: string | null;
+    editHref: string;
+    can: (permission: string) => boolean;
+}) {
+    const links = [
+        can(`view_${PERM}`) &&
+            fileLink && {
+                href: fileLink,
+                label: 'View File',
+                icon: ExternalLink,
+                tone: 'text-blue-600 dark:text-blue-400',
+                external: true,
+            },
+        can(`edit_${PERM}`) && {
+            href: editHref,
+            label: 'Edit',
+            icon: Pencil,
+            tone: 'text-amber-600 dark:text-amber-400',
+            external: false,
+        },
+    ].filter((link) => !!link);
+
+    if (links.length === 0) {
+        return null;
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    aria-label="Row actions"
+                >
+                    <MoreVertical />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-48">
+                {links.map((link) => (
+                    <DropdownMenuItem key={link.label} asChild>
+                        {link.external ? (
+                            <a
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="cursor-pointer gap-2.5 font-medium"
+                            >
+                                <link.icon className={cn('size-4', link.tone)} />
+                                {link.label}
+                            </a>
+                        ) : (
+                            <Link
+                                href={link.href}
+                                className="cursor-pointer gap-2.5 font-medium"
+                            >
+                                <link.icon className={cn('size-4', link.tone)} />
+                                {link.label}
+                            </Link>
+                        )}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

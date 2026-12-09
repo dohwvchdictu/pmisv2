@@ -10,6 +10,7 @@ use App\Models\ModeOfProcurement;
 use App\Models\Procurement;
 use App\Models\User;
 use App\Queries\PmrIndexQuery;
+use App\Support\DataTable;
 use App\Support\QueuedExports;
 use App\Support\Reports\Pmr;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -30,7 +31,7 @@ class PmrController extends Controller
     public function index(Request $request): Response
     {
         $filters = $this->filters($request);
-        $perPage = in_array($request->integer('per_page'), self::PER_PAGE, true) ? $request->integer('per_page') : 10;
+        $perPage = DataTable::perPage($request, self::PER_PAGE, 10);
 
         // v1 pages by PR; a CAT B Per Item PR shows a row per item.
         $page = PmrIndexQuery::make($filters)->paginate($perPage)->withQueryString();

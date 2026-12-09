@@ -1,7 +1,9 @@
+import type { RefObject } from 'react';
 import {
     useEffect,
     useEffectEvent,
     useId,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -19,6 +21,30 @@ export type SelectOption = {
     value: string | number;
     label: string;
 };
+
+/** Room a list needs (max-h-60 = 15rem, plus the search box and margin). */
+const LIST_SPACE = 300;
+
+/**
+ * Whether an open list should drop upward: it does not fit below the field
+ * (e.g. next to the pinned pager) and there is more room above.
+ */
+function useOpensUp(open: boolean, anchor: RefObject<HTMLElement | null>) {
+    const [up, setUp] = useState(false);
+
+    useLayoutEffect(() => {
+        if (!open || !anchor.current) {
+            return;
+        }
+
+        const rect = anchor.current.getBoundingClientRect();
+        const below = window.innerHeight - rect.bottom;
+
+        setUp(below < LIST_SPACE && rect.top > below);
+    }, [open, anchor]);
+
+    return up;
+}
 
 /** Escape for the match highlight; labels are rendered as React text anyway. */
 function HighlightedLabel({
@@ -84,6 +110,7 @@ export function PmisSelect({
     const list = useRef<HTMLUListElement>(null);
     const suppressOpen = useRef(false);
     const listboxId = `${id}-listbox`;
+    const opensUp = useOpensUp(open, root);
 
     const hasValue = value !== null && value !== undefined && value !== '';
     // v1 compares loosely (==): "5" matches 5.
@@ -178,7 +205,7 @@ export function PmisSelect({
             )}
 
             {viewOnly ? (
-                <div className="ms-3 text-sm font-semibold text-gray-900 dark:text-white">
+                <div className="ms-3 text-sm font-semibold text-foreground">
                     {hasValue ? selectedLabel : '—'}
                 </div>
             ) : searchable ? (
@@ -223,7 +250,7 @@ export function PmisSelect({
                                 }
                             }}
                             className={cn(
-                                'relative w-full cursor-default rounded-md border bg-white py-2 pr-10 pl-3 text-left text-sm focus:ring-1 focus:outline-none dark:bg-neutral-700 dark:text-white',
+                                'relative w-full cursor-default rounded-md border bg-card py-2 pr-10 pl-3 text-left text-sm focus:ring-1 focus:outline-none',
                                 borderClasses(error),
                             )}
                         >
@@ -232,7 +259,7 @@ export function PmisSelect({
                             </span>
                             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
                                 <svg
-                                    className="h-5 w-5 text-gray-400"
+                                    className="h-5 w-5 text-muted-foreground"
                                     xmlns="http://www.w3.org/2000/svg"
                                     viewBox="0 0 20 20"
                                     fill="currentColor"
@@ -257,7 +284,7 @@ export function PmisSelect({
                                     e.stopPropagation();
                                     onChange?.(null);
                                 }}
-                                className="absolute inset-y-0 right-7 flex items-center rounded-full p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-700 focus:outline-none dark:hover:bg-neutral-600 dark:hover:text-white"
+                                className="absolute inset-y-0 right-7 flex items-center rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none dark:hover:text-white"
                             >
                                 <svg
                                     className="h-5 w-5"
@@ -273,7 +300,12 @@ export function PmisSelect({
                     </div>
 
                     {open && (
-                        <div className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:text-sm dark:bg-neutral-800">
+                        <div
+                            className={cn(
+                                'absolute z-10 max-h-60 w-full overflow-auto rounded-md bg-card py-1 text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:text-sm',
+                                opensUp ? 'bottom-full mb-1' : 'mt-1',
+                            )}
+                        >
                             <div className="p-2">
                                 <input
                                     ref={searchInput}
@@ -306,7 +338,7 @@ export function PmisSelect({
                                         }
                                     }}
                                     placeholder="Search options..."
-                                    className="block w-full rounded-md border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white"
+                                    className="block w-full rounded-md border-input bg-background px-3 py-2 text-sm text-foreground focus:border-emerald-500 focus:ring-emerald-500"
                                 />
                             </div>
                             <ul
@@ -320,9 +352,9 @@ export function PmisSelect({
                                     aria-selected={!hasValue}
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => select(null)}
-                                    className="relative cursor-default py-2 pr-9 pl-3 text-gray-900 select-none hover:bg-indigo-50 dark:text-white dark:hover:bg-emerald-700"
+                                    className="relative cursor-default py-2 pr-9 pl-3 text-foreground select-none hover:bg-indigo-50 dark:hover:bg-emerald-700"
                                 >
-                                    <span className="block truncate text-gray-500 italic">
+                                    <span className="block truncate text-muted-foreground italic">
                                         Select
                                     </span>
                                 </li>
@@ -337,7 +369,7 @@ export function PmisSelect({
                                         onMouseMove={() => setHighlight(index)}
                                         onClick={() => select(option)}
                                         className={cn(
-                                            'relative cursor-default py-2 pr-9 pl-3 text-gray-900 select-none dark:text-white',
+                                            'relative cursor-default py-2 pr-9 pl-3 text-foreground select-none',
                                             isSelected(option) &&
                                                 'bg-indigo-100 dark:bg-indigo-900',
                                             highlight === index &&
@@ -375,7 +407,7 @@ export function PmisSelect({
                                     </li>
                                 ))}
                                 {filtered.length === 0 && debounced !== '' && (
-                                    <li className="relative cursor-default px-3 py-2 text-gray-500 select-none">
+                                    <li className="relative cursor-default px-3 py-2 text-muted-foreground select-none">
                                         No options found.
                                     </li>
                                 )}
@@ -394,7 +426,7 @@ export function PmisSelect({
                     }
                     required={required}
                     className={cn(
-                        'mt-1 block w-full rounded-md border px-3 py-2 text-sm dark:bg-neutral-700 dark:text-white dark:[color-scheme:dark]',
+                        'mt-1 block w-full rounded-md border px-3 py-2 text-sm dark:[color-scheme:dark]',
                         borderClasses(error),
                     )}
                 >
@@ -438,6 +470,7 @@ export function PmisSearchableSelect({
     const [search, setSearch] = useState('');
     const root = useRef<HTMLDivElement>(null);
     const listId = useId();
+    const opensUp = useOpensUp(open, root);
 
     const hasValue = value !== null && value !== undefined && value !== '';
     const selectedLabel =
@@ -484,18 +517,18 @@ export function PmisSearchableSelect({
                 aria-expanded={open}
                 aria-controls={listId}
                 className={cn(
-                    'relative w-full rounded-lg border-2 border-gray-300 py-2 pr-10 pl-3 text-left text-sm font-medium transition-all duration-200 hover:border-emerald-400 hover:shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:border-neutral-600 dark:bg-neutral-800 dark:text-white dark:hover:border-emerald-500',
+                    'relative w-full rounded-lg border-2 border-input py-2 pr-10 pl-3 text-left text-sm font-medium transition-all duration-200 hover:border-emerald-400 hover:shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:hover:border-emerald-500',
                     className,
                     hasValue
                         ? 'border-emerald-400 bg-blue-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-300'
-                        : 'bg-white text-gray-500 dark:bg-neutral-800 dark:text-gray-400',
+                        : 'bg-card text-muted-foreground',
                 )}
             >
                 <span className="block truncate">{selectedLabel}</span>
                 <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
                     <svg
                         className={cn(
-                            'h-4 w-4 text-gray-500 dark:text-gray-400',
+                            'h-4 w-4 text-muted-foreground',
                             hasValue &&
                                 'text-emerald-600 dark:text-emerald-400',
                         )}
@@ -544,8 +577,13 @@ export function PmisSearchableSelect({
             )}
 
             {open && (
-                <div className="absolute z-50 mt-1 flex max-h-60 w-full animate-in flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg duration-100 zoom-in-95 fade-in dark:border-neutral-700 dark:bg-neutral-800">
-                    <div className="sticky top-0 border-b border-gray-200 bg-white p-2 dark:border-neutral-700 dark:bg-neutral-800">
+                <div
+                    className={cn(
+                        'absolute z-50 flex max-h-60 w-full animate-in flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg duration-100 zoom-in-95 fade-in',
+                        opensUp ? 'bottom-full mb-1' : 'mt-1',
+                    )}
+                >
+                    <div className="sticky top-0 border-b border-border bg-card p-2">
                         <input
                             type="text"
                             value={search}
@@ -557,7 +595,7 @@ export function PmisSearchableSelect({
                                 }
                             }}
                             placeholder="Search..."
-                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:ring-1 focus:ring-emerald-500 focus:outline-none dark:border-neutral-600 dark:bg-neutral-700 dark:text-white dark:placeholder-gray-400"
+                            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                         />
                     </div>
                     <ul id={listId} className="flex-1 overflow-y-auto py-1">
@@ -571,7 +609,7 @@ export function PmisSearchableSelect({
                                     key={String(option.value)}
                                     onClick={() => choose(option)}
                                     className={cn(
-                                        'relative cursor-pointer py-2 pr-9 pl-3 text-sm text-gray-900 select-none hover:bg-emerald-50 dark:text-gray-200 dark:hover:bg-emerald-900/20',
+                                        'relative cursor-pointer py-2 pr-9 pl-3 text-sm text-foreground select-none hover:bg-emerald-50 dark:hover:bg-emerald-900/20',
                                         selected &&
                                             'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200',
                                     )}
@@ -601,7 +639,7 @@ export function PmisSearchableSelect({
                             );
                         })}
                         {filtered.length === 0 && (
-                            <li className="relative cursor-default py-2 pr-9 pl-3 text-sm text-gray-500 select-none dark:text-gray-400">
+                            <li className="relative cursor-default py-2 pr-9 pl-3 text-sm text-muted-foreground select-none">
                                 {emptyMessage}
                             </li>
                         )}

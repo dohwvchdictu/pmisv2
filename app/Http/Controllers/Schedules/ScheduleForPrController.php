@@ -29,6 +29,15 @@ class ScheduleForPrController extends Controller
 {
     private const array PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
+    /** Sortable list columns (v1 was newest first): query-string name => table column. */
+    private const array SORTS = [
+        'ib_number' => 'ib_number',
+        'opening_of_bids' => 'opening_of_bids',
+        'abc' => 'ABC',
+        'next_bidding_schedule' => 'next_bidding_schedule',
+        'last_updated_at' => 'updated_at',
+    ];
+
     /** v1's Action Taken choices. */
     private const array ACTIONS = ['Done', 'Rebid', 'Cancelled'];
 
@@ -52,7 +61,14 @@ class ScheduleForPrController extends Controller
                 $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $search).'%';
                 $query->where(fn (Builder $q) => $q->where('ib_number', 'like', $term)->orWhere('project_name', 'like', $term));
             })
-            ->latest()
+            ->when(
+                isset(self::SORTS[ltrim($request->string('sort')->toString(), '-')]),
+                fn (Builder $query) => $query->orderBy(
+                    self::SORTS[ltrim($request->string('sort')->toString(), '-')],
+                    str_starts_with($request->string('sort')->toString(), '-') ? 'desc' : 'asc',
+                ),
+                fn (Builder $query) => $query->latest(),
+            )
             ->orderByDesc('id')
             ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
             ->withQueryString()
@@ -63,13 +79,14 @@ class ScheduleForPrController extends Controller
                 'project_name' => $s->project_name,
                 'is_framework' => (bool) $s->is_framework,
                 'status' => $s->biddingStatus->name ?? '',
-                'abc' => number_format((float) $s->getAttribute('ABC'), 2),
-                'two_percent' => number_format((float) $s->two_percent, 2),
-                'five_percent' => number_format((float) $s->five_percent, 2),
-                'thirty_percent' => number_format((float) $s->thirty_percent, 2),
+                'abc' => (float) $s->getAttribute('ABC'),
+                'two_percent' => (float) $s->two_percent,
+                'five_percent' => (float) $s->five_percent,
+                'thirty_percent' => (float) $s->thirty_percent,
                 'action_taken' => $s->action_taken,
                 'next_bidding_schedule' => $this->date($s->next_bidding_schedule, 'M d, Y'),
                 'google_drive_link' => $s->google_drive_link,
+                'last_updated' => $this->date($s->updated_at, 'M j, Y'),
             ]);
 
         return Inertia::render('schedule-for-pr/index', [

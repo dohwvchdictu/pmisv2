@@ -22,6 +22,13 @@ final class PmuIndexQuery
 
     public const array PO_STATUSES = ['not_started', 'pending_entry', 'po_prep', 'usec', 'return_to_bac', 'for_end_user_compliance', 'forwarded_to_supply'];
 
+    public const array PER_PAGE_OPTIONS = [10, 25, 50];
+
+    public const int DEFAULT_PER_PAGE = 10;
+
+    /** Sortable columns (both tabs). */
+    public const array SORTS = ['notice_of_award_number', 'date_forwarded', 'date_received', 'notice_of_award'];
+
     public const array PO_ISSUANCE = ['on_track', 'due_soon', 'overdue', 'exceeded'];
 
     /** pmu_po fields that make a PO "complete" (v1's Ready to Forward). */
@@ -65,9 +72,27 @@ final class PmuIndexQuery
             $query->whereIn('notice_of_award_number', self::noasWithIssuance($issuance));
         }
 
-        $sort = ($filters['sort'] ?? '') === 'notice_of_award_number' ? 'notice_of_award_number' : 'date_received';
+        return self::sorted($query, $filters['sort'] ?? '', 'date_received');
+    }
 
-        return $query->reorder($sort, ($filters['dir'] ?? '') === 'asc' ? 'asc' : 'desc');
+    /**
+     * Order by a whitelisted column ("-" prefix = descending); anything else
+     * falls back to $default, newest first.
+     */
+    public static function sorted(Builder $query, string $sort, string $default): Builder
+    {
+        $column = ltrim($sort, '-');
+        if (! in_array($column, self::SORTS, true)) {
+            return $query->reorder($default, 'desc');
+        }
+
+        return $query->reorder($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
+    }
+
+    /** How many NOAs a (grouped) list query returns. */
+    public static function count(Builder $query): int
+    {
+        return DB::query()->fromSub($query->reorder(), 'noas')->count();
     }
 
     private static function lots(string $search): Builder

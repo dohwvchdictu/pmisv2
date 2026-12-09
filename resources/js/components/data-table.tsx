@@ -1,35 +1,36 @@
-import { router } from '@inertiajs/react';
+import { router } from "@inertiajs/react";
 import type {
     ColumnDef,
     RowData,
     SortingState,
     Updater,
-} from '@tanstack/react-table';
+} from "@tanstack/react-table";
 import {
     rowSortingFeature,
     tableFeatures,
     useTable,
-} from '@tanstack/react-table';
+} from "@tanstack/react-table";
 import {
     ArrowDown,
     ArrowUp,
     ChevronLeft,
     ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
     ChevronsUpDown,
-    Search,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+    SearchX,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import SearchInput from "@/components/pmis/search-input";
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+} from "@/components/ui/select";
 import {
     Table,
     TableBody,
@@ -37,8 +38,9 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from '@/components/ui/table';
-import type { Paginated, TableState } from '@/types';
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { Paginated, TableState } from "@/types";
 
 type Query = {
     filter?: Record<string, string>;
@@ -77,16 +79,64 @@ type Props<T extends RowData> = {
     getRowId?: (row: T) => string;
     /** Extra full-width content under a row (e.g. expanded items); null for none. */
     renderSubRow?: (row: T) => ReactNode;
+    /**
+     * Columns pinned to the left while the table scrolls sideways: column id →
+     * CSS `left` offset (e.g. { actions: "0", pr_number: "3rem" }), so the
+     * offset of each is the combined width of the pinned columns before it.
+     */
+    stickyColumns?: Record<string, string>;
+    /** Column ids whose header is right-aligned (numeric columns; set the cell's own alignment too). */
+    rightAlignedColumns?: string[];
+    /** Shown in the empty state when nothing is filtered, e.g. a "New …" button. */
+    emptyAction?: ReactNode;
+    /**
+     * Whether the page shows a title row above the table. The table's scroll
+     * area is sized to what is left of the screen, so a page without one
+     * (false) gets about 3.5rem more.
+     */
+    hasTitleRow?: boolean;
 };
 
+/** Pinned cells need an opaque background (rows tint with a translucent hover). */
+const HEAD_BG = "bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]";
+/** Header cells stick to the top of the table viewport, above every body cell. */
+const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--border)] ${HEAD_BG}`;
+/** Pinned header cells also stick left, above the other header cells. */
+const STICKY_HEAD = `sticky top-0 z-30 ${HEAD_BG}`;
+const STICKY_CELL =
+    "sticky z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]";
+
 const SEARCH_DEBOUNCE_MS = 350;
+
+/** Page numbers to show: first, last, and a window around the current page (null = gap). */
+function pageWindow(current: number, last: number): (number | null)[] {
+    const pages = new Set(
+        [1, last, current - 1, current, current + 1].filter(
+            (p) => p >= 1 && p <= last,
+        ),
+    );
+    const sorted = [...pages].sort((a, b) => a - b);
+    const out: (number | null)[] = [];
+
+    sorted.forEach((p, i) => {
+        const prev = sorted[i - 1];
+
+        if (prev !== undefined && p - prev > 1) {
+            out.push(p - prev === 2 ? p - 1 : null);
+        }
+
+        out.push(p);
+    });
+
+    return out;
+}
 
 function toSorting(sort: string | null): SortingState {
     if (!sort) {
         return [];
     }
 
-    return sort.startsWith('-')
+    return sort.startsWith("-")
         ? [{ id: sort.slice(1), desc: true }]
         : [{ id: sort, desc: false }];
 }
@@ -111,14 +161,36 @@ export function DataTable<T extends RowData>({
     rows,
     state,
     only,
-    searchPlaceholder = 'Search...',
+    searchPlaceholder = "Search...",
     toolbar,
     getRowId,
     renderSubRow,
+    stickyColumns,
+    rightAlignedColumns,
+    emptyAction,
+    hasTitleRow = true,
 }: Props<T>) {
+    // The right edge line goes on the last pinned column only.
+    const stickyIds = Object.keys(stickyColumns ?? {});
+    const lastStickyId = stickyIds[stickyIds.length - 1];
+    const stickyProps = (columnId: string, base: string) => {
+        const left = stickyColumns?.[columnId];
+
+        return left === undefined
+            ? {}
+            : {
+                  className: cn(
+                      base,
+                      columnId === lastStickyId &&
+                          "shadow-[1px_0_0_var(--border)]",
+                  ),
+                  style: { left },
+              };
+    };
+
     const [loading, setLoading] = useState(false);
-    const [search, setSearch] = useState(state.filter.search ?? '');
-    const lastSentSearch = useRef(state.filter.search ?? '');
+    const [search, setSearch] = useState(state.filter.search ?? "");
+    const lastSentSearch = useRef(state.filter.search ?? "");
 
     const visit = (changes: Query) => {
         const query: Query = {
@@ -143,7 +215,7 @@ export function DataTable<T extends RowData>({
         const filter = { ...state.filter };
 
         for (const [name, value] of Object.entries(changes)) {
-            if (value === null || value === '') {
+            if (value === null || value === "") {
                 delete filter[name];
             } else {
                 filter[name] = value;
@@ -158,7 +230,7 @@ export function DataTable<T extends RowData>({
 
     const sendSearch = useEffectEvent((value: string) => {
         lastSentSearch.current = value;
-        setFilter('search', value.trim());
+        setFilter("search", value.trim());
     });
 
     useEffect(() => {
@@ -187,34 +259,50 @@ export function DataTable<T extends RowData>({
         enableMultiSort: false,
         onSortingChange: (updater: Updater<SortingState>) => {
             const next =
-                typeof updater === 'function' ? updater(sorting) : updater;
+                typeof updater === "function" ? updater(sorting) : updater;
             visit({ sort: fromSorting(next), page: 1 });
         },
     });
 
     const { meta } = rows;
+    const hasFilters = Object.values(state.filter).some((v) => v !== "");
 
     return (
-        <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-                <div className="relative w-full max-w-xs">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        type="search"
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder={searchPlaceholder}
-                        className="pl-8"
-                        aria-label="Search"
-                    />
-                </div>
+        <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2.5 shadow-xs">
+                <SearchInput
+                    value={search}
+                    onChange={setSearch}
+                    placeholder={searchPlaceholder}
+                    label="Search"
+                    loading={loading}
+                    // Only once the server's answer matches what is typed.
+                    resultCount={
+                        search.trim() === (state.filter.search ?? "")
+                            ? meta.total
+                            : undefined
+                    }
+                    className="w-full flex-1 sm:max-w-md"
+                />
                 {toolbar?.({ state, setFilter, setFilters, loading })}
-                {loading && <Spinner className="text-muted-foreground" />}
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-neutral-600">
-                <Table>
-                    <TableHeader className="bg-gray-50 dark:bg-neutral-800/60">
+            {/* overflow-clip (not hidden) keeps the rounded corners without
+                making the card a scroll container, so the footer can stick to
+                the viewport. */}
+            <div className="overflow-clip rounded-xl border bg-card">
+                {/* The table scrolls in its own viewport (about one screen tall),
+                    so its horizontal scrollbar and header stay on screen. */}
+                <Table
+                    containerClassName={cn(
+                        "min-h-80 overflow-auto",
+                        // Full class names, so Tailwind can see both.
+                        hasTitleRow
+                            ? "max-h-[calc(100dvh-20rem)]"
+                            : "max-h-[calc(100dvh-16.5rem)]",
+                    )}
+                >
+                    <TableHeader className="bg-muted/40">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -229,28 +317,54 @@ export function DataTable<T extends RowData>({
                                     return (
                                         <TableHead
                                             key={header.id}
-                                            className="h-10 text-xs font-semibold text-gray-600 dark:text-neutral-300"
+                                            {...stickyProps(
+                                                header.column.id,
+                                                STICKY_HEAD,
+                                            )}
+                                            className={cn(
+                                                HEAD_CELL,
+                                                "h-11 text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase",
+                                                direction && "text-foreground",
+                                                rightAlignedColumns?.includes(
+                                                    header.column.id,
+                                                ) && "text-right",
+                                                stickyProps(
+                                                    header.column.id,
+                                                    STICKY_HEAD,
+                                                ).className,
+                                                // Keep the header's bottom line on the last pinned column too.
+                                                header.column.id ===
+                                                    lastStickyId &&
+                                                    "shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]",
+                                            )}
                                             aria-sort={
-                                                direction === 'asc'
-                                                    ? 'ascending'
-                                                    : direction === 'desc'
-                                                      ? 'descending'
+                                                direction === "asc"
+                                                    ? "ascending"
+                                                    : direction === "desc"
+                                                      ? "descending"
                                                       : undefined
                                             }
                                         >
                                             {canSort ? (
                                                 <button
                                                     type="button"
-                                                    className="-ml-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-muted"
+                                                    className={cn(
+                                                        "group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase transition-colors hover:bg-muted hover:text-foreground",
+                                                        rightAlignedColumns?.includes(
+                                                            header.column.id,
+                                                        )
+                                                            ? "-mr-1"
+                                                            : "-ml-1",
+                                                    )}
                                                     onClick={header.column.getToggleSortingHandler()}
                                                 >
                                                     {label}
-                                                    {direction === 'asc' ? (
-                                                        <ArrowUp className="size-3.5" />
-                                                    ) : direction === 'desc' ? (
-                                                        <ArrowDown className="size-3.5" />
+                                                    {direction === "asc" ? (
+                                                        <ArrowUp className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                    ) : direction === "desc" ? (
+                                                        <ArrowDown className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                                     ) : (
-                                                        <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+                                                        <ChevronsUpDown className="size-3.5 opacity-40 transition-opacity group-hover/sort:opacity-100" />
                                                     )}
                                                 </button>
                                             ) : (
@@ -264,7 +378,7 @@ export function DataTable<T extends RowData>({
                     </TableHeader>
                     <TableBody
                         className={
-                            loading ? 'opacity-60 transition-opacity' : ''
+                            loading ? "opacity-60 transition-opacity" : ""
                         }
                     >
                         {table.getRowModel().rows.length > 0 ? (
@@ -273,17 +387,40 @@ export function DataTable<T extends RowData>({
 
                                 return (
                                     <Fragment key={row.id}>
-                                        <TableRow className="hover:bg-emerald-50/60 dark:hover:bg-emerald-500/5">
-                                            {row.getAllCells().map((cell) => (
-                                                <TableCell
-                                                    key={cell.id}
-                                                    className="py-2.5"
-                                                >
-                                                    <table.FlexRender
-                                                        cell={cell}
-                                                    />
-                                                </TableCell>
-                                            ))}
+                                        <TableRow
+                                            data-open={sub != null || undefined}
+                                            className={cn(
+                                                "group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40",
+                                                // An expanded row joins the panel under it.
+                                                sub != null &&
+                                                    "border-b-0 bg-muted/40",
+                                            )}
+                                        >
+                                            {row
+                                                .getAllCells()
+                                                .map((cell, index) => (
+                                                    <TableCell
+                                                        key={cell.id}
+                                                        {...stickyProps(
+                                                            cell.column.id,
+                                                            STICKY_CELL,
+                                                        )}
+                                                        className={cn(
+                                                            "py-3",
+                                                            // Left accent bar on hover / focus / expanded (first cell).
+                                                            index === 0 &&
+                                                                "relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100",
+                                                            stickyProps(
+                                                                cell.column.id,
+                                                                STICKY_CELL,
+                                                            ).className,
+                                                        )}
+                                                    >
+                                                        <table.FlexRender
+                                                            cell={cell}
+                                                        />
+                                                    </TableCell>
+                                                ))}
                                         </TableRow>
                                         {sub != null && (
                                             <TableRow className="hover:bg-transparent">
@@ -302,77 +439,190 @@ export function DataTable<T extends RowData>({
                             <TableRow>
                                 <TableCell
                                     colSpan={columns.length}
-                                    className="h-24 text-center text-muted-foreground"
+                                    className="p-0"
                                 >
-                                    No results.
+                                    {/* Centred in the visible width, not the full scrolling width. */}
+                                    <div className="sticky left-0 flex w-[100cqw] flex-col items-center gap-2 px-4 py-16 text-center text-muted-foreground">
+                                        <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-muted">
+                                            <SearchX className="size-6" />
+                                        </span>
+                                        <p className="text-sm font-semibold text-foreground">
+                                            {hasFilters
+                                                ? "No matching records"
+                                                : "No records yet"}
+                                        </p>
+                                        <p className="max-w-sm text-sm">
+                                            {hasFilters
+                                                ? "Nothing fits the current search and filters. Try removing one, or clear them all."
+                                                : "Records will show up here once they are added."}
+                                        </p>
+                                        {!hasFilters && emptyAction}
+                                        {hasFilters && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setSearch("");
+                                                    lastSentSearch.current = "";
+                                                    setFilters(
+                                                        Object.fromEntries(
+                                                            Object.keys(
+                                                                state.filter,
+                                                            ).map((k) => [
+                                                                k,
+                                                                null,
+                                                            ]),
+                                                        ),
+                                                    );
+                                                }}
+                                            >
+                                                Clear filters
+                                            </Button>
+                                        )}
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-                <div>
-                    {meta.total > 0
-                        ? `Showing ${meta.from}–${meta.to} of ${meta.total}`
-                        : 'No records'}
-                </div>
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <span>Rows per page</span>
-                        <Select
-                            value={String(state.per_page)}
-                            onValueChange={(value) =>
-                                visit({ per_page: Number(value), page: 1 })
-                            }
-                        >
-                            <SelectTrigger className="h-8 w-[72px]">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {state.per_page_options.map((option) => (
-                                    <SelectItem
-                                        key={option}
-                                        value={String(option)}
-                                    >
-                                        {option}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                {/* Pinned to the bottom of the screen so paging is always in reach. */}
+                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-3 text-sm text-muted-foreground">
+                    <div>
+                        {meta.total > 0 ? (
+                            <>
+                                Showing{" "}
+                                <span className="font-medium text-foreground">
+                                    {meta.from}–{meta.to}
+                                </span>{" "}
+                                of{" "}
+                                <span className="font-medium text-foreground">
+                                    {meta.total.toLocaleString("en-US")}
+                                </span>
+                            </>
+                        ) : (
+                            "No records"
+                        )}
                     </div>
-                    <span>
-                        Page {meta.current_page} of{' '}
-                        {Math.max(meta.last_page, 1)}
-                    </span>
-                    <div className="flex items-center gap-1">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="size-8"
-                            disabled={meta.current_page <= 1 || loading}
-                            onClick={() =>
-                                visit({ page: meta.current_page - 1 })
-                            }
-                            aria-label="Previous page"
-                        >
-                            <ChevronLeft />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="size-8"
-                            disabled={
-                                meta.current_page >= meta.last_page || loading
-                            }
-                            onClick={() =>
-                                visit({ page: meta.current_page + 1 })
-                            }
-                            aria-label="Next page"
-                        >
-                            <ChevronRight />
-                        </Button>
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                            <span>Rows</span>
+                            <Select
+                                value={String(state.per_page)}
+                                onValueChange={(value) =>
+                                    visit({ per_page: Number(value), page: 1 })
+                                }
+                            >
+                                <SelectTrigger className="h-8 w-18 bg-background">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                {/* The pager is pinned to the bottom of the screen, so open
+                                    upward and let Radix flip or shift if there is no room. */}
+                                <SelectContent side="top" avoidCollisions>
+                                    {state.per_page_options.map((option) => (
+                                        <SelectItem
+                                            key={option}
+                                            value={String(option)}
+                                        >
+                                            {option}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        {meta.last_page > 1 && (
+                            <nav
+                                className="flex items-center gap-1"
+                                aria-label="Pagination"
+                            >
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8"
+                                    disabled={meta.current_page <= 1 || loading}
+                                    onClick={() => visit({ page: 1 })}
+                                    aria-label="First page"
+                                >
+                                    <ChevronsLeft />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8"
+                                    disabled={meta.current_page <= 1 || loading}
+                                    onClick={() =>
+                                        visit({ page: meta.current_page - 1 })
+                                    }
+                                    aria-label="Previous page"
+                                >
+                                    <ChevronLeft />
+                                </Button>
+                                {pageWindow(
+                                    meta.current_page,
+                                    Math.max(meta.last_page, 1),
+                                ).map((p, i) =>
+                                    p === null ? (
+                                        <span
+                                            key={`gap-${i}`}
+                                            className="px-1"
+                                            aria-hidden
+                                        >
+                                            …
+                                        </span>
+                                    ) : (
+                                        <Button
+                                            key={p}
+                                            variant="ghost"
+                                            size="icon"
+                                            className={cn(
+                                                "size-8 text-xs tabular-nums",
+                                                p === meta.current_page &&
+                                                    "bg-emerald-600 font-semibold text-white hover:bg-emerald-600 hover:text-white",
+                                            )}
+                                            disabled={loading}
+                                            aria-current={
+                                                p === meta.current_page
+                                                    ? "page"
+                                                    : undefined
+                                            }
+                                            onClick={() => visit({ page: p })}
+                                        >
+                                            {p}
+                                        </Button>
+                                    ),
+                                )}
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8"
+                                    disabled={
+                                        meta.current_page >= meta.last_page ||
+                                        loading
+                                    }
+                                    onClick={() =>
+                                        visit({ page: meta.current_page + 1 })
+                                    }
+                                    aria-label="Next page"
+                                >
+                                    <ChevronRight />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8"
+                                    disabled={
+                                        meta.current_page >= meta.last_page ||
+                                        loading
+                                    }
+                                    onClick={() =>
+                                        visit({ page: meta.last_page })
+                                    }
+                                    aria-label="Last page"
+                                >
+                                    <ChevronsRight />
+                                </Button>
+                            </nav>
+                        )}
                     </div>
                 </div>
             </div>

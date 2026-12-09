@@ -92,7 +92,8 @@ final class ProcurementIndexQuery
                 'category.bacType:id,abbreviation',
                 'fundSource:id,fundsources',
                 'currentLotRemark.remark',
-                'pr_items' => fn ($items) => $items->with(['prstage.stage', 'currentItemRemark.remark']),
+                // Only what the row's summary needs; the item list loads on expand.
+                'pr_items' => fn ($items) => $items->select(['prItemID', 'procID'])->with('currentItemRemark.remark'),
             ]);
 
         self::apply($query, self::filters($request));
@@ -111,7 +112,7 @@ final class ProcurementIndexQuery
      * v1's last activity: the newest of the PR, its stages, remarks and
      * post-procurement rows ("1970-01-01" when there is none).
      */
-    private const string LAST_UPDATED_SQL = "GREATEST(
+    public const string LAST_UPDATED_SQL = "GREATEST(
         COALESCE(procurements.updated_at, '1970-01-01 00:00:00'),
         COALESCE((SELECT MAX(created_at) FROM pr_lot_prstage WHERE pr_lot_prstage.procID = procurements.procID), '1970-01-01 00:00:00'),
         COALESCE((SELECT MAX(created_at) FROM pr_item_prstage WHERE pr_item_prstage.procID = procurements.procID), '1970-01-01 00:00:00'),

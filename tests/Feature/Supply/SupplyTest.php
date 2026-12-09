@@ -78,7 +78,7 @@ class SupplyTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/supply')->assertForbidden();
     }
 
-    public function test_pending_and_received_lists(): void
+    public function test_pending_is_the_default_tab_and_received_is_one_filter_away(): void
     {
         $this->forwarded('PO-1', '2026-0001');
         $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
@@ -89,19 +89,57 @@ class SupplyTest extends TestCase
             ->get('/supply')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('supply/index')
-                ->where('pending.total', 1)
-                ->where('pending.data.0.po_contract_number', 'PO-1')
+                ->where('tab', 'pending')
+                ->where('counts', ['pending' => 1, 'received' => 1])
+                ->where('supplies.meta.total', 1)
+                ->where('supplies.data.0.po_contract_number', 'PO-1')
                 // Stored in UTC, shown in Manila time.
-                ->where('pending.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
-                ->where('received.total', 1)
-                ->where('received.data.0.po_contract_number', 'PO-2')
-                ->where('received.data.0.date_received', 'Dec 06, 2026'));
+                ->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
+                ->where('table.sort', '-forwarded_at'));
 
         $this->actingAs($this->user)
-            ->get('/supply?search=PO-2')
+            ->get('/supply?filter[tab]=received')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('pending.total', 0)
-                ->where('received.total', 1));
+                ->where('tab', 'received')
+                ->where('supplies.meta.total', 1)
+                ->where('supplies.data.0.po_contract_number', 'PO-2')
+                ->where('supplies.data.0.date_received', 'Dec 06, 2026')
+                ->where('table.sort', '-date_received'));
+    }
+
+    public function test_search_narrows_both_tab_counts(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+        $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
+
+        $this->actingAs($this->user)
+            ->get('/supply?filter[search]=PO-2')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('counts', ['pending' => 0, 'received' => 1])
+                ->where('supplies.meta.total', 0));
+    }
+
+    public function test_sort_and_per_page_are_whitelisted(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+        $this->forwarded('PO-2', '2026-0002');
+
+        $this->actingAs($this->user)
+            ->get('/supply?sort=po_contract_number&per_page=7')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('supplies.data.0.po_contract_number', 'PO-1')
+                ->where('table.per_page', 10));
+
+        $this->actingAs($this->user)
+            ->get('/supply?sort=-po_contract_number&per_page=25')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('supplies.data.0.po_contract_number', 'PO-2')
+                ->where('table.per_page', 25));
+
+        // An unknown sort is ignored, not passed to the database.
+        $this->actingAs($this->user)
+            ->get('/supply?sort=remarks;drop')
+            ->assertOk();
     }
 
     public function test_expanded_rows_show_the_supply_details(): void
@@ -199,8 +237,8 @@ class SupplyTest extends TestCase
         $id = Supply::query()->value('id');
 
         $this->actingAs($this->user)
-            ->get('/supply')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('received.data.0.forwarded_at', 'Dec 05, 2026 7:30 AM'));
+            ->get('/supply?filter[tab]=received')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 7:30 AM'));
         $this->actingAs($this->user)
             ->get("/supply/{$id}/edit")
             ->assertInertia(fn (Assert $page): Assert => $page->where('supply.date_forwarded', 'Dec 05, 2026'));

@@ -12,6 +12,7 @@ use App\Support\DataTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,14 +35,25 @@ class BacApprovedPrController extends Controller
         $rows = BacApprovedPrIndexQuery::make($request)
             ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
             ->withQueryString()
-            ->through(fn (BACApprovedPR $pr): array => [
-                'procID' => $pr->procID,
-                'pr_number' => $pr->procurement->pr_number ?? 'N/A',
-                'procurement_program_project' => $pr->procurement->procurement_program_project ?? 'N/A',
-                'cluster' => $pr->procurement?->clusterCommittee->clustercommittee ?? 'N/A',
-                'abc' => number_format((float) ($pr->procurement->abc ?? 0), 2),
-                'filepath' => $pr->filepath,
-            ]);
+            ->through(function (BACApprovedPR $pr): array {
+                $lastUpdated = (string) $pr->getAttribute('last_updated_at');
+
+                return [
+                    'procID' => $pr->procID,
+                    'pr_number' => $pr->procurement->pr_number ?? 'N/A',
+                    'procurement_program_project' => $pr->procurement->procurement_program_project ?? 'N/A',
+                    'cluster' => $pr->procurement?->clusterCommittee?->clustercommittee,
+                    'division' => $pr->procurement?->division?->abbreviation,
+                    'bac_category' => $pr->procurement?->category?->bacType->abbreviation ?? 'N/A',
+                    'category' => $pr->procurement?->category?->category,
+                    'abc' => (float) ($pr->procurement->abc ?? 0),
+                    'filepath' => $pr->filepath,
+                    'date_receipt' => $pr->procurement?->getRawOriginal('date_receipt'),
+                    'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
+                        ? Date::parse($lastUpdated)->format('M j, Y')
+                        : null,
+                ];
+            });
 
         return Inertia::render('bac-approved-pr/index', [
             'approvedPrs' => JsonResource::collection($rows),

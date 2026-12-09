@@ -29,6 +29,9 @@ final class ModeOfProcurementIndexQuery
 
     public const int DEFAULT_PER_PAGE = 10;
 
+    /** Sortable columns (v1 was newest first); last_updated_at is the PR's newest activity. */
+    public const array SORTS = ['pr_number', 'date_receipt', 'abc', 'last_updated_at'];
+
     /** v1's query-string names, still accepted from old links. */
     public const array LEGACY_FILTERS = [
         'search' => 'search',
@@ -61,14 +64,21 @@ final class ModeOfProcurementIndexQuery
     {
         $filters = self::filters($request);
 
+        $sort = $request->string('sort')->toString();
+        $column = ltrim($sort, '-');
+
         return Procurement::query()
+            ->select('procurements.*')
+            ->selectRaw(ProcurementIndexQuery::LAST_UPDATED_SQL.' as last_updated_at')
             ->with([
                 'mopLots.modeOfProcurement',
-                'pr_items.mopItems.modeOfProcurement',
+                'division:id,abbreviation',
                 'category.bacType',
                 'clusterCommittee',
                 'fundSource',
             ])
+            // A Per Item PR's items load when its row is expanded.
+            ->withCount('pr_items')
             ->when(isset($filters['search']), function (Builder $q) use ($filters): void {
                 $term = '%'.$filters['search'].'%';
                 $q->where(fn (Builder $q2) => $q2
@@ -86,8 +96,12 @@ final class ModeOfProcurementIndexQuery
                         ->whereColumn('pr_items.procID', 'procurements.procID')
                         ->whereExists(fn (QueryBuilder $m) => self::currentItemMop($m)->where('mop_item.mode_of_procurement_id', $filters['mode']))))))
             ->when(isset($filters['ib']), fn (Builder $q) => $q->where(fn (Builder $q2) => self::currentIb($q2, fn (QueryBuilder $b) => $b->where('bid_schedules.ib_number', $filters['ib']))))
-            // v1 latest(): newest created first.
-            ->latest()
+            ->when(
+                in_array($column, self::SORTS, true),
+                fn (Builder $q) => $q->orderBy($column, str_starts_with($sort, '-') ? 'desc' : 'asc'),
+                // v1 latest(): newest created first.
+                fn (Builder $q) => $q->latest(),
+            )
             ->orderByDesc('procID');
     }
 

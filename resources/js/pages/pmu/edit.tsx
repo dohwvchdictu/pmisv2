@@ -183,7 +183,6 @@ export default function PmuEdit({
                 }
             />
             <>
-
                 <Card className="p-5">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                         <div className="rounded-lg bg-emerald-100/60 p-3 dark:bg-emerald-500/10">
@@ -376,7 +375,12 @@ export default function PmuEdit({
                                                         pr={r.pr_number}
                                                     />
                                                 </td>
-                                                <td className={cn(TD, 'max-w-sm min-w-64')}>
+                                                <td
+                                                    className={cn(
+                                                        TD,
+                                                        'max-w-sm min-w-64',
+                                                    )}
+                                                >
                                                     {r.description}
                                                 </td>
                                                 <td
@@ -395,7 +399,12 @@ export default function PmuEdit({
                                                 >
                                                     {r.awarded_amount ?? dash}
                                                 </td>
-                                                <td className={cn(TD, 'min-w-40')}>
+                                                <td
+                                                    className={cn(
+                                                        TD,
+                                                        'min-w-40',
+                                                    )}
+                                                >
                                                     {r.supplier ?? dash}
                                                 </td>
                                                 <td className={td}>
@@ -491,7 +500,12 @@ export default function PmuEdit({
                                                         dash
                                                     )}
                                                 </td>
-                                                <td className={cn(TD, 'max-w-xs')}>
+                                                <td
+                                                    className={cn(
+                                                        TD,
+                                                        'max-w-xs',
+                                                    )}
+                                                >
                                                     {r.po.remarks || dash}
                                                 </td>
                                                 <td className={td}>
@@ -564,9 +578,7 @@ export default function PmuEdit({
 function Info({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <p className="text-xs font-medium text-muted-foreground">
-                {label}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <p className="mt-0.5 text-sm font-semibold">{value}</p>
         </div>
     );
@@ -715,9 +727,7 @@ function BulkEditDialog({
                     'e.g. 2026-01-0001',
                 )}
                 <label className="block">
-                    <span className="text-sm font-medium">
-                        Contract Amount
-                    </span>
+                    <span className="text-sm font-medium">Contract Amount</span>
                     <div className="relative">
                         <span className="absolute top-1/2 left-3 mt-0.5 -translate-y-1/2 text-sm text-muted-foreground">
                             ₱
@@ -757,9 +767,7 @@ function BulkEditDialog({
                 )}
                 {field('date_coa_stamped_received', 'Stamped Received of COA')}
                 <label className="block">
-                    <span className="text-sm font-medium">
-                        PO Status
-                    </span>
+                    <span className="text-sm font-medium">PO Status</span>
                     <select
                         value={data.manual_status ?? ''}
                         onChange={(e) =>
@@ -786,9 +794,7 @@ function BulkEditDialog({
                         )}
                 </label>
                 <label className="block md:col-span-2">
-                    <span className="text-sm font-medium">
-                        Remarks
-                    </span>
+                    <span className="text-sm font-medium">Remarks</span>
                     <textarea
                         rows={2}
                         value={data.remarks ?? ''}
@@ -932,7 +938,8 @@ function RemarksDialog({
         >
             <label className="block">
                 <span className="text-sm font-medium">
-                    Remarks <span className="text-muted-foreground">(optional)</span>
+                    Remarks{' '}
+                    <span className="text-muted-foreground">(optional)</span>
                 </span>
                 <textarea
                     rows={4}

@@ -1,29 +1,30 @@
 import { Head, Link } from '@inertiajs/react';
 import { AdminIcon } from '@/components/admin/admin-icon';
+import { PageHeader } from '@/components/pmis/page-header';
 
 type Tile = { label: string; href: string; icon: string };
 type Group = { label: string; items: Tile[] };
 
 /**
  * Administrator overview: every table the user may manage, grouped as in
- * v1's panel navigation. The breadcrumb names the page.
+ * v1's panel navigation.
  */
 export default function AdminOverview({ groups }: { groups: Group[] }) {
     return (
         <>
             <Head title="Administrator" />
-            <h1 className="sr-only">Administrator</h1>
+            <PageHeader title="Administrator" />
 
             <div className="space-y-6">
                 {groups.length === 0 && (
-                    <p className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-neutral-600 dark:text-neutral-400">
+                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                         You don't have access to any administrator tables.
                     </p>
                 )}
 
                 {groups.map((group) => (
                     <section key={group.label} className="space-y-3">
-                        <h2 className="text-sm font-semibold tracking-wide text-gray-500 uppercase dark:text-neutral-400">
+                        <h2 className="text-base font-semibold">
                             {group.label.replace('⚙️ ', '')}
                         </h2>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -31,7 +32,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                                 <Link
                                     key={tile.href}
                                     href={tile.href}
-                                    className="group flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-neutral-600 dark:bg-neutral-700 dark:hover:border-emerald-500"
+                                    className="group flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
                                 >
                                     <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/15 dark:text-emerald-300">
                                         <AdminIcon
@@ -40,7 +41,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                                         />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">
+                                        <span className="block truncate text-sm font-medium">
                                             {tile.label}
                                         </span>
                                     </span>

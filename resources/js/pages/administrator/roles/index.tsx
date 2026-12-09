@@ -6,7 +6,7 @@ import { AdminPage } from '@/components/admin/admin-page';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { PmisInput, PmisToggle } from '@/components/pmis/forms/pmis-fields';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { confirmAlert } from '@/lib/pmis-alert';
@@ -41,7 +41,7 @@ type Props = {
 
 const SUPER_ADMIN = 'super_admin';
 const ROW_ACTION =
-    'size-8 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 dark:text-neutral-300 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
+    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
 
 /** Shield's role names in the list: Str::headline (super_admin -> Super Admin). */
 function headline(value: string): string {
@@ -119,12 +119,9 @@ export default function RolesIndex({
             accessorKey: 'guard_name',
             header: 'Guard Name',
             cell: ({ row }) => (
-                <Badge
-                    variant="secondary"
-                    className="bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
-                >
+                <StatusBadge tone="amber">
                     {row.original.guard_name}
-                </Badge>
+                </StatusBadge>
             ),
         },
         {
@@ -132,12 +129,9 @@ export default function RolesIndex({
             header: 'Permissions',
             enableSorting: true,
             cell: ({ row }) => (
-                <Badge
-                    variant="secondary"
-                    className="bg-emerald-50 text-emerald-700 tabular-nums dark:bg-emerald-500/15 dark:text-emerald-300"
-                >
+                <StatusBadge tone="emerald" className="tabular-nums">
                     {row.original.permissions_count}
-                </Badge>
+                </StatusBadge>
             ),
         },
         {
@@ -146,7 +140,7 @@ export default function RolesIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.updated_at ?? (
-                    <span className="text-gray-400">—</span>
+                    <span className="text-muted-foreground">—</span>
                 ),
         },
         {
@@ -172,7 +166,7 @@ export default function RolesIndex({
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-8 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:text-neutral-300 dark:hover:bg-red-500/15 dark:hover:text-red-300"
+                            className="size-8 text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-300"
                             onClick={() => void remove(row.original)}
                             aria-label="Delete"
                             title="Delete"
@@ -199,7 +193,7 @@ export default function RolesIndex({
                 )
             }
         >
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 dark:border-neutral-600 dark:bg-neutral-700">
+            <div>
                 <DataTable
                     columns={columns}
                     rows={roles}
@@ -333,7 +327,7 @@ function RoleDialog({
     const checkbox = (permission: Permission) => (
         <label
             key={permission.name}
-            className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-neutral-200"
+            className="flex cursor-pointer items-center gap-2 text-sm text-foreground/80"
         >
             <Checkbox
                 checked={isSuperAdmin || selected.has(permission.name)}
@@ -404,7 +398,7 @@ function RoleDialog({
                 <div>
                     <div
                         role="tablist"
-                        className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-neutral-600"
+                        className="flex flex-wrap gap-1 border-b"
                     >
                         {tabs.map((t) => (
                             <button
@@ -417,11 +411,11 @@ function RoleDialog({
                                     '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
                                     tab === t.key
                                         ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300'
-                                        : 'border-transparent text-gray-500 hover:text-gray-800 dark:text-neutral-400 dark:hover:text-neutral-100',
+                                        : 'border-transparent text-muted-foreground hover:text-foreground',
                                 )}
                             >
                                 {t.label}
-                                <span className="rounded-full bg-gray-100 px-1.5 text-xs text-gray-600 tabular-nums dark:bg-neutral-600 dark:text-neutral-200">
+                                <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
                                     {count(t.names)}
                                 </span>
                             </button>
@@ -444,10 +438,10 @@ function RoleDialog({
                                     return (
                                         <fieldset
                                             key={section.entity}
-                                            className="rounded-xl border border-gray-200 p-3 dark:border-neutral-600"
+                                            className="rounded-xl border p-3"
                                         >
                                             <div className="mb-2 flex items-center justify-between gap-2">
-                                                <legend className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                <legend className="text-sm font-semibold text-foreground">
                                                     {section.label}
                                                 </legend>
                                                 {!isSuperAdmin && (

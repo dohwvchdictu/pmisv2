@@ -1,8 +1,9 @@
 import { Head, usePoll } from '@inertiajs/react';
-import { Download } from 'lucide-react';
+import { Download, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/pmis/page-header';
+import type { StatusTone } from '@/components/pmis/status-badge';
+import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -42,20 +43,24 @@ const STATUS_LABEL: Record<ExportStatus, string> = {
     failed: 'Failed',
 };
 
-function StatusBadge({ status }: { status: ExportStatus }) {
-    if (status === 'queued' || status === 'processing') {
-        return (
-            <Badge variant="outline" className="gap-1.5">
-                <Spinner className="size-3" />
-                {STATUS_LABEL[status]}
-            </Badge>
-        );
-    }
+const STATUS_TONE: Record<ExportStatus, StatusTone> = {
+    queued: 'blue',
+    processing: 'blue',
+    completed: 'emerald',
+    failed: 'red',
+};
 
+function ExportStatusBadge({ status }: { status: ExportStatus }) {
     return (
-        <Badge variant={status === 'failed' ? 'destructive' : 'secondary'}>
+        <StatusBadge
+            tone={STATUS_TONE[status]}
+            className="min-w-24 justify-center"
+        >
+            {(status === 'queued' || status === 'processing') && (
+                <Spinner className="size-3" />
+            )}
             {STATUS_LABEL[status]}
-        </Badge>
+        </StatusBadge>
     );
 }
 
@@ -106,11 +111,13 @@ export default function ExportsIndex({ exports, keepDays }: Props) {
         <>
             <Head title="Exports" />
 
-            <div className="space-y-6 p-4">
-                <Heading
-                    title="Exports"
-                    description={`Excel files are generated in the background. Files are kept for ${keepDays} days.`}
-                />
+            <PageHeader title="Exports" icon={FileSpreadsheet} />
+
+            <div className="space-y-5">
+                <p className="text-sm text-muted-foreground">
+                    Excel files are generated in the background. Files are kept
+                    for {keepDays} days.
+                </p>
 
                 {newRow &&
                     (newRow.status === 'queued' ||
@@ -122,9 +129,9 @@ export default function ExportsIndex({ exports, keepDays }: Props) {
                         </div>
                     )}
 
-                <div className="rounded-md border">
+                <div className="overflow-clip rounded-xl border bg-card">
                     <Table>
-                        <TableHeader>
+                        <TableHeader className="bg-muted/40">
                             <TableRow>
                                 <TableHead>File</TableHead>
                                 <TableHead>Rows</TableHead>
@@ -161,7 +168,9 @@ export default function ExportsIndex({ exports, keepDays }: Props) {
                                         {row.row_count?.toLocaleString() ?? '—'}
                                     </TableCell>
                                     <TableCell>
-                                        <StatusBadge status={row.status} />
+                                        <ExportStatusBadge
+                                            status={row.status}
+                                        />
                                     </TableCell>
                                     <TableCell>{row.created_at}</TableCell>
                                     <TableCell className="text-right">

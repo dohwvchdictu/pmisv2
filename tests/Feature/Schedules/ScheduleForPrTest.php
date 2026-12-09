@@ -85,7 +85,37 @@ class ScheduleForPrTest extends TestCase
                 ->where('schedules.data.0.ib_number', 'IB-2026-001')
                 ->where('schedules.data.0.opening_of_bids', 'Dec 15, 2026')
                 ->where('schedules.data.0.status', 'Posted')
-                ->where('schedules.data.0.abc', '150,000.50'));
+                ->where('schedules.data.0.abc', 150000.5));
+    }
+
+    public function test_list_sorts_and_carries_last_updated(): void
+    {
+        ScheduleForProcurement::query()->forceCreate([
+            'ib_number' => 'IB-A', 'project_name' => 'A', 'opening_of_bids' => '2026-12-20', 'next_bidding_schedule' => '2026-12-01', 'ABC' => 500,
+            'created_at' => '2026-01-01', 'updated_at' => '2026-03-05',
+        ]);
+        ScheduleForProcurement::query()->forceCreate([
+            'ib_number' => 'IB-B', 'project_name' => 'B', 'opening_of_bids' => '2026-12-10', 'next_bidding_schedule' => '2026-12-09', 'ABC' => 900,
+            'created_at' => '2026-02-01', 'updated_at' => '2026-03-01',
+        ]);
+
+        $order = fn (string $sort): array => collect($this->actingAs($this->user)
+            ->get('/schedule-for-procurement?sort='.$sort)
+            ->viewData('page')['props']['schedules']['data'])->pluck('ib_number')->all();
+
+        $this->assertSame(['IB-A', 'IB-B'], $order('ib_number'));
+        $this->assertSame(['IB-B', 'IB-A'], $order('-ib_number'));
+        $this->assertSame(['IB-B', 'IB-A'], $order('opening_of_bids'));
+        $this->assertSame(['IB-A', 'IB-B'], $order('abc'));
+        $this->assertSame(['IB-B', 'IB-A'], $order('-abc'));
+        $this->assertSame(['IB-A', 'IB-B'], $order('next_bidding_schedule'));
+        $this->assertSame(['IB-B', 'IB-A'], $order('last_updated_at'));
+        // Unknown sort falls back to newest first.
+        $this->assertSame(['IB-B', 'IB-A'], $order('bogus'));
+
+        $this->actingAs($this->user)
+            ->get('/schedule-for-procurement?sort=ib_number')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('schedules.data.0.last_updated', 'Mar 5, 2026'));
     }
 
     public function test_v1_validation(): void

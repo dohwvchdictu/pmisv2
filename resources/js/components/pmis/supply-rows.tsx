@@ -16,7 +16,7 @@ export type SupplyRow = {
     date_coa_stamped_received: string | null;
 };
 
-const Dash = () => <span className="text-gray-400">—</span>;
+const Dash = () => <span className="text-muted-foreground">—</span>;
 
 export const SUPPLY_COLUMNS = [
     'PR Number',
@@ -31,7 +31,7 @@ export const SUPPLY_COLUMNS = [
 ] as const;
 
 export const th =
-    'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-gray-600 dark:text-gray-300';
+    'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground';
 
 /** The cells of one row, in SUPPLY_COLUMNS order. */
 export function SupplyCells({ r }: { r: SupplyRow }) {
@@ -75,7 +75,7 @@ export function SupplyRowsTable({ rows }: { rows: SupplyRow[] }) {
     return (
         <div className="space-y-3">
             <TableFrame>
-                <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-900">
+                <thead className="sticky top-0 z-10 bg-muted/40">
                     <tr>
                         {SUPPLY_COLUMNS.map((h) => (
                             <th
@@ -90,12 +90,12 @@ export function SupplyRowsTable({ rows }: { rows: SupplyRow[] }) {
                         ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white dark:divide-neutral-700 dark:bg-neutral-800">
+                <tbody className="divide-y divide-border bg-card">
                     {pager.shown.length === 0 ? (
                         <tr>
                             <td
                                 colSpan={SUPPLY_COLUMNS.length}
-                                className="px-3 py-6 text-center text-sm text-gray-500"
+                                className="px-3 py-6 text-center text-sm text-muted-foreground"
                             >
                                 No items found.
                             </td>
@@ -104,7 +104,7 @@ export function SupplyRowsTable({ rows }: { rows: SupplyRow[] }) {
                         pager.shown.map((r, i) => (
                             <tr
                                 key={`${r.procID}-${pager.offset + i}`}
-                                className="hover:bg-gray-50 dark:hover:bg-neutral-700/50"
+                                className="hover:bg-muted/40"
                             >
                                 <SupplyCells r={r} />
                             </tr>
@@ -119,8 +119,8 @@ export function SupplyRowsTable({ rows }: { rows: SupplyRow[] }) {
 
 export function TableFrame({ children }: { children: ReactNode }) {
     return (
-        <div className="max-h-[55vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
+        <div className="max-h-[55vh] overflow-auto rounded-lg border">
+            <table className="min-w-full divide-y divide-border">
                 {children}
             </table>
         </div>

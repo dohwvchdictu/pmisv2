@@ -539,7 +539,7 @@ export default function PerItem(props: Props) {
                             </SelectionBar>
                         )}
 
-                        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                             <SectionTitle
                                 title="Mode of Procurement Items"
                                 text="Select items and use Bulk Edit to update multiple records"
@@ -550,7 +550,7 @@ export default function PerItem(props: Props) {
                                         Mode of Procurement Details - Per Item
                                         View
                                     </caption>
-                                    <thead className="sticky top-0 z-10 bg-gray-200 dark:bg-neutral-900">
+                                    <thead className="sticky top-0 z-10 bg-muted">
                                         <tr>
                                             <th className="w-12 px-2 py-3 text-center">
                                                 <input
@@ -592,7 +592,7 @@ export default function PerItem(props: Props) {
                                                                   ),
                                                         )
                                                     }
-                                                    className="rounded border-gray-300 text-emerald-600"
+                                                    className="rounded border-border text-emerald-600"
                                                 />
                                             </th>
                                             <th className="w-16 px-2 py-3" />
@@ -618,12 +618,12 @@ export default function PerItem(props: Props) {
                                             ))}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                                    <tbody className="divide-y divide-border">
                                         {items.length === 0 && (
                                             <tr>
                                                 <td
                                                     colSpan={FIELDS.length + 6}
-                                                    className="px-2 py-8 text-center text-gray-500"
+                                                    className="px-2 py-8 text-center text-muted-foreground"
                                                 >
                                                     This procurement request has
                                                     no items to display.
@@ -727,7 +727,7 @@ export default function PerItem(props: Props) {
                                     </tbody>
                                 </table>
                             </div>
-                            <div className="border-t border-gray-200 p-3 dark:border-neutral-700">
+                            <div className="border-t border-border p-3">
                                 <ServerPager
                                     page={pager}
                                     perPage={perPage}
@@ -764,7 +764,7 @@ export default function PerItem(props: Props) {
                 )}
             </div>
 
-            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-gray-200 bg-white p-2 lg:left-48 dark:border-neutral-700 dark:bg-neutral-800">
+            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-border bg-card p-2 lg:left-48">
                 <div className="mx-auto flex w-full max-w-[110rem] justify-end gap-3 sm:px-6 lg:px-8">
                     <Button
                         variant="secondary"
@@ -930,7 +930,7 @@ function ItemRows({
         <>
             <tr
                 className={cn(
-                    'hover:bg-emerald-50 dark:hover:bg-neutral-700/50',
+                    'hover:bg-muted/40',
                     selected &&
                         'bg-emerald-100 shadow-[inset_4px_0_0_0_rgb(52_211_153)] dark:bg-emerald-900/30',
                 )}
@@ -941,7 +941,7 @@ function ItemRows({
                         aria-label={`Select item ${item.item_no ?? ''}`}
                         checked={selected}
                         onChange={(e) => onSelect(e.target.checked)}
-                        className="rounded border-gray-300 text-emerald-600"
+                        className="rounded border-border text-emerald-600"
                     />
                 </td>
                 <td className="px-2 py-2">
@@ -961,7 +961,7 @@ function ItemRows({
                                         ? 'Hide History'
                                         : 'Show History'
                                 }
-                                className="inline-flex size-7 items-center justify-center rounded-lg text-emerald-600 hover:bg-gray-100 dark:hover:bg-neutral-700"
+                                className="inline-flex size-7 items-center justify-center rounded-lg text-emerald-600 hover:bg-muted"
                             >
                                 {showHistory ? (
                                     <ChevronDown className="size-4" />
@@ -1076,11 +1076,11 @@ function ItemRows({
                                     <Pencil className="size-4" />
                                 </button>
                             ) : (
-                                <Lock className="mx-auto size-4 text-gray-300" />
+                                <Lock className="mx-auto size-4 text-muted-foreground/50" />
                             )}
                         </td>
                         <td
-                            className="px-2 py-2 text-gray-400 italic"
+                            className="px-2 py-2 text-muted-foreground italic"
                             colSpan={3}
                         >
                             History
@@ -1172,9 +1172,9 @@ function BulkDialog({
                         Mode of Procurement permission.
                     </div>
                 )}
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
+                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
                     <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-gray-100 dark:bg-neutral-900">
+                        <thead className="sticky top-0 bg-muted">
                             <tr>
                                 <th className="w-44 px-2 py-2 text-left font-semibold">
                                     Mode of Procurement
@@ -1377,14 +1377,14 @@ function PostTab({
                 </SelectionBar>
             )}
 
-            <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                 <SectionTitle
                     title="Post Procurement Details"
                     text={`${eligible.length} item${eligible.length === 1 ? '' : 's'} available for post-procurement`}
                 />
                 <div className="max-h-[600px] overflow-auto">
                     <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 z-10 bg-gray-200 dark:bg-neutral-900">
+                        <thead className="sticky top-0 z-10 bg-muted">
                             <tr>
                                 <th className="w-10 px-2 py-3 text-center">
                                     <input
@@ -1403,7 +1403,7 @@ function PostTab({
                                                     : [],
                                             )
                                         }
-                                        className="rounded border-gray-300 text-emerald-600"
+                                        className="rounded border-border text-emerald-600"
                                     />
                                 </th>
                                 <th className="w-16 px-2 py-3 text-left font-semibold">
@@ -1425,12 +1425,12 @@ function PostTab({
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                        <tbody className="divide-y divide-border">
                             {eligible.length === 0 && (
                                 <tr>
                                     <td
                                         colSpan={POST_FIELDS.length + 3}
-                                        className="px-4 py-12 text-center text-gray-500"
+                                        className="px-4 py-12 text-center text-muted-foreground"
                                     >
                                         No items found
                                     </td>
@@ -1502,7 +1502,7 @@ function PostTab({
                                                                   ),
                                                         )
                                                     }
-                                                    className="rounded border-gray-300 text-emerald-600"
+                                                    className="rounded border-border text-emerald-600"
                                                 />
                                             )}
                                         </td>

@@ -125,7 +125,7 @@ const Box = ({
 }) => (
     <div
         className={cn(
-            'rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-neutral-700 dark:bg-neutral-800',
+            'rounded-xl border border-border bg-card p-4 shadow',
             className,
         )}
     >
@@ -314,7 +314,7 @@ export default function ProcurementFormPage({
                                         'rounded-lg border p-2 transition-all',
                                         showTable
                                             ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400'
-                                            : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-neutral-600 dark:bg-neutral-700 dark:text-gray-300',
+                                            : 'border-border bg-card text-foreground/80 hover:bg-muted/40',
                                     )}
                                 >
                                     {showTable ? (
@@ -325,7 +325,7 @@ export default function ProcurementFormPage({
                                 </button>
                             )}
                             {isEdit && !canConvertType && (
-                                <span className="text-xs text-gray-500 dark:text-neutral-400">
+                                <span className="text-xs text-muted-foreground">
                                     Type is locked once the PR advances past
                                     Stage 1 or a Mode of Procurement is set.
                                 </span>
@@ -338,9 +338,9 @@ export default function ProcurementFormPage({
                         </div>
 
                         {isPerItem && showTable && (
-                            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-neutral-600 dark:bg-neutral-800">
-                                <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-6 py-4 dark:border-neutral-600">
-                                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                                <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+                                    <h2 className="text-lg font-semibold text-foreground">
                                         Item List
                                     </h2>
                                     <div className="flex flex-1 items-center justify-end gap-3">
@@ -354,7 +354,7 @@ export default function ProcurementFormPage({
                                                 }}
                                                 placeholder="Search items..."
                                                 aria-label="Search items"
-                                                className="w-full max-w-xs rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-white"
+                                                className="w-full max-w-xs rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                                             />
                                         )}
                                         <Button
@@ -402,7 +402,7 @@ export default function ProcurementFormPage({
                                 />
 
                                 {indexed.length > 0 && (
-                                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 px-6 py-3 text-xs text-gray-600 dark:border-neutral-600 dark:text-gray-300">
+                                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-6 py-3 text-xs text-muted-foreground">
                                         <label className="flex items-center gap-2">
                                             Show
                                             <select
@@ -413,7 +413,7 @@ export default function ProcurementFormPage({
                                                     );
                                                     setPage(1);
                                                 }}
-                                                className="rounded-lg border border-gray-300 px-2 py-1 dark:border-neutral-600 dark:bg-neutral-700"
+                                                className="rounded-lg border border-input bg-background px-2 py-1 text-foreground"
                                             >
                                                 {PER_PAGE_OPTIONS.map((n) => (
                                                     <option key={n} value={n}>
@@ -724,7 +724,7 @@ export default function ProcurementFormPage({
             </div>
 
             {/* Above the fixed PMIS footer (v1 pinned its Save bar the same way). */}
-            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 dark:border-neutral-700 dark:bg-neutral-800/95">
+            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
                 {isEdit && (
                     <Button
                         type="button"
@@ -776,16 +776,14 @@ function TypeToggle({
             <span
                 className={cn(
                     'text-sm font-medium',
-                    clickable
-                        ? 'text-gray-700 dark:text-neutral-400'
-                        : 'text-gray-500 dark:text-neutral-400',
+                    clickable ? 'text-foreground/80' : 'text-muted-foreground',
                 )}
             >
                 Type:
             </span>
             {clickable ? (
                 <div className="flex items-center gap-1">
-                    <span className="text-sm font-medium text-gray-700 dark:text-white">
+                    <span className="text-sm font-medium text-foreground/80">
                         Per Lot
                     </span>
                     <label
@@ -805,14 +803,14 @@ function TypeToggle({
                             aria-label="Per Item"
                         />
                         <span className="absolute inset-0 rounded-full bg-blue-500 transition-colors peer-checked:bg-emerald-600" />
-                        <span className="absolute start-1 top-1/2 size-4 -translate-y-1/2 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-6" />
+                        <span className="absolute start-1 top-1/2 size-4 -translate-y-1/2 rounded-full bg-card shadow-xs transition-transform peer-checked:translate-x-6" />
                     </label>
-                    <span className="text-sm font-medium text-gray-700 dark:text-white">
+                    <span className="text-sm font-medium text-foreground/80">
                         Per Item
                     </span>
                 </div>
             ) : (
-                <span className="text-sm font-semibold text-gray-900 dark:text-white">
+                <span className="text-sm font-semibold text-foreground">
                     {value === 'perItem' ? 'Per Item' : 'Per Lot'}
                 </span>
             )}
@@ -836,9 +834,9 @@ function ItemsTable({
 }) {
     return (
         <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-600">
-                <thead className="bg-gray-50 dark:bg-neutral-900">
-                    <tr className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+            <table className="min-w-full divide-y divide-border">
+                <thead className="bg-muted/40">
+                    <tr className="text-xs font-semibold text-muted-foreground">
                         <th className="w-20 px-4 py-3 text-center">Item #</th>
                         <th className="min-w-96 px-4 py-3 text-left">
                             Description
@@ -849,34 +847,31 @@ function ItemsTable({
                         </th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-neutral-600">
+                <tbody className="divide-y divide-border">
                     {rows.length === 0 ? (
                         <tr>
                             <td
                                 colSpan={4}
-                                className="px-4 py-12 text-center text-sm text-gray-500"
+                                className="px-4 py-12 text-center text-sm text-muted-foreground"
                             >
                                 <p className="font-medium">
                                     No items added yet
                                 </p>
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-muted-foreground">
                                     Click the "Add Item" button to get started
                                 </p>
                             </td>
                         </tr>
                     ) : (
                         rows.map(({ item, index }) => (
-                            <tr
-                                key={item.uid}
-                                className="hover:bg-gray-50 dark:hover:bg-neutral-700/50"
-                            >
+                            <tr key={item.uid} className="hover:bg-muted/40">
                                 <td className="px-4 py-3">
                                     <input
                                         type="text"
                                         value={item.item_no}
                                         disabled
                                         aria-label="Item number"
-                                        className="block w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-center text-sm text-gray-700 dark:border-neutral-600 dark:bg-neutral-900 dark:text-white"
+                                        className="block w-full cursor-not-allowed rounded-lg border border-input bg-muted/40 px-3 py-2 text-center text-sm text-foreground/80"
                                     />
                                 </td>
                                 <td className="px-4 py-3">
@@ -889,10 +884,10 @@ function ItemsTable({
                                         placeholder="Enter item description"
                                         aria-label={`Item ${item.item_no} description`}
                                         className={cn(
-                                            'w-full resize-none rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:bg-neutral-900 dark:text-white',
+                                            'w-full resize-none rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
                                             errors[`items.${index}.description`]
                                                 ? 'border-red-500'
-                                                : 'border-gray-300 dark:border-neutral-600',
+                                                : 'border-input',
                                         )}
                                     />
                                     {errors[`items.${index}.description`] && (
@@ -946,7 +941,7 @@ function AmountInput({
 
     return (
         <div className="relative">
-            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-gray-500">
+            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
                 ₱
             </span>
             <input
@@ -963,7 +958,7 @@ function AmountInput({
                     setDisplay(peso(amount));
                     onChange(amount);
                 }}
-                className="w-full rounded-lg border border-gray-300 py-2 pr-3 pl-8 text-right text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-900 dark:text-white"
+                className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-8 text-right text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
             />
         </div>
     );
@@ -1051,12 +1046,12 @@ function ReviewDialog({
                         {data.procurement_type === 'perItem' &&
                             data.items.length > 0 && (
                                 <div className="col-span-2 md:col-span-10">
-                                    <h4 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                    <h4 className="mb-2 text-sm font-semibold text-foreground/80">
                                         Items ({data.items.length})
                                     </h4>
-                                    <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-neutral-700">
-                                        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-neutral-700">
-                                            <thead className="bg-gray-50 text-xs font-medium text-gray-500 dark:bg-neutral-700 dark:text-gray-400">
+                                    <div className="overflow-hidden rounded-lg border border-border">
+                                        <table className="min-w-full divide-y divide-border text-sm">
+                                            <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
                                                 <tr>
                                                     <th className="px-3 py-2 text-left">
                                                         #
@@ -1069,7 +1064,7 @@ function ReviewDialog({
                                                     </th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
+                                            <tbody className="divide-y divide-border">
                                                 {data.items.map((item) => (
                                                     <tr key={item.uid}>
                                                         <td className="px-3 py-2">
@@ -1210,7 +1205,7 @@ function ReviewDialog({
                     </ReviewBox>
                 </div>
 
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-gray-100 bg-background px-6 py-4 dark:border-neutral-700">
+                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
                     <Button type="button" variant="outline" onClick={onClose}>
                         Go Back &amp; Edit
                     </Button>
@@ -1239,7 +1234,7 @@ function ReviewBox({
     return (
         <dl
             className={cn(
-                'grid grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800',
+                'grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -1259,10 +1254,10 @@ function Cell({
 }) {
     return (
         <div className={cn('flex flex-col', span)}>
-            <dt className="text-xs font-medium tracking-wide text-gray-500 uppercase dark:text-gray-400">
+            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {label}
             </dt>
-            <dd className="mt-0.5 text-sm font-medium break-words whitespace-pre-line text-gray-900 dark:text-white">
+            <dd className="mt-0.5 text-sm font-medium break-words whitespace-pre-line text-foreground">
                 {value}
             </dd>
         </div>

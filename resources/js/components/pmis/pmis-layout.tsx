@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { PageHeaderContext, usePageHeaderState } from '@/components/pmis/page-header';
 import { PmisBreadcrumb } from '@/components/pmis/pmis-breadcrumb';
 import { PmisNavbar } from '@/components/pmis/pmis-navbar';
-import { PmisProgressBar } from '@/components/pmis/pmis-progress-bar';
+import { PageLoadingSkeleton, usePageLoading } from '@/components/pmis/pmis-page-loading';
 import { PmisSidebar } from '@/components/pmis/pmis-sidebar';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { findNavItem } from '@/lib/navigation';
@@ -31,6 +31,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
     const [collapsed, setCollapsed] = useState(!sidebarOpen);
     const [mobileOpen, setMobileOpen] = useState(false);
     const { state, ctx, setActionsSlot } = usePageHeaderState();
+    const loadingTarget = usePageLoading();
 
     // Close the mobile sheet on navigation.
     useEffect(() => router.on('navigate', () => setMobileOpen(false)), []);
@@ -51,11 +52,13 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
     const crumbs = page.props.breadcrumbs ?? [];
     const title = state.title ?? undefined;
     const TitleIcon = state.icon ?? findNavItem(path)?.icon;
+    // With neither a trail nor a title the header is empty; hide it so it
+    // doesn't leave a gap above the page (main's space-y still counts it).
+    const hasHeader = crumbs.length > 1 || Boolean(title);
 
     return (
         <PageHeaderContext.Provider value={ctx}>
             <div className="min-h-dvh bg-muted/40 text-foreground">
-                <PmisProgressBar />
                 <PmisNavbar
                     onToggleSidebar={toggleSidebar}
                     sidebarExpanded={!collapsed}
@@ -93,12 +96,12 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                 >
                     <main
                         className={cn(
-                            'page-content mx-auto space-y-6 p-4 sm:p-6 lg:p-8',
+                            'page-content relative mx-auto space-y-6 p-4 sm:p-6 lg:p-8',
                             state.fullWidth ? 'max-w-none' : 'max-w-[85rem]',
-                            crumbs.length > 0 && 'lg:pt-1.5',
+                            crumbs.length > 1 && 'lg:pt-1.5',
                         )}
                     >
-                        <header className="space-y-1">
+                        <header className={cn('space-y-1', !hasHeader && 'hidden')}>
                             <PmisBreadcrumb />
                             <div
                                 className={cn(
@@ -127,6 +130,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                             </div>
                         </header>
                         {children}
+                        <PageLoadingSkeleton target={loadingTarget} />
                     </main>
                 </div>
             </div>

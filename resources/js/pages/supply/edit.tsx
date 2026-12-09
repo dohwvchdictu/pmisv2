@@ -52,7 +52,7 @@ type Props = {
 };
 
 const INPUT =
-    'mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white';
+    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
 const toast = (errs: Record<string, string>) =>
     showAlert({
@@ -111,7 +111,7 @@ export default function SupplyEdit({ supply, rows }: Props) {
             <Head title="Supply" />
             <div className="space-y-5 pb-4">
                 <div className="flex items-center justify-between gap-3">
-                    <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         Update Supply
                     </h1>
                     <Button
@@ -123,7 +123,7 @@ export default function SupplyEdit({ supply, rows }: Props) {
                     </Button>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
                     <div className="h-1.5 bg-emerald-600" />
                     <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4">
                         <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-900/20">
@@ -143,14 +143,14 @@ export default function SupplyEdit({ supply, rows }: Props) {
                                     {supply.date_received}
                                 </span>
                             ) : (
-                                <span className="font-normal text-gray-400">
+                                <span className="font-normal text-muted-foreground">
                                     Not yet received
                                 </span>
                             )}
                         </Info>
                         <div>
                             <div className="flex items-center justify-between">
-                                <p className="text-xs font-medium text-gray-500">
+                                <p className="text-xs font-medium text-muted-foreground">
                                     Remarks
                                 </p>
                                 {can('update_supply') && (
@@ -164,7 +164,7 @@ export default function SupplyEdit({ supply, rows }: Props) {
                                     </button>
                                 )}
                             </div>
-                            <p className="mt-0.5 text-sm whitespace-pre-line text-gray-900 dark:text-white">
+                            <p className="mt-0.5 text-sm whitespace-pre-line text-foreground">
                                 {supply.remarks || '—'}
                             </p>
                         </div>
@@ -200,20 +200,20 @@ export default function SupplyEdit({ supply, rows }: Props) {
                     </div>
                 )}
 
-                <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+                <section className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
                     <div>
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
+                        <h3 className="font-semibold text-foreground">
                             Linked PRs / Items{' '}
                             <span className="ml-1 rounded-full bg-emerald-100 px-2 text-xs text-emerald-700">
                                 {rows.length}
                             </span>
                         </h3>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                             Select items to bulk-edit supply details
                         </p>
                     </div>
                     <TableFrame>
-                        <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-neutral-900">
+                        <thead className="sticky top-0 z-10 bg-muted/40">
                             <tr>
                                 <th className={cn(th, 'w-10')}>
                                     <input
@@ -254,12 +254,12 @@ export default function SupplyEdit({ supply, rows }: Props) {
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-neutral-700">
+                        <tbody className="divide-y divide-border">
                             {pager.shown.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={SUPPLY_COLUMNS.length + 1}
-                                        className="px-3 py-8 text-center text-sm text-gray-500"
+                                        className="px-3 py-8 text-center text-sm text-muted-foreground"
                                     >
                                         No linked procurement records found.
                                     </td>
@@ -271,7 +271,7 @@ export default function SupplyEdit({ supply, rows }: Props) {
                                         className={cn(
                                             selected.includes(r.key)
                                                 ? 'bg-emerald-50/60 dark:bg-emerald-500/5'
-                                                : 'hover:bg-gray-50 dark:hover:bg-neutral-700/50',
+                                                : 'hover:bg-muted/40',
                                         )}
                                     >
                                         <td className="px-3 py-2.5">
@@ -320,8 +320,8 @@ export default function SupplyEdit({ supply, rows }: Props) {
 function Info({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div>
-            <p className="text-xs font-medium text-gray-500">{label}</p>
-            <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white">
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">
                 {children}
             </p>
         </div>
@@ -358,7 +358,7 @@ function Shell({
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 {children}
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-gray-100 bg-background px-6 py-4 dark:border-neutral-700">
+                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
                     {footer}
                 </DialogFooter>
             </DialogContent>
@@ -394,7 +394,7 @@ function BulkEditDialog({
 
     const field = (key: Field, label: string, type = 'date') => (
         <label className="block">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+            <span className="text-sm font-medium text-foreground/80">
                 {label}
             </span>
             <input
@@ -433,7 +433,7 @@ function BulkEditDialog({
         >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <label className="block md:col-span-3">
-                    <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                    <span className="text-sm font-medium text-foreground/80">
                         Description / Item(s)
                     </span>
                     <textarea
@@ -502,7 +502,8 @@ function RemarksDialog({
         >
             <label className="block">
                 <span className="text-sm font-medium">
-                    Remarks <span className="text-gray-400">(optional)</span>
+                    Remarks{' '}
+                    <span className="text-muted-foreground">(optional)</span>
                 </span>
                 <textarea
                     rows={4}

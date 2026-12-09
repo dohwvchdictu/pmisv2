@@ -26,6 +26,9 @@ final class BacApprovedPrIndexQuery
 
     public const int DEFAULT_PER_PAGE = 10;
 
+    /** Sortable columns (v1 had a fixed newest-first order); all four live on the PR (last_updated_at is v1's newest-activity time). */
+    public const array SORTS = ['pr_number', 'date_receipt', 'abc', 'last_updated_at'];
+
     private const array COLUMNS = [
         'division' => 'divisions_id',
         'cluster' => 'cluster_committees_id',
@@ -40,12 +43,39 @@ final class BacApprovedPrIndexQuery
     {
         $filters = ProcurementIndexQuery::filters($request);
 
-        return BACApprovedPR::query()
-            ->with(['procurement:procID,pr_number,procurement_program_project,cluster_committees_id,abc', 'procurement.clusterCommittee:id,clustercommittee'])
-            ->whereHas('procurement', fn (Builder $q) => self::apply($q, $filters))
+        $query = BACApprovedPR::query()
+            ->select((new BACApprovedPR)->qualifyColumn('*'))
+            ->addSelect(['last_updated_at' => Procurement::query()
+                ->selectRaw(ProcurementIndexQuery::LAST_UPDATED_SQL)
+                ->whereColumn('procurements.procID', (new BACApprovedPR)->qualifyColumn('procID'))])
+            ->with([
+                'procurement:procID,pr_number,procurement_program_project,cluster_committees_id,divisions_id,category_id,abc,date_receipt',
+                'procurement.clusterCommittee:id,clustercommittee',
+                'procurement.division:id,abbreviation',
+                'procurement.category:id,category,bac_type_id',
+                'procurement.category.bacType:id,abbreviation',
+            ])
+            ->whereHas('procurement', fn (Builder $q) => self::apply($q, $filters));
+
+        $sort = $request->string('sort')->toString();
+        $column = ltrim($sort, '-');
+
+        if (in_array($column, self::SORTS, true)) {
+            $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+
+            // The alias is already selected; the PR's other columns come from a subquery, without joining.
+            $query->orderBy(
+                $column === 'last_updated_at'
+                    ? $column
+                    : Procurement::query()->select($column)->whereColumn('procurements.procID', (new BACApprovedPR)->qualifyColumn('procID')),
+                $direction,
+            );
+        } else {
             // v1: newest first.
-            ->latest()
-            ->orderByDesc('id');
+            $query->latest();
+        }
+
+        return $query->orderByDesc('id');
     }
 
     /**

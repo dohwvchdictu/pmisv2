@@ -35,7 +35,7 @@ type Props = {
 };
 
 const SELECT =
-    'block w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white';
+    'block w-full rounded-lg border border-input bg-background text-foreground px-2 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
 /**
  * v1 PRUpdateStatus: the PR (read-only) and its new stage / remark / notes,
@@ -87,45 +87,45 @@ export default function UpdateStatus({
         <>
             <Head title="Procurement" />
             <div className="space-y-6 pb-4">
-                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="rounded-xl border border-border bg-card p-4 shadow">
                     <div className="grid grid-cols-2 gap-4 md:grid-cols-10">
                         <div className="col-span-1 flex flex-col">
-                            <span className="mb-1 text-sm font-medium text-gray-500 dark:text-neutral-400">
+                            <span className="mb-1 text-sm font-medium text-muted-foreground">
                                 PR No.
                             </span>
-                            <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-right text-sm font-semibold dark:border-neutral-600 dark:bg-neutral-700">
+                            <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-right text-sm font-semibold">
                                 {procurement.pr_number}
                             </div>
                         </div>
                         <div className="col-span-1 flex flex-col md:col-span-9">
-                            <span className="mb-1 text-sm font-medium text-gray-500 dark:text-neutral-400">
+                            <span className="mb-1 text-sm font-medium text-muted-foreground">
                                 Procurement Program / Project
                             </span>
-                            <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-700">
+                            <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
                                 {procurement.procurement_program_project}
                             </div>
                         </div>
                     </div>
                     <div className="mt-6 flex items-center gap-x-4 text-sm">
-                        <span className="font-medium text-gray-500 dark:text-neutral-400">
+                        <span className="font-medium text-muted-foreground">
                             Type:
                         </span>
-                        <span className="font-semibold text-gray-900 dark:text-white">
+                        <span className="font-semibold text-foreground">
                             {isPerItem ? 'Per Item' : 'Per Lot'}
                         </span>
                     </div>
                 </div>
 
-                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="rounded-xl border border-border bg-card p-4 shadow">
                     {isPerItem ? (
                         <>
-                            <h3 className="mb-4 font-semibold text-gray-700 dark:text-white">
+                            <h3 className="mb-4 font-semibold text-foreground/80">
                                 Update Item Status
                             </h3>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
-                                    <thead className="bg-gray-100 dark:bg-neutral-900">
-                                        <tr className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                <table className="min-w-full divide-y divide-border">
+                                    <thead className="bg-muted">
+                                        <tr className="text-xs font-semibold text-muted-foreground">
                                             <th className="w-12 px-3 py-2 text-center">
                                                 No.
                                             </th>
@@ -146,12 +146,12 @@ export default function UpdateStatus({
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-200 dark:divide-neutral-700">
+                                    <tbody className="divide-y divide-border">
                                         {procurement.items.length === 0 ? (
                                             <tr>
                                                 <td
                                                     colSpan={6}
-                                                    className="px-3 py-4 text-center text-gray-500"
+                                                    className="px-3 py-4 text-center text-muted-foreground"
                                                 >
                                                     No items found
                                                 </td>
@@ -233,7 +233,7 @@ export default function UpdateStatus({
                 </div>
             </div>
 
-            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 dark:border-neutral-700 dark:bg-neutral-800/95">
+            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
                 <Button
                     type="button"
                     variant="outline"
@@ -327,7 +327,7 @@ function ItemRow({
                     placeholder="Add notes..."
                     value={value.notes}
                     onChange={(e) => onChange({ notes: e.target.value })}
-                    className="block field-sizing-content w-full resize-none rounded-lg border border-gray-300 px-2 py-1 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-700 dark:text-white"
+                    className="block field-sizing-content w-full resize-none rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                 />
             </td>
         </tr>

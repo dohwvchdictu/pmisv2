@@ -3,7 +3,10 @@
 namespace Tests\Feature\BacApprovedPr;
 
 use App\Models\BACApprovedPR;
+use App\Models\BACType;
+use App\Models\Category;
 use App\Models\ClusterCommittee;
+use App\Models\Division;
 use App\Models\Procurement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,13 +60,77 @@ class BacApprovedPrTest extends TestCase
                 ->has('approvedPrs.data', 2)
                 ->where('approvedPrs.data.0.pr_number', '2026-0002')
                 ->where('approvedPrs.data.1.cluster', 'FHNS')
-                ->where('approvedPrs.data.1.abc', '1,000.00')
+                ->where('approvedPrs.data.1.abc', 1000)
                 // Options only come from approved PRs.
                 ->where('options.clusters', [['value' => (string) $cluster->id, 'label' => 'FHNS']]));
 
         $this->actingAs($this->user)
             ->get('/bac-approved-pr?filter[search]=0001')
             ->assertInertia(fn (Assert $page): Assert => $page->has('approvedPrs.data', 1));
+    }
+
+    public function test_list_sorts_by_pr_number_and_abc(): void
+    {
+        $a = Procurement::factory()->create(['pr_number' => '2026-0001', 'abc' => 3000, 'date_receipt' => '2026-03-02']);
+        $b = Procurement::factory()->create(['pr_number' => '2026-0002', 'abc' => 1000, 'date_receipt' => '2026-03-01']);
+        BACApprovedPR::query()->create(['procID' => $a->procID, 'filepath' => 'http://docs/a.pdf'])->forceFill(['created_at' => '2026-02-01'])->save();
+        BACApprovedPR::query()->create(['procID' => $b->procID, 'filepath' => 'http://docs/b.pdf'])->forceFill(['created_at' => '2026-01-01'])->save();
+
+        $order = fn (string $sort): array => collect($this->actingAs($this->user)
+            ->get('/bac-approved-pr?sort='.$sort)
+            ->viewData('page')['props']['approvedPrs']['data'])->pluck('pr_number')->all();
+
+        $this->assertSame(['2026-0001', '2026-0002'], $order('pr_number'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('-pr_number'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('abc'));
+        $this->assertSame(['2026-0001', '2026-0002'], $order('-abc'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('date_receipt'));
+        $this->assertSame(['2026-0001', '2026-0002'], $order('-date_receipt'));
+        // Last updated is the newest activity on the PR: touch $b so it is the latest.
+        $b->forceFill(['updated_at' => now()->addDay()])->saveQuietly();
+        $this->assertSame(['2026-0001', '2026-0002'], $order('last_updated_at'));
+        $this->assertSame(['2026-0002', '2026-0001'], $order('-last_updated_at'));
+        // Unknown sort falls back to newest first.
+        $this->assertSame(['2026-0001', '2026-0002'], $order('bogus'));
+    }
+
+    public function test_list_carries_the_classification_fields(): void
+    {
+        $bac = BACType::query()->create(['abbreviation' => 'GDS', 'name' => 'Goods', 'slug' => 'goods', 'is_active' => true]);
+        $category = Category::factory()->create(['category' => 'Office Supplies', 'bac_type_id' => $bac->id]);
+        $division = Division::factory()->create(['abbreviation' => 'FAD']);
+        $cluster = ClusterCommittee::factory()->create(['clustercommittee' => 'FHNS']);
+        $full = Procurement::factory()->create([
+            'pr_number' => '2026-0001',
+            'cluster_committees_id' => $cluster->id,
+            'divisions_id' => $division->id,
+            'category_id' => $category->id,
+        ]);
+        $bare = Procurement::factory()->create([
+            'pr_number' => '2026-0002',
+            'cluster_committees_id' => null,
+            'divisions_id' => null,
+            'category_id' => null,
+        ]);
+        BACApprovedPR::query()->create(['procID' => $full->procID, 'filepath' => 'http://docs/full.pdf']);
+        BACApprovedPR::query()->create(['procID' => $bare->procID, 'filepath' => 'http://docs/bare.pdf']);
+
+        $rows = collect($this->actingAs($this->user)
+            ->get('/bac-approved-pr?sort=pr_number')
+            ->viewData('page')['props']['approvedPrs']['data']);
+
+        $fullRow = $rows->firstWhere('pr_number', '2026-0001');
+        $this->assertSame('FHNS', $fullRow['cluster']);
+        $this->assertSame('FAD', $fullRow['division']);
+        $this->assertSame('GDS', $fullRow['bac_category']);
+        $this->assertSame('Office Supplies', $fullRow['category']);
+
+        // A PR with no classification: nulls (the page shows a dash), BAC falls back to N/A.
+        $bareRow = $rows->firstWhere('pr_number', '2026-0002');
+        $this->assertNull($bareRow['cluster']);
+        $this->assertNull($bareRow['division']);
+        $this->assertNull($bareRow['category']);
+        $this->assertSame('N/A', $bareRow['bac_category']);
     }
 
     public function test_create_lists_unapproved_prs_and_saves(): void
