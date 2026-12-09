@@ -69,6 +69,24 @@ Do these on a **copy** of production first, then on production before the switch
 - [ ] The queue and scheduler services are running; an export completes.
 - [ ] A pilot group signs in through HRIS with real accounts.
 
+### Rehearsal on the dev copy (2026-12-09)
+
+Run against the local `pmisv2_dev` copy of the PMIS database. This is **not**
+production: repeat each item there.
+
+| Check                        | Result                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `permissions:sync --dry-run` | 171 in the catalog, 171 in the database, 0 missing, `super_admin` lacks 0                                                                                                                                                                                                                                                                                                  |
+| Migrations are additive      | Six v2 migrations: four create tables, one adds `supply_po` columns, one adds indexes. All check for existing tables, columns and indexes first; none drops or renames anything                                                                                                                                                                                            |
+| `migrate --pretend`          | "Nothing to migrate" (already applied on dev), so it needs a production copy to show anything                                                                                                                                                                                                                                                                              |
+| `mop_groups`, `mops`         | Both 0 on dev; production not checked                                                                                                                                                                                                                                                                                                                                      |
+| `APP_TIMEZONE`               | UTC                                                                                                                                                                                                                                                                                                                                                                        |
+| Backup and restore           | The dump (17 MB, `mysqldump --single-transaction --routines --triggers`) restored into a scratch database without errors. Exact row counts matched for `procurements` (1,203), `users` (200), `post_procurements` (806), `mop_lot` (2,360) and `permissions` (171). `information_schema` row estimates differ, as they always do after a restore; compare exact `COUNT(*)` |
+
+Not yet done (needs the server): production counts and `migrate --pretend`,
+a production backup restore test, PHP 8.5 and the services installed, one export
+completed by the worker, a real HRIS sign-in, and the pilot.
+
 ## Cutover and rollback
 
 Cutover: announce a window, take a backup, run the final deploy, point the users
