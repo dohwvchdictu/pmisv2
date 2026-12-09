@@ -40,7 +40,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->actingAs($user)
             ->patch('/settings/profile', ['name' => 'Changed', 'email' => 'changed@example.test'])
-            ->assertMethodNotAllowed();
+            ->assertNotFound();
 
         $this->assertSame('Original Name', $user->fresh()?->name);
     }
@@ -53,7 +53,7 @@ class ProfileUpdateTest extends TestCase
 
         $this->actingAs($user)
             ->delete('/settings/profile', ['password' => 'password'])
-            ->assertMethodNotAllowed();
+            ->assertNotFound();
 
         $this->assertNotNull($user->fresh());
     }

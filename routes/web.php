@@ -30,3 +30,8 @@ require __DIR__.'/supply.php';
 require __DIR__.'/reports.php';
 require __DIR__.'/mode-of-procurement.php';
 require __DIR__.'/administrator.php';
+
+// An unknown URL goes through the web middleware too, so a signed-in visitor
+// sees the 404 page inside the PMIS layout.
+// Any method, so a POST to an unknown URL is a 404 and not a 405.
+Route::any('{fallbackPlaceholder}', fn () => abort(404))->where('fallbackPlaceholder', '.*')->fallback();

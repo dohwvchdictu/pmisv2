@@ -9,6 +9,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -32,13 +33,30 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
 
+        // Error responses for browser requests: the branded error page (below), and
         // 419 "Page Expired" (stale CSRF token, e.g. a tab left open past the
         // idle timeout): instead of the bare error page, which Inertia shows
         // in a modal, go to the login page if the session is gone, otherwise
         // back to the page with a message so the user can retry.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
-            if ($response->getStatusCode() !== 419 || $request->expectsJson()) {
+            if ($request->expectsJson()) {
                 return $response;
+            }
+
+            $status = $response->getStatusCode();
+
+            // Branded error pages. Only with APP_DEBUG off, so local stack traces stay.
+            if ($status !== 419) {
+                if (app()->hasDebugModeEnabled() || ! in_array($status, [403, 404, 429, 500, 503], true)) {
+                    return $response;
+                }
+
+                try {
+                    return Inertia::render('error', ['status' => $status])->toResponse($request)->setStatusCode($status);
+                } catch (Throwable) {
+                    // Never hide the original error behind a failure of the error page.
+                    return $response;
+                }
             }
 
             if ($request->user() === null) {

@@ -14,6 +14,9 @@ void createInertiaApp({
             // The login page brings its own full-screen layout (copied from DDMS).
             case name === 'auth/login':
                 return null;
+            // The error page decides by itself whether the visitor is signed in.
+            case name === 'error':
+                return null;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:

@@ -346,3 +346,20 @@ kept for the policies.
     - When Bulk Edit's save is rejected (e.g. another item has no mode),
       nothing is saved but "Bulk Edit Applied" is still shown.
     - Items are paged 10 / 20 / 50 / 100, as in v1.
+
+### Bulk Edit per Lot
+
+- A mode-only change (no schedule fields) still writes a blank `bid_schedules`
+  or `pr_svps` row for the mode, and says "Schedule Added!". Kept.
+- The re-forward date change is not checked on the server (as Per Item).
+- v1's "ABC Threshold Mismatch" toast was written with `'₱'` in a single
+  quoted PHP string, so it showed the text `₱200K` instead of the peso
+  sign. _Fixed (approved 2026-12-09)_: v2 shows ₱200K.
+
+## Reports: dates in the Excel exports
+
+- "Date Forwarded to PMU" and "Date Forwarded to Supply" are printed as the
+  stored UTC date (`M d, Y`), with no Manila conversion, exactly as in v1's
+  export classes (none of them converts a timezone). Kept (user, 2026-12-09):
+  the date can be a day earlier than Manila's for a forward made after 16:00
+  Manila time.
