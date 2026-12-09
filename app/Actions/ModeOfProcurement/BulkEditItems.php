@@ -29,7 +29,8 @@ use Illuminate\Validation\ValidationException;
  * Applying: a changed mode replaces the current row's mode in place (fields
  * of the other mode type are cleared), and every filled field is copied.
  * v1's "Add Mode" in this modal also changes the current row in place; it
- * never adds a row.
+ * never adds a row. If the save then rejects the rows (e.g. another item has
+ * no mode), nothing is saved but "Bulk Edit Applied" is still shown, as in v1.
  */
 final readonly class BulkEditItems
 {
@@ -90,7 +91,12 @@ final readonly class BulkEditItems
             $payload[] = ['prItemID' => (string) $id, 'modes' => $modes];
         }
 
-        $this->save->handle($procurement, $payload, null, $canEditMop, $selected);
+        try {
+            $this->save->handle($procurement, $payload, null);
+        } catch (ValidationException) {
+            // v1: when saveTab1() rejects the rows nothing is saved, yet its
+            // error toast is replaced by "Bulk Edit Applied" (kept, user 2026-12-07).
+        }
 
         return ['title' => 'Bulk Edit Applied', 'text' => count($selected).' items updated successfully.', 'icon' => 'success'];
     }

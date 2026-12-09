@@ -4,11 +4,9 @@ namespace App\Actions\ModeOfProcurement;
 
 use App\Models\BidSchedule;
 use App\Models\MopItem;
-use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\PrSvp;
 use App\Support\Mop\ItemData;
-use App\Support\Mop\LotData;
 use App\Support\Mop\MopRules;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -23,9 +21,10 @@ use Illuminate\Validation\ValidationException;
  *   1. every row of every item has a mode;
  *   2. each item's current row (and a history row being edited) passes v1's
  *      schedule rules;
- *   3. v2: without edit_mode::of::procurement, rows the page locks (history
- *      rows; an item's current row once it has award details) are unchanged.
- *      v1 only disabled those inputs.
+ *
+ * Like v1, the server does not check which rows the page locked (history
+ * rows; an item's current row once it has award details): v1 only disabled
+ * those inputs.
  *
  * v1 also: a new row's mode_order is the item's highest saved one plus one;
  * changing a saved row's mode rewrites its mop_item uid in place, leaving
@@ -37,12 +36,11 @@ final readonly class SaveItemModes
 
     /**
      * @param  list<array{prItemID: string, modes: list<array<string, mixed>>}>  $items  modes oldest first
-     * @param  list<string>  $bulkItems  items changed by Bulk Edit, which checks its own permission
      * @return array{title: string, text: string, icon: string}
      *
      * @throws ValidationException
      */
-    public function handle(Procurement $procurement, array $items, ?string $editingUid, bool $canEditMop, array $bulkItems = []): array
+    public function handle(Procurement $procurement, array $items, ?string $editingUid): array
     {
         $procID = (string) $procurement->procID;
         $abc = (float) ($procurement->abc ?? 0);
@@ -74,10 +72,6 @@ final readonly class SaveItemModes
         }
         if ($errors !== []) {
             throw ValidationException::withMessages(['modes' => implode(' ', $errors)]);
-        }
-
-        if (! $canEditMop) {
-            $this->guardLockedRows($items, $saved, $bulkItems);
         }
 
         $flags = ['mopAdded' => false, 'mopUpdated' => false, 'scheduleAdded' => false, 'scheduleUpdated' => false];
@@ -189,57 +183,6 @@ final readonly class SaveItemModes
         }
 
         return $errors;
-    }
-
-    /**
-     * Without edit_mode::of::procurement the page locks history rows and an
-     * item's current row once the item has award details; the request may
-     * not change them either.
-     *
-     * @param  list<array{prItemID: string, modes: list<array<string, mixed>>}>  $items
-     * @param  array<string, array<string, mixed>>  $saved
-     * @param  list<string>  $bulkItems
-     */
-    private function guardLockedRows(array $items, array $saved, array $bulkItems): void
-    {
-        $withPost = PostProcurement::query()->whereIn('ref_id', array_column($items, 'prItemID'))->pluck('ref_id')->map(fn (mixed $id): string => (string) $id)->all();
-
-        foreach ($items as $item) {
-            /** @var list<array<string, mixed>> $savedModes */
-            $savedModes = $saved[$item['prItemID']]['modes'];
-            $before = collect($savedModes)->keyBy('uid');
-            $last = count($item['modes']) - 1;
-
-            foreach ($item['modes'] as $index => $row) {
-                $old = $before->get((string) ($row['uid'] ?? ''));
-                if (! is_array($old) || $old['id'] === null) {
-                    continue;
-                }
-                $locked = $index !== $last
-                    || (in_array($item['prItemID'], $withPost, true) && ! in_array($item['prItemID'], $bulkItems, true));
-                if ($locked && $this->differs($old, $row)) {
-                    throw ValidationException::withMessages(['permission' => 'You do not have permission to edit successful bids with post-procurement data.']);
-                }
-            }
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $old
-     * @param  array<string, mixed>  $new
-     */
-    private function differs(array $old, array $new): bool
-    {
-        if (MopRules::modeId($old) !== MopRules::modeId($new)) {
-            return true;
-        }
-
-        return array_any(MopRules::SCHEDULE_FIELDS, function (string $field) use ($old, $new): bool {
-            $a = MopRules::hasValue($old[$field] ?? null) ? (string) LotData::cell($field, $old[$field]) : null;
-            $b = MopRules::hasValue($new[$field] ?? null) ? (string) LotData::cell($field, $new[$field]) : null;
-
-            return $a !== $b;
-        });
     }
 
     /**

@@ -312,7 +312,7 @@ kept for the policies.
 - **Error toasts**: v1 listed every schedule error in one toast. Inertia
   passes one message per field, so v2 joins the messages into one.
 - **Update per Item (9e)**, kept as v1 does:
-    - **PMU PO date, NEEDS A DECISION**: per-item Forward to PMU writes the
+    - **PMU PO date (kept, user 2026-12-07)**: per-item Forward to PMU writes the
       ten-days-after-NOA date to `pmu_po.po_date`; Update per Lot writes it to
       `po_date_deadline`. PMU therefore shows these items as having a PO date
       and no deadline. Dev data: all 37 per-item PMU POs have `po_date` and
@@ -333,14 +333,16 @@ kept for the policies.
     - **Inline inputs** lock once an item has award details (no
       edit_mode::of::procurement). Inline inputs do not lock after forwarding.
     - **Every item must have a mode** to save, Bulk Edit included.
-- **Update per Item, changed in v2**:
-    - The server rejects changes to rows the page locks: history rows, and an
-      item's current row once it has award details, without
-      edit_mode::of::procurement. v1 only disabled those inputs. Bulk Edit
-      keeps v1's narrower check: a SUCCESSFUL bidding with award details.
-    - Re-forwarding an already forwarded item needs
-      edit_mode::of::procurement. v1 offered only the pencil to those users.
-    - Post Bulk Edit checks the values' types (dates, amount, supplier). v1
-      saved them unchecked.
-    - A failed save in Bulk Edit no longer also shows "Bulk Edit Applied".
-    - Items are paged in the browser (10 / 20 / 50 / 100).
+- **Update per Item: v1 kept on purpose (user, 2026-12-07: "just replicate
+  what the v1 has")**:
+    - The PMU PO date above stays as v1 writes it.
+    - The server does not check which rows the page locked (history rows; an
+      item's current row once it has award details). v1 only disables those
+      inputs and hides the history pencil from users without
+      edit_mode::of::procurement.
+    - Re-forwarding an already forwarded item is not checked on the server;
+      v1 only shows the pencil to edit_mode::of::procurement.
+    - Post Bulk Edit saves its values unchecked.
+    - When Bulk Edit's save is rejected (e.g. another item has no mode),
+      nothing is saved but "Bulk Edit Applied" is still shown.
+    - Items are paged 10 / 20 / 50 / 100, as in v1.

@@ -253,11 +253,14 @@ class PerItemTest extends TestCase
         // v1 per item writes the 10-day date to po_date (Feb 23).
         $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->id('B'), 'po_date' => '2026-02-23']);
 
+        // Re-forwarding updates the date; like v1, the server doesn't check edit_mode::of::procurement.
         $this->actingAs($this->user)->post($this->url('/forward'), ['items' => [$this->id('B')], 'actual_date_forwarded' => '2026-02-21T10:00'])
-            ->assertForbidden();
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Forwarded date updated for 1 procurement(s).', session('inertia.flash_data')['alert']['text'] ?? null);
+        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 02:00:00']);
     }
 
-    public function test_history_rows_are_locked_without_edit_permission(): void
+    public function test_an_edited_history_row_is_saved(): void
     {
         $this->mop('A', 'MOP-2-2', 2, 2);
         DB::table('bid_schedules')->insert(['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'bidding_number' => '1', 'ib_number' => 'IB-1', 'sub_open_bids' => '2026-02-01', 'bidding_result' => 'UNSUCCESSFUL']);
@@ -265,10 +268,23 @@ class PerItemTest extends TestCase
         $items = $this->items();
         $items['A']['modes'][1]['ib_number'] = 'IB-CHANGED';
 
-        $this->actingAs($this->user)->put($this->url('/modes'), $this->payload($items))->assertSessionHasErrors(['permission']);
-
-        $this->user->givePermissionTo('edit_mode::of::procurement');
+        // Like v1, the server saves every row it is sent; the page hides the pencil from users without edit_mode.
         $this->actingAs($this->user)->put($this->url('/modes'), [...$this->payload($items), 'editing_uid' => 'MOP-2-2'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-CHANGED']);
+    }
+
+    public function test_bulk_edit_reports_applied_even_when_the_save_is_rejected(): void
+    {
+        $this->mop('A', 'MOP-2-2', 2, 2);
+        $this->mop('B', 'MOP-2-2', 2, 2);
+        // Another item without a mode makes v1's saveTab1() reject the whole PR.
+        PrItem::factory()->create(['procID' => $this->pr->procID, 'prItemID' => $this->id('C'), 'item_no' => 'Item 3']);
+
+        $this->actingAs($this->user)->put($this->url('/bulk'), [
+            'items' => [$this->id('A'), $this->id('B')], 'mode_of_procurement_id' => 2, 'ib_number' => 'IB-9', 'pre_proc_conference' => '2026-02-01',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Bulk Edit Applied', $this->flash());
+        $this->assertDatabaseMissing('bid_schedules', ['ib_number' => 'IB-9']);
     }
 }

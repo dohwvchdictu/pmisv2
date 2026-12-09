@@ -6,7 +6,6 @@ use App\Actions\ModeOfProcurement\ForwardItemsToPmu;
 use App\Actions\ModeOfProcurement\SaveItemPosts;
 use App\Http\Controllers\Controller;
 use App\Models\PostProcurement;
-use App\Models\PrItemPrstage;
 use App\Models\Procurement;
 use App\Support\Alert;
 use App\Support\Mop\ItemData;
@@ -54,11 +53,8 @@ class ForwardItemsToPmuController extends Controller
             throw ValidationException::withMessages(['items' => "The following item(s) are missing required post-procurement fields (Resolution Award Number/Date, Notice of Award Number/Date, Awarded Amount, or Supplier): {$list}. Please complete all fields before forwarding."]);
         }
 
-        // A forwarded item has no checkbox in v1, only a pencil for edit_mode::of::procurement.
-        $already = PrItemPrstage::query()->where('procID', $procID)->whereIn('prItemID', $ids)
-            ->where('pr_stage_id', ForwardItemsToPmu::STAGE)->whereNotNull('actual_date_forwarded')->exists();
-        abort_if($already && ! $request->user()?->can('edit_mode::of::procurement'), 403);
-
+        // v1 shows the re-forward pencil only to edit_mode::of::procurement but
+        // does not check it on the server; kept (user, 2026-12-07).
         $at = Date::parse($data['actual_date_forwarded'], ItemData::TIMEZONE)->utc();
         Alert::show($forward->handle($procID, $ids, $at));
 

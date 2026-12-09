@@ -8,10 +8,8 @@ use App\Models\ModeOfProcurement;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\Supplier;
-use App\Models\User;
 use App\Support\Alert;
 use App\Support\Mop\ItemData;
-use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -59,7 +57,7 @@ class ItemController extends Controller
     /**
      * v1 saveTab1() (and updateHistoryItem() with editing_uid).
      */
-    public function update(Request $request, Procurement $procurement, SaveItemModes $save, #[CurrentUser] User $user): RedirectResponse
+    public function update(Request $request, Procurement $procurement, SaveItemModes $save): RedirectResponse
     {
         $data = $request->validate([
             'items' => ['present', 'array'],
@@ -75,7 +73,7 @@ class ItemController extends Controller
             array_values($data['items']),
         );
 
-        Alert::show($save->handle($procurement, $items, $data['editing_uid'] ?? null, $user->can('edit_mode::of::procurement')));
+        Alert::show($save->handle($procurement, $items, $data['editing_uid'] ?? null));
 
         return back();
     }

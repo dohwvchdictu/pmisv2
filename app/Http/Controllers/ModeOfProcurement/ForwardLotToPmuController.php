@@ -5,7 +5,6 @@ namespace App\Http\Controllers\ModeOfProcurement;
 use App\Actions\ModeOfProcurement\ForwardLotToPmu;
 use App\Http\Controllers\Controller;
 use App\Models\PostProcurement;
-use App\Models\PrLotPrstage;
 use App\Models\Procurement;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
@@ -33,10 +32,8 @@ class ForwardLotToPmuController extends Controller
             throw ValidationException::withMessages(['actual_date_forwarded' => 'Complete all required award fields before forwarding to PMU.']);
         }
 
-        // Changing the date of a forwarded PR is for edit_mode::of::procurement (v1 shows the pencil to them only).
-        $forwarded = PrLotPrstage::query()->where('procID', $procurement->procID)->where('pr_stage_id', ForwardLotToPmu::STAGE)->whereNotNull('actual_date_forwarded')->exists();
-        abort_if($forwarded && ! $request->user()?->can('edit_mode::of::procurement'), 403);
-
+        // v1 shows the re-forward pencil only to edit_mode::of::procurement but
+        // does not check it on the server; kept, as for Per Item (user, 2026-12-07).
         $at = Date::parse($data['actual_date_forwarded'], LotController::TIMEZONE)->utc();
         $result = $forward->handle($procurement, $at);
         Alert::success($result['title'], $result['text']);

@@ -178,8 +178,9 @@ class PerLotTest extends TestCase
         $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1']);
         $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->pr->procID, 'po_date_deadline' => '2026-02-23']);
 
-        // Changing the forwarded date is for edit_mode::of::procurement.
-        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-21T10:00'])->assertForbidden();
+        // v1 does not check edit_mode::of::procurement on the server when the date is changed again.
+        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-21T10:00'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 02:00:00']);
     }
 
     public function test_old_urls_redirect(): void
