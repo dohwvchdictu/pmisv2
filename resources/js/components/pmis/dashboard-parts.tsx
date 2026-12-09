@@ -1,5 +1,6 @@
-import type { Icon } from '@phosphor-icons/react';
 import { CircleHelp } from 'lucide-react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
     CartesianGrid,
     Cell,
@@ -17,6 +18,7 @@ import {
     ChartTooltipContent,
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
     Tooltip,
     TooltipContent,
@@ -54,23 +56,11 @@ const percent = new Intl.NumberFormat('en-PH', {
     maximumFractionDigits: 0,
 });
 
-/**
- * Card accents as in ddms: the label takes the 700 shade (small uppercase
- * text needs the contrast), the icon tile a soft tint.
- */
+/** Sparkline stroke per tone; everything else on a KPI cell stays neutral. */
 const TONES = {
-    emerald: {
-        label: 'text-emerald-700 dark:text-emerald-400',
-        tile: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400',
-    },
-    indigo: {
-        label: 'text-indigo-700 dark:text-indigo-400',
-        tile: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400',
-    },
-    sky: {
-        label: 'text-sky-700 dark:text-sky-400',
-        tile: 'bg-sky-100 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400',
-    },
+    emerald: 'text-emerald-600 dark:text-emerald-400',
+    indigo: 'text-indigo-500 dark:text-indigo-400',
+    sky: 'text-sky-500 dark:text-sky-400',
 } as const;
 
 export function SectionHeading({
@@ -90,31 +80,41 @@ export function SectionHeading({
     );
 }
 
-/** A figure card: coloured uppercase label, help tooltip, icon tile. */
+/**
+ * A row of KPIs in one card: cells separated by hairlines (gap-px over the
+ * border colour), wrapping to as many columns as fit.
+ */
+export function KpiStrip({ children }: { children: ReactNode }) {
+    return (
+        <Card className="overflow-hidden p-0">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-px bg-border">
+                {children}
+            </div>
+        </Card>
+    );
+}
+
+/** One KPI cell: quiet label, large figure, supporting line, sparkline. */
 export function StatCard({
     label,
     value,
     hint,
     help,
-    icon: IconComponent,
     tone,
+    spark,
 }: {
     label: string;
     value: string | number;
     hint?: string;
     help?: string;
-    icon: Icon;
     tone: keyof typeof TONES;
+    /** Optional trend values drawn as a sparkline under the figure. */
+    spark?: number[];
 }) {
     return (
-        <Card className="h-full gap-3 p-4">
+        <div className="flex flex-col gap-1 bg-card p-5">
             <div className="flex items-center justify-between gap-2">
-                <p
-                    className={cn(
-                        'truncate text-xs font-medium tracking-wide uppercase',
-                        TONES[tone].label,
-                    )}
-                >
+                <p className="truncate text-sm font-medium text-muted-foreground">
                     {label}
                 </p>
                 {help && (
@@ -136,27 +136,58 @@ export function StatCard({
                     </Tooltip>
                 )}
             </div>
-            <div className="flex items-center justify-between gap-3">
-                <p className="truncate text-2xl font-semibold tabular-nums">
-                    {value}
-                </p>
-                <span
-                    className={cn(
-                        'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                        TONES[tone].tile,
-                    )}
-                >
-                    <IconComponent
-                        weight="fill"
-                        className="size-5"
-                        aria-hidden="true"
-                    />
-                </span>
+            <p className="truncate text-3xl font-semibold tracking-tight tabular-nums">
+                {value}
+            </p>
+            <p className="min-h-4 truncate text-xs text-muted-foreground">
+                {hint}
+            </p>
+            <div className="mt-2 h-7">
+                {spark && spark.length > 1 && (
+                    <Sparkline values={spark} className={TONES[tone]} />
+                )}
             </div>
-            {hint && (
-                <p className="truncate text-xs text-muted-foreground">{hint}</p>
-            )}
-        </Card>
+        </div>
+    );
+}
+
+/** Minimal inline sparkline; decorative, the figures live in the trend card. */
+function Sparkline({
+    values,
+    className,
+}: {
+    values: number[];
+    className?: string;
+}) {
+    const max = Math.max(...values, 1);
+    const min = Math.min(...values, 0);
+    const span = max - min || 1;
+    const points = values
+        .map(
+            (v, i) =>
+                `${(i / (values.length - 1)) * 100},${
+                    28 - ((v - min) / span) * 26
+                }`,
+        )
+        .join(' ');
+
+    return (
+        <svg
+            viewBox="0 0 100 30"
+            preserveAspectRatio="none"
+            className={cn('h-7 w-full', className)}
+            aria-hidden="true"
+        >
+            <polyline
+                points={points}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+            />
+        </svg>
     );
 }
 
@@ -168,6 +199,7 @@ export function DonutCard({
     empty,
     stacked = false,
     className,
+    action,
 }: {
     title: string;
     description: string;
@@ -176,6 +208,8 @@ export function DonutCard({
     /** Legend under the donut instead of beside it (narrow columns). */
     stacked?: boolean;
     className?: string;
+    /** Rendered at the header's right (e.g. a view switcher). */
+    action?: ReactNode;
 }) {
     const total = data.reduce((sum, d) => sum + d.count, 0);
     const config: ChartConfig = Object.fromEntries(
@@ -186,10 +220,15 @@ export function DonutCard({
     );
 
     return (
-        <Card className={cn('gap-4 p-5', className)}>
-            <div>
-                <h2 className="text-sm font-semibold">{title}</h2>
-                <p className="text-xs text-muted-foreground">{description}</p>
+        <Card className={cn('gap-5 p-6', className)}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h2 className="text-base font-semibold">{title}</h2>
+                    <p className="text-xs text-muted-foreground">
+                        {description}
+                    </p>
+                </div>
+                {action}
             </div>
             {data.length === 0 ? (
                 <p className="flex h-64 items-center justify-center text-sm text-muted-foreground">
@@ -267,6 +306,58 @@ export function DonutCard({
     );
 }
 
+export type Breakdown = {
+    key: string;
+    tab: string;
+    title: string;
+    description: string;
+    data: Count[];
+    empty: string;
+};
+
+/** One donut card that switches between several breakdowns. */
+export function BreakdownCard({
+    views,
+    className,
+}: {
+    views: Breakdown[];
+    className?: string;
+}) {
+    const [key, setKey] = useState(views[0]?.key);
+    const view = views.find((v) => v.key === key) ?? views[0];
+
+    if (!view) {
+        return null;
+    }
+
+    return (
+        <DonutCard
+            className={className}
+            title={view.title}
+            description={view.description}
+            data={view.data}
+            empty={view.empty}
+            stacked
+            action={
+                <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={view.key}
+                    onValueChange={(v) => v && setKey(v)}
+                    aria-label="Breakdown"
+                >
+                    {views.map((v) => (
+                        <ToggleGroupItem key={v.key} value={v.key}>
+                            {v.tab}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
+            }
+        />
+    );
+}
+
 const monthLabel = (ym: string, withYear: boolean): string =>
     new Date(`${ym}-01T00:00:00`).toLocaleString('en-PH', {
         month: 'short',
@@ -275,7 +366,13 @@ const monthLabel = (ym: string, withYear: boolean): string =>
 
 const config = {
     count: { label: 'PRs received', color: 'var(--chart-series-1)' },
+    abc: { label: 'ABC', color: 'var(--chart-series-2)' },
 } satisfies ChartConfig;
+
+const compact = new Intl.NumberFormat('en-PH', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+});
 
 /**
  * PRs received per month, as ddms' activity chart: totals at the top right,
@@ -284,25 +381,42 @@ const config = {
 export function TrendCard({
     data,
     withYear,
+    className,
 }: {
     data: MonthlyPoint[];
     withYear: boolean;
+    className?: string;
 }) {
+    const [metric, setMetric] = useState<'count' | 'abc'>('count');
     const totals = data.reduce(
         (sum, m) => ({ count: sum.count + m.count, abc: sum.abc + m.abc }),
         { count: 0, abc: 0 },
     );
 
     return (
-        <Card className="gap-4 p-5 lg:col-span-2">
+        <Card className={cn('gap-5 p-6', className)}>
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="text-sm font-semibold">
+                    <h2 className="text-base font-semibold">
                         PRs received per month
                     </h2>
                     <p className="text-xs text-muted-foreground">
                         By date received
                     </p>
+                    <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={metric}
+                        onValueChange={(v) =>
+                            v && setMetric(v as 'count' | 'abc')
+                        }
+                        aria-label="Trend metric"
+                        className="mt-2"
+                    >
+                        <ToggleGroupItem value="count">PRs</ToggleGroupItem>
+                        <ToggleGroupItem value="abc">ABC</ToggleGroupItem>
+                    </ToggleGroup>
                 </div>
                 <dl className="flex gap-5 text-right">
                     <div>
@@ -314,11 +428,7 @@ export function TrendCard({
                     <div>
                         <dt className="text-xs text-muted-foreground">ABC</dt>
                         <dd className="text-lg font-semibold tabular-nums">
-                            ₱
-                            {new Intl.NumberFormat('en-PH', {
-                                notation: 'compact',
-                                maximumFractionDigits: 1,
-                            }).format(totals.abc)}
+                            ₱{compact.format(totals.abc)}
                         </dd>
                     </div>
                 </dl>
@@ -332,7 +442,7 @@ export function TrendCard({
                 <>
                     <ChartContainer
                         config={config}
-                        className="aspect-auto h-64 w-full"
+                        className="aspect-auto h-72 w-full"
                         aria-hidden="true"
                     >
                         <LineChart
@@ -357,8 +467,13 @@ export function TrendCard({
                             <YAxis
                                 tickLine={false}
                                 axisLine={false}
-                                width={40}
+                                width={metric === 'abc' ? 56 : 40}
                                 allowDecimals={false}
+                                tickFormatter={(v: number) =>
+                                    metric === 'abc'
+                                        ? `₱${compact.format(v)}`
+                                        : String(v)
+                                }
                                 tick={{ fill: 'var(--chart-axis)' }}
                             />
                             <ChartTooltip
@@ -400,9 +515,10 @@ export function TrendCard({
                                 }}
                             />
                             <Line
-                                dataKey="count"
+                                key={metric}
+                                dataKey={metric}
                                 type="monotone"
-                                stroke="var(--color-count)"
+                                stroke={`var(--color-${metric})`}
                                 strokeWidth={2}
                                 dot={false}
                                 activeDot={{

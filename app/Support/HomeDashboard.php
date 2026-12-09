@@ -108,14 +108,19 @@ final readonly class HomeDashboard
         // Filter values are validated in fromRequest() (digits or "all").
         $key = "home-dashboard:{$this->year}:{$this->quarter}:{$this->division}";
 
-        return Cache::flexible($key, self::TTL, fn (): array => [
-            'summary' => $this->summary(),
-            'divisionCounts' => $this->divisionCounts(),
-            'categoryCounts' => $this->categoryCounts(),
-            'fundSourceCounts' => $this->fundSourceCounts(),
-            'monthly' => $this->monthly(),
-            'modes' => $this->modes(),
-        ]);
+        return Cache::flexible($key, self::TTL, function (): array {
+            $monthly = $this->monthly();
+
+            return [
+                'summary' => $this->summary(),
+                'divisionCounts' => $this->divisionCounts(),
+                'categoryCounts' => $this->categoryCounts(),
+                'fundSourceCounts' => $this->fundSourceCounts(),
+                'monthly' => $monthly,
+                'bacMonthly' => $this->bacMonthly(array_column($monthly, 'month')),
+                'modes' => $this->modes(),
+            ];
+        });
     }
 
     /**
@@ -342,6 +347,48 @@ final readonly class HomeDashboard
             ]);
 
         return array_values($this->year === 'all' ? $rows->take(-24)->all() : $rows->all());
+    }
+
+    /**
+     * PRs received per month for each BAC category, on the same months as
+     * monthly() so the series line up (zero where a category had none).
+     * Keyed by the category's full name, as the overview cards show it.
+     *
+     * @param  list<string>  $months  "YYYY-MM", ascending
+     * @return array<string, list<int>>
+     */
+    private function bacMonthly(array $months): array
+    {
+        if ($months === []) {
+            return [];
+        }
+
+        $query = $this->baseQuery()
+            ->whereNotNull('procurements.date_receipt')
+            ->join('bac_types', 'procurements.bac_type_id', '=', 'bac_types.id');
+
+        if ($this->year !== 'all') {
+            $query->whereYear('procurements.date_receipt', (int) $this->year);
+        }
+
+        $counts = [];
+        $rows = $query
+            ->selectRaw("bac_types.name as name, DATE_FORMAT(procurements.date_receipt, '%Y-%m') as ym, COUNT(*) as count")
+            ->groupBy('bac_types.name', 'ym')
+            ->toBase()
+            ->get();
+
+        foreach ($rows as $row) {
+            $counts[(string) $row->name][(string) $row->ym] = (int) $row->count;
+        }
+
+        return array_map(
+            fn (array $byMonth): array => array_map(
+                fn (string $month): int => $byMonth[$month] ?? 0,
+                $months,
+            ),
+            $counts,
+        );
     }
 
     /**
