@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\ModeOfProcurement\BulkEditCheckController;
+use App\Http\Controllers\ModeOfProcurement\BulkEditController;
+use App\Http\Controllers\ModeOfProcurement\BulkEditSaveController;
+use App\Http\Controllers\ModeOfProcurement\BulkForwardController;
+use App\Http\Controllers\ModeOfProcurement\BulkPostCheckController;
+use App\Http\Controllers\ModeOfProcurement\BulkPostSaveController;
 use App\Http\Controllers\ModeOfProcurement\ForwardItemsToPmuController;
 use App\Http\Controllers\ModeOfProcurement\ForwardLotToPmuController;
 use App\Http\Controllers\ModeOfProcurement\ItemBulkEditController;
@@ -19,6 +25,16 @@ Route::middleware(['auth'])->prefix('mode-of-procurement')->name('mode-of-procur
     Route::get('/', [ModeOfProcurementController::class, 'index'])
         ->name('index')
         ->middleware('can:view_any_mode::of::procurement');
+
+    // v1 ModeOfProcurementBulkEditPerLotPage: the PRs picked on the list, edited together.
+    Route::middleware('can:update_mode::of::procurement')->prefix('bulk-edit')->name('bulk-edit')->group(function (): void {
+        Route::get('/', [BulkEditController::class, 'index'])->name('');
+        Route::put('/check', BulkEditCheckController::class)->name('.check');
+        Route::put('/modes', BulkEditSaveController::class)->name('.modes');
+        Route::put('/post/check', BulkPostCheckController::class)->name('.post-check');
+        Route::put('/post', BulkPostSaveController::class)->name('.post');
+        Route::post('/forward', BulkForwardController::class)->name('.forward');
+    });
 
     // v1 ModeOfProcurementPerLotPage: modes and schedules, award details, Forward to PMU.
     Route::middleware('can:update_mode::of::procurement')->group(function (): void {

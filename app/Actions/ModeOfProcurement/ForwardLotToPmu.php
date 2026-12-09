@@ -31,7 +31,7 @@ final class ForwardLotToPmu
     private const int AWARDED = 1;
 
     /**
-     * @return array{title: string, text: string}
+     * @return array{title: string, text: string, updated: bool} updated: the PR was already at stage 7 and only its date changed
      */
     public function handle(Procurement $procurement, CarbonInterface $at): array
     {
@@ -49,7 +49,7 @@ final class ForwardLotToPmu
                 ]);
                 $this->pmu($procID, $at);
 
-                return ['title' => 'Date Updated!', 'text' => 'Actual date forwarded has been updated for this PMU record.'];
+                return ['title' => 'Date Updated!', 'text' => 'Actual date forwarded has been updated for this PMU record.', 'updated' => true];
             }
 
             PrLotPrstage::query()->create([
@@ -66,7 +66,7 @@ final class ForwardLotToPmu
             ]);
             $this->pmu($procID, $at);
 
-            return ['title' => 'Forwarded to PMU!', 'text' => 'Procurement has been successfully forwarded to PMU.'];
+            return ['title' => 'Forwarded to PMU!', 'text' => 'Procurement has been successfully forwarded to PMU.', 'updated' => false];
         });
     }
 

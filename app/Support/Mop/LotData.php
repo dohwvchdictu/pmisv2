@@ -6,6 +6,7 @@ use App\Models\BidSchedule;
 use App\Models\MopLot;
 use App\Models\PostProcurement;
 use App\Models\PrSvp;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * A Per Lot PR's mode rows and award details as the Update per Lot page
@@ -20,33 +21,55 @@ final class LotData
      */
     public static function rows(string $procID): array
     {
-        $mops = MopLot::query()->where('procID', $procID)->orderBy('mode_order')->get();
-        $uids = $mops->pluck('uid')->filter()->all();
+        return self::rowsFor([$procID])[$procID] ?? [];
+    }
+
+    /**
+     * rows() for several PRs at once (the Bulk Edit page): three queries in
+     * all, not three per PR. A PR without a mode is left out.
+     *
+     * @param  list<string>  $procIDs
+     * @return array<string, list<array<string, mixed>>>
+     */
+    public static function rowsFor(array $procIDs): array
+    {
+        if ($procIDs === []) {
+            return [];
+        }
+
+        $byProc = MopLot::query()->whereIn('procID', $procIDs)->orderBy('mode_order')->get()->groupBy('procID');
+        $uids = $byProc->flatten()->pluck('uid')->filter()->unique()->all();
 
         // v1 keys both by mop_uid; with several, the last one wins.
-        $bids = $uids === [] ? collect() : BidSchedule::query()->where('ref_id', $procID)->whereIn('mop_uid', $uids)->get()->keyBy('mop_uid');
-        $svps = $uids === [] ? collect() : PrSvp::query()->where('ref_id', $procID)->whereIn('mop_uid', $uids)->get()->keyBy('mop_uid');
+        $key = fn (Model $schedule): string => $schedule->getAttribute('ref_id').'|'.$schedule->getAttribute('mop_uid');
+        $bids = $uids === [] ? collect() : BidSchedule::query()->whereIn('ref_id', $procIDs)->whereIn('mop_uid', $uids)->get()->keyBy($key);
+        $svps = $uids === [] ? collect() : PrSvp::query()->whereIn('ref_id', $procIDs)->whereIn('mop_uid', $uids)->get()->keyBy($key);
 
-        return array_values($mops->map(function (MopLot $mop, int $index) use ($bids, $svps): array {
-            $bid = $bids->get($mop->uid);
-            $svp = $svps->get($mop->uid);
-            $row = [
-                'id' => $mop->id,
-                'uid' => (string) $mop->uid,
-                'mode_of_procurement_id' => (int) $mop->mode_of_procurement_id,
-                'mode_order' => (int) ($mop->mode_order ?? $index + 1),
-            ];
+        $result = [];
+        foreach ($byProc as $procID => $mops) {
+            $result[(string) $procID] = array_values($mops->map(function (MopLot $mop, int $index) use ($bids, $svps, $procID): array {
+                $bid = $bids->get($procID.'|'.$mop->uid);
+                $svp = $svps->get($procID.'|'.$mop->uid);
+                $row = [
+                    'id' => $mop->id,
+                    'uid' => (string) $mop->uid,
+                    'mode_of_procurement_id' => (int) $mop->mode_of_procurement_id,
+                    'mode_order' => (int) ($mop->mode_order ?? $index + 1),
+                ];
 
-            foreach (MopRules::SCHEDULE_FIELDS as $field) {
-                // v1: an SVP row's PhilGEPS / Ads come from pr_svps, falling back to the bid schedule.
-                $value = in_array($field, MopRules::SVP_FIELDS, true) && $svp instanceof PrSvp
-                    ? ($svp->getAttribute($field) ?? $bid?->getAttribute($field))
-                    : $bid?->getAttribute($field);
-                $row[$field] = self::cell($field, $value);
-            }
+                foreach (MopRules::SCHEDULE_FIELDS as $field) {
+                    // v1: an SVP row's PhilGEPS / Ads come from pr_svps, falling back to the bid schedule.
+                    $value = in_array($field, MopRules::SVP_FIELDS, true) && $svp instanceof PrSvp
+                        ? ($svp->getAttribute($field) ?? $bid?->getAttribute($field))
+                        : $bid?->getAttribute($field);
+                    $row[$field] = self::cell($field, $value);
+                }
 
-            return $row;
-        })->all());
+                return $row;
+            })->all());
+        }
+
+        return $result;
     }
 
     /**

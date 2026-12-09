@@ -626,3 +626,263 @@ export function ForwardDialog({
         </Dialog>
     );
 }
+
+/** The bar over a table once rows are picked: Clear Selection and the actions. */
+export function SelectionBar({
+    count,
+    noun = 'item',
+    text,
+    onClear,
+    children,
+}: {
+    count: number;
+    noun?: string;
+    text: string;
+    onClear: () => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-emerald-500 bg-emerald-50 p-4 shadow-sm dark:border-emerald-600 dark:bg-emerald-900/20">
+            <div>
+                <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                    {count} {noun}(s) selected for bulk edit
+                </p>
+                <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+                    {text}
+                </p>
+            </div>
+            <div className="flex gap-2">
+                <Button variant="outline" onClick={onClear}>
+                    Clear Selection
+                </Button>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+export type Supplier = { id: number; name: string };
+
+/** One award field's input (text, date, the money mask or the supplier). */
+export function PostInput({
+    field,
+    value,
+    suppliers,
+    onChange,
+}: {
+    field: (typeof POST_FIELDS)[number];
+    value: string | number | null;
+    suppliers: Supplier[];
+    onChange: (value: string | number | null) => void;
+}) {
+    if (field.type === 'supplier') {
+        return (
+            <select
+                aria-label={field.label}
+                value={value ?? ''}
+                onChange={(e) =>
+                    onChange(
+                        e.target.value === '' ? null : Number(e.target.value),
+                    )
+                }
+                className={INPUT}
+            >
+                <option value="">Select Supplier...</option>
+                {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                        {s.name}
+                    </option>
+                ))}
+            </select>
+        );
+    }
+    if (field.type === 'amount') {
+        return (
+            <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-gray-500">
+                    ₱
+                </span>
+                <input
+                    aria-label={field.label}
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={value ?? ''}
+                    onChange={(e) => onChange(money(e.target.value))}
+                    className={cn(INPUT, 'pl-6 text-right')}
+                />
+            </div>
+        );
+    }
+
+    return (
+        <input
+            aria-label={field.label}
+            type={field.type}
+            placeholder={field.placeholder}
+            value={value ?? ''}
+            onChange={(e) => onChange(e.target.value)}
+            className={cn(INPUT, field.type === 'text' && 'text-right')}
+        />
+    );
+}
+
+/** v1's Post Procurement Bulk Edit modal: one row of award fields for the picked rows. */
+export function PostBulkDialog({
+    data,
+    labels,
+    noun = 'item',
+    note,
+    suppliers,
+    busy,
+    onChange,
+    onApply,
+    onClose,
+}: {
+    data: Post;
+    labels: string[];
+    noun?: string;
+    note: string;
+    suppliers: Supplier[];
+    busy: boolean;
+    onChange: (data: Post) => void;
+    onApply: () => void;
+    onClose: () => void;
+}) {
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-6xl">
+                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
+                        Bulk Edit Post Procurement
+                    </DialogTitle>
+                    <DialogDescription>
+                        {labels.length} {noun}
+                        {labels.length > 1 ? 's' : ''}: {labels.join(', ')}
+                    </DialogDescription>
+                </DialogHeader>
+                <p className="text-xs text-gray-500">{note}</p>
+                <div className="max-h-[60vh] overflow-auto rounded-lg border border-gray-200 dark:border-neutral-700">
+                    <table className="w-full min-w-max text-xs">
+                        <thead className="sticky top-0 bg-gray-100 dark:bg-neutral-900">
+                            <tr>
+                                {POST_FIELDS.map((f) => (
+                                    <th
+                                        key={f.key}
+                                        className="px-2 py-2 text-left font-semibold whitespace-nowrap"
+                                    >
+                                        {f.label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                {POST_FIELDS.map((f) => (
+                                    <td key={f.key} className="px-2 py-2">
+                                        <PostInput
+                                            field={f}
+                                            value={data[f.key]}
+                                            suppliers={suppliers}
+                                            onChange={(v) =>
+                                                onChange({
+                                                    ...data,
+                                                    [f.key]: v,
+                                                })
+                                            }
+                                        />
+                                    </td>
+                                ))}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>
+                        Close
+                    </Button>
+                    <Button
+                        onClick={onApply}
+                        disabled={busy}
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        {busy ? <Spinner /> : <Check />}
+                        Apply
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** v1's "Forward to PMU" modal for several rows (date and time in Manila). */
+export function ForwardManyDialog({
+    subtitle,
+    initial,
+    forwardedCount,
+    pendingCount,
+    busy,
+    onClose,
+    onConfirm,
+}: {
+    subtitle: string;
+    initial: string;
+    forwardedCount: number;
+    pendingCount: number;
+    busy: boolean;
+    onClose: () => void;
+    onConfirm: (at: string) => void;
+}) {
+    const [at, setAt] = useState(initial);
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="border-t-4 border-t-emerald-600 sm:max-w-lg">
+                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
+                        Forward to PMU
+                    </DialogTitle>
+                    <DialogDescription>{subtitle}</DialogDescription>
+                </DialogHeader>
+                <div className="flex flex-wrap gap-2 text-xs">
+                    {forwardedCount > 0 && (
+                        <span className="rounded-full bg-blue-100 px-2 py-1 text-blue-800">
+                            {forwardedCount} already forwarded (date will be
+                            updated)
+                        </span>
+                    )}
+                    {pendingCount > 0 && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">
+                            {pendingCount} to forward
+                        </span>
+                    )}
+                </div>
+                <label className="block">
+                    <span className="text-sm font-medium">
+                        Actual Date &amp; Time Forwarded{' '}
+                        <span className="text-red-500">*</span>
+                    </span>
+                    <input
+                        type="datetime-local"
+                        required
+                        value={at}
+                        onChange={(e) => setAt(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:border-neutral-600 dark:bg-neutral-800 dark:text-white"
+                    />
+                </label>
+                <DialogFooter>
+                    <Button variant="outline" onClick={onClose}>
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={() => onConfirm(at)}
+                        disabled={busy}
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        {busy ? <Spinner /> : <ArrowRight />}
+                        Confirm Forward
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
