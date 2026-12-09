@@ -4,14 +4,124 @@ on:
   push:
     branches:
       - main
+      - dev
+      - 'upgrade/**'
   pull_request:
+  schedule:
+    # Weekly, so new advisories show up even when nobody pushes.
+    - cron: '0 3 * * 1'
 
 permissions:
   contents: read
 
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ci:
+    # The gate: code checks and tests. Dependency advisories are the `audit` job.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+
+    # The tests run on MySQL (phpunit.xml), loading database/schema/mysql-schema.sql.
+    # The dump uses utf8mb4_0900_ai_ci, so this must be MySQL 8, not MariaDB.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: pmisv2_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      APP_ENV: testing
+      APP_TIMEZONE: UTC
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: pmisv2_testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      # Not pinned to a commit like the actions above: look the SHA up and pin it (Dependabot keeps it current).
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      # The schema dump is loaded with the mysql client.
+      - name: Check the MySQL client
+        run: mysql --version
+
+      # Not `composer setup`: its `migrate` would run against the SQLite default.
+      # The tests build their own schema from database/schema/mysql-schema.sql.
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp -n .env.example .env
+          php artisan key:generate
+          npm ci
+
+      # resources/js/wayfinder is gitignored; tsc and the build need it.
+      - name: Generate Wayfinder routes
+        run: php artisan wayfinder:generate --with-form
+
+      # The Inertia feature tests read the Vite manifest.
+      - name: Build assets
+        run: npm run build
+
+      - name: Lint and format (JS)
+        run: npm run check
+
+      - name: Types (TypeScript)
+        run: npm run types:check
+
+      - name: Static analysis and Rector
+        run: |
+          composer types:check
+          composer rector:check
+
+      - name: Tests
+        run: composer test
+
+  audit:
+    # Advisories published upstream can turn this red without any change here,
+    # so it reports but does not block (job-level continue-on-error).
+    runs-on: ubuntu-latest
+    continue-on-error: true
 
     steps:
       - name: Checkout code
@@ -31,8 +141,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Application
-        run: composer setup
+      - name: Composer audit
+        run: composer audit --locked
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: npm audit
+        run: npm audit --audit-level=moderate
