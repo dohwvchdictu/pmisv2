@@ -1,0 +1,23 @@
+<!--
+  OPTIONAL. Inertia server-side rendering as a Windows service (WinSW).
+  Needs `npm run build:ssr` on the server (creates bootstrap\ssr\) and
+  INERTIA_SSR_ENABLED=true in .env. Without this service keep it false.
+  Check the file name in bootstrap\ssr\ after the build (ssr.js or ssr.mjs) and
+  edit the argument below to match. Install as pmisv2-ssr.exe next to this file.
+-->
+<service>
+  <id>pmisv2-ssr</id>
+  <name>PMISv2 SSR</name>
+  <description>Node process that renders Inertia pages on the server.</description>
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>bootstrap\ssr\ssr.js</arguments>
+  <workingdirectory>C:\laragon\www\pmisv2</workingdirectory>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="15 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>3</keepFiles>
+  </log>
+</service>
