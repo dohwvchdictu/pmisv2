@@ -23,6 +23,7 @@ class ItemBulkEditController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['string'],
             'mode_of_procurement_id' => ['nullable', 'integer'],
+            'add_mode' => ['sometimes', 'boolean'],
         ];
         foreach (MopRules::SCHEDULE_FIELDS as $field) {
             $rules[$field] = ['nullable', in_array($field, MopRules::DATE_FIELDS, true) ? 'date' : 'string', 'max:65535'];
@@ -31,7 +32,7 @@ class ItemBulkEditController extends Controller
 
         /** @var list<string> $items */
         $items = array_values($data['items']);
-        Alert::show($bulk->handle($procurement, $items, $data, $user->can('edit_mode::of::procurement')));
+        Alert::show($bulk->handle($procurement, $items, $data, $user->can('edit_mode::of::procurement'), (bool) ($data['add_mode'] ?? false)));
 
         return back();
     }

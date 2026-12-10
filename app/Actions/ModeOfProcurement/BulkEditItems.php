@@ -28,8 +28,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Applying: a changed mode replaces the current row's mode in place (fields
  * of the other mode type are cleared), and every filled field is copied.
- * v1's "Add Mode" in this modal also changes the current row in place; it
- * never adds a row. If the save then rejects the rows (e.g. another item has
+ * With add_mode (the modal's Add Mode of Procurement; user, 2026-12-10) a new
+ * round is appended after the current one instead (v1 changed it in place). If the save then rejects the rows (e.g. another item has
  * no mode), nothing is saved but "Bulk Edit Applied" is still shown, as in v1.
  */
 final readonly class BulkEditItems
@@ -49,7 +49,7 @@ final readonly class BulkEditItems
      *
      * @throws ValidationException
      */
-    public function handle(Procurement $procurement, array $prItemIDs, array $data, bool $canEditMop): array
+    public function handle(Procurement $procurement, array $prItemIDs, array $data, bool $canEditMop, bool $addMode = false): array
     {
         $procID = (string) $procurement->procID;
         $highAbc = (float) ($procurement->abc ?? 0) >= MopRules::ABC_THRESHOLD;
@@ -70,12 +70,14 @@ final readonly class BulkEditItems
         $this->checkSelection($current);
 
         $modeId = MopRules::modeId($data);
-        $this->checkData($selected, $current, $items, $data, $modeId);
+        $this->checkData($selected, $current, $items, $data, $modeId, $addMode);
         $this->checkPermission($current, $items, $canEditMop);
-        $this->checkClearing($current, $items, $data, $modeId);
+        if (! $addMode) {
+            $this->checkClearing($current, $items, $data, $modeId);
+        }
 
         $fields = MopRules::isBidding($modeId) ? self::BIDDING : (MopRules::isSvp($modeId) ? [...self::SVP, ...($highAbc ? ['philgeps_posting_ref_no', 'ads_post_ib'] : [])] : []);
-        $modeChanges = array_any($current, fn (array $row): bool => MopRules::modeId($row) !== $modeId);
+        $modeChanges = $addMode || array_any($current, fn (array $row): bool => MopRules::modeId($row) !== $modeId);
         if (! $modeChanges && ! array_any($fields, fn (string $f): bool => ! empty($data[$f] ?? null))) {
             throw ValidationException::withMessages(['bulk_none' => 'Please change the mode or fill in at least one field to update.']);
         }
@@ -85,8 +87,13 @@ final readonly class BulkEditItems
             /** @var list<array<string, mixed>> $modes */
             $modes = $item['modes'];
             if (in_array($id, $selected, true)) {
-                $last = count($modes) - 1;
-                $modes[$last] = $this->apply($modes[$last], $modeId, $fields, $data);
+                if ($addMode) {
+                    // Add Mode of Procurement: a new round after the current one.
+                    $modes[] = $this->apply(ItemData::blankRow('new_'.$id.'_'.count($modes), count($modes) + 1), $modeId, $fields, $data);
+                } else {
+                    $last = count($modes) - 1;
+                    $modes[$last] = $this->apply($modes[$last], $modeId, $fields, $data);
+                }
             }
             $payload[] = ['prItemID' => (string) $id, 'modes' => $modes];
         }
@@ -143,7 +150,7 @@ final readonly class BulkEditItems
      * @param  array<string, array<string, mixed>>  $items
      * @param  array<string, mixed>  $data
      */
-    private function checkData(array $selected, array $current, array $items, array $data, ?int $modeId): void
+    private function checkData(array $selected, array $current, array $items, array $data, ?int $modeId, bool $addMode = false): void
     {
         if ($modeId === null) {
             throw ValidationException::withMessages(['bulk' => 'Mode of Procurement is required.']);
@@ -159,7 +166,7 @@ final readonly class BulkEditItems
                 $itemNo = $items[$id]['item_no'] ?? $id;
                 $uid = (string) ($current[$id]['uid'] ?? '');
                 $bid = BidSchedule::query()->where('ref_id', $id)->where('mop_uid', $uid)->first();
-                if ($bid instanceof BidSchedule && MopRules::hasValue($bid->uid)) {
+                if (! $addMode && $bid instanceof BidSchedule && MopRules::hasValue($bid->uid)) {
                     $parts = explode('-', (string) $bid->uid);
                     $expected = end($parts);
                     if ($entered !== $expected) {

@@ -364,6 +364,11 @@ kept for the policies.
 - **Not ported (user, 2026-12-07)**: v1's Create page (mop_groups / mops,
   both empty) and its generic Update / Edit / View pages. Their URLs go to the
   list, or to the PR's Update per Lot / per Item page.
+- **Update per Item with ONE item (user, 2026-12-10)**: a Per Item PR with a
+  single item opens `single-item-update-dialog.tsx` (the Per Lot single-card
+  layout) instead of the multi-item list. UI only: it saves through the same
+  Per Item endpoints and rules (mop_item, award per item, item stages). PRs
+  with 2+ items keep `ItemUpdateDialog` (selection, Bulk Edit, paging).
 - **List** (parity audit 2026-12-10, `docs/mop-parity.md`):
     - **SVP status** is always "Pending": v1 reads `pr_svps.resolution_number`,
       which v1's own 2026_01_15 migration renamed to `resolution_number_mop`.
@@ -454,8 +459,9 @@ kept for the policies.
       `po_date_deadline`. PMU therefore shows these items as having a PO date
       and no deadline. Dev data: all 37 per-item PMU POs have `po_date` and
       none has `po_date_deadline`.
-    - **Bulk Edit "Add Mode"** never adds a row. It changes the item's current
-      row in place, like any other mode change in the modal.
+    - **Bulk Edit "Add Mode"** (user, 2026-12-10, differs from v1): adds a new
+      round after each selected item's current one (v1 changed the current row
+      in place, so a second bidding number was rejected).
     - **A mode change** on a saved row rewrites the mop_item uid
       (MOP-{mode}-{order}). Its old bid schedule / SVP row stays under the old
       uid and is no longer shown.

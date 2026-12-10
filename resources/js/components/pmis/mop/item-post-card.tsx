@@ -138,10 +138,10 @@ export function ItemPostCard({
                 <div className="space-y-5 border-t border-border p-4">
                     <PostFields
                         data={post}
-                        disabled={false}
+                        disabled
                         suppliers={suppliers}
                         idPrefix={`post-${item.prItemID}`}
-                        marks={!sent}
+                        marks={false}
                         onChange={onChange}
                     />
                 </div>

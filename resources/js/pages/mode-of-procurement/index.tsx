@@ -28,6 +28,7 @@ import type { ItemUpdateData } from '@/components/pmis/mop/item-update-dialog';
 import { ItemUpdateDialog } from '@/components/pmis/mop/item-update-dialog';
 import type { LotUpdateData } from '@/components/pmis/mop/lot-update-dialog';
 import { LotUpdateDialog } from '@/components/pmis/mop/lot-update-dialog';
+import { SingleItemUpdateDialog } from '@/components/pmis/mop/single-item-update-dialog';
 import { PageHeader } from '@/components/pmis/page-header';
 import type {
     HistoryRow,
@@ -598,7 +599,15 @@ export default function ModeOfProcurementIndex({
                 />
             )}
 
-            {update?.type === 'perItem' && (
+            {update?.type === 'perItem' && update.items.length === 1 && (
+                <SingleItemUpdateDialog
+                    key={update.procurement.procID}
+                    data={update}
+                    onClose={() => closeDialog('update')}
+                />
+            )}
+
+            {update?.type === 'perItem' && update.items.length !== 1 && (
                 <ItemUpdateDialog
                     key={update.procurement.procID}
                     data={update}

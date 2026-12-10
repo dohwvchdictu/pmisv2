@@ -11,7 +11,7 @@ import type { ModeOption } from '@/components/pmis/mop/round-form';
 import { HistoryItem, RoundFields } from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
 import type { MopRow, ScheduleField } from '@/lib/mop-rules';
-import { itemHasSchedule, postRequiredFields } from '@/lib/mop-rules';
+import { postRequiredFields } from '@/lib/mop-rules';
 import { cn } from '@/lib/utils';
 
 export type CardItem = {
@@ -151,8 +151,6 @@ export function ItemCard({
     modes,
     selected,
     showHistory,
-    hasPostData,
-    canEditMop,
     showRequired,
     onSelect,
     onHistory,
@@ -165,8 +163,6 @@ export function ItemCard({
     modes: ModeOption[];
     selected: boolean;
     showHistory: boolean;
-    hasPostData: boolean;
-    canEditMop: boolean;
     /** Mark the fields Post Procurement needs (while that step is locked). */
     showRequired: boolean;
     onSelect: (on: boolean) => void;
@@ -186,8 +182,8 @@ export function ItemCard({
     const history = item.modes.slice(0, -1).reverse();
     // v1: the item's inputs lock once it has award details; the mode once it
     // has a schedule or is Pending.
-    const disableInputs = hasPostData && !canEditMop;
-    const disableSelect = itemHasSchedule(row) || mode === 1;
+    const disableInputs = true;
+    const disableSelect = true;
     // The initial mode (1, for BAC decision) has no fields: only Add.
     const isInitial = mode === 1 && saved;
     // Mode 1 has nothing to expand: its Add button sits in the header row.
@@ -369,10 +365,7 @@ export function ItemCard({
                                     }
                                     abc={abc}
                                     modes={modes}
-                                    canEdit={
-                                        h.mode_of_procurement_id !== 1 &&
-                                        canEditMop
-                                    }
+                                    canEdit={false}
                                     onEdit={() => onEdit(h.uid)}
                                 />
                             ))}

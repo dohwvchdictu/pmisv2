@@ -243,8 +243,7 @@ export function RoundFields({
                                         value={row[f.key]}
                                         disabled={
                                             disableInputs ||
-                                            (f.type === 'result' &&
-                                                lockResult)
+                                            (f.type === 'result' && lockResult)
                                         }
                                         onChange={(v) => onChange(f.key, v)}
                                     />
@@ -503,7 +502,7 @@ export function PostBulkDialog({
     data: Post;
     labels: string[];
     noun?: string;
-    note: string;
+    note?: string;
     suppliers: { id: number; name: string }[];
     busy: boolean;
     /** v1's "Apply Changes?" question before Apply. */
@@ -527,7 +526,9 @@ export function PostBulkDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
-                    <p className="text-xs text-muted-foreground">{note}</p>
+                    {note && (
+                        <p className="text-xs text-muted-foreground">{note}</p>
+                    )}
                     <p className="text-xs text-muted-foreground">
                         <span className="font-semibold text-red-500">*</span>{' '}
                         Needed to forward to PMU. Not required to save: fill in
