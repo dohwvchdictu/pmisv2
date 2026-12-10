@@ -5,6 +5,7 @@ import {
     ChevronDown,
     ChevronRight,
     CircleCheck,
+    History,
     Lock,
     Pencil,
     Plus,
@@ -13,20 +14,20 @@ import { useState } from 'react';
 import type { MopProcurement, Post } from '@/components/pmis/mop-shared';
 import {
     errorToast,
-    FIELDS,
-    FieldInput,
-    fieldShown,
+    FORM_INPUT,
     ForwardDialog,
     Header,
-    HistoryDialog,
-    INPUT,
-    money,
-    POST_FIELDS,
     SectionTitle,
     Stepper,
     toast,
 } from '@/components/pmis/mop-shared';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
+import {
+    HistoryDialog,
+    HistoryItem,
+    PostFields,
+    RoundFields,
+} from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -50,6 +51,7 @@ import {
     hasSchedule,
     newRow,
     postAvailable,
+    postRequiredFields,
 } from '@/lib/mop-rules';
 import { cn } from '@/lib/utils';
 
@@ -90,13 +92,31 @@ export function LotUpdateDialog({
     const can = useCan();
     const canEditMop = can('edit_mode::of::procurement');
     const [rows, setRows] = useState<MopRow[]>(props.rows);
-    const [tab, setTab] = useState<1 | 2>(1);
+    // Opens on Post Procurement when it is already active (same checks as the
+    // step 2 button); otherwise on Mode of Procurement.
+    const [tab, setTab] = useState<1 | 2>(() =>
+        postAvailable(props.rows, procurement.abc) &&
+        !abcThresholdError(
+            props.rows,
+            procurement.abc,
+            procurement.pr_number ?? 'this PR',
+        )
+            ? 2
+            : 1,
+    );
     const [showHistory, setShowHistory] = useState(false);
     const [editing, setEditing] = useState<number | null>(null);
     const [forwarding, setForwarding] = useState(false);
     const [saving, setSaving] = useState(false);
     const post = useForm<Post>(props.post);
-    const isPostAvailable = postAvailable(rows, procurement.abc);
+    // What may be added or opened follows the SAVED state (v1 wire:model.defer:
+    // nothing reacts to a field until it is saved), not the unsaved edits.
+    const isPostAvailable = postAvailable(props.rows, procurement.abc);
+    const savedCurrent = props.rows.find((r) => r.uid === rows.at(-1)?.uid);
+    const canAdd =
+        !!savedCurrent &&
+        rows.length === props.rows.length &&
+        canAddRebid(savedCurrent, isPostAvailable);
     const base = `/mode-of-procurement/${procurement.procID}/update-per-lot`;
 
     const saveModes = (
@@ -165,8 +185,19 @@ export function LotUpdateDialog({
         );
 
     const current = rows.at(-1);
+    const currentIndex = rows.length - 1;
+    // The initial mode (1, for BAC decision) has no schedule fields: only the
+    // Add Mode of Procurement button is shown for it.
+    const isInitial =
+        current?.mode_of_procurement_id === 1 && current.id !== null;
+    const history = rows
+        .map((row, index) => ({ row, index }))
+        .slice(0, -1)
+        .reverse();
     const lockedByPost = (row: MopRow) =>
         row.bidding_result === 'SUCCESSFUL' && props.hasPost && !canEditMop;
+    const modeName = (id: number | null) =>
+        modes.find((m) => m.id === id)?.name ?? 'Unknown Mode';
 
     // Unsaved changes: against the saved state the list just sent (props),
     // so Cancel right after a good save closes without asking.
@@ -177,20 +208,22 @@ export function LotUpdateDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestCancel()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <DialogHeader className="sr-only">
                     <DialogTitle>Update Mode of Procurement</DialogTitle>
                     <DialogDescription>
                         PR Number: {procurement.pr_number ?? 'N/A'}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="shrink-0 space-y-4 border-b border-border bg-muted/30 p-4 pr-12">
+                <div className="shrink-0 border-b shadow-xs">
                     <Header
+                        flat
                         procurement={procurement}
                         canView={can('view_procurement')}
                     />
 
                     <Stepper
+                        flat
                         tab={tab}
                         postAvailable={isPostAvailable}
                         onTab={(t) => (t === 1 ? setTab(1) : goToPost())}
@@ -199,281 +232,210 @@ export function LotUpdateDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4"
+                    className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-5"
                 >
                     {tab === 1 ? (
-                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                            <SectionTitle
-                                title="Mode of Procurement Details"
-                                text="Manage procurement methods and bidding information"
-                            />
-                            <div className="max-h-[60vh] overflow-auto">
-                                <table className="w-full min-w-max text-xs">
-                                    <thead className="sticky top-0 z-10 bg-muted">
-                                        <tr>
-                                            <th className="w-12 px-2 py-3" />
-                                            <th className="w-16 px-2 py-3" />
-                                            <th className="w-44 px-2 py-3 text-left font-semibold">
-                                                Mode of Procurement
-                                            </th>
-                                            {FIELDS.map((f) => (
-                                                <th
-                                                    key={f.key}
-                                                    className="px-2 py-3 text-left font-semibold whitespace-nowrap"
-                                                >
-                                                    {f.label}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
-                                        {rows.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    colSpan={FIELDS.length + 3}
-                                                    className="px-2 py-8 text-center text-muted-foreground"
-                                                >
-                                                    No items available
-                                                </td>
-                                            </tr>
-                                        )}
-                                        {[...rows]
-                                            .map((row, index) => ({
-                                                row,
-                                                index,
-                                            }))
-                                            .reverse()
-                                            .map(({ row, index }, position) => {
-                                                const isCurrent =
-                                                    position === 0;
-                                                if (
-                                                    !isCurrent &&
-                                                    !showHistory
-                                                ) {
-                                                    return null;
-                                                }
-                                                const mode =
-                                                    row.mode_of_procurement_id;
-                                                const saved = row.id !== null;
-                                                const disableSelect =
-                                                    !isCurrent ||
-                                                    hasSchedule(row) ||
-                                                    row.uid === 'MOP-1-1' ||
-                                                    (props.forwarded &&
-                                                        !canEditMop);
-                                                const disableInputs =
-                                                    !isCurrent ||
-                                                    (props.hasPost &&
-                                                        !canEditMop) ||
-                                                    (props.forwarded &&
-                                                        !canEditMop);
+                        <div className="space-y-4">
+                            {!current && (
+                                <p className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-md">
+                                    No items available
+                                </p>
+                            )}
 
-                                                return (
-                                                    <tr
-                                                        key={row.uid}
-                                                        className={cn(
-                                                            !isCurrent &&
-                                                                'bg-amber-50 dark:bg-amber-900/10',
-                                                        )}
+                            {current && isInitial && canAdd && (
+                                <div className="flex items-center justify-end gap-4 rounded-xl border border-border bg-card px-4 py-4 shadow-md">
+                                    {canAdd && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() =>
+                                                setRows((list) => [
+                                                    ...list,
+                                                    newRow(list.length + 1),
+                                                ])
+                                            }
+                                            className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                                        >
+                                            <Plus />
+                                            Add Mode of Procurement
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+
+                            {current && !isInitial && (
+                                <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                                    <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                                        <div className="mb-1 flex items-center justify-between gap-4">
+                                            <label
+                                                htmlFor={`mode-${current.uid}`}
+                                                className="text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
+                                            >
+                                                Mode of Procurement
+                                            </label>
+                                            {history.length > 0 && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setShowHistory(
+                                                            (s) => !s,
+                                                        )
+                                                    }
+                                                    aria-expanded={showHistory}
+                                                >
+                                                    <History />
+                                                    History ({history.length})
+                                                    {showHistory ? (
+                                                        <ChevronDown />
+                                                    ) : (
+                                                        <ChevronRight />
+                                                    )}
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <select
+                                                id={`mode-${current.uid}`}
+                                                value={
+                                                    current.mode_of_procurement_id ??
+                                                    ''
+                                                }
+                                                disabled={
+                                                    hasSchedule(current) ||
+                                                    current.uid === 'MOP-1-1' ||
+                                                    (props.forwarded &&
+                                                        !canEditMop)
+                                                }
+                                                onChange={(e) =>
+                                                    update(
+                                                        currentIndex,
+                                                        'mode_of_procurement_id',
+                                                        e.target.value === ''
+                                                            ? null
+                                                            : Number(
+                                                                  e.target
+                                                                      .value,
+                                                              ),
+                                                    )
+                                                }
+                                                className={cn(
+                                                    FORM_INPUT,
+                                                    'border-emerald-300 bg-card text-base font-semibold shadow-xs',
+                                                )}
+                                            >
+                                                <option value="">
+                                                    Select Mode...
+                                                </option>
+                                                {modes.map((m) => (
+                                                    <option
+                                                        key={m.id}
+                                                        value={m.id}
                                                     >
-                                                        <td className="px-2 py-2 text-center">
-                                                            {isCurrent &&
-                                                            row.uid !==
-                                                                'MOP-1-1' ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setShowHistory(
-                                                                            (
-                                                                                s,
-                                                                            ) =>
-                                                                                !s,
-                                                                        )
-                                                                    }
-                                                                    aria-expanded={
-                                                                        showHistory
-                                                                    }
-                                                                    aria-label="Toggle history"
-                                                                    title="Toggle History"
-                                                                    className={cn(
-                                                                        'rounded p-1',
-                                                                        showHistory
-                                                                            ? 'bg-emerald-100 text-emerald-600'
-                                                                            : 'text-muted-foreground hover:bg-emerald-100',
-                                                                    )}
-                                                                >
-                                                                    {showHistory ? (
-                                                                        <ChevronDown className="size-4" />
-                                                                    ) : (
-                                                                        <ChevronRight className="size-4" />
-                                                                    )}
-                                                                </button>
-                                                            ) : !isCurrent ? (
-                                                                <span className="text-muted-foreground italic">
-                                                                    History
-                                                                </span>
-                                                            ) : null}
-                                                        </td>
-                                                        <td className="px-2 py-2 text-center">
-                                                            {isCurrent &&
-                                                                current &&
-                                                                canAddRebid(
-                                                                    current,
-                                                                    isPostAvailable,
-                                                                ) && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            setRows(
-                                                                                (
-                                                                                    list,
-                                                                                ) => [
-                                                                                    ...list,
-                                                                                    newRow(
-                                                                                        list.length +
-                                                                                            1,
-                                                                                    ),
-                                                                                ],
-                                                                            )
-                                                                        }
-                                                                        aria-label="Add new procurement row"
-                                                                        title="Add New Row"
-                                                                        className="inline-flex size-7 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50"
-                                                                    >
-                                                                        <Plus className="size-4" />
-                                                                    </button>
-                                                                )}
-                                                            {!isCurrent &&
-                                                                mode !== 1 &&
-                                                                canEditMop && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            lockedByPost(
-                                                                                row,
-                                                                            )
-                                                                                ? toast(
-                                                                                      'Permission Denied',
-                                                                                      'Cannot edit SUCCESSFUL bidding records when post-procurement data exists. This requires special permission.',
-                                                                                  )
-                                                                                : setEditing(
-                                                                                      index,
-                                                                                  )
-                                                                        }
-                                                                        aria-label="Edit history record"
-                                                                        title="Edit History Record"
-                                                                        className="inline-flex size-7 items-center justify-center rounded-lg text-amber-600 hover:bg-amber-50"
-                                                                    >
-                                                                        <Pencil className="size-4" />
-                                                                    </button>
-                                                                )}
-                                                        </td>
-                                                        <td className="px-2 py-2">
-                                                            <select
-                                                                value={
-                                                                    mode ?? ''
-                                                                }
-                                                                disabled={
-                                                                    disableSelect
-                                                                }
-                                                                aria-label="Mode of procurement"
-                                                                onChange={(e) =>
-                                                                    update(
-                                                                        index,
-                                                                        'mode_of_procurement_id',
-                                                                        e.target
-                                                                            .value ===
-                                                                            ''
-                                                                            ? null
-                                                                            : Number(
-                                                                                  e
-                                                                                      .target
-                                                                                      .value,
-                                                                              ),
-                                                                    )
-                                                                }
-                                                                className={cn(
-                                                                    INPUT,
-                                                                    'max-w-xs',
-                                                                )}
-                                                            >
-                                                                <option value="">
-                                                                    Select
-                                                                    Mode...
-                                                                </option>
-                                                                {modes.map(
-                                                                    (m) => (
-                                                                        <option
-                                                                            key={
-                                                                                m.id
-                                                                            }
-                                                                            value={
-                                                                                m.id
-                                                                            }
-                                                                            title={
-                                                                                m.name
-                                                                            }
-                                                                        >
-                                                                            {m
-                                                                                .name
-                                                                                .length >
-                                                                            35
-                                                                                ? `${m.name.slice(0, 35)}...`
-                                                                                : m.name}
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                            </select>
-                                                        </td>
-                                                        {FIELDS.map((f) => (
-                                                            <td
-                                                                key={f.key}
-                                                                className="px-2 py-2"
-                                                            >
-                                                                {saved &&
-                                                                    fieldShown(
-                                                                        f,
-                                                                        mode,
-                                                                        procurement.abc,
-                                                                    ) && (
-                                                                        <FieldInput
-                                                                            field={
-                                                                                f
-                                                                            }
-                                                                            value={
-                                                                                row[
-                                                                                    f
-                                                                                        .key
-                                                                                ]
-                                                                            }
-                                                                            disabled={
-                                                                                disableInputs ||
-                                                                                (f.type ===
-                                                                                    'result' &&
-                                                                                    lockedByPost(
-                                                                                        row,
-                                                                                    ))
-                                                                            }
-                                                                            onChange={(
-                                                                                v,
-                                                                            ) =>
-                                                                                update(
-                                                                                    index,
-                                                                                    f.key,
-                                                                                    v,
-                                                                                )
-                                                                            }
-                                                                        />
-                                                                    )}
-                                                            </td>
-                                                        ))}
-                                                    </tr>
-                                                );
-                                            })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
+                                                        {m.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-5 p-4">
+                                        {postRequiredFields(
+                                            current.mode_of_procurement_id,
+                                            procurement.abc,
+                                        ).length > 0 &&
+                                            current.id !== null && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    <span className="font-semibold text-red-500">
+                                                        *
+                                                    </span>{' '}
+                                                    Needed to unlock Post
+                                                    Procurement. Not required to
+                                                    save: fill in what you have
+                                                    now.
+                                                </p>
+                                            )}
+                                        <RoundFields
+                                            hideSelect
+                                            requiredKeys={postRequiredFields(
+                                                current.mode_of_procurement_id,
+                                                procurement.abc,
+                                            )}
+                                            row={current}
+                                            abc={procurement.abc}
+                                            modes={modes}
+                                            disableSelect={
+                                                hasSchedule(current) ||
+                                                current.uid === 'MOP-1-1' ||
+                                                (props.forwarded && !canEditMop)
+                                            }
+                                            disableInputs={
+                                                (props.hasPost &&
+                                                    !canEditMop) ||
+                                                (props.forwarded &&
+                                                    !canEditMop)
+                                            }
+                                            lockResult={lockedByPost(current)}
+                                            onChange={(field, value) =>
+                                                update(
+                                                    currentIndex,
+                                                    field,
+                                                    value,
+                                                )
+                                            }
+                                        />
+                                        {canAdd && (
+                                            <div className="flex justify-end border-t border-border pt-4">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setRows((list) => [
+                                                            ...list,
+                                                            newRow(
+                                                                list.length + 1,
+                                                            ),
+                                                        ])
+                                                    }
+                                                    className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                                                >
+                                                    <Plus />
+                                                    Add Mode of Procurement
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+                            )}
+
+                            {showHistory && history.length > 0 && (
+                                <ol className="relative space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
+                                    {history.map(({ row, index }) => (
+                                        <HistoryItem
+                                            key={row.uid}
+                                            row={row}
+                                            modeName={modeName(
+                                                row.mode_of_procurement_id,
+                                            )}
+                                            abc={procurement.abc}
+                                            modes={modes}
+                                            canEdit={
+                                                row.mode_of_procurement_id !==
+                                                    1 && canEditMop
+                                            }
+                                            onEdit={() =>
+                                                lockedByPost(row)
+                                                    ? toast(
+                                                          'Permission Denied',
+                                                          'Cannot edit SUCCESSFUL bidding records when post-procurement data exists. This requires special permission.',
+                                                      )
+                                                    : setEditing(index)
+                                            }
+                                        />
+                                    ))}
+                                </ol>
+                            )}
+                        </div>
                     ) : (
                         <PostTab
                             form={post}
@@ -505,13 +467,9 @@ export function LotUpdateDialog({
                 {editing !== null && rows[editing] && (
                     <HistoryDialog
                         row={rows[editing]}
-                        modeName={
-                            modes.find(
-                                (m) =>
-                                    m.id ===
-                                    rows[editing]?.mode_of_procurement_id,
-                            )?.name ?? 'Unknown Mode'
-                        }
+                        modeName={modeName(
+                            rows[editing]?.mode_of_procurement_id ?? null,
+                        )}
                         locked={lockedByPost(rows[editing])}
                         saving={saving}
                         onClose={() => setEditing(null)}
@@ -634,107 +592,23 @@ function PostTab({
                     </Tooltip>
                 )}
             </SectionTitle>
-            <div className="overflow-x-auto">
-                <table className="w-full min-w-max text-xs">
-                    <thead className="bg-muted">
-                        <tr>
-                            {POST_FIELDS.map((f) => (
-                                <th
-                                    key={f.key}
-                                    className={cn(
-                                        'px-2 py-3 font-semibold',
-                                        f.type === 'amount'
-                                            ? 'text-right'
-                                            : 'text-left',
-                                        f.type === 'supplier' && 'w-72',
-                                    )}
-                                >
-                                    {f.label}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            {POST_FIELDS.map((f) => (
-                                <td key={f.key} className="px-2 py-2 align-top">
-                                    {f.type === 'supplier' ? (
-                                        <select
-                                            aria-label={f.label}
-                                            disabled={disabled}
-                                            value={data.supplier_id ?? ''}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'supplier_id',
-                                                    e.target.value === ''
-                                                        ? null
-                                                        : Number(
-                                                              e.target.value,
-                                                          ),
-                                                )
-                                            }
-                                            className={INPUT}
-                                        >
-                                            <option value="">
-                                                Select Supplier...
-                                            </option>
-                                            {suppliers.map((s) => (
-                                                <option key={s.id} value={s.id}>
-                                                    {s.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    ) : f.type === 'amount' ? (
-                                        <div className="relative">
-                                            <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs text-muted-foreground">
-                                                ₱
-                                            </span>
-                                            <input
-                                                aria-label={f.label}
-                                                disabled={disabled}
-                                                inputMode="decimal"
-                                                placeholder="0.00"
-                                                value={
-                                                    data.awarded_amount ?? ''
-                                                }
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'awarded_amount',
-                                                        money(e.target.value),
-                                                    )
-                                                }
-                                                className={cn(
-                                                    INPUT,
-                                                    'pl-6 text-right',
-                                                )}
-                                            />
-                                        </div>
-                                    ) : (
-                                        <input
-                                            aria-label={f.label}
-                                            disabled={disabled}
-                                            type={f.type}
-                                            placeholder={f.placeholder}
-                                            value={
-                                                (data[f.key] as
-                                                    | string
-                                                    | null) ?? ''
-                                            }
-                                            onChange={(e) =>
-                                                setData(f.key, e.target.value)
-                                            }
-                                            className={cn(
-                                                INPUT,
-                                                f.type === 'text' &&
-                                                    'text-right',
-                                            )}
-                                        />
-                                    )}
-                                </td>
-                            ))}
-                        </tr>
-                    </tbody>
-                </table>
+            <div className="space-y-5 p-4">
+                {!forwarded && !canForward && (
+                    <p className="text-xs text-muted-foreground">
+                        <span className="font-semibold text-red-500">*</span>{' '}
+                        Needed to forward to PMU. Not required to save: fill in
+                        what you have now.
+                    </p>
+                )}
+
+                <PostFields
+                    data={data}
+                    disabled={disabled}
+                    suppliers={suppliers}
+                    idPrefix="post"
+                    marks
+                    onChange={(key, value) => setData(key, value as never)}
+                />
             </div>
         </section>
     );

@@ -1,5 +1,11 @@
 import { useForm } from '@inertiajs/react';
-import { ArrowRight, Check, CircleHelp, Lock } from 'lucide-react';
+import {
+    ArrowRight,
+    Banknote,
+    Check,
+    CircleHelp,
+    FileText,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,7 +17,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import type { MopRow, ScheduleField } from '@/lib/mop-rules';
+import type { ScheduleField } from '@/lib/mop-rules';
 import { isBidding, isSvp } from '@/lib/mop-rules';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
@@ -209,10 +215,61 @@ export const errorToast = (errors: Record<string, string>) =>
 export function Header({
     procurement,
     canView,
+    flat = false,
 }: {
     procurement: MopProcurement;
     canView: boolean;
+    /** Modal-header look, as the Procurements View modal: flush strip, no card. */
+    flat?: boolean;
 }) {
+    if (flat) {
+        const prChip =
+            'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+
+        return (
+            <div className="overflow-hidden bg-card">
+                <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
+                <div className="space-y-3 px-6 pt-4 pr-14 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className={prChip}>
+                                <FileText className="size-4" />
+                                PR #{procurement.pr_number ?? 'N/A'}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
+                                <Banknote className="size-4" />
+                                ABC: ₱
+                                {procurement.abc
+                                    ? procurement.abc.toLocaleString('en-US', {
+                                          minimumFractionDigits: 2,
+                                          maximumFractionDigits: 2,
+                                      })
+                                    : 'N/A'}
+                            </span>
+                        </div>
+                    </div>
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase dark:text-muted-foreground/60">
+                                Procurement Program / Project
+                            </p>
+                            <h1
+                                className="mt-1 line-clamp-2 text-base leading-snug font-semibold text-foreground md:text-lg"
+                                title={
+                                    procurement.procurement_program_project ??
+                                    undefined
+                                }
+                            >
+                                {procurement.procurement_program_project ??
+                                    'No project description available'}
+                            </h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     const chip =
         'inline-flex items-center rounded-tl-xl rounded-br-xl bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md';
 
@@ -263,12 +320,81 @@ export function Stepper({
     tab,
     postAvailable: available,
     onTab,
+    flat = false,
 }: {
     tab: 1 | 2;
     postAvailable: boolean;
     onTab: (tab: 1 | 2) => void;
+    /** Modal-header look, as the Procurements View modal steps. */
+    flat?: boolean;
 }) {
-    const step = (n: 1 | 2, label: string, enabled: boolean) => (
+    if (flat) {
+        const steps: { n: 1 | 2; label: string; on: boolean }[] = [
+            { n: 1, label: 'Mode of Procurement', on: true },
+            { n: 2, label: 'Post Procurement', on: available || tab === 2 },
+        ];
+
+        return (
+            <ol className="flex flex-wrap items-center gap-y-3 border-t bg-card px-6 py-3">
+                {steps.map((s, i) => {
+                    const done = i === 0 && s.n !== tab && s.on && available;
+
+                    return (
+                        <li
+                            key={s.n}
+                            className={cn(
+                                'flex items-center',
+                                i < steps.length - 1 && 'flex-1',
+                            )}
+                        >
+                            <button
+                                type="button"
+                                disabled={!s.on}
+                                onClick={() => onTab(s.n)}
+                                aria-current={tab === s.n ? 'step' : undefined}
+                                className="flex items-center gap-2 disabled:cursor-not-allowed"
+                            >
+                                <span
+                                    className={cn(
+                                        'flex size-9 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
+                                        tab === s.n
+                                            ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                            : s.on
+                                              ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                              : 'bg-muted text-muted-foreground/60',
+                                    )}
+                                >
+                                    {done ? <Check className="size-4" /> : s.n}
+                                </span>
+                                <span
+                                    className={cn(
+                                        'text-sm font-semibold whitespace-nowrap',
+                                        s.on
+                                            ? 'text-foreground'
+                                            : 'text-muted-foreground/60',
+                                    )}
+                                >
+                                    {s.label}
+                                </span>
+                            </button>
+                            {i === 0 && (
+                                <div
+                                    className={cn(
+                                        'mx-3 h-px flex-1',
+                                        available || tab === 2
+                                            ? 'bg-emerald-500'
+                                            : 'bg-border',
+                                    )}
+                                />
+                            )}
+                        </li>
+                    );
+                })}
+            </ol>
+        );
+    }
+
+    const step =(n: 1 | 2, label: string, enabled: boolean) => (
         <div className="flex items-center">
             <button
                 type="button"
@@ -337,18 +463,30 @@ export function SectionTitle({
     );
 }
 
+/** Roomier, left-aligned input for the form-card layout (per-lot dialog). */
+export const FORM_INPUT =
+    'w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
+
 export function FieldInput({
     field,
     value,
     disabled,
     onChange,
+    variant = 'cell',
 }: {
     field: Field;
     value: string | null;
     disabled: boolean;
     onChange: (value: string | null) => void;
+    /** 'cell': compact table cell (default); 'form': labelled form card. */
+    variant?: 'cell' | 'form';
 }) {
-    const common = { 'aria-label': field.label, disabled, className: INPUT };
+    const form = variant === 'form';
+    const common = {
+        'aria-label': field.label,
+        disabled,
+        className: form ? FORM_INPUT : INPUT,
+    };
 
     switch (field.type) {
         case 'result':
@@ -367,7 +505,7 @@ export function FieldInput({
             return (
                 <textarea
                     {...common}
-                    rows={1}
+                    rows={form ? 3 : 1}
                     value={value ?? ''}
                     placeholder={field.placeholder}
                     onChange={(e) => onChange(e.target.value)}
@@ -391,118 +529,10 @@ export function FieldInput({
                     placeholder={field.placeholder}
                     maxLength={field.key === 'bidding_number' ? 2 : undefined}
                     onChange={(e) => onChange(e.target.value)}
-                    className={cn(INPUT, 'text-right')}
+                    className={form ? FORM_INPUT : cn(INPUT, 'text-right')}
                 />
             );
     }
-}
-
-/** v1's "Edit History Record" modal. */
-export function HistoryDialog({
-    row,
-    modeName,
-    locked,
-    saving,
-    onClose,
-    onSave,
-}: {
-    row: MopRow;
-    modeName: string;
-    locked: boolean;
-    saving: boolean;
-    onClose: () => void;
-    onSave: (row: MopRow) => void;
-}) {
-    const [draft, setDraft] = useState<MopRow>(row);
-    const mode = draft.mode_of_procurement_id;
-    // v1's modal: every bidding field, or the five SVP fields.
-    const fields = FIELDS.filter((f) =>
-        isBidding(mode)
-            ? f.show !== 'svp'
-            : isSvp(mode)
-              ? f.show === 'svp' || f.show === 'both'
-              : false,
-    );
-
-    return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-6xl">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Edit History Record
-                    </DialogTitle>
-                    <DialogDescription>
-                        Mode of Procurement: {modeName}
-                    </DialogDescription>
-                </DialogHeader>
-                {locked && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-                        <Lock className="mt-0.5 size-4" />
-                        <div>
-                            <p className="text-sm font-medium">
-                                Bidding Result Locked
-                            </p>
-                            <p className="text-xs">
-                                Cannot change SUCCESSFUL result because
-                                post-procurement data exists. Special permission
-                                required.
-                            </p>
-                        </div>
-                    </div>
-                )}
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
-                    <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-muted">
-                            <tr>
-                                {fields.map((f) => (
-                                    <th
-                                        key={f.key}
-                                        className="px-2 py-2 text-left font-semibold whitespace-nowrap"
-                                    >
-                                        {f.label}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                {fields.map((f) => (
-                                    <td key={f.key} className="px-2 py-2">
-                                        <FieldInput
-                                            field={f}
-                                            value={draft[f.key]}
-                                            disabled={
-                                                f.type === 'result' && locked
-                                            }
-                                            onChange={(v) =>
-                                                setDraft((d) => ({
-                                                    ...d,
-                                                    [f.key]: v,
-                                                }))
-                                            }
-                                        />
-                                    </td>
-                                ))}
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={() => onSave(draft)}
-                        disabled={saving}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
-                    >
-                        {saving ? <Spinner /> : <Check />}
-                        Save
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
 }
 
 export const POST_FIELDS: {
@@ -734,100 +764,6 @@ export function PostInput({
             onChange={(e) => onChange(e.target.value)}
             className={cn(INPUT, field.type === 'text' && 'text-right')}
         />
-    );
-}
-
-/** v1's Post Procurement Bulk Edit modal: one row of award fields for the picked rows. */
-export function PostBulkDialog({
-    data,
-    labels,
-    noun = 'item',
-    note,
-    suppliers,
-    busy,
-    ask,
-    onChange,
-    onApply,
-    onClose,
-}: {
-    data: Post;
-    labels: string[];
-    noun?: string;
-    note: string;
-    suppliers: Supplier[];
-    busy: boolean;
-    /** v1's "Apply Changes?" question before Apply. */
-    ask?: ConfirmAsk;
-    onChange: (data: Post) => void;
-    onApply: () => void;
-    onClose: () => void;
-}) {
-    const confirm = useConfirm(ask, onApply);
-
-    return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-6xl">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Bulk Edit Post Procurement
-                    </DialogTitle>
-                    <DialogDescription>
-                        {labels.length} {noun}
-                        {labels.length > 1 ? 's' : ''}: {labels.join(', ')}
-                    </DialogDescription>
-                </DialogHeader>
-                <p className="text-xs text-muted-foreground">{note}</p>
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
-                    <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-muted">
-                            <tr>
-                                {POST_FIELDS.map((f) => (
-                                    <th
-                                        key={f.key}
-                                        className="px-2 py-2 text-left font-semibold whitespace-nowrap"
-                                    >
-                                        {f.label}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                {POST_FIELDS.map((f) => (
-                                    <td key={f.key} className="px-2 py-2">
-                                        <PostInput
-                                            field={f}
-                                            value={data[f.key]}
-                                            suppliers={suppliers}
-                                            onChange={(v) =>
-                                                onChange({
-                                                    ...data,
-                                                    [f.key]: v,
-                                                })
-                                            }
-                                        />
-                                    </td>
-                                ))}
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>
-                        Close
-                    </Button>
-                    <Button
-                        onClick={confirm.request}
-                        disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
-                    >
-                        {busy ? <Spinner /> : <Check />}
-                        Apply
-                    </Button>
-                </DialogFooter>
-                {confirm.dialog}
-            </DialogContent>
-        </Dialog>
     );
 }
 

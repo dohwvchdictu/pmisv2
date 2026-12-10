@@ -66,46 +66,61 @@ export function hasSchedule(row: MopRow): boolean {
     );
 }
 
+const BID_POST_REQUIRED: ScheduleField[] = [
+    'bidding_number',
+    'ib_number',
+    'philgeps_posting_ref_no',
+    'ads_post_ib',
+    'list_invited_observers',
+    'obsrvr_eligibility',
+    'obsrvr_sub_open_of_bid',
+    'obsrvr_bid',
+    'obsrvr_post_qual',
+    'eligibility_check',
+    'sub_open_bids',
+    'bid_evaluation_date',
+    'post_qualification_date',
+    'bidding_result',
+    'resolution_number_mop',
+];
+
+const SVP_POST_REQUIRED: ScheduleField[] = [
+    'resolution_number_mop',
+    'rfq_no',
+    'canvass_date',
+    'date_returned_of_canvass',
+    'abstract_of_canvass_date',
+];
+
+/**
+ * The fields a row must have filled for Post Procurement to open (v1
+ * isPostAvailable). Not needed to save: only to unlock the Post step.
+ */
+export function postRequiredFields(
+    mode: number | null | undefined,
+    abc: number | null,
+): ScheduleField[] {
+    if (isBidding(mode)) {
+        return BID_POST_REQUIRED;
+    }
+    if (isSvp(mode)) {
+        return (abc ?? 0) < ABC_THRESHOLD
+            ? SVP_POST_REQUIRED
+            : [...SVP_POST_REQUIRED, 'philgeps_posting_ref_no', 'ads_post_ib'];
+    }
+
+    return [];
+}
+
 /** v1 isPostAvailable. */
 export function postAvailable(rows: MopRow[], abc: number | null): boolean {
     return rows.some((row) => {
         const mode = row.mode_of_procurement_id;
 
-        if (
-            isBidding(mode) &&
-            allFilled(row, [
-                'bidding_number',
-                'ib_number',
-                'philgeps_posting_ref_no',
-                'ads_post_ib',
-                'list_invited_observers',
-                'obsrvr_eligibility',
-                'obsrvr_sub_open_of_bid',
-                'obsrvr_bid',
-                'obsrvr_post_qual',
-                'eligibility_check',
-                'sub_open_bids',
-                'bid_evaluation_date',
-                'post_qualification_date',
-                'bidding_result',
-                'resolution_number_mop',
-            ]) &&
-            row.bidding_result === 'SUCCESSFUL'
-        ) {
-            return true;
-        }
-
         return (
-            isSvp(mode) &&
-            allFilled(row, [
-                'resolution_number_mop',
-                'rfq_no',
-                'canvass_date',
-                'date_returned_of_canvass',
-                'abstract_of_canvass_date',
-            ]) &&
-            ((abc ?? 0) < ABC_THRESHOLD ||
-                allFilled(row, ['philgeps_posting_ref_no', 'ads_post_ib']))
+            (isBidding(mode) || isSvp(mode)) &&
+            allFilled(row, postRequiredFields(mode, abc)) &&
+            (!isBidding(mode) || row.bidding_result === 'SUCCESSFUL')
         );
     });
 }

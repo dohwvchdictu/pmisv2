@@ -13,17 +13,19 @@ import { useState } from 'react';
 import type { ConfirmAsk, Post, Supplier } from '@/components/pmis/mop-shared';
 import {
     FIELDS,
-    FieldInput,
     fieldShown,
+    FORM_INPUT,
     ForwardManyDialog,
-    INPUT,
-    PostBulkDialog,
     SectionTitle,
     SelectionBar,
     Stepper,
     toast,
     useConfirm,
 } from '@/components/pmis/mop-shared';
+import {
+    FieldSections,
+    PostBulkDialog,
+} from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -42,6 +44,7 @@ import {
     hasValue,
     itemHasSchedule,
     postAvailable,
+    postRequiredFields,
 } from '@/lib/mop-rules';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
@@ -1113,107 +1116,116 @@ function BulkDialog({
                         Mode of Procurement permission.
                     </div>
                 )}
-                <div className="max-h-[60vh] overflow-auto rounded-lg border border-border">
-                    <table className="w-full min-w-max text-xs">
-                        <thead className="sticky top-0 bg-muted">
-                            <tr>
-                                <th className="w-12 px-2 py-2 text-center font-semibold">
-                                    Actions
-                                </th>
-                                <th className="w-44 px-2 py-2 text-left font-semibold">
-                                    Mode of Procurement
-                                </th>
-                                {fields.map((f) => (
-                                    <th
-                                        key={f.key}
-                                        className="px-2 py-2 text-left font-semibold whitespace-nowrap"
-                                    >
-                                        {f.label}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td className="px-2 py-2 text-center">
-                                    {showAdd && (
-                                        <button
-                                            type="button"
-                                            disabled={disableInputs}
-                                            onClick={() =>
-                                                onChange({
-                                                    mode: null,
-                                                    values: {},
-                                                    addForm: true,
-                                                })
-                                            }
-                                            aria-label="Add mode"
-                                            title="Add new mode to all selected procurements after applying changes"
-                                            className="inline-flex size-7 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50 disabled:opacity-50"
-                                        >
-                                            <Plus className="size-4" />
-                                        </button>
+                {bulk.mode === 1 && !bulk.addForm && showAdd ? (
+                    // For BAC decision (mode 1): only the Add Mode of Procurement button.
+                    <div className="flex justify-end">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={disableInputs}
+                            onClick={() =>
+                                onChange({
+                                    mode: null,
+                                    values: {},
+                                    addForm: true,
+                                })
+                            }
+                            className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                        >
+                            <Plus />
+                            Add Mode of Procurement
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="pmis-scrollbar max-h-[60vh] space-y-5 overflow-y-auto">
+                        <div className="rounded-lg border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                            <label
+                                htmlFor="bulk-mode"
+                                className="mb-1 block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
+                            >
+                                Mode of Procurement
+                            </label>
+                            <div className="flex items-center gap-3">
+                                <select
+                                    id="bulk-mode"
+                                    value={bulk.mode ?? ''}
+                                    disabled={
+                                        disableInputs ||
+                                        disableMode ||
+                                        (showAdd && !bulk.addForm)
+                                    }
+                                    onChange={(e) => {
+                                        const mode =
+                                            e.target.value === ''
+                                                ? null
+                                                : Number(e.target.value);
+                                        // v1: a new mode starts blank; otherwise the PRs' common values.
+                                        onChange({
+                                            ...bulk,
+                                            mode,
+                                            values: bulk.addForm
+                                                ? {}
+                                                : bulkValues(rows, mode, abc),
+                                        });
+                                    }}
+                                    className={cn(
+                                        FORM_INPUT,
+                                        'min-w-0 flex-1 border-emerald-300 bg-card text-base font-semibold shadow-xs',
                                     )}
-                                </td>
-                                <td className="px-2 py-2">
-                                    <select
-                                        value={bulk.mode ?? ''}
-                                        disabled={
-                                            disableInputs ||
-                                            disableMode ||
-                                            (showAdd && !bulk.addForm)
-                                        }
-                                        aria-label="Mode of procurement"
-                                        onChange={(e) => {
-                                            const mode =
-                                                e.target.value === ''
-                                                    ? null
-                                                    : Number(e.target.value);
-                                            // v1: a new mode starts blank; otherwise the PRs' common values.
+                                >
+                                    <option value="">Select Mode...</option>
+                                    {modes.map((m) => (
+                                        <option key={m.id} value={m.id}>
+                                            {m.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                {showAdd && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={disableInputs}
+                                        onClick={() =>
                                             onChange({
-                                                ...bulk,
-                                                mode,
-                                                values: bulk.addForm
-                                                    ? {}
-                                                    : bulkValues(
-                                                          rows,
-                                                          mode,
-                                                          abc,
-                                                      ),
-                                            });
-                                        }}
-                                        className={INPUT}
+                                                mode: null,
+                                                values: {},
+                                                addForm: true,
+                                            })
+                                        }
+                                        className="shrink-0 border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
                                     >
-                                        <option value="">Select Mode...</option>
-                                        {modes.map((m) => (
-                                            <option key={m.id} value={m.id}>
-                                                {m.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </td>
-                                {fields.map((f) => (
-                                    <td key={f.key} className="px-2 py-2">
-                                        <FieldInput
-                                            field={f}
-                                            value={bulk.values[f.key] ?? null}
-                                            disabled={disableInputs}
-                                            onChange={(v) =>
-                                                onChange({
-                                                    ...bulk,
-                                                    values: {
-                                                        ...bulk.values,
-                                                        [f.key]: v ?? '',
-                                                    },
-                                                })
-                                            }
-                                        />
-                                    </td>
-                                ))}
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                                        <Plus />
+                                        Add Mode of Procurement
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                        {postRequiredFields(bulk.mode, abc).length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                <span className="font-semibold text-red-500">
+                                    *
+                                </span>{' '}
+                                Needed to unlock Post Procurement. Not required
+                                to save: fill in what you have now.
+                            </p>
+                        )}
+                        <FieldSections
+                            fields={fields}
+                            values={bulk.values}
+                            requiredKeys={postRequiredFields(bulk.mode, abc)}
+                            disabled={disableInputs}
+                            onChange={(key, value) =>
+                                onChange({
+                                    ...bulk,
+                                    values: {
+                                        ...bulk.values,
+                                        [key]: value ?? '',
+                                    },
+                                })
+                            }
+                        />
+                    </div>
+                )}
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>
                         Cancel

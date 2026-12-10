@@ -106,7 +106,9 @@ final readonly class SaveLotModes
 
         return match (true) {
             $flags['mopAdded'] => ['title' => 'Mode Added Successfully!', 'text' => 'The mode of procurement has been added.', 'icon' => 'success'],
-            $flags['scheduleAdded'] => ['title' => 'Schedule Added!', 'text' => 'A new bidding schedule has been created.', 'icon' => 'success'],
+            // v1 said "Schedule Added! A new bidding schedule has been created." (also for SVP modes,
+            // and on a first save of any field); user asked for an accurate message, 2026-12-10.
+            $flags['scheduleAdded'] => ['title' => 'Saved!', 'text' => 'The mode of procurement details have been saved.', 'icon' => 'success'],
             $flags['mopUpdated'] || $flags['scheduleUpdated'] => ['title' => 'Updates Saved!', 'text' => 'Changes have been saved successfully.', 'icon' => 'success'],
             default => ['title' => 'No Changes', 'text' => 'No changes were detected.', 'icon' => 'info'],
         };
