@@ -269,6 +269,14 @@ kept for the policies.
       PR number. The saved links were always right.
     - **Totals**: ABC, 2%, 5% and 30% are recomputed on the server from the
       picked PRs and items, not taken from the page.
+    - **Changed (user, 2026-12-10): New and Edit open as a modal over the
+      list** (`?create=1&type=perLot|perItem`, `?edit=id`; see
+      `docs/modal-pattern.md`). The Per Lot / Per Item choice still comes
+      first and now opens the modal. The Select picker loads its results from
+      the list, for the open form's type. v1's page URLs redirect to the list
+      with the modal open; each modal checks the same permission as v1's page.
+      Saving returns to the same list page and filters (v1's Create went to
+      page 1); errors keep the modal open.
 - **Supply**:
     - **`supply_po` columns**: the local copy of the v1 database had not run
       v1's `2026_04_13_000001_alter_supply_po_replace_batch_no_with_new_fields`,

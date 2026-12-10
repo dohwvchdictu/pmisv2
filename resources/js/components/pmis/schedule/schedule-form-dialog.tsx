@@ -1,13 +1,16 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
+    CalendarPlus,
     Check,
     ChevronLeft,
     ChevronRight,
     ListPlus,
+    Pencil,
     Search,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import {
     PmisDate,
     PmisInput,
@@ -46,7 +49,8 @@ type Picker = {
 
 type Option = { value: number | string; label: string };
 
-type Props = {
+/** The `form` prop of the Schedule list (?edit=id, or ?create=1&type=…). */
+export type ScheduleFormData = {
     mode: 'create' | 'edit';
     scheduleId: number | null;
     type: 'perLot' | 'perItem';
@@ -63,9 +67,9 @@ type Props = {
     selected: Pick[];
     statuses: Option[];
     actions: Option[];
-    backQuery: string;
-    picker?: Picker;
 };
+
+export type { Picker as SchedulePicker };
 
 const SELECTED_PER_PAGE = 10;
 
@@ -73,28 +77,53 @@ const peso = (n: number) =>
     `₱ ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 
 /**
- * v1 ScheduleForPrCreatePage / ScheduleForPrEditPage: the schedule, the PRs
- * (Per Lot) or items (Per Item) it covers, and the ABC with 2%, 5% and 30%.
+ * v1 ScheduleForPrCreatePage / ScheduleForPrEditPage as a modal over the
+ * list: the schedule, the PRs (Per Lot) or items (Per Item) it covers, and
+ * the ABC with 2%, 5% and 30%. `picker` is the list's on-demand prop for the
+ * Select dialog; `submitUrl` carries the list's query.
  */
-export default function ScheduleForm({
-    mode,
-    scheduleId,
-    type,
-    schedule,
-    selected: initialSelected,
-    statuses,
-    actions,
-    backQuery,
+export function ScheduleFormDialog({
+    data: {
+        mode,
+        type,
+        schedule,
+        selected: initialSelected,
+        statuses,
+        actions,
+    },
     picker,
-}: Props) {
+    submitUrl,
+    onClose,
+}: {
+    data: ScheduleFormData;
+    picker?: Picker;
+    submitUrl: string;
+    onClose: () => void;
+}) {
     const isEdit = mode === 'edit';
     const isLot = type === 'perLot';
-    const query = backQuery ? `?${backQuery}` : '';
     const form = useForm({ ...schedule, type, ids: [] as number[] });
     const { data, setData, errors } = form;
     const [selected, setSelected] = useState<Pick[]>(initialSelected);
     const [picking, setPicking] = useState(false);
     const [page, setPage] = useState(1);
+    const [confirmingClose, setConfirmingClose] = useState(false);
+
+    // Unsaved changes: the fields, or a different set of PRs / items.
+    const selectionChanged =
+        selected.map((r) => r.id).join() !==
+        initialSelected.map((r) => r.id).join();
+    const requestClose = () => {
+        if (form.processing) {
+            return;
+        }
+
+        if (form.isDirty || selectionChanged) {
+            setConfirmingClose(true);
+        } else {
+            onClose();
+        }
+    };
 
     const total = selected.reduce((sum, row) => sum + row.amount, 0);
     const pages = Math.max(1, Math.ceil(selected.length / SELECTED_PER_PAGE));
@@ -108,6 +137,7 @@ export default function ScheduleForm({
         form.transform((d) => ({ ...d, ids: selected.map((row) => row.id) }));
         const options = {
             preserveScroll: true,
+            preserveState: true,
             onError: (errs: Record<string, string>) =>
                 showAlert({
                     title: 'ERROR!',
@@ -119,218 +149,244 @@ export default function ScheduleForm({
         };
 
         if (isEdit) {
-            form.put(
-                `/schedule-for-procurement/${scheduleId}${query}`,
-                options,
-            );
+            form.put(submitUrl, options);
         } else {
-            form.post('/schedule-for-procurement', options);
+            form.post(submitUrl, options);
         }
     };
 
-    return (
-        <>
-            <Head title="Schedule for PR" />
-            <div className="space-y-6 pb-4">
-                <div className="rounded-xl border border-border bg-card p-5 shadow">
-                    <span className="mb-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                        {isLot ? 'Per Lot' : 'Per Item'}
-                    </span>
-                    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                        <PmisInput
-                            id="ib_number"
-                            label="IB Number"
-                            value={data.ib_number}
-                            onChange={(v) => setData('ib_number', v)}
-                            required
-                            error={errors.ib_number}
-                        />
-                        <PmisDate
-                            id="opening_of_bids"
-                            label="Opening of Bids"
-                            value={data.opening_of_bids}
-                            onChange={(v) => setData('opening_of_bids', v)}
-                            required
-                            error={errors.opening_of_bids}
-                        />
-                        <PmisTextarea
-                            id="project_name"
-                            label="Project Name"
-                            value={data.project_name}
-                            onChange={(v) => setData('project_name', v)}
-                            required
-                            rows={1}
-                            autoResize
-                            colspan="col-span-full"
-                            error={errors.project_name}
-                        />
-                        <PmisYesNoToggle
-                            id="is_framework"
-                            label="Framework"
-                            checked={data.is_framework}
-                            onChange={(v) => setData('is_framework', v)}
-                            colspan="col-span-2"
-                        />
-                        <div className="hidden md:col-span-2 md:block" />
-                        <PmisSelect
-                            id="status_id"
-                            label="Bidding Status"
-                            value={data.status_id}
-                            onChange={(v) =>
-                                setData(
-                                    'status_id',
-                                    v === null ? null : Number(v),
-                                )
-                            }
-                            options={statuses}
-                            error={errors.status_id}
-                        />
-                        <PmisSelect
-                            id="action_taken"
-                            label="Action Taken"
-                            value={data.action_taken}
-                            onChange={(v) =>
-                                setData(
-                                    'action_taken',
-                                    v === null ? null : String(v),
-                                )
-                            }
-                            options={actions}
-                            error={errors.action_taken}
-                        />
-                        <PmisDate
-                            id="next_bidding_schedule"
-                            label="Next Bid Schedule"
-                            value={data.next_bidding_schedule}
-                            onChange={(v) =>
-                                setData('next_bidding_schedule', v || null)
-                            }
-                            error={errors.next_bidding_schedule}
-                        />
-                        <PmisInput
-                            id="document_url"
-                            label="Google Drive Link"
-                            value={data.filepath}
-                            onChange={(v) => setData('filepath', v)}
-                            placeholder="http://example.com/path/to/document.pdf"
-                            required
-                            colspan="col-span-full"
-                            error={errors.filepath}
-                        />
-                    </div>
-                </div>
+    const Icon = isEdit ? Pencil : CalendarPlus;
 
-                <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <Button
-                            type="button"
-                            onClick={() => setPicking(true)}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
-                        >
-                            <ListPlus />
-                            Select
-                        </Button>
-                        <div className="flex flex-wrap gap-3">
-                            <PmisReadonlyInput
-                                id="total_abc"
-                                label="Total ABC"
-                                value={peso(total)}
-                                textAlign="right"
-                                colspan="w-40"
+    return (
+        <Dialog open onOpenChange={(open) => !open && requestClose()}>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-6xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+                        <Icon className="size-5" />
+                        {isEdit ? 'Edit Schedule' : 'New Schedule'}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {isLot ? 'Per Lot' : 'Per Item'}
+                        {isEdit && schedule.ib_number && (
+                            <>
+                                {' '}
+                                · IB No.{' '}
+                                <span className="font-semibold text-foreground">
+                                    {schedule.ib_number}
+                                </span>
+                            </>
+                        )}{' '}
+                        · Fields marked * are required.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto bg-muted/30 p-5">
+                    <div className="rounded-xl border border-border bg-card p-5 shadow">
+                        <span className="mb-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            {isLot ? 'Per Lot' : 'Per Item'}
+                        </span>
+                        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                            <PmisInput
+                                id="ib_number"
+                                label="IB Number"
+                                value={data.ib_number}
+                                onChange={(v) => setData('ib_number', v)}
+                                required
+                                error={errors.ib_number}
                             />
-                            <PmisReadonlyInput
-                                id="two_percent"
-                                label="2%"
-                                value={peso(total * 0.02)}
-                                textAlign="right"
-                                colspan="w-36"
+                            <PmisDate
+                                id="opening_of_bids"
+                                label="Opening of Bids"
+                                value={data.opening_of_bids}
+                                onChange={(v) => setData('opening_of_bids', v)}
+                                required
+                                error={errors.opening_of_bids}
                             />
-                            <PmisReadonlyInput
-                                id="five_percent"
-                                label="5%"
-                                value={peso(total * 0.05)}
-                                textAlign="right"
-                                colspan="w-36"
+                            <PmisTextarea
+                                id="project_name"
+                                label="Project Name"
+                                value={data.project_name}
+                                onChange={(v) => setData('project_name', v)}
+                                required
+                                rows={1}
+                                autoResize
+                                colspan="col-span-full"
+                                error={errors.project_name}
                             />
-                            <PmisReadonlyInput
-                                id="thirty_percent"
-                                label="30%"
-                                value={peso(total * 0.3)}
-                                textAlign="right"
-                                colspan="w-36"
+                            <PmisYesNoToggle
+                                id="is_framework"
+                                label="Framework"
+                                checked={data.is_framework}
+                                onChange={(v) => setData('is_framework', v)}
+                                colspan="col-span-2"
+                            />
+                            <div className="hidden md:col-span-2 md:block" />
+                            <PmisSelect
+                                id="status_id"
+                                label="Bidding Status"
+                                value={data.status_id}
+                                onChange={(v) =>
+                                    setData(
+                                        'status_id',
+                                        v === null ? null : Number(v),
+                                    )
+                                }
+                                options={statuses}
+                                error={errors.status_id}
+                            />
+                            <PmisSelect
+                                id="action_taken"
+                                label="Action Taken"
+                                value={data.action_taken}
+                                onChange={(v) =>
+                                    setData(
+                                        'action_taken',
+                                        v === null ? null : String(v),
+                                    )
+                                }
+                                options={actions}
+                                error={errors.action_taken}
+                            />
+                            <PmisDate
+                                id="next_bidding_schedule"
+                                label="Next Bid Schedule"
+                                value={data.next_bidding_schedule}
+                                onChange={(v) =>
+                                    setData('next_bidding_schedule', v || null)
+                                }
+                                error={errors.next_bidding_schedule}
+                            />
+                            <PmisInput
+                                id="document_url"
+                                label="Google Drive Link"
+                                value={data.filepath}
+                                onChange={(v) => setData('filepath', v)}
+                                placeholder="http://example.com/path/to/document.pdf"
+                                required
+                                colspan="col-span-full"
+                                error={errors.filepath}
                             />
                         </div>
                     </div>
 
-                    {selected.length > 0 && (
-                        <>
-                            <h3 className="text-sm font-semibold text-foreground/80">
-                                {isLot ? 'Selected PR' : 'Selected Items'}
-                            </h3>
-                            <PickTable
-                                rows={shown}
-                                isLot={isLot}
-                                onRemove={(id) =>
-                                    setSelected((s) =>
-                                        s.filter((r) => r.id !== id),
-                                    )
-                                }
-                            />
-                            {pages > 1 && (
-                                <Pager
-                                    from={(current - 1) * SELECTED_PER_PAGE + 1}
-                                    to={Math.min(
-                                        current * SELECTED_PER_PAGE,
-                                        selected.length,
-                                    )}
-                                    total={selected.length}
-                                    page={current}
-                                    lastPage={pages}
-                                    onPage={setPage}
+                    <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow">
+                        <div className="flex flex-wrap items-end justify-between gap-4">
+                            <Button
+                                type="button"
+                                onClick={() => setPicking(true)}
+                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                <ListPlus />
+                                Select
+                            </Button>
+                            <div className="flex flex-wrap gap-3">
+                                <PmisReadonlyInput
+                                    id="total_abc"
+                                    label="Total ABC"
+                                    value={peso(total)}
+                                    textAlign="right"
+                                    colspan="w-40"
                                 />
-                            )}
-                        </>
-                    )}
-                </div>
-            </div>
+                                <PmisReadonlyInput
+                                    id="two_percent"
+                                    label="2%"
+                                    value={peso(total * 0.02)}
+                                    textAlign="right"
+                                    colspan="w-36"
+                                />
+                                <PmisReadonlyInput
+                                    id="five_percent"
+                                    label="5%"
+                                    value={peso(total * 0.05)}
+                                    textAlign="right"
+                                    colspan="w-36"
+                                />
+                                <PmisReadonlyInput
+                                    id="thirty_percent"
+                                    label="30%"
+                                    value={peso(total * 0.3)}
+                                    textAlign="right"
+                                    colspan="w-36"
+                                />
+                            </div>
+                        </div>
 
-            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
-                {isEdit && (
+                        {selected.length > 0 && (
+                            <>
+                                <h3 className="text-sm font-semibold text-foreground/80">
+                                    {isLot ? 'Selected PR' : 'Selected Items'}
+                                </h3>
+                                <PickTable
+                                    rows={shown}
+                                    isLot={isLot}
+                                    onRemove={(id) =>
+                                        setSelected((s) =>
+                                            s.filter((r) => r.id !== id),
+                                        )
+                                    }
+                                />
+                                {pages > 1 && (
+                                    <Pager
+                                        from={
+                                            (current - 1) * SELECTED_PER_PAGE +
+                                            1
+                                        }
+                                        to={Math.min(
+                                            current * SELECTED_PER_PAGE,
+                                            selected.length,
+                                        )}
+                                        total={selected.length}
+                                        page={current}
+                                        lastPage={pages}
+                                        onPage={setPage}
+                                    />
+                                )}
+                            </>
+                        )}
+                    </div>
+                </div>
+
+                <DialogFooter className="shrink-0 border-t border-border bg-background px-6 py-4">
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() =>
-                            router.get(`/schedule-for-procurement${query}`)
-                        }
+                        onClick={requestClose}
+                        disabled={form.processing}
                     >
                         Cancel
                     </Button>
-                )}
-                <Button
-                    type="button"
-                    onClick={save}
-                    disabled={form.processing}
-                    className="bg-emerald-600 text-white hover:bg-emerald-700"
-                >
-                    {form.processing ? <Spinner /> : <Check />}
-                    Save
-                </Button>
-            </div>
+                    <Button
+                        type="button"
+                        onClick={save}
+                        disabled={form.processing}
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        {form.processing ? <Spinner /> : <Check />}
+                        Save
+                    </Button>
+                </DialogFooter>
 
-            {picking && (
-                <PickerDialog
-                    isLot={isLot}
-                    picker={picker}
-                    initial={selected}
-                    onClose={() => setPicking(false)}
-                    onSelect={(rows) => {
-                        setSelected(rows);
-                        setPage(1);
-                        setPicking(false);
-                    }}
+                {/* Nested dialogs stay inside this one's content (Radix children). */}
+                {picking && (
+                    <PickerDialog
+                        isLot={isLot}
+                        picker={picker}
+                        initial={selected}
+                        onClose={() => setPicking(false)}
+                        onSelect={(rows) => {
+                            setSelected(rows);
+                            setPage(1);
+                            setPicking(false);
+                        }}
+                    />
+                )}
+                <DiscardChangesDialog
+                    open={confirmingClose}
+                    onKeepEditing={() => setConfirmingClose(false)}
+                    onDiscard={onClose}
                 />
-            )}
-        </>
+            </DialogContent>
+        </Dialog>
     );
 }
 

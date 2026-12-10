@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     CalendarPlus,
     CheckCircle2,
@@ -12,6 +12,11 @@ import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { Amount, LastUpdated } from '@/components/pmis/cells';
 import { PageHeader } from '@/components/pmis/page-header';
+import type {
+    ScheduleFormData,
+    SchedulePicker,
+} from '@/components/pmis/schedule/schedule-form-dialog';
+import { ScheduleFormDialog } from '@/components/pmis/schedule/schedule-form-dialog';
 import type { StatusTone } from '@/components/pmis/status-badge';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
@@ -49,9 +54,63 @@ type Row = {
     last_updated: string | null;
 };
 
-type Props = { schedules: Paginated<Row>; table: TableState };
+type Props = {
+    schedules: Paginated<Row>;
+    table: TableState;
+    /** The form modal, while the URL has ?create=1&type=… or ?edit=id. */
+    form: ScheduleFormData | null;
+    /** Its Select picker's results, loaded on demand. */
+    picker?: SchedulePicker;
+};
 
 const PERM = 'schedule::for::procurement';
+
+/** URL param that opens a modal over the list, and the prop it fills. */
+const DIALOGS = { edit: 'form', create: 'form' } as const;
+type DialogParam = keyof typeof DIALOGS;
+
+/** The current query without any modal params (or the picker's). */
+function listQuery(): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+    for (const param of [
+        ...Object.keys(DIALOGS),
+        'type',
+        'picker_search',
+        'picker_page',
+    ]) {
+        delete query[param];
+    }
+
+    return query;
+}
+
+/**
+ * Open a modal: the URL gets ?{param}=id (plus `extra`, e.g. the chosen
+ * type) and only its prop is fetched.
+ */
+function openDialog(
+    param: DialogParam,
+    id: string,
+    extra: Record<string, string> = {},
+): void {
+    router.get(
+        window.location.pathname,
+        { ...listQuery(), [param]: id, ...extra },
+        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
+    );
+}
+
+/** Close it: drop the param (replacing the history entry). */
+function closeDialog(param: DialogParam): void {
+    router.get(window.location.pathname, listQuery(), {
+        only: [DIALOGS[param]],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 /** v1 bidding status colours, folded into the shared badge tones. */
 function statusTone(status: string): StatusTone {
@@ -76,11 +135,14 @@ function statusTone(status: string): StatusTone {
 }
 
 /** v1 ScheduleForPrIndexPage. */
-export default function ScheduleIndex({ schedules, table }: Props) {
+export default function ScheduleIndex({
+    schedules,
+    table,
+    form,
+    picker,
+}: Props) {
     const can = useCan();
     const [choosing, setChoosing] = useState(false);
-    const listQuery =
-        typeof window === 'undefined' ? '' : window.location.search;
 
     const columns: DataTableColumn<Row>[] = [
         {
@@ -89,8 +151,8 @@ export default function ScheduleIndex({ schedules, table }: Props) {
             cell: ({ row }) => (
                 <div className="w-8">
                     <RowMenu
+                        id={row.original.id}
                         fileLink={row.original.google_drive_link}
-                        editHref={`/schedule-for-procurement/${row.original.id}/edit${listQuery}`}
                         can={can}
                     />
                 </div>
@@ -275,48 +337,78 @@ export default function ScheduleIndex({ schedules, table }: Props) {
                             creating schedule for.
                         </DialogDescription>
                     </DialogHeader>
+                    {/* The choice opens the New modal for that type. */}
                     <div className="grid grid-cols-2 gap-3">
-                        <Button asChild variant="outline" className="h-12">
-                            <Link href="/schedule-for-procurement/create?type=perLot">
-                                Per Lot
-                            </Link>
-                        </Button>
-                        <Button asChild variant="outline" className="h-12">
-                            <Link href="/schedule-for-procurement/create?type=perItem">
-                                Per Item
-                            </Link>
-                        </Button>
+                        {(
+                            [
+                                ['perLot', 'Per Lot'],
+                                ['perItem', 'Per Item'],
+                            ] as const
+                        ).map(([type, label]) => (
+                            <Button
+                                key={type}
+                                variant="outline"
+                                className="h-12"
+                                onClick={() => {
+                                    setChoosing(false);
+                                    openDialog('create', '1', { type });
+                                }}
+                            >
+                                {label}
+                            </Button>
+                        ))}
                     </div>
                 </DialogContent>
             </Dialog>
+
+            {form && (
+                <ScheduleFormDialog
+                    key={`${form.mode}-${form.scheduleId ?? 'new'}`}
+                    data={form}
+                    picker={picker}
+                    // The list's query rides along: saving returns to the same page.
+                    submitUrl={
+                        form.mode === 'edit'
+                            ? `/schedule-for-procurement/${form.scheduleId}${window.location.search}`
+                            : `/schedule-for-procurement${window.location.search}`
+                    }
+                    // The mode is also the URL param (create / edit).
+                    onClose={() => closeDialog(form.mode)}
+                />
+            )}
         </>
     );
 }
 
 function RowMenu({
+    id,
     fileLink,
-    editHref,
     can,
 }: {
+    id: number;
     fileLink: string | null;
-    editHref: string;
     can: (permission: string) => boolean;
 }) {
-    const links = [
+    // "View File" opens the Drive link (external); Edit opens the modal.
+    const links: {
+        label: string;
+        icon: typeof ExternalLink;
+        tone: string;
+        href?: string;
+        onSelect?: () => void;
+    }[] = [
         can(`view_${PERM}`) &&
             fileLink && {
                 href: fileLink,
                 label: 'View File',
                 icon: ExternalLink,
                 tone: 'text-blue-600 dark:text-blue-400',
-                external: true,
             },
         can(`edit_${PERM}`) && {
-            href: editHref,
+            onSelect: () => openDialog('edit', String(id)),
             label: 'Edit',
             icon: Pencil,
             tone: 'text-amber-600 dark:text-amber-400',
-            external: false,
         },
     ].filter((link) => !!link);
 
@@ -337,9 +429,9 @@ function RowMenu({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-48">
-                {links.map((link) => (
-                    <DropdownMenuItem key={link.label} asChild>
-                        {link.external ? (
+                {links.map((link) =>
+                    link.href ? (
+                        <DropdownMenuItem key={link.label} asChild>
                             <a
                                 href={link.href}
                                 target="_blank"
@@ -351,19 +443,18 @@ function RowMenu({
                                 />
                                 {link.label}
                             </a>
-                        ) : (
-                            <Link
-                                href={link.href}
-                                className="cursor-pointer gap-2.5 font-medium"
-                            >
-                                <link.icon
-                                    className={cn('size-4', link.tone)}
-                                />
-                                {link.label}
-                            </Link>
-                        )}
-                    </DropdownMenuItem>
-                ))}
+                        </DropdownMenuItem>
+                    ) : (
+                        <DropdownMenuItem
+                            key={link.label}
+                            onSelect={link.onSelect}
+                            className="cursor-pointer gap-2.5 font-medium"
+                        >
+                            <link.icon className={cn('size-4', link.tone)} />
+                            {link.label}
+                        </DropdownMenuItem>
+                    ),
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

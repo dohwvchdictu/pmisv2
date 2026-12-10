@@ -58,6 +58,42 @@ class ScheduleForPrTest extends TestCase
         $other = User::factory()->create();
         $this->actingAs($other)->get('/schedule-for-procurement')->assertForbidden();
         $this->actingAs($other)->get('/schedule-for-procurement/create?type=perLot')->assertForbidden();
+
+        // The Edit modal checks the same permission as v1's page.
+        $schedule = ScheduleForProcurement::query()->create([...$this->form, 'google_drive_link' => 'x', 'ABC' => 0]);
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_any_'.self::PERM);
+        $this->actingAs($viewer)->get("/schedule-for-procurement/{$schedule->id}/edit")->assertForbidden();
+        $this->actingAs($viewer)->get("/schedule-for-procurement?edit={$schedule->id}")->assertForbidden();
+        $this->actingAs($this->user)->get('/schedule-for-procurement?edit=999999')->assertNotFound();
+        $this->actingAs($this->user)->get('/schedule-for-procurement?edit=abc')->assertNotFound();
+    }
+
+    public function test_v1_create_url_opens_the_new_modal_for_the_chosen_type(): void
+    {
+        $this->actingAs($this->user)
+            ->get('/schedule-for-procurement/create?type=perItem&page=2')
+            ->assertRedirect('/schedule-for-procurement?type=perItem&page=2&create=1');
+
+        Procurement::factory()->create(['procurement_type' => 'perLot']);
+        $item = Procurement::factory()->perItem()->create();
+        PrItem::factory()->create(['procID' => $item->procID, 'prItemID' => $item->procID.'-1']);
+
+        $this->actingAs($this->user)
+            ->get('/schedule-for-procurement?create=1&type=perItem')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('schedule-for-pr/index')
+                ->where('form.mode', 'create')
+                ->where('form.type', 'perItem')
+                ->where('form.schedule.ib_number', '')
+                ->has('form.selected', 0)
+                // The picker lists the chosen type: the one Per Item item.
+                ->reloadOnly('picker', fn (Assert $reload): Assert => $reload->has('picker.rows', 1)));
+
+        // The New modal checks the same permission as v1's page.
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_any_'.self::PERM);
+        $this->actingAs($viewer)->get('/schedule-for-procurement?create=1&type=perLot')->assertForbidden();
     }
 
     public function test_create_per_lot_saves_totals_and_links(): void
@@ -66,9 +102,10 @@ class ScheduleForPrTest extends TestCase
         $a = Procurement::factory()->create(['pr_number' => '2026-0001', 'abc' => 100000]);
         $b = Procurement::factory()->create(['pr_number' => '2026-0002', 'abc' => 50000.50]);
 
+        // Saved from the modal: back to the list's page, modal closed.
         $this->actingAs($this->user)
-            ->post('/schedule-for-procurement', [...$this->form, 'status_id' => $status->id, 'type' => 'perLot', 'ids' => [$this->rowId($a), $this->rowId($b)]])
-            ->assertRedirect('/schedule-for-procurement');
+            ->post('/schedule-for-procurement?page=2&create=1&type=perLot', [...$this->form, 'status_id' => $status->id, 'type' => 'perLot', 'ids' => [$this->rowId($a), $this->rowId($b)]])
+            ->assertRedirect('/schedule-for-procurement?page=2');
 
         $schedule = ScheduleForProcurement::query()->where('ib_number', 'IB-2026-001')->firstOrFail();
         $this->assertSame('150000.50', (string) $schedule->getRawOriginal('ABC'));
@@ -122,8 +159,11 @@ class ScheduleForPrTest extends TestCase
     {
         ScheduleForProcurement::query()->create([...$this->form, 'google_drive_link' => 'x', 'ABC' => 0]);
 
+        // Errors keep the New modal open.
         $this->actingAs($this->user)
-            ->post('/schedule-for-procurement', [...$this->form, 'filepath' => 'nope', 'type' => 'perLot'])
+            ->from('/schedule-for-procurement?create=1&type=perLot')
+            ->post('/schedule-for-procurement?create=1&type=perLot', [...$this->form, 'filepath' => 'nope', 'type' => 'perLot'])
+            ->assertRedirect('/schedule-for-procurement?create=1&type=perLot')
             ->assertSessionHasErrors([
                 'ib_number' => 'The IB Number has already been taken.',
                 'filepath' => 'The Google Drive Link field must be a valid URL.',
@@ -140,18 +180,36 @@ class ScheduleForPrTest extends TestCase
             ->post('/schedule-for-procurement', [...$this->form, 'type' => 'perItem', 'ids' => [$this->rowId($one), $this->rowId($two)]]);
         $schedule = ScheduleForProcurement::query()->firstOrFail();
 
+        // v1's page URL opens the Edit modal on the list, keeping its query.
         $this->actingAs($this->user)
             ->get("/schedule-for-procurement/{$schedule->id}/edit?page=2")
-            ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('schedule-for-pr/form')
-                ->where('type', 'perItem')
-                ->where('schedule.opening_of_bids', '2026-12-15')
-                ->has('selected', 2)
-                ->where('selected.0.pr_number', '2026-0009')
-                ->reloadOnly('picker', fn (Assert $reload): Assert => $reload->has('picker.rows', 2)));
+            ->assertRedirect("/schedule-for-procurement?page=2&edit={$schedule->id}");
 
         $this->actingAs($this->user)
-            ->put("/schedule-for-procurement/{$schedule->id}?page=2", [...$this->form, 'project_name' => 'Renamed', 'type' => 'perItem', 'ids' => [$this->rowId($two)]])
+            ->get('/schedule-for-procurement')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('form', null)->missing('picker'));
+
+        $this->actingAs($this->user)
+            ->get("/schedule-for-procurement?page=2&edit={$schedule->id}")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('schedule-for-pr/index')
+                ->where('form.mode', 'edit')
+                ->where('form.type', 'perItem')
+                ->where('form.schedule.opening_of_bids', '2026-12-15')
+                ->has('form.selected', 2)
+                ->where('form.selected.0.pr_number', '2026-0009')
+                // The Select picker loads from the list, for the schedule's type.
+                ->reloadOnly('picker', fn (Assert $reload): Assert => $reload->has('picker.rows', 2)));
+
+        // A validation error keeps the modal open.
+        $this->actingAs($this->user)
+            ->from("/schedule-for-procurement?page=2&edit={$schedule->id}")
+            ->put("/schedule-for-procurement/{$schedule->id}?page=2&edit={$schedule->id}", [...$this->form, 'filepath' => 'nope', 'type' => 'perItem'])
+            ->assertRedirect("/schedule-for-procurement?page=2&edit={$schedule->id}");
+
+        // Saved: back to the list's page, modal (and picker search) closed.
+        $this->actingAs($this->user)
+            ->put("/schedule-for-procurement/{$schedule->id}?page=2&edit={$schedule->id}&picker_search=x&picker_page=2", [...$this->form, 'project_name' => 'Renamed', 'type' => 'perItem', 'ids' => [$this->rowId($two)]])
             ->assertRedirect('/schedule-for-procurement?page=2');
 
         $schedule->refresh();

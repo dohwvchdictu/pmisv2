@@ -27,10 +27,11 @@ dashboard division panel already use.
 
 ## Modules converted
 
-| Module          | Date       | Modals                                                                  | Notes                                                                                                                                                               |
-| --------------- | ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Procurements    | 2026-12-10 | Create, Edit, Update Status, View (wide)                                | Reference implementation (below). View keeps a full-page fallback.                                                                                                  |
-| BAC Approved PR | 2026-12-10 | New, Edit, View in **one** modal; PR number → Procurements View Details | Small-module variant (section 2b) and another module's modal (2c). No View fallback (no role has `view_` without `view_any_`). PR No. locked on Edit; no autofocus. |
+| Module                   | Date       | Modals                                                                  | Notes                                                                                                                                                               |
+| ------------------------ | ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procurements             | 2026-12-10 | Create, Edit, Update Status, View (wide)                                | Reference implementation (below). View keeps a full-page fallback.                                                                                                  |
+| BAC Approved PR          | 2026-12-10 | New, Edit, View in **one** modal; PR number → Procurements View Details | Small-module variant (section 2b) and another module's modal (2c). No View fallback (no role has `view_` without `view_any_`). PR No. locked on Edit; no autofocus. |
+| Schedule for Procurement | 2026-12-10 | New, Edit in one modal (with the Select picker inside)                  | Section 2d: type chosen first, picker results served by the list. No View screen.                                                                                   |
 
 ## 2. Reference implementation (Procurements)
 
@@ -82,6 +83,26 @@ Any list can show the Procurements View Details modal over itself:
   PR-number chip an `<a href="/<list>?<param>=ID">` with the plain-click
   intercept (only when `can('view_procurement')`).
 - Never copy the modal or its data code: both live in one place for every list.
+
+## 2d. A choice before the modal, and a picker inside it (Schedule for Procurement)
+
+- **Choice first** (Per Lot / Per Item): keep the small choice dialog; its
+  buttons call `openDialog('create', '1', { type })` — `openDialog` takes an
+  `extra` params object. `listQuery()` and the server's success redirect also
+  drop `type`.
+- **A picker inside the modal** (v1 SelectModal) reloads an `Inertia::optional`
+  prop. The reload hits the **list** URL, so the list must serve it:
+  `'picker' => Inertia::optional(fn () => $this->picker($request, $this->dialogType($request)))`,
+  where `dialogType()` reads the open form (the edited record's type, or
+  `?type=` on create). Its params (`picker_search`, `picker_page`) land in the
+  URL, so strip them in `listQuery()` and the success redirect too
+  (`DIALOG_PARAMS` in `ScheduleForPrController`).
+- The picker dialog is nested: render it inside the form modal's
+  `DialogContent`, next to `DiscardChangesDialog`.
+- "Unsaved changes" includes the picked rows, not just `form.isDirty`
+  (compare the selected IDs with the initial ones).
+- Files: `components/pmis/schedule/schedule-form-dialog.tsx`,
+  `app/Http/Controllers/Schedules/ScheduleForPrController.php`.
 
 ## 3. Server side
 
@@ -380,6 +401,12 @@ asks), and update this file.
 - New: no autofocus, so PR No. is not pre-selected. Edit: PR No. locked
   (`PmisReadonlyInput`); only the document URL and remarks change.
 - PR number opens the Procurements View Details modal (`?pr=`).
+
+**Schedule for Procurement**
+
+- New and Edit in one modal (`schedule-form-dialog.tsx`); the Per Lot / Per
+  Item choice opens it; the Select picker is served by the list; old URLs
+  redirect; saving returns to the same list page.
 
 **Shared code**
 

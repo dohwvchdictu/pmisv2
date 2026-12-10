@@ -16,7 +16,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,6 +42,9 @@ class ScheduleForPrController extends Controller
 
     /** v1's Action Taken choices. */
     private const array ACTIONS = ['Done', 'Rebid', 'Cancelled'];
+
+    /** URL params of the form modal and its picker (dropped when a save closes it). */
+    private const array DIALOG_PARAMS = ['edit', 'create', 'type', 'picker_search', 'picker_page'];
 
     private const array ATTRIBUTES = [
         'ib_number' => 'IB Number',
@@ -92,26 +97,88 @@ class ScheduleForPrController extends Controller
         return Inertia::render('schedule-for-pr/index', [
             'schedules' => JsonResource::collection($schedules),
             'table' => DataTable::state($request, '-created_at', self::PER_PAGE_OPTIONS, 10),
+            // The form modal, open while the URL has ?create=1&type=… or ?edit=id.
+            'form' => fn (): ?array => $this->formDialog($request),
+            // v1 SelectModal results for the open form's type: loaded when its
+            // picker opens, searches or pages.
+            'picker' => Inertia::optional(fn (): array => $this->picker($request, $this->dialogType($request))),
         ]);
     }
 
     /**
-     * v1 ScheduleForPrCreatePage (?type=perLot|perItem, chosen on the list).
+     * The form modal's data, or null when closed: New for ?create=1&type=…
+     * (the type chosen on the list), Edit for ?edit=id, with the same
+     * permissions as v1's pages.
+     *
+     * @return array<string, mixed>|null
      */
-    public function create(Request $request): Response
+    private function formDialog(Request $request): ?array
+    {
+        if ($request->boolean('create')) {
+            abort_unless(Gate::allows('create_schedule::for::procurement'), 403);
+
+            return $this->formData($this->dialogType($request), null, [
+                'ib_number' => '',
+                'opening_of_bids' => null,
+                'project_name' => '',
+                'is_framework' => false,
+                'status_id' => null,
+                'action_taken' => null,
+                'next_bidding_schedule' => null,
+                'filepath' => '',
+            ], []);
+        }
+
+        $schedule = $this->editing($request);
+        if (! $schedule instanceof ScheduleForProcurement) {
+            return null;
+        }
+
+        abort_unless(Gate::allows('edit_schedule::for::procurement'), 403);
+
+        return $this->editForm($schedule);
+    }
+
+    /** The schedule in the Edit modal (?edit=id); unknown or non-numeric id: 404. */
+    private function editing(Request $request): ?ScheduleForProcurement
+    {
+        $id = $request->query('edit');
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        abort_unless(ctype_digit($id), 404);
+
+        return ScheduleForProcurement::query()->findOrFail((int) $id);
+    }
+
+    /** The open form's procurement type (for its picker). */
+    private function dialogType(Request $request): string
+    {
+        $schedule = $this->editing($request);
+
+        return $schedule instanceof ScheduleForProcurement
+            ? $this->scheduleType($schedule)
+            : ($request->query('type') === 'perItem' ? 'perItem' : 'perLot');
+    }
+
+    /** v1: a schedule's type comes from its first linked row. */
+    private function scheduleType(ScheduleForProcurement $schedule): string
+    {
+        $first = $schedule->items()->orderBy('id')->first();
+
+        return $first instanceof ScheduleForProcurementItems && $first->itemable_type === 'perItem' ? 'perItem' : 'perLot';
+    }
+
+    /**
+     * v1 ScheduleForPrCreatePage (?type=perLot|perItem, chosen on the list):
+     * now the list with the New modal open (?create=1&type=…).
+     */
+    public function create(Request $request): RedirectResponse
     {
         $type = $request->query('type') === 'perItem' ? 'perItem' : 'perLot';
 
-        return $this->form($request, $type, null, [
-            'ib_number' => '',
-            'opening_of_bids' => null,
-            'project_name' => '',
-            'is_framework' => false,
-            'status_id' => null,
-            'action_taken' => null,
-            'next_bidding_schedule' => null,
-            'filepath' => '',
-        ], []);
+        return to_route('schedule-for-procurement.index', [...$request->query(), 'create' => 1, 'type' => $type]);
     }
 
     public function store(Request $request, SaveSchedule $save): RedirectResponse
@@ -122,20 +189,31 @@ class ScheduleForPrController extends Controller
         $save->handle(null, $data, $type, $this->ids($request));
         Alert::success('Saved!', 'Your schedule has been created successfully.');
 
-        return to_route('schedule-for-procurement.index');
+        // Back to the list's page, modal (and picker search) closed.
+        return to_route('schedule-for-procurement.index', Arr::except($request->query(), self::DIALOG_PARAMS));
     }
 
     /**
-     * v1 ScheduleForPrEditPage: the type comes from the first linked row.
+     * v1 ScheduleForPrEditPage: now the list with the Edit modal open
+     * (?edit=id), keeping the list's query.
      */
-    public function edit(Request $request, int $id): Response
+    public function edit(Request $request, int $id): RedirectResponse
     {
-        $schedule = ScheduleForProcurement::query()->findOrFail($id);
-        $links = $schedule->items()->orderBy('id')->get();
-        $first = $links->first();
-        $type = $first instanceof ScheduleForProcurementItems && $first->itemable_type === 'perItem' ? 'perItem' : 'perLot';
+        ScheduleForProcurement::query()->findOrFail($id);
 
-        $uids = $links->pluck('itemable_UID')->all();
+        return to_route('schedule-for-procurement.index', [...$request->query(), 'edit' => $id]);
+    }
+
+    /**
+     * v1 ScheduleForPrEditPage's form: the schedule and the PRs / items it
+     * covers, in link order.
+     *
+     * @return array<string, mixed>
+     */
+    private function editForm(ScheduleForProcurement $schedule): array
+    {
+        $type = $this->scheduleType($schedule);
+        $uids = $schedule->items()->orderBy('id')->pluck('itemable_UID')->all();
         $selected = $type === 'perItem'
             ? PrItem::query()->with('procurement:procID,pr_number')->whereIn('prItemID', $uids)->get()
                 ->sortBy(fn (PrItem $item): int => (int) array_search($item->prItemID, $uids, true))
@@ -144,7 +222,7 @@ class ScheduleForPrController extends Controller
                 ->sortBy(fn (Procurement $p): int => (int) array_search($p->procID, $uids, true))
                 ->map(fn (Procurement $p): array => $this->lotRow($p));
 
-        return $this->form($request, $type, $schedule, [
+        return $this->formData($type, $schedule, [
             'ib_number' => $schedule->ib_number,
             'opening_of_bids' => $this->date($schedule->opening_of_bids, 'Y-m-d'),
             'project_name' => $schedule->project_name,
@@ -165,16 +243,20 @@ class ScheduleForPrController extends Controller
         $save->handle($schedule, $data, $type, $this->ids($request));
         Alert::success('Updated!', 'The schedule has been updated successfully.');
 
-        return to_route('schedule-for-procurement.index', $request->query());
+        // Back to the list's page, modal closed (and the picker's search gone).
+        return to_route('schedule-for-procurement.index', Arr::except($request->query(), self::DIALOG_PARAMS));
     }
 
     /**
+     * The form modal's data.
+     *
      * @param  array<string, mixed>  $values
      * @param  list<array<string, mixed>>  $selected
+     * @return array<string, mixed>
      */
-    private function form(Request $request, string $type, ?ScheduleForProcurement $schedule, array $values, array $selected): Response
+    private function formData(string $type, ?ScheduleForProcurement $schedule, array $values, array $selected): array
     {
-        return Inertia::render('schedule-for-pr/form', [
+        return [
             'mode' => $schedule instanceof ScheduleForProcurement ? 'edit' : 'create',
             'scheduleId' => $schedule?->getKey(),
             'type' => $type,
@@ -184,10 +266,7 @@ class ScheduleForPrController extends Controller
                 ->map(fn (BiddingStatus $s): array => ['value' => (int) $s->getKey(), 'label' => (string) $s->getAttribute('name')])
                 ->all()),
             'actions' => array_map(fn (string $a): array => ['value' => $a, 'label' => $a], self::ACTIONS),
-            'backQuery' => $schedule instanceof ScheduleForProcurement ? http_build_query($request->query()) : '',
-            // v1 SelectModal: loaded when the picker opens or searches.
-            'picker' => Inertia::optional(fn (): array => $this->picker($request, $type)),
-        ]);
+        ];
     }
 
     /**
