@@ -177,9 +177,9 @@ class PmuTest extends TestCase
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
 
         $this->actingAs($this->user)
-            ->from('/pmu/NOA-1/edit')
+            ->from('/pmu?edit=NOA-1')
             ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'contract_amount' => '4000'])
-            ->assertRedirect('/pmu/NOA-1/edit');
+            ->assertRedirect('/pmu?edit=NOA-1');
         $this->assertDatabaseMissing('pmu_po', ['ref_id' => $a->procID]);
         $this->assertSame('Contract Amount Mismatch', session('inertia.flash_data')['alert']['title'] ?? null);
 
@@ -232,11 +232,36 @@ class PmuTest extends TestCase
         $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'received_remarks' => 'Missing NTP']);
 
         $this->actingAs($this->user)->get('/pmu/NOA-1/view')->assertRedirect('/pmu?view=NOA-1');
+    }
+
+    public function test_update_opens_as_a_modal_over_the_list(): void
+    {
+        $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 03:00:00');
+        Pmu::query()->where('notice_of_award_number', 'NOA-1')->update(['received_remarks' => 'Missing NTP']);
+
+        // v1's page URL: the list on the Received tab with the modal open; the query is kept.
+        $this->actingAs($this->user)->get('/pmu/NOA-1/edit?page=2')
+            ->assertRedirect('/pmu?'.http_build_query(['page' => 2, 'filter' => ['tab' => 'received'], 'edit' => 'NOA-1']));
+
+        $this->actingAs($this->user)->get('/pmu?filter[tab]=received')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('edit', null));
         $this->actingAs($this->user)
-            ->get('/pmu/NOA-1/edit')
+            ->get('/pmu?filter[tab]=received&edit=NOA-1')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('pmu/edit')
-                ->where('remarks', 'Missing NTP')
-                ->has('rows', 1));
+                ->component('pmu/index')
+                ->where('edit.noa', 'NOA-1')
+                ->where('edit.remarks', 'Missing NTP')
+                ->has('edit.rows', 1));
+
+        $this->actingAs($this->user)->get('/pmu?edit=NOPE')->assertNotFound();
+
+        // Same permission as v1's page (update_pmu).
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo(Permission::findOrCreate('view_any_pmu', 'web'));
+        $this->actingAs($viewer)->get('/pmu?edit=NOA-1')->assertForbidden();
+
+        // Actions return to the list with the modal open.
+        $this->actingAs($this->user)->from('/pmu?edit=NOA-1')->put('/pmu/NOA-1/remarks', ['remarks' => 'OK'])
+            ->assertRedirect('/pmu?edit=NOA-1');
     }
 }

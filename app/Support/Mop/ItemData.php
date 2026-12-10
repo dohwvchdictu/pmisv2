@@ -3,11 +3,14 @@
 namespace App\Support\Mop;
 
 use App\Models\BidSchedule;
+use App\Models\ModeOfProcurement;
 use App\Models\MopItem;
 use App\Models\PostProcurement;
 use App\Models\PrItem;
 use App\Models\PrItemPrstage;
+use App\Models\Procurement;
 use App\Models\PrSvp;
+use App\Models\Supplier;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -21,6 +24,40 @@ use Illuminate\Support\Facades\Date;
 final class ItemData
 {
     public const string TIMEZONE = 'Asia/Manila';
+
+    /**
+     * The Update per Item modal's data for one Per Item PR (v1
+     * ModeOfProcurementPerItemPage mount()): the items with their modes, the
+     * award details and the Forward to PMU state.
+     *
+     * @return array<string, mixed>
+     */
+    public static function page(Procurement $procurement): array
+    {
+        $procID = (string) $procurement->procID;
+        $items = self::items($procID);
+        $ids = array_column($items, 'prItemID');
+        $posts = $ids === [] ? collect() : PostProcurement::query()->whereIn('ref_id', $ids)->get()->keyBy('ref_id');
+
+        return [
+            'procurement' => [
+                'procID' => $procID,
+                'pr_number' => $procurement->pr_number,
+                'procurement_program_project' => $procurement->procurement_program_project,
+                'abc' => $procurement->abc === null ? null : (float) $procurement->abc,
+            ],
+            'items' => $items,
+            'posts' => self::posts($ids),
+            'withPost' => $posts->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
+            'canForward' => $posts->filter(fn (PostProcurement $p): bool => self::canForward($p))->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
+            'forwarded' => self::forwarded($procID, $ids),
+            'now' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
+                ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
+            'suppliers' => Supplier::query()->get(['id', 'name'])
+                ->map(fn (Supplier $s): array => ['id' => $s->id, 'name' => (string) $s->name])->all(),
+        ];
+    }
 
     /**
      * The PR's items in item-number order, each with its modes oldest first.

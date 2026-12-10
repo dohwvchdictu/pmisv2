@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     CheckCircle2,
     ChevronDown,
@@ -22,7 +22,18 @@ import {
     relativeDay,
 } from '@/components/pmis/cells';
 import { FilterPanel } from '@/components/pmis/filter-panel';
+import type { BulkEditData } from '@/components/pmis/mop/bulk-edit-dialog';
+import { BulkEditDialog } from '@/components/pmis/mop/bulk-edit-dialog';
+import type { ItemUpdateData } from '@/components/pmis/mop/item-update-dialog';
+import { ItemUpdateDialog } from '@/components/pmis/mop/item-update-dialog';
+import type { LotUpdateData } from '@/components/pmis/mop/lot-update-dialog';
+import { LotUpdateDialog } from '@/components/pmis/mop/lot-update-dialog';
 import { PageHeader } from '@/components/pmis/page-header';
+import type {
+    HistoryRow,
+    ViewData,
+} from '@/components/pmis/procurement/procurement-details';
+import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -79,9 +90,62 @@ type Props = {
         ib_numbers: Option[];
         modes: Option[];
     };
+    /** The Procurements View Details modal, while the URL has ?pr=procID. */
+    details: ViewData | null;
+    /** Its stage history, loaded on demand (?history=lot|prItemID). */
+    stageHistory?: HistoryRow[];
+    /** The Update modal, while the URL has ?update=procID (the PR's type decides which). */
+    update: LotUpdateData | ItemUpdateData | null;
+    /** The Bulk Edit modal for the picked PRs, while the URL has ?bulk[]=procID. */
+    bulk: BulkEditData | null;
 };
 
+/** URL param that opens a modal over the list, and the prop it fills (docs/modal-pattern.md). */
+const DIALOGS = {
+    // The PR number: the Procurements View Details modal.
+    pr: 'details',
+    // The row menu's Update.
+    update: 'update',
+    // "Edit (N)": Bulk Edit per Lot for the picked PRs (?bulk[]=procID…).
+    bulk: 'bulk',
+} as const;
+type DialogParam = keyof typeof DIALOGS;
+
+/** The current query without any modal params (bulk[] included). */
+function listQuery(): Record<string, string> {
+    const modal = [...Object.keys(DIALOGS), 'history'];
+    const query: Record<string, string> = {};
+    for (const [key, value] of new URLSearchParams(window.location.search)) {
+        if (!modal.includes(key.replace(/\[.*$/, ''))) {
+            query[key] = value;
+        }
+    }
+
+    return query;
+}
+
+/** Open a modal: the URL gets ?{param}=procID (or bulk[]=…) and only its prop is fetched. */
+function openDialog(param: DialogParam, procID: string | string[]): void {
+    router.get(
+        window.location.pathname,
+        { ...listQuery(), [param]: procID },
+        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
+    );
+}
+
+/** Close it: drop the param (replacing the history entry). */
+function closeDialog(param: DialogParam): void {
+    router.get(window.location.pathname, listQuery(), {
+        only: [DIALOGS[param]],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+/** v1's expanded Per Item table: 10 per page by default. */
 const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE_OPTIONS = [5, 10, 25, 50];
 
 function Ib({ value }: { value: string | null }) {
     return value ? (
@@ -93,9 +157,10 @@ function Ib({ value }: { value: string | null }) {
     );
 }
 
+/** The current mode as plain text (user, 2026-12-10; was a blue badge). */
 function Mode({ value }: { value: string | null }) {
     return value ? (
-        <StatusBadge tone="blue">{value}</StatusBadge>
+        <span className="text-sm text-foreground">{value}</span>
     ) : (
         <Muted>No Mode</Muted>
     );
@@ -124,6 +189,10 @@ export default function ModeOfProcurementIndex({
     table,
     options,
     expanded: loadedItems,
+    details,
+    stageHistory,
+    update,
+    bulk,
 }: Props) {
     const can = useCan();
     const [expanded, setExpanded] = useState<string | null>(null);
@@ -158,9 +227,6 @@ export default function ModeOfProcurementIndex({
     };
     // v1 keeps the selection across pages; Per Lot PRs only.
     const [selected, setSelected] = useState<Row[]>([]);
-    const listQuery =
-        typeof window === 'undefined' ? '' : window.location.search;
-
     const isSelected = (procID: string) =>
         selected.some((r) => r.procID === procID);
     const toggle = (row: Row) =>
@@ -172,12 +238,13 @@ export default function ModeOfProcurementIndex({
     const pageLots = procurements.data.filter(
         (r) => r.procurement_type === 'perLot',
     );
-    const pageAllSelected =
-        pageLots.length > 0 && pageLots.every((r) => isSelected(r.procID));
-
-    const bulkHref = `/mode-of-procurement/bulk-edit?${selected
-        .map((r) => `items[]=${encodeURIComponent(r.procID)}`)
-        .join('&')}`;
+    // v1 selectAll: ticking replaces the selection with this page's Per Lot
+    // PRs, unticking clears the whole selection, and the box goes back to
+    // unticked whenever the page, filters, search or per-page change.
+    const [selectAll, setSelectAll] = useState(false);
+    useEffect(() => setSelectAll(false), [procurements]);
+    // v1 itemsPerPage: one value for every expanded Per Item PR.
+    const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
 
     const columns: DataTableColumn<Row>[] = [
         {
@@ -186,27 +253,11 @@ export default function ModeOfProcurementIndex({
                 <input
                     type="checkbox"
                     aria-label="Select the Per Lot PRs on this page"
-                    checked={pageAllSelected}
-                    onChange={() =>
-                        setSelected((s) =>
-                            pageAllSelected
-                                ? s.filter(
-                                      (r) =>
-                                          !pageLots.some(
-                                              (p) => p.procID === r.procID,
-                                          ),
-                                  )
-                                : [
-                                      ...s,
-                                      ...pageLots.filter(
-                                          (p) =>
-                                              !s.some(
-                                                  (r) => r.procID === p.procID,
-                                              ),
-                                      ),
-                                  ],
-                        )
-                    }
+                    checked={selectAll}
+                    onChange={() => {
+                        setSelected(selectAll ? [] : pageLots);
+                        setSelectAll(!selectAll);
+                    }}
                     className="size-4 accent-emerald-600"
                 />
             ),
@@ -228,7 +279,9 @@ export default function ModeOfProcurementIndex({
                 <div className="w-8">
                     {can('update_mode::of::procurement') && (
                         <RowMenu
-                            href={`/mode-of-procurement/${row.original.procID}/${row.original.procurement_type === 'perItem' ? 'update-per-item' : 'update-per-lot'}${listQuery}`}
+                            onUpdate={() =>
+                                openDialog('update', row.original.procID)
+                            }
                         />
                     )}
                 </div>
@@ -425,7 +478,10 @@ export default function ModeOfProcurementIndex({
                                 s.filter((r) => r.procID !== procID),
                             )
                         }
-                        onClear={() => setSelected([])}
+                        onClear={() => {
+                            setSelected([]);
+                            setSelectAll(false);
+                        }}
                         canView={can('view_procurement')}
                     />
                 )}
@@ -450,7 +506,11 @@ export default function ModeOfProcurementIndex({
                         const items = itemsCache[row.procID];
 
                         return items ? (
-                            <ItemsPanel items={items} />
+                            <ItemsPanel
+                                items={items}
+                                perPage={itemsPerPage}
+                                onPerPage={setItemsPerPage}
+                            />
                         ) : (
                             <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-6 text-sm text-muted-foreground">
                                 <Spinner />
@@ -466,13 +526,16 @@ export default function ModeOfProcurementIndex({
                                 selected.length > 0 &&
                                 can('update_mode::of::procurement') ? (
                                     <Button
-                                        asChild
+                                        onClick={() =>
+                                            openDialog(
+                                                'bulk',
+                                                selected.map((r) => r.procID),
+                                            )
+                                        }
                                         className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
                                     >
-                                        <Link href={bulkHref}>
-                                            <Pencil />
-                                            Edit ({selected.length})
-                                        </Link>
+                                        <Pencil />
+                                        Edit ({selected.length})
                                     </Button>
                                 ) : undefined
                             }
@@ -508,11 +571,46 @@ export default function ModeOfProcurementIndex({
                     )}
                 />
             </div>
+
+            {details && (
+                <ProcurementDetailsDialog
+                    details={details}
+                    stageHistory={stageHistory}
+                    onClose={() => closeDialog('pr')}
+                />
+            )}
+
+            {update?.type === 'perLot' && (
+                <LotUpdateDialog
+                    // Keyed by the PR only: a save re-sends `update` and must
+                    // not remount the modal (it stays on its tab).
+                    key={update.procurement.procID}
+                    data={update}
+                    onClose={() => closeDialog('update')}
+                />
+            )}
+
+            {bulk && (
+                <BulkEditDialog
+                    key={bulk.ids.join(',')}
+                    data={bulk}
+                    onClose={() => closeDialog('bulk')}
+                />
+            )}
+
+            {update?.type === 'perItem' && (
+                <ItemUpdateDialog
+                    key={update.procurement.procID}
+                    data={update}
+                    onClose={() => closeDialog('update')}
+                />
+            )}
         </>
     );
 }
 
-function RowMenu({ href }: { href: string }) {
+/** The row menu: Update opens the Update per Lot / per Item modal over the list. */
+function RowMenu({ onUpdate }: { onUpdate: () => void }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -526,14 +624,12 @@ function RowMenu({ href }: { href: string }) {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-48">
-                <DropdownMenuItem asChild>
-                    <Link
-                        href={href}
-                        className="cursor-pointer gap-2.5 font-medium"
-                    >
-                        <Pencil className="size-4 text-amber-600 dark:text-amber-400" />
-                        Update
-                    </Link>
+                <DropdownMenuItem
+                    onSelect={onUpdate}
+                    className="cursor-pointer gap-2.5 font-medium"
+                >
+                    <Pencil className="size-4 text-amber-600 dark:text-amber-400" />
+                    Update
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
@@ -545,10 +641,24 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
         'inline-flex items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
 
     return canView ? (
+        // A click opens the Procurements View Details modal over this list
+        // (user, 2026-12-10; v1 opened the View page in a new tab);
+        // Ctrl/Cmd/middle-click still open the link in a new tab.
         <a
-            href={`/procurements/${row.procID}/view`}
-            target="_blank"
-            rel="noreferrer"
+            href={`/mode-of-procurement?pr=${encodeURIComponent(row.procID)}`}
+            onClick={(e) => {
+                if (
+                    e.button !== 0 ||
+                    e.ctrlKey ||
+                    e.metaKey ||
+                    e.shiftKey ||
+                    e.altKey
+                ) {
+                    return;
+                }
+                e.preventDefault();
+                openDialog('pr', row.procID);
+            }}
             className={cn(
                 chip,
                 'hover:border-emerald-400 hover:bg-emerald-100',
@@ -690,12 +800,25 @@ function SelectedPanel({
     );
 }
 
-/** v1's expanded Per Item table, 10 items per page. */
-function ItemsPanel({ items }: { items: Item[] }) {
+/**
+ * v1's expanded Per Item table. As in v1, the per-page choice (5/10/25/50,
+ * default 10) is shared by every expanded PR, and the footer with it shows
+ * only while the PR has more items than that.
+ */
+function ItemsPanel({
+    items,
+    perPage,
+    onPerPage,
+}: {
+    items: Item[];
+    perPage: number;
+    onPerPage: (perPage: number) => void;
+}) {
     const [page, setPage] = useState(1);
-    const pages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
-    const offset = (page - 1) * ITEMS_PER_PAGE;
-    const shown = items.slice(offset, offset + ITEMS_PER_PAGE);
+    const pages = Math.max(1, Math.ceil(items.length / perPage));
+    const current = Math.min(page, pages);
+    const offset = (current - 1) * perPage;
+    const shown = items.slice(offset, offset + perPage);
     const th = 'px-4 py-2.5 text-xs font-semibold text-muted-foreground';
 
     return (
@@ -768,11 +891,29 @@ function ItemsPanel({ items }: { items: Item[] }) {
                         </tbody>
                     </table>
                 </div>
-                {items.length > ITEMS_PER_PAGE && (
+                {items.length > perPage && (
                     <div className="flex items-center justify-between gap-3 border-t px-4 py-2.5 text-xs text-muted-foreground">
+                        <label className="flex items-center gap-2">
+                            Show
+                            <select
+                                value={perPage}
+                                onChange={(e) => {
+                                    onPerPage(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground"
+                            >
+                                {ITEMS_PER_PAGE_OPTIONS.map((n) => (
+                                    <option key={n} value={n}>
+                                        {n}
+                                    </option>
+                                ))}
+                            </select>
+                            per page
+                        </label>
                         <span>
                             Showing {offset + 1} to{' '}
-                            {Math.min(offset + ITEMS_PER_PAGE, items.length)} of{' '}
+                            {Math.min(offset + perPage, items.length)} of{' '}
                             {items.length} items
                         </span>
                         <div className="flex items-center gap-1">
@@ -780,21 +921,21 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                 variant="outline"
                                 size="icon"
                                 className="size-7"
-                                disabled={page <= 1}
-                                onClick={() => setPage(page - 1)}
+                                disabled={current <= 1}
+                                onClick={() => setPage(current - 1)}
                                 aria-label="Previous items"
                             >
                                 <ChevronLeft />
                             </Button>
                             <span className="px-2">
-                                {page} / {pages}
+                                {current} / {pages}
                             </span>
                             <Button
                                 variant="outline"
                                 size="icon"
                                 className="size-7"
-                                disabled={page >= pages}
-                                onClick={() => setPage(page + 1)}
+                                disabled={current >= pages}
+                                onClick={() => setPage(current + 1)}
                                 aria-label="Next items"
                             >
                                 <ChevronRight />

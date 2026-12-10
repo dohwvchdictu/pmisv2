@@ -184,6 +184,27 @@ class SupplyTest extends TestCase
 
         $this->actingAs($viewer)->post('/supply/receive', ['ids' => [$id], 'date_received' => '2026-12-07'])->assertForbidden();
         $this->actingAs($viewer)->get("/supply/{$id}/edit")->assertForbidden();
+        // The list alone does not open the Edit modal (v1's page needed update_supply).
+        $this->actingAs($viewer)->get("/supply?edit={$id}")->assertForbidden();
+    }
+
+    public function test_edit_opens_as_a_modal_over_the_list(): void
+    {
+        $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
+        $id = Supply::query()->value('id');
+
+        // v1's page URL: the list on the Received tab with the modal open; the query is kept.
+        $this->actingAs($this->user)->get("/supply/{$id}/edit?page=2")
+            ->assertRedirect('/supply?'.http_build_query(['page' => 2, 'filter' => ['tab' => 'received'], 'edit' => $id]));
+
+        $this->actingAs($this->user)->get('/supply?filter[tab]=received')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('edit', null));
+        $this->actingAs($this->user)->get('/supply?edit=999999')->assertNotFound();
+        $this->actingAs($this->user)->get('/supply?edit=abc')->assertNotFound();
+
+        // Actions return to the list with the modal open.
+        $this->actingAs($this->user)->from("/supply?edit={$id}")->put("/supply/{$id}/remarks", ['remarks' => 'OK'])
+            ->assertRedirect("/supply?edit={$id}");
     }
 
     public function test_bulk_edit_saves_the_details_of_this_pos_rows_only(): void
@@ -196,7 +217,7 @@ class SupplyTest extends TestCase
         SupplyPo::query()->create(['supply_id' => $supply->id, 'ref_id' => $aID, 'date_forwarded_to_budget' => '2026-12-01 08:00:00']);
 
         $this->actingAs($this->user)
-            ->from("/supply/{$supply->id}/edit")
+            ->from("/supply?edit={$supply->id}")
             ->put("/supply/{$supply->id}/po", [
                 'rows' => [$aID, $otherID],
                 'description' => 'Delivered in full',
@@ -204,7 +225,7 @@ class SupplyTest extends TestCase
                 'date_of_acceptance' => '2026-12-21',
                 'date_received_from_end_user' => '2026-12-22T09:30',
             ])
-            ->assertRedirect("/supply/{$supply->id}/edit")
+            ->assertRedirect("/supply?edit={$supply->id}")
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('supply_po', [
@@ -217,15 +238,15 @@ class SupplyTest extends TestCase
         $this->assertDatabaseMissing('supply_po', ['ref_id' => $otherID]);
 
         $this->actingAs($this->user)
-            ->get("/supply/{$supply->id}/edit")
+            ->get("/supply?edit={$supply->id}")
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('supply/edit')
-                ->where('supply.po_contract_number', 'PO-1')
-                ->where('supply.date_forwarded', 'Dec 05, 2026')
-                ->has('rows', 1)
-                ->where('rows.0.key', $aID)
-                ->where('rows.0.spo.deadline', '2026-12-20')
-                ->where('rows.0.spo.date_received_from_end_user', '2026-12-22T09:30'));
+                ->component('supply/index')
+                ->where('edit.supply.po_contract_number', 'PO-1')
+                ->where('edit.supply.date_forwarded', 'Dec 05, 2026')
+                ->has('edit.rows', 1)
+                ->where('edit.rows.0.key', $aID)
+                ->where('edit.rows.0.spo.deadline', '2026-12-20')
+                ->where('edit.rows.0.spo.date_received_from_end_user', '2026-12-22T09:30'));
     }
 
     public function test_edit_header_date_matches_the_list(): void
@@ -240,8 +261,8 @@ class SupplyTest extends TestCase
             ->get('/supply?filter[tab]=received')
             ->assertInertia(fn (Assert $page): Assert => $page->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 7:30 AM'));
         $this->actingAs($this->user)
-            ->get("/supply/{$id}/edit")
-            ->assertInertia(fn (Assert $page): Assert => $page->where('supply.date_forwarded', 'Dec 05, 2026'));
+            ->get("/supply?edit={$id}")
+            ->assertInertia(fn (Assert $page): Assert => $page->where('edit.supply.date_forwarded', 'Dec 05, 2026'));
     }
 
     public function test_remarks(): void

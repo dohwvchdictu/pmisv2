@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ModeOfProcurement;
 use App\Actions\ModeOfProcurement\ForwardLotToPmu;
 use App\Http\Controllers\Controller;
 use App\Models\PostProcurement;
+use App\Models\PrLotPrstage;
 use App\Models\Procurement;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
@@ -26,9 +27,13 @@ class ForwardLotToPmuController extends Controller
             'actual_date_forwarded.date' => 'Please enter a valid date and time.',
         ]);
 
-        // v1 only offers Forward once the award details are complete.
+        // v1 only offers Forward once the award details are complete. Once
+        // forwarded, v1's pencil changes the date whatever the award details
+        // are now (user, 2026-12-10: follow v1).
+        $forwarded = PrLotPrstage::query()->where('procID', $procurement->procID)
+            ->where('pr_stage_id', ForwardLotToPmu::STAGE)->whereNotNull('actual_date_forwarded')->exists();
         $post = PostProcurement::query()->where('ref_id', $procurement->procID)->first();
-        if (! LotData::canForward($post)) {
+        if (! $forwarded && ! LotData::canForward($post)) {
             throw ValidationException::withMessages(['actual_date_forwarded' => 'Complete all required award fields before forwarding to PMU.']);
         }
 

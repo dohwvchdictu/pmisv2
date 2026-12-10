@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
+import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronRight,
@@ -13,6 +13,8 @@ import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { FilterPanel } from '@/components/pmis/filter-panel';
 import { PageHeader } from '@/components/pmis/page-header';
+import type { PmuEditData } from '@/components/pmis/pmu/pmu-edit-dialog';
+import { PmuEditDialog } from '@/components/pmis/pmu/pmu-edit-dialog';
 import type { Badge, PmuRow } from '@/components/pmis/pmu-rows';
 import { Pill, PmuRowsTable } from '@/components/pmis/pmu-rows';
 import { StatusBadge } from '@/components/pmis/status-badge';
@@ -66,7 +68,38 @@ type Props = {
     counts: Record<Tab, number>;
     expanded?: PmuRow[];
     details?: Details | null;
+    /** The Update modal, while the URL has ?edit=NOA number. */
+    edit: PmuEditData | null;
 };
+
+/** The current query without the Update modal's param. */
+function listQuery(): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+    delete query.edit;
+
+    return query;
+}
+
+/** Open the NOA's Update modal: ?edit=NOA, fetching only that prop. */
+function openEdit(noa: string): void {
+    router.get(
+        window.location.pathname,
+        { ...listQuery(), edit: noa },
+        { only: ['edit'], preserveState: true, preserveScroll: true },
+    );
+}
+
+/** Close it: drop the param (replacing the history entry). */
+function closeEdit(): void {
+    router.get(window.location.pathname, listQuery(), {
+        only: ['edit'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 const PO_STATUS_OPTIONS = [
     { value: 'pending_entry', label: 'Pending Entry' },
@@ -99,6 +132,7 @@ export default function PmuIndex({
     counts,
     expanded,
     details,
+    edit,
 }: Props) {
     const can = useCan();
     const canReceive = can('update_pmu');
@@ -241,6 +275,9 @@ export default function PmuIndex({
                                       canUpdate={canReceive}
                                       onView={() =>
                                           openDetails(row.original.noa)
+                                      }
+                                      onUpdate={() =>
+                                          openEdit(row.original.noa)
                                       }
                                   />
                               )}
@@ -578,6 +615,10 @@ export default function PmuIndex({
                     </DialogContent>
                 </Dialog>
             )}
+
+            {edit && (
+                <PmuEditDialog key={edit.noa} data={edit} onClose={closeEdit} />
+            )}
         </>
     );
 }
@@ -722,11 +763,13 @@ function RowMenu({
     canView,
     canUpdate,
     onView,
+    onUpdate,
 }: {
     noa: string;
     canView: boolean;
     canUpdate: boolean;
     onView: () => void;
+    onUpdate: () => void;
 }) {
     return (
         <DropdownMenu>
@@ -751,14 +794,13 @@ function RowMenu({
                     </DropdownMenuItem>
                 )}
                 {canUpdate && (
-                    <DropdownMenuItem asChild>
-                        <Link
-                            href={`/pmu/${encodeURIComponent(noa)}/edit`}
-                            className="cursor-pointer gap-2.5 font-medium"
-                        >
-                            <PencilLine className="size-4 text-amber-600 dark:text-amber-400" />
-                            Update
-                        </Link>
+                    // Opens the Update modal over the list (user, 2026-12-10).
+                    <DropdownMenuItem
+                        onSelect={onUpdate}
+                        className="cursor-pointer gap-2.5 font-medium"
+                    >
+                        <PencilLine className="size-4 text-amber-600 dark:text-amber-400" />
+                        Update
                     </DropdownMenuItem>
                 )}
             </DropdownMenuContent>

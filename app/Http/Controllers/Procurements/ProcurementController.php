@@ -89,7 +89,7 @@ class ProcurementController extends Controller
                 ksort($filters);
 
                 return Cache::remember(
-                    'procurements.filter-options.'.hash('sha256', json_encode($filters)),
+                    'procurements.filter-options.'.hash('sha256', json_encode($filters, JSON_THROW_ON_ERROR)),
                     now()->addSeconds(60),
                     fn (): array => ProcurementIndexQuery::options($filters),
                 );
@@ -342,7 +342,8 @@ class ProcurementController extends Controller
             // [{remark, count}] — remark is null for items without one.
             'remark_summary' => $perItem
                 ? $procurement->pr_items
-                    ->countBy(fn (PrItem $item): string => $item->currentItemRemark?->remark?->remarks ?? '')
+                    // ?? also covers a missing remark row (isset semantics on the whole chain).
+                    ->countBy(fn (PrItem $item): string => $item->currentItemRemark?->remark->remarks ?? '')
                     ->map(fn (int $count, string $remark): array => [
                         'remark' => $remark === '' ? null : $remark,
                         'count' => $count,
@@ -358,7 +359,7 @@ class ProcurementController extends Controller
      */
     private function expandedItems(string $procID): array
     {
-        $items = PrItem::query()
+        $items = array_values(PrItem::query()
             ->where('procID', $procID)
             ->with(['prstage.stage', 'currentItemRemark.remark'])
             ->get()
@@ -369,7 +370,7 @@ class ProcurementController extends Controller
                 'stage' => $item->prstage?->stage?->procurementstage,
                 'remark' => $item->currentItemRemark?->remark?->remarks,
                 'amount' => number_format((float) $item->amount, 2),
-            ])->values()->all();
+            ])->all());
 
         return ['procID' => $procID, 'items' => $items];
     }

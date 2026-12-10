@@ -2,9 +2,11 @@
 
 namespace App\Support\Mop;
 
+use App\Models\ModeOfProcurement;
 use App\Models\PostProcurement;
 use App\Models\PrLotPrstage;
 use App\Models\Procurement;
+use App\Models\Supplier;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -20,6 +22,34 @@ final class BulkLotData
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
+     * The Bulk Edit modal's data for the PRs picked on the list (v1
+     * ModeOfProcurementBulkEditPerLotPage mount()).
+     *
+     * @param  list<string>  $ids
+     * @return array<string, mixed>
+     */
+    public static function page(array $ids): array
+    {
+        $groups = self::groups($ids);
+        $procIDs = array_column($groups, 'procID');
+        $posts = self::posts($procIDs);
+
+        return [
+            'groups' => $groups,
+            'posts' => $posts,
+            'withPost' => array_map(strval(...), array_keys($posts)),
+            'canForward' => self::canForward($procIDs),
+            'forwarded' => self::forwarded($procIDs),
+            'now' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
+                ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
+            'suppliers' => Supplier::query()->get(['id', 'name'])
+                ->map(fn (Supplier $s): array => ['id' => $s->id, 'name' => (string) $s->name])->all(),
+            'ids' => $ids,
+        ];
+    }
+
+    /**
      * The Per Lot PRs among $procIDs (by PR number, as v1), each with its
      * modes. A PR without a mode has no row in v1 and is left out.
      *
@@ -33,7 +63,8 @@ final class BulkLotData
         }
 
         $procurements = Procurement::query()->whereIn('procID', $procIDs)->where('procurement_type', 'perLot')->orderBy('pr_number')->get();
-        $rows = LotData::rowsFor(array_values($procurements->map(fn (Procurement $p): string => (string) $p->procID)->all()));
+        // v1's Bulk Edit has its own schedule map: an SVP row's fields, PhilGEPS / Ads included, come from pr_svps only.
+        $rows = LotData::rowsFor(array_values($procurements->map(fn (Procurement $p): string => (string) $p->procID)->all()), philgepsFallback: false);
 
         $groups = [];
         foreach ($procurements as $procurement) {

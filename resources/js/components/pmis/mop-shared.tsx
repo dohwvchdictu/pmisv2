@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { ArrowRight, Check, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, Check, CircleHelp, Lock } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -193,9 +193,16 @@ export const toast = (
     icon: 'error' | 'warning' = 'error',
 ) => showAlert({ title, text, icon, toast: true, position: 'top-end' });
 
+/** v1's toast titles: an unexpected save / forward error, a permission check, else validation. */
 export const errorToast = (errors: Record<string, string>) =>
     toast(
-        errors.permission ? 'Permission Denied!' : 'Validation Failed',
+        errors.save_failed
+            ? 'Save Failed'
+            : errors.forward_failed
+              ? 'Forward Failed'
+              : errors.permission
+                ? 'Permission Denied!'
+                : 'Validation Failed',
         Object.values(errors).join(' '),
     );
 
@@ -611,6 +618,12 @@ export function ForwardDialog({
                             form.post(url, {
                                 preserveScroll: true,
                                 onSuccess: onClose,
+                                // v1: an unexpected error is a toast; the dialog stays open.
+                                onError: (errors) => {
+                                    if (errors.forward_failed) {
+                                        errorToast(errors);
+                                    }
+                                },
                             })
                         }
                         disabled={form.processing}
@@ -732,6 +745,7 @@ export function PostBulkDialog({
     note,
     suppliers,
     busy,
+    ask,
     onChange,
     onApply,
     onClose,
@@ -742,10 +756,14 @@ export function PostBulkDialog({
     note: string;
     suppliers: Supplier[];
     busy: boolean;
+    /** v1's "Apply Changes?" question before Apply. */
+    ask?: ConfirmAsk;
     onChange: (data: Post) => void;
     onApply: () => void;
     onClose: () => void;
 }) {
+    const confirm = useConfirm(ask, onApply);
+
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-6xl">
@@ -799,7 +817,7 @@ export function PostBulkDialog({
                         Close
                     </Button>
                     <Button
-                        onClick={onApply}
+                        onClick={confirm.request}
                         disabled={busy}
                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
@@ -807,9 +825,105 @@ export function PostBulkDialog({
                         Apply
                     </Button>
                 </DialogFooter>
+                {confirm.dialog}
             </DialogContent>
         </Dialog>
     );
+}
+
+/** A v1 "Are you sure?" question (its SweetAlert title, text and button). */
+export type ConfirmAsk = {
+    title: string;
+    text: string;
+    confirmText: string;
+    /** v1's confirm button colour: emerald for Apply, blue for Forward. */
+    tone?: 'emerald' | 'blue';
+};
+
+/**
+ * v1's confirm question before an action in a modal, as a nested Radix
+ * dialog: a SweetAlert over an open Radix dialog may not take clicks
+ * (docs/modal-pattern.md section 7). Render it inside the parent's
+ * DialogContent. As v1: No, Cancel on the left, the confirm button focused,
+ * a click outside does nothing, Esc cancels.
+ */
+export function ConfirmDialog({
+    ask,
+    open,
+    onCancel,
+    onConfirm,
+}: {
+    ask: ConfirmAsk;
+    open: boolean;
+    onCancel: () => void;
+    onConfirm: () => void;
+}) {
+    const confirm = useRef<HTMLButtonElement>(null);
+
+    return (
+        <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
+            <DialogContent
+                className="sm:max-w-md"
+                onOpenAutoFocus={(e) => {
+                    e.preventDefault();
+                    confirm.current?.focus();
+                }}
+                onInteractOutside={(e) => e.preventDefault()}
+            >
+                <DialogHeader className="flex-row items-start gap-3 text-left">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                        <CircleHelp className="size-5" />
+                    </span>
+                    <div className="space-y-1.5">
+                        <DialogTitle>{ask.title}</DialogTitle>
+                        <DialogDescription>{ask.text}</DialogDescription>
+                    </div>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={onCancel}>
+                        No, Cancel
+                    </Button>
+                    <Button
+                        ref={confirm}
+                        type="button"
+                        onClick={onConfirm}
+                        className={cn(
+                            'text-white',
+                            ask.tone === 'blue'
+                                ? 'bg-blue-600 hover:bg-blue-700'
+                                : 'bg-emerald-600 hover:bg-emerald-700',
+                        )}
+                    >
+                        {ask.confirmText}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/**
+ * The Apply / Confirm button's click: runs `action` straight away, or asks
+ * `ask` first (v1 asked on some pages only). Render `dialog` inside the
+ * modal's DialogContent.
+ */
+export function useConfirm(ask: ConfirmAsk | undefined, action: () => void) {
+    const [asking, setAsking] = useState(false);
+
+    return {
+        request: () => (ask ? setAsking(true) : action()),
+        dialog: ask ? (
+            <ConfirmDialog
+                ask={ask}
+                open={asking}
+                onCancel={() => setAsking(false)}
+                onConfirm={() => {
+                    setAsking(false);
+                    action();
+                }}
+            />
+        ) : null,
+    };
 }
 
 /** v1's "Forward to PMU" modal for several rows (date and time in Manila). */
@@ -819,6 +933,7 @@ export function ForwardManyDialog({
     forwardedCount,
     pendingCount,
     busy,
+    ask,
     onClose,
     onConfirm,
 }: {
@@ -827,10 +942,13 @@ export function ForwardManyDialog({
     forwardedCount: number;
     pendingCount: number;
     busy: boolean;
+    /** v1 Update per Item asks "Forward to PMU?" first; Bulk Edit per Lot doesn't. */
+    ask?: ConfirmAsk;
     onClose: () => void;
     onConfirm: (at: string) => void;
 }) {
     const [at, setAt] = useState(initial);
+    const confirm = useConfirm(ask, () => onConfirm(at));
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -872,7 +990,7 @@ export function ForwardManyDialog({
                         Cancel
                     </Button>
                     <Button
-                        onClick={() => onConfirm(at)}
+                        onClick={confirm.request}
                         disabled={busy}
                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
@@ -880,6 +998,7 @@ export function ForwardManyDialog({
                         Confirm Forward
                     </Button>
                 </DialogFooter>
+                {confirm.dialog}
             </DialogContent>
         </Dialog>
     );

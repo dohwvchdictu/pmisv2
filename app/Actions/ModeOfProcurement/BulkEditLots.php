@@ -152,7 +152,8 @@ final readonly class BulkEditLots
             $errors[] = 'Items have different modes: '.implode('; ', $details).'. Bulk edit requires all selected PRs to have the same mode of procurement.';
         }
         if ($modes === []) {
-            $errors[] = 'No valid mode selected for PRs: '.implode(', ', $prNumbers).'.';
+            // v1's text, without a final full stop (user, 2026-12-10).
+            $errors[] = 'No valid mode selected for PRs: '.implode(', ', $prNumbers);
         }
 
         $withData = [];

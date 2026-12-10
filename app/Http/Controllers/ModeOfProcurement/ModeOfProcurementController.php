@@ -10,12 +10,18 @@ use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Queries\ModeOfProcurementIndexQuery;
 use App\Support\DataTable;
+use App\Support\Mop\BulkLotData;
+use App\Support\Mop\ItemData;
+use App\Support\Mop\LotData;
+use App\Support\ProcurementViewData;
 use App\Support\Reports\Pmr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,6 +53,8 @@ class ModeOfProcurementController extends Controller
                 'filter' => $filter,
                 'page' => $request->query('page'),
                 'per_page' => $request->query('perPage'),
+                // A modal opened from an old link stays open.
+                ...$request->only(['update', 'bulk', 'pr']),
             ]));
         }
 
@@ -65,7 +73,55 @@ class ModeOfProcurementController extends Controller
             'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
             'table' => DataTable::state($request, '', ModeOfProcurementIndexQuery::PER_PAGE_OPTIONS, ModeOfProcurementIndexQuery::DEFAULT_PER_PAGE),
             'options' => fn (): array => ModeOfProcurementIndexQuery::options(ModeOfProcurementIndexQuery::filters($request)),
+            // The PR number opens the Procurements View Details modal over this
+            // list (?pr=procID, docs/modal-pattern.md 2c; user, 2026-12-10).
+            ...ProcurementViewData::modalProps($request, 'pr'),
+            // The row menu's Update opens over this list (?update=procID).
+            'update' => fn (): ?array => $this->updateDialog($request),
+            // "Edit (N)": Bulk Edit per Lot for the picked PRs (?bulk[]=procID).
+            'bulk' => fn (): ?array => $this->bulkDialog($request),
         ]);
+    }
+
+    /**
+     * The Bulk Edit modal's data for ?bulk[]=procID…, or null when closed.
+     * Same permission as v1's page (update_mode::of::procurement).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function bulkDialog(Request $request): ?array
+    {
+        /** @var list<string> $ids */
+        $ids = array_values(array_filter(Arr::wrap($request->query('bulk', [])), is_string(...)));
+        if ($ids === []) {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_mode::of::procurement'), 403);
+
+        return BulkLotData::page($ids);
+    }
+
+    /**
+     * The Update modal's data for ?update=procID, or null when closed. Same
+     * permission as v1's page (update_mode::of::procurement). The PR's type
+     * decides which modal: Update per Lot or Update per Item.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function updateDialog(Request $request): ?array
+    {
+        $procID = $request->query('update');
+        if (! is_string($procID) || $procID === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_mode::of::procurement'), 403);
+        $procurement = Procurement::query()->where('procID', $procID)->firstOrFail();
+
+        return $procurement->procurement_type === 'perItem'
+            ? ['type' => 'perItem', ...ItemData::page($procurement)]
+            : ['type' => 'perLot', ...LotData::page($procurement)];
     }
 
     /**

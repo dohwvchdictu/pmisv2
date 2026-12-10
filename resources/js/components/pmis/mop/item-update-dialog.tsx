@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
 import {
     ArrowRight,
@@ -11,8 +11,13 @@ import {
     X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { MopProcurement, Post } from '@/components/pmis/mop-shared';
+import type {
+    ConfirmAsk,
+    MopProcurement,
+    Post,
+} from '@/components/pmis/mop-shared';
 import {
+    useConfirm,
     FIELDS,
     FieldInput,
     fieldShown,
@@ -28,6 +33,7 @@ import {
     Stepper,
     toast,
 } from '@/components/pmis/mop-shared';
+import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import type { Page } from '@/components/pmis/server-pager';
 import { ServerPager } from '@/components/pmis/server-pager';
 import { Button } from '@/components/ui/button';
@@ -71,7 +77,9 @@ type Item = {
     modes: MopRow[];
 };
 
-type Props = {
+/** The list's `update` prop for a Per Item PR (App\Support\Mop\ItemData::page()). */
+export type ItemUpdateData = {
+    type: 'perItem';
     procurement: MopProcurement;
     items: Item[];
     posts: Record<string, Post>;
@@ -83,10 +91,34 @@ type Props = {
     now: string;
     modes: { id: number; name: string }[];
     suppliers: { id: number; name: string }[];
-    backQuery: string;
 };
 
+type Props = ItemUpdateData;
+
 /** v1's toast titles for each kind of server error. */
+/**
+ * v1's questions before an action (confirmBulkEditSave, confirmPostBulkEditSave,
+ * confirmForwardToPmu), shown as nested dialogs (user, 2026-12-10: follow v1).
+ */
+const ASK: Record<'bulk' | 'postBulk' | 'forward', ConfirmAsk> = {
+    bulk: {
+        title: 'Apply Changes?',
+        text: 'Apply changes to selected items?',
+        confirmText: 'Yes, Apply',
+    },
+    postBulk: {
+        title: 'Apply Changes?',
+        text: 'Apply post-procurement changes to selected items?',
+        confirmText: 'Yes, Apply',
+    },
+    forward: {
+        title: 'Forward to PMU?',
+        text: 'Forward selected items to PMU with the entered date?',
+        confirmText: 'Yes, Forward',
+        tone: 'blue',
+    },
+};
+
 const TITLES: Record<string, { title: string; icon: 'error' | 'warning' }> = {
     permission: { title: 'Permission Required', icon: 'error' },
     bulk_selection: { title: 'Bulk Edit Validation Failed', icon: 'error' },
@@ -96,6 +128,9 @@ const TITLES: Record<string, { title: string; icon: 'error' | 'warning' }> = {
     post_bulk: { title: 'Bulk Edit Validation Failed', icon: 'error' },
     post_bulk_none: { title: 'No Changes', icon: 'warning' },
     items: { title: 'Cannot Forward to PMU', icon: 'error' },
+    // v1's try/catch around the forward (App\Support\Mop\SaveFailure).
+    forward_failed: { title: 'Forward Failed', icon: 'error' },
+    schedule: { title: 'Schedule Validation Failed', icon: 'error' },
 };
 
 const failed = (errors: Record<string, string>) => {
@@ -107,7 +142,16 @@ const failed = (errors: Record<string, string>) => {
             : 'Validation Failed',
         icon: 'error' as const,
     };
-    toast(title, Object.values(errors).join(' '), icon);
+    const messages = Object.values(errors);
+    // v1 formatValidationErrors(): several errors as "• " lines (one field's
+    // errors arrive already formatted by the server).
+    toast(
+        title,
+        messages.length > 1
+            ? `\n• ${messages.join('\n• ')}`
+            : messages.join(''),
+        icon,
+    );
 };
 
 const peso = (n: number) =>
@@ -154,8 +198,18 @@ function bulkValues(
     );
 }
 
-/** v1 ModeOfProcurementPerItemPage. */
-export default function PerItem(props: Props) {
+/**
+ * v1 ModeOfProcurementPerItemPage, as a modal over the Mode of Procurement
+ * list (?update=procID; user, 2026-12-10). Saves return to the list with the
+ * modal still open, so `data` is always the saved state.
+ */
+export function ItemUpdateDialog({
+    data: props,
+    onClose,
+}: {
+    data: ItemUpdateData;
+    onClose: () => void;
+}) {
     const { procurement, modes, suppliers } = props;
     const can = useCan();
     const canEditMop = can('edit_mode::of::procurement');
@@ -196,7 +250,8 @@ export default function PerItem(props: Props) {
         );
 
     const refresh = (next: InertiaPage) => {
-        const p = next.props as unknown as Props;
+        // The list re-renders after a save; the modal's data is its `update` prop.
+        const p = (next.props as unknown as { update: Props }).update;
         setSaved(p);
         setItems(p.items);
         setPosts(p.posts);
@@ -506,274 +561,297 @@ export default function PerItem(props: Props) {
         : undefined;
     const editingRow = editingItem?.modes.find((r) => r.uid === editing?.uid);
 
+    // Unsaved changes: against the saved state the list just sent (props),
+    // so Cancel right after a good save closes without asking.
+    const [confirmingClose, setConfirmingClose] = useState(false);
+    const dirty =
+        JSON.stringify(items) !== JSON.stringify(props.items) ||
+        JSON.stringify(posts) !== JSON.stringify(props.posts);
+    const requestCancel = () => (dirty ? setConfirmingClose(true) : onClose());
+
     return (
-        <>
-            <Head title="Mode of Procurement" />
-            <div className="space-y-6 pb-20">
-                <Header
-                    procurement={procurement}
-                    canView={can('view_procurement')}
-                />
+        <Dialog open onOpenChange={(open) => !open && requestCancel()}>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
+                <DialogHeader className="sr-only">
+                    <DialogTitle>
+                        Update Mode of Procurement - Per Item
+                    </DialogTitle>
+                    <DialogDescription>
+                        PR Number: {procurement.pr_number ?? 'N/A'}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="shrink-0 space-y-4 border-b border-border bg-muted/30 p-4 pr-12">
+                    <Header
+                        procurement={procurement}
+                        canView={can('view_procurement')}
+                    />
 
-                <Stepper
-                    tab={tab}
-                    postAvailable={isPostAvailable}
-                    onTab={goTo}
-                />
+                    <Stepper
+                        tab={tab}
+                        postAvailable={isPostAvailable}
+                        onTab={goTo}
+                    />
+                </div>
 
-                {tab === 1 ? (
-                    <>
-                        {selected.length > 0 && (
-                            <SelectionBar
-                                count={selected.length}
-                                text="Click Edit to update mode of procurement data for all selected items"
-                                onClear={() => setSelected([])}
-                            >
-                                <Button
-                                    onClick={openBulk}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                <div
+                    key={tab}
+                    className="pmis-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto p-4"
+                >
+                    {tab === 1 ? (
+                        <>
+                            {selected.length > 0 && (
+                                <SelectionBar
+                                    count={selected.length}
+                                    text="Click Edit to update mode of procurement data for all selected items"
+                                    onClear={() => setSelected([])}
                                 >
-                                    <Pencil />
-                                    Edit
-                                </Button>
-                            </SelectionBar>
-                        )}
+                                    <Button
+                                        onClick={openBulk}
+                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    >
+                                        <Pencil />
+                                        Edit
+                                    </Button>
+                                </SelectionBar>
+                            )}
 
-                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                            <SectionTitle
-                                title="Mode of Procurement Items"
-                                text="Select items and use Bulk Edit to update multiple records"
-                            />
-                            <div className="max-h-[60vh] overflow-auto">
-                                <table className="w-full min-w-max text-xs">
-                                    <caption className="sr-only">
-                                        Mode of Procurement Details - Per Item
-                                        View
-                                    </caption>
-                                    <thead className="sticky top-0 z-10 bg-muted">
-                                        <tr>
-                                            <th className="w-12 px-2 py-3 text-center">
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label="Select all items on this page"
-                                                    checked={
-                                                        visible.length > 0 &&
-                                                        visible.every((i) =>
-                                                            selected.includes(
-                                                                i.prItemID,
-                                                            ),
-                                                        )
-                                                    }
-                                                    onChange={(e) =>
-                                                        setSelected((s) =>
-                                                            e.target.checked
-                                                                ? [
-                                                                      ...new Set(
-                                                                          [
-                                                                              ...s,
-                                                                              ...visible.map(
+                            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                                <SectionTitle
+                                    title="Mode of Procurement Items"
+                                    text="Select items and use Bulk Edit to update multiple records"
+                                />
+                                <div className="max-h-[60vh] overflow-auto">
+                                    <table className="w-full min-w-max text-xs">
+                                        <caption className="sr-only">
+                                            Mode of Procurement Details - Per
+                                            Item View
+                                        </caption>
+                                        <thead className="sticky top-0 z-10 bg-muted">
+                                            <tr>
+                                                <th className="w-12 px-2 py-3 text-center">
+                                                    <input
+                                                        type="checkbox"
+                                                        aria-label="Select all items on this page"
+                                                        checked={
+                                                            visible.length >
+                                                                0 &&
+                                                            visible.every((i) =>
+                                                                selected.includes(
+                                                                    i.prItemID,
+                                                                ),
+                                                            )
+                                                        }
+                                                        onChange={(e) =>
+                                                            setSelected((s) =>
+                                                                e.target.checked
+                                                                    ? [
+                                                                          ...new Set(
+                                                                              [
+                                                                                  ...s,
+                                                                                  ...visible.map(
+                                                                                      (
+                                                                                          i,
+                                                                                      ) =>
+                                                                                          i.prItemID,
+                                                                                  ),
+                                                                              ],
+                                                                          ),
+                                                                      ]
+                                                                    : s.filter(
+                                                                          (
+                                                                              id,
+                                                                          ) =>
+                                                                              !visible.some(
                                                                                   (
                                                                                       i,
                                                                                   ) =>
-                                                                                      i.prItemID,
+                                                                                      i.prItemID ===
+                                                                                      id,
                                                                               ),
-                                                                          ],
                                                                       ),
+                                                            )
+                                                        }
+                                                        className="rounded border-border text-emerald-600"
+                                                    />
+                                                </th>
+                                                <th className="w-16 px-2 py-3" />
+                                                <th className="px-2 py-3 text-left font-semibold">
+                                                    Item No.
+                                                </th>
+                                                <th className="w-64 px-2 py-3 text-left font-semibold">
+                                                    Item Description
+                                                </th>
+                                                <th className="px-2 py-3 text-right font-semibold">
+                                                    ABC Amount
+                                                </th>
+                                                <th className="w-44 px-2 py-3 text-left font-semibold">
+                                                    Mode of Procurement
+                                                </th>
+                                                {FIELDS.map((f) => (
+                                                    <th
+                                                        key={f.key}
+                                                        className="px-2 py-3 text-left font-semibold whitespace-nowrap"
+                                                    >
+                                                        {f.label}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border">
+                                            {items.length === 0 && (
+                                                <tr>
+                                                    <td
+                                                        colSpan={
+                                                            FIELDS.length + 6
+                                                        }
+                                                        className="px-2 py-8 text-center text-muted-foreground"
+                                                    >
+                                                        This procurement request
+                                                        has no items to display.
+                                                    </td>
+                                                </tr>
+                                            )}
+                                            {visible.map((item) => (
+                                                <ItemRows
+                                                    key={item.prItemID}
+                                                    item={item}
+                                                    abc={procurement.abc}
+                                                    modes={modes}
+                                                    selected={selected.includes(
+                                                        item.prItemID,
+                                                    )}
+                                                    showHistory={
+                                                        history ===
+                                                        item.prItemID
+                                                    }
+                                                    hasPostData={hasPostData(
+                                                        item,
+                                                    )}
+                                                    withPost={withPost.has(
+                                                        item.prItemID,
+                                                    )}
+                                                    canEditMop={canEditMop}
+                                                    onSelect={(on) =>
+                                                        setSelected((s) =>
+                                                            on
+                                                                ? [
+                                                                      ...s,
+                                                                      item.prItemID,
                                                                   ]
                                                                 : s.filter(
                                                                       (id) =>
-                                                                          !visible.some(
-                                                                              (
-                                                                                  i,
-                                                                              ) =>
-                                                                                  i.prItemID ===
-                                                                                  id,
-                                                                          ),
+                                                                          id !==
+                                                                          item.prItemID,
                                                                   ),
                                                         )
                                                     }
-                                                    className="rounded border-border text-emerald-600"
-                                                />
-                                            </th>
-                                            <th className="w-16 px-2 py-3" />
-                                            <th className="px-2 py-3 text-left font-semibold">
-                                                Item No.
-                                            </th>
-                                            <th className="w-64 px-2 py-3 text-left font-semibold">
-                                                Item Description
-                                            </th>
-                                            <th className="px-2 py-3 text-right font-semibold">
-                                                ABC Amount
-                                            </th>
-                                            <th className="w-44 px-2 py-3 text-left font-semibold">
-                                                Mode of Procurement
-                                            </th>
-                                            {FIELDS.map((f) => (
-                                                <th
-                                                    key={f.key}
-                                                    className="px-2 py-3 text-left font-semibold whitespace-nowrap"
-                                                >
-                                                    {f.label}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
-                                        {items.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    colSpan={FIELDS.length + 6}
-                                                    className="px-2 py-8 text-center text-muted-foreground"
-                                                >
-                                                    This procurement request has
-                                                    no items to display.
-                                                </td>
-                                            </tr>
-                                        )}
-                                        {visible.map((item) => (
-                                            <ItemRows
-                                                key={item.prItemID}
-                                                item={item}
-                                                abc={procurement.abc}
-                                                modes={modes}
-                                                selected={selected.includes(
-                                                    item.prItemID,
-                                                )}
-                                                showHistory={
-                                                    history === item.prItemID
-                                                }
-                                                hasPostData={hasPostData(item)}
-                                                withPost={withPost.has(
-                                                    item.prItemID,
-                                                )}
-                                                canEditMop={canEditMop}
-                                                onSelect={(on) =>
-                                                    setSelected((s) =>
-                                                        on
-                                                            ? [
-                                                                  ...s,
-                                                                  item.prItemID,
-                                                              ]
-                                                            : s.filter(
-                                                                  (id) =>
-                                                                      id !==
-                                                                      item.prItemID,
-                                                              ),
-                                                    )
-                                                }
-                                                onHistory={() =>
-                                                    setHistory((h) =>
-                                                        h === item.prItemID
-                                                            ? null
-                                                            : item.prItemID,
-                                                    )
-                                                }
-                                                onAdd={() => {
-                                                    // v1 addItem(): a new current row after the item's newest.
-                                                    setItems((list) =>
-                                                        list.map((i) =>
-                                                            i.prItemID ===
-                                                            item.prItemID
-                                                                ? {
-                                                                      ...i,
-                                                                      modes: [
-                                                                          ...i.modes,
-                                                                          newRow(
-                                                                              current(
-                                                                                  i,
-                                                                              )
-                                                                                  .mode_order +
-                                                                                  1,
+                                                    onHistory={() =>
+                                                        setHistory((h) =>
+                                                            h === item.prItemID
+                                                                ? null
+                                                                : item.prItemID,
+                                                        )
+                                                    }
+                                                    onAdd={() => {
+                                                        // v1 addItem(): a new current row after the item's newest.
+                                                        setItems((list) =>
+                                                            list.map((i) =>
+                                                                i.prItemID ===
+                                                                item.prItemID
+                                                                    ? {
+                                                                          ...i,
+                                                                          modes: [
+                                                                              ...i.modes,
+                                                                              newRow(
+                                                                                  current(
+                                                                                      i,
+                                                                                  )
+                                                                                      .mode_order +
+                                                                                      1,
+                                                                              ),
+                                                                          ],
+                                                                      }
+                                                                    : i,
+                                                            ),
+                                                        );
+                                                        setHistory(null);
+                                                    }}
+                                                    onRemove={(uid) =>
+                                                        setItems((list) =>
+                                                            list.map((i) =>
+                                                                i.prItemID ===
+                                                                item.prItemID
+                                                                    ? {
+                                                                          ...i,
+                                                                          modes: i.modes.filter(
+                                                                              (
+                                                                                  r,
+                                                                              ) =>
+                                                                                  r.uid !==
+                                                                                  uid,
                                                                           ),
-                                                                      ],
-                                                                  }
-                                                                : i,
-                                                        ),
-                                                    );
-                                                    setHistory(null);
-                                                }}
-                                                onRemove={(uid) =>
-                                                    setItems((list) =>
-                                                        list.map((i) =>
-                                                            i.prItemID ===
-                                                            item.prItemID
-                                                                ? {
-                                                                      ...i,
-                                                                      modes: i.modes.filter(
-                                                                          (r) =>
-                                                                              r.uid !==
-                                                                              uid,
-                                                                      ),
-                                                                  }
-                                                                : i,
-                                                        ),
-                                                    )
-                                                }
-                                                onEdit={(uid) =>
-                                                    setEditing({
-                                                        item: item.prItemID,
-                                                        uid,
-                                                    })
-                                                }
-                                                onChange={(uid, patch) =>
-                                                    setRow(
-                                                        item.prItemID,
-                                                        uid,
-                                                        patch,
-                                                    )
-                                                }
-                                            />
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="border-t border-border p-3">
-                                <ServerPager
-                                    page={pager}
-                                    perPage={perPage}
-                                    options={[10, 20, 50, 100]}
-                                    noun="items"
-                                    onPage={setPage}
-                                    onPerPage={(n) => {
-                                        setPerPage(n);
-                                        setPage(1);
-                                    }}
-                                />
-                            </div>
-                        </section>
-                    </>
-                ) : (
-                    <PostTab
-                        eligible={eligible}
-                        posts={posts}
-                        suppliers={suppliers}
-                        forwarded={saved.forwarded}
-                        canForward={saved.canForward}
-                        canEditMop={canEditMop}
-                        selected={selectedPost}
-                        onSelect={setSelectedPost}
-                        onChange={(id, key, value) =>
-                            setPosts((p) => ({
-                                ...p,
-                                [id]: { ...p[id], [key]: value } as Post,
-                            }))
-                        }
-                        onBulk={openPostBulk}
-                        onForward={openForward}
-                    />
-                )}
-            </div>
+                                                                      }
+                                                                    : i,
+                                                            ),
+                                                        )
+                                                    }
+                                                    onEdit={(uid) =>
+                                                        setEditing({
+                                                            item: item.prItemID,
+                                                            uid,
+                                                        })
+                                                    }
+                                                    onChange={(uid, patch) =>
+                                                        setRow(
+                                                            item.prItemID,
+                                                            uid,
+                                                            patch,
+                                                        )
+                                                    }
+                                                />
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="border-t border-border p-3">
+                                    <ServerPager
+                                        page={pager}
+                                        perPage={perPage}
+                                        options={[10, 20, 50, 100]}
+                                        noun="items"
+                                        onPage={setPage}
+                                        onPerPage={(n) => {
+                                            setPerPage(n);
+                                            setPage(1);
+                                        }}
+                                    />
+                                </div>
+                            </section>
+                        </>
+                    ) : (
+                        <PostTab
+                            eligible={eligible}
+                            posts={posts}
+                            suppliers={suppliers}
+                            forwarded={saved.forwarded}
+                            canForward={saved.canForward}
+                            canEditMop={canEditMop}
+                            selected={selectedPost}
+                            onSelect={setSelectedPost}
+                            onChange={(id, key, value) =>
+                                setPosts((p) => ({
+                                    ...p,
+                                    [id]: { ...p[id], [key]: value } as Post,
+                                }))
+                            }
+                            onBulk={openPostBulk}
+                            onForward={openForward}
+                        />
+                    )}
+                </div>
 
-            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-border bg-card p-2 lg:left-48">
-                <div className="mx-auto flex w-full max-w-[110rem] justify-end gap-3 sm:px-6 lg:px-8">
-                    <Button
-                        variant="secondary"
-                        onClick={() =>
-                            router.get(
-                                `/mode-of-procurement${props.backQuery ? `?${props.backQuery}` : ''}`,
-                            )
-                        }
-                    >
+                <DialogFooter className="shrink-0 border-t border-border p-3">
+                    <Button variant="secondary" onClick={requestCancel}>
                         Cancel
                     </Button>
                     <Button
@@ -784,103 +862,119 @@ export default function PerItem(props: Props) {
                         {busy ? <Spinner /> : <Check />}
                         Save
                     </Button>
-                </div>
-            </div>
+                </DialogFooter>
 
-            {editing && editingItem && editingRow && (
-                <HistoryDialog
-                    row={editingRow}
-                    modeName={
-                        modes.find(
-                            (m) => m.id === editingRow.mode_of_procurement_id,
-                        )?.name ?? 'Unknown Mode'
-                    }
-                    locked={
-                        editingRow.bidding_result === 'SUCCESSFUL' &&
-                        hasPostData(editingItem) &&
-                        !canEditMop
-                    }
-                    saving={busy}
-                    onClose={() => setEditing(null)}
-                    onSave={(row) =>
-                        saveModes(
-                            items.map((i) =>
-                                i.prItemID === editing.item
-                                    ? {
-                                          ...i,
-                                          modes: i.modes.map((r) =>
-                                              r.uid === row.uid ? row : r,
-                                          ),
-                                      }
-                                    : i,
-                            ),
-                            row.uid,
-                            () => setEditing(null),
-                        )
-                    }
-                />
-            )}
+                {editing && editingItem && editingRow && (
+                    <HistoryDialog
+                        row={editingRow}
+                        modeName={
+                            modes.find(
+                                (m) =>
+                                    m.id === editingRow.mode_of_procurement_id,
+                            )?.name ?? 'Unknown Mode'
+                        }
+                        locked={
+                            editingRow.bidding_result === 'SUCCESSFUL' &&
+                            hasPostData(editingItem) &&
+                            !canEditMop
+                        }
+                        saving={busy}
+                        onClose={() => setEditing(null)}
+                        onSave={(row) =>
+                            saveModes(
+                                items.map((i) =>
+                                    i.prItemID === editing.item
+                                        ? {
+                                              ...i,
+                                              modes: i.modes.map((r) =>
+                                                  r.uid === row.uid ? row : r,
+                                              ),
+                                          }
+                                        : i,
+                                ),
+                                row.uid,
+                                () => setEditing(null),
+                            )
+                        }
+                    />
+                )}
 
-            {bulk && (
-                <BulkDialog
-                    bulk={bulk}
-                    rows={selectedRows}
-                    itemNos={items
-                        .filter((i) => selected.includes(i.prItemID))
-                        .map((i) => i.item_no ?? '')}
-                    abc={procurement.abc}
-                    modes={modes}
-                    canEditMop={canEditMop}
-                    withPost={selected.map((id) => withPost.has(id))}
-                    busy={busy}
-                    onChange={setBulk}
-                    onApply={applyBulk}
-                    onClose={() => setBulk(null)}
-                />
-            )}
+                {bulk && (
+                    <BulkDialog
+                        bulk={bulk}
+                        rows={selectedRows}
+                        itemNos={items
+                            .filter((i) => selected.includes(i.prItemID))
+                            .map((i) => i.item_no ?? '')}
+                        abc={procurement.abc}
+                        modes={modes}
+                        canEditMop={canEditMop}
+                        withPost={selected.map((id) => withPost.has(id))}
+                        busy={busy}
+                        onChange={setBulk}
+                        onApply={applyBulk}
+                        onClose={() => setBulk(null)}
+                    />
+                )}
 
-            {postBulk && (
-                <PostBulkDialog
-                    data={postBulk}
-                    labels={eligible
-                        .filter((i) => selectedPost.includes(i.prItemID))
-                        .map((i) => i.item_no ?? '')}
-                    note="Every selected item gets these values, blank fields included."
-                    suppliers={suppliers}
-                    busy={busy}
-                    onChange={setPostBulk}
-                    onApply={applyPostBulk}
-                    onClose={() => setPostBulk(null)}
-                />
-            )}
+                {postBulk && (
+                    <PostBulkDialog
+                        data={postBulk}
+                        labels={eligible
+                            .filter((i) => selectedPost.includes(i.prItemID))
+                            .map((i) => i.item_no ?? '')}
+                        note="Every selected item gets these values, blank fields included."
+                        suppliers={suppliers}
+                        busy={busy}
+                        ask={ASK.postBulk}
+                        onChange={setPostBulk}
+                        onApply={applyPostBulk}
+                        onClose={() => setPostBulk(null)}
+                    />
+                )}
 
-            {forward && (
-                <ForwardManyDialog
-                    subtitle={`PR Number: ${procurement.pr_number ?? 'N/A'}`}
-                    initial={forward.at}
-                    forwardedCount={
-                        forward.items.filter((id) => saved.forwarded[id]).length
-                    }
-                    pendingCount={
-                        forward.items.filter((id) => !saved.forwarded[id])
-                            .length
-                    }
-                    busy={busy}
-                    onClose={() => setForward(null)}
-                    onConfirm={(at) =>
-                        send(
-                            'post',
-                            `${base}/forward`,
-                            { items: forward.items, actual_date_forwarded: at },
-                            () => {
-                                setForward(null);
-                                setSelectedPost([]);
-                            },
-                        )
-                    }
+                {forward && (
+                    <ForwardManyDialog
+                        subtitle={`PR Number: ${procurement.pr_number ?? 'N/A'}`}
+                        initial={forward.at}
+                        forwardedCount={
+                            forward.items.filter((id) => saved.forwarded[id])
+                                .length
+                        }
+                        pendingCount={
+                            forward.items.filter((id) => !saved.forwarded[id])
+                                .length
+                        }
+                        busy={busy}
+                        ask={ASK.forward}
+                        onClose={() => setForward(null)}
+                        onConfirm={(at) =>
+                            send(
+                                'post',
+                                `${base}/forward`,
+                                {
+                                    items: forward.items,
+                                    actual_date_forwarded: at,
+                                },
+                                () => {
+                                    setForward(null);
+                                    setSelectedPost([]);
+                                },
+                            )
+                        }
+                    />
+                )}
+
+                <DiscardChangesDialog
+                    open={confirmingClose}
+                    onKeepEditing={() => setConfirmingClose(false)}
+                    onDiscard={() => {
+                        setConfirmingClose(false);
+                        onClose();
+                    }}
                 />
-            )}
-        </>
+            </DialogContent>
+        </Dialog>
     );
 }
 /** One item: its current row, and its history rows when opened. */
@@ -1151,6 +1245,10 @@ function BulkDialog({
         !bulk.addForm &&
         rows.length > 0 &&
         rows.every((r) => canAddItemMode(r, false, true));
+    // v1: the mode select is also locked while the inputs are, and while the
+    // Add Mode button shows (click + first) (user, 2026-12-10: follow v1).
+    const lockMode = disableInputs || disableMode || showAdd;
+    const confirm = useConfirm(ASK.bulk, onApply);
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -1195,7 +1293,7 @@ function BulkDialog({
                                     <div className="flex items-center gap-1">
                                         <select
                                             value={bulk.mode ?? ''}
-                                            disabled={disableMode}
+                                            disabled={lockMode}
                                             aria-label="Mode of procurement"
                                             onChange={(e) => {
                                                 const mode =
@@ -1240,6 +1338,7 @@ function BulkDialog({
                                                 }
                                                 aria-label="Add mode"
                                                 title="Add Mode"
+                                                disabled={disableInputs}
                                                 className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50"
                                             >
                                                 <Plus className="size-4" />
@@ -1274,7 +1373,7 @@ function BulkDialog({
                         Close
                     </Button>
                     <Button
-                        onClick={onApply}
+                        onClick={confirm.request}
                         disabled={busy}
                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
@@ -1282,6 +1381,7 @@ function BulkDialog({
                         Apply
                     </Button>
                 </DialogFooter>
+                {confirm.dialog}
             </DialogContent>
         </Dialog>
     );

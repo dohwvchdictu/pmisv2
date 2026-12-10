@@ -32,7 +32,21 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class SaveItemModes
 {
+    /** Error key of the schedule rules; the page titles it "Schedule Validation Failed" (v1). */
+    public const string SCHEDULE = 'schedule';
+
     public function __construct(private UpdateItemStage $stages) {}
+
+    /**
+     * v1 formatValidationErrors(): one error as it is; several as "• " lines
+     * (user, 2026-12-10: follow v1).
+     *
+     * @param  list<string>  $errors
+     */
+    public static function formatErrors(array $errors): string
+    {
+        return count($errors) === 1 ? $errors[0] : "\n• ".implode("\n• ", $errors);
+    }
 
     /**
      * @param  list<array{prItemID: string, modes: list<array<string, mixed>>}>  $items  modes oldest first
@@ -57,7 +71,7 @@ final readonly class SaveItemModes
             }
         }
         if ($missing !== []) {
-            throw ValidationException::withMessages(['modes' => implode(' ', $missing)]);
+            throw ValidationException::withMessages(['modes' => self::formatErrors($missing)]);
         }
 
         $errors = [];
@@ -71,7 +85,9 @@ final readonly class SaveItemModes
             }
         }
         if ($errors !== []) {
-            throw ValidationException::withMessages(['modes' => implode(' ', $errors)]);
+            // v1: saveTab1() titles its toast "Schedule Validation Failed"; the
+            // history modal (updateHistoryItem()) checks first, as "Validation Failed".
+            throw ValidationException::withMessages([($editingUid === null ? self::SCHEDULE : 'modes') => self::formatErrors($errors)]);
         }
 
         $flags = ['mopAdded' => false, 'mopUpdated' => false, 'scheduleAdded' => false, 'scheduleUpdated' => false];

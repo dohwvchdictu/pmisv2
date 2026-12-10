@@ -4,16 +4,10 @@ namespace App\Http\Controllers\ModeOfProcurement;
 
 use App\Actions\ModeOfProcurement\SaveItemModes;
 use App\Http\Controllers\Controller;
-use App\Models\ModeOfProcurement;
-use App\Models\PostProcurement;
 use App\Models\Procurement;
-use App\Models\Supplier;
 use App\Support\Alert;
-use App\Support\Mop\ItemData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * v1 ModeOfProcurementPerItemPage (/mode-of-procurement/{procID}/update-per-item):
@@ -22,36 +16,14 @@ use Inertia\Response;
  */
 class ItemController extends Controller
 {
-    public function edit(Request $request, Procurement $procurement): Response|RedirectResponse
+    /**
+     * v1's page URL: Update per Item now opens as a modal over the list
+     * (?update=procID, docs/modal-pattern.md; user, 2026-12-10). The list's
+     * query is kept; the list picks Lot or Item from the PR.
+     */
+    public function edit(Request $request, Procurement $procurement): RedirectResponse
     {
-        if ($procurement->procurement_type !== 'perItem') {
-            return redirect("/mode-of-procurement/{$procurement->procID}/update-per-lot");
-        }
-
-        $procID = (string) $procurement->procID;
-        $items = ItemData::items($procID);
-        $ids = array_column($items, 'prItemID');
-        $posts = $ids === [] ? collect() : PostProcurement::query()->whereIn('ref_id', $ids)->get()->keyBy('ref_id');
-
-        return Inertia::render('mode-of-procurement/per-item', [
-            'procurement' => [
-                'procID' => $procID,
-                'pr_number' => $procurement->pr_number,
-                'procurement_program_project' => $procurement->procurement_program_project,
-                'abc' => $procurement->abc === null ? null : (float) $procurement->abc,
-            ],
-            'items' => $items,
-            'posts' => ItemData::posts($ids),
-            'withPost' => $posts->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
-            'canForward' => $posts->filter(fn (PostProcurement $p): bool => ItemData::canForward($p))->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
-            'forwarded' => ItemData::forwarded($procID, $ids),
-            'now' => now(ItemData::TIMEZONE)->format('Y-m-d\TH:i'),
-            'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
-                ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
-            'suppliers' => Supplier::query()->get(['id', 'name'])
-                ->map(fn (Supplier $s): array => ['id' => $s->id, 'name' => (string) $s->name])->all(),
-            'backQuery' => $request->getQueryString() ?? '',
-        ]);
+        return to_route('mode-of-procurement.index', [...$request->query(), 'update' => (string) $procurement->procID]);
     }
 
     /**

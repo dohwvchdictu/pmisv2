@@ -9,6 +9,7 @@ use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\PrSvp;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\SaveFailure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -41,10 +42,16 @@ final readonly class SaveLotModes
         $procID = (string) $procurement->procID;
         $abc = $procurement->abc === null ? null : (float) $procurement->abc;
 
-        foreach ($rows as $row) {
+        // v1's rule form.items.*.mode_of_procurement_id => required|integer,
+        // with Laravel's own message for each empty row (oldest first, from 0).
+        $missing = [];
+        foreach ($rows as $index => $row) {
             if (MopRules::modeId($row) === null) {
-                throw ValidationException::withMessages(['modes' => 'Please select a Mode of Procurement for every row.']);
+                $missing[] = "The form.items.{$index}.mode_of_procurement_id field is required.";
             }
+        }
+        if ($missing !== []) {
+            throw ValidationException::withMessages(['modes' => 'Please check the following errors: '.implode(' ', $missing)]);
         }
 
         $errors = $this->scheduleErrors($procID, $rows, $editingIndex, $abc);
@@ -59,31 +66,40 @@ final readonly class SaveLotModes
 
         $flags = ['mopAdded' => false, 'mopUpdated' => false, 'scheduleAdded' => false, 'scheduleUpdated' => false];
 
-        DB::transaction(function () use ($rows, $procID, &$flags): void {
-            foreach ($rows as $index => $row) {
-                $modeId = (int) MopRules::modeId($row);
-                $order = $index + 1;
-                $uid = (string) ($row['uid'] ?? '');
+        // A plain closure, not fn (): an arrow function would copy $flags.
+        SaveFailure::guard(
+            function () use ($rows, $procID, &$flags): void {
+                DB::transaction(function () use ($rows, $procID, &$flags): void {
+                    foreach ($rows as $index => $row) {
+                        $modeId = (int) MopRules::modeId($row);
+                        $order = $index + 1;
+                        $uid = (string) ($row['uid'] ?? '');
 
-                if (str_starts_with($uid, 'temp_') || str_starts_with($uid, 'new_')) {
-                    $mop = MopLot::query()->create([
-                        'procID' => $procID,
-                        'uid' => "MOP-{$modeId}-{$order}",
-                        'mode_of_procurement_id' => $modeId,
-                        'mode_order' => $order,
-                    ]);
-                    $flags['mopAdded'] = true;
-                } else {
-                    $mop = MopLot::query()->updateOrCreate(
-                        ['procID' => $procID, 'uid' => $uid],
-                        ['mode_of_procurement_id' => $modeId, 'mode_order' => $order],
-                    );
-                    $flags['mopUpdated'] = $flags['mopUpdated'] || $mop->wasChanged();
-                }
+                        if (str_starts_with($uid, 'temp_') || str_starts_with($uid, 'new_')) {
+                            $mop = MopLot::query()->create([
+                                'procID' => $procID,
+                                'uid' => "MOP-{$modeId}-{$order}",
+                                'mode_of_procurement_id' => $modeId,
+                                'mode_order' => $order,
+                            ]);
+                            $flags['mopAdded'] = true;
+                        } else {
+                            $mop = MopLot::query()->updateOrCreate(
+                                ['procID' => $procID, 'uid' => $uid],
+                                ['mode_of_procurement_id' => $modeId, 'mode_order' => $order],
+                            );
+                            $flags['mopUpdated'] = $flags['mopUpdated'] || $mop->wasChanged();
+                        }
 
-                $this->saveSchedule($procID, (string) $mop->uid, $modeId, $row, $flags);
-            }
-        });
+                        $this->saveSchedule($procID, (string) $mop->uid, $modeId, $row, $flags);
+                    }
+                });
+            },
+            SaveFailure::SAVE,
+            'An error occurred while saving. Please try again or contact support.',
+            'ModeOfProcurement save failed',
+            ['procID' => $procID],
+        );
 
         $post = PostProcurement::query()->where('ref_id', $procID)->first();
         $this->stages->afterModes($procID, $rows, $post?->getAttributes());

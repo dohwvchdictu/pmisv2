@@ -2,17 +2,22 @@
 
 namespace Tests\Feature\ModeOfProcurement;
 
+use App\Actions\ModeOfProcurement\SaveItemModes;
 use App\Models\ModeOfProcurement;
 use App\Models\PrItem;
+use App\Models\PrItemPrstage;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\Remarks;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\SaveFailure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -35,6 +40,8 @@ class PerItemTest extends TestCase
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->user = User::factory()->create();
         $this->user->givePermissionTo(Permission::findOrCreate('update_mode::of::procurement', 'web'));
+        // Update per Item opens over the list, which needs view_any.
+        $this->user->givePermissionTo(Permission::findOrCreate('view_any_mode::of::procurement', 'web'));
         Permission::findOrCreate('edit_mode::of::procurement', 'web');
 
         foreach ([1 => 'Pending', 2 => 'Public Bidding', 3 => 'Limited Source Bidding', 8 => 'Small Value Procurement'] as $id => $name) {
@@ -64,6 +71,12 @@ class PerItemTest extends TestCase
         return $this->pr->procID.'-'.$suffix;
     }
 
+    /** The list with the Update modal open (?update=procID). */
+    private function modal(): string
+    {
+        return '/mode-of-procurement?update='.$this->pr->procID;
+    }
+
     private function url(string $suffix = ''): string
     {
         return '/mode-of-procurement/'.$this->pr->procID.'/update-per-item'.$suffix;
@@ -82,8 +95,8 @@ class PerItemTest extends TestCase
     private function items(?User $as = null): array
     {
         $items = [];
-        $this->actingAs($as ?? $this->user)->get($this->url())->assertInertia(function (Assert $page) use (&$items): Assert {
-            foreach ($page->toArray()['props']['items'] as $item) {
+        $this->actingAs($as ?? $this->user)->get($this->modal())->assertInertia(function (Assert $page) use (&$items): Assert {
+            foreach ($page->toArray()['props']['update']['items'] as $item) {
                 $items[substr((string) $item['prItemID'], -1)] = $item;
             }
 
@@ -124,20 +137,39 @@ class PerItemTest extends TestCase
     public function test_it_needs_update_permission(): void
     {
         $this->actingAs(User::factory()->create())->get($this->url())->assertForbidden();
+
+        // The list alone does not open the modal (v1's page needed update_…).
+        $listOnly = User::factory()->create();
+        $listOnly->givePermissionTo(Permission::findOrCreate('view_any_mode::of::procurement', 'web'));
+        $this->actingAs($listOnly)->get($this->modal())->assertForbidden();
     }
 
-    public function test_items_are_in_item_number_order_and_a_per_lot_pr_redirects(): void
+    public function test_the_old_page_url_opens_the_modal_on_the_list(): void
     {
-        $this->actingAs($this->user)->get($this->url())->assertInertia(fn (Assert $page): Assert => $page
-            ->component('mode-of-procurement/per-item')
-            ->has('items', 2)
-            ->where('items.0.item_no', 'Item 2')
-            ->where('items.1.item_no', 'Item 10')
-            ->where('items.0.modes.0.uid', 'MOP-1-1'));
+        $this->actingAs($this->user)->get($this->url().'?page=2')
+            ->assertRedirect('/mode-of-procurement?page=2&update='.$this->pr->procID);
 
+        // A Per Lot PR's old Per Item URL lands on the same modal link (the list picks the type).
         $lot = Procurement::factory()->create();
         $this->actingAs($this->user)->get('/mode-of-procurement/'.$lot->procID.'/update-per-item')
-            ->assertRedirect('/mode-of-procurement/'.$lot->procID.'/update-per-lot');
+            ->assertRedirect('/mode-of-procurement?update='.$lot->procID);
+    }
+
+    public function test_items_are_in_item_number_order(): void
+    {
+        $this->actingAs($this->user)->get($this->modal())->assertInertia(fn (Assert $page): Assert => $page
+            ->component('mode-of-procurement/index')
+            ->where('update.type', 'perItem')
+            ->has('update.items', 2)
+            ->where('update.items.0.item_no', 'Item 2')
+            ->where('update.items.1.item_no', 'Item 10')
+            ->where('update.items.0.modes.0.uid', 'MOP-1-1'));
+    }
+
+    public function test_a_save_returns_to_the_list_with_the_modal_open(): void
+    {
+        $this->actingAs($this->user)->from($this->modal())->put($this->url('/modes'), $this->payload($this->items()))
+            ->assertRedirect($this->modal());
     }
 
     public function test_a_new_mode_takes_the_next_saved_order_and_moves_the_item_stage(): void
@@ -186,12 +218,17 @@ class PerItemTest extends TestCase
 
         $row['bidding_number'] = '2';
         $this->actingAs($this->user)->put($this->url('/modes'), $this->payload($items))
-            ->assertSessionHasErrors(['modes' => 'Item Item 10 (Supply A): Bidding Number must be "1" (next available sequence).']);
+            ->assertSessionHasErrors([SaveItemModes::SCHEDULE => 'Item Item 10 (Supply A): Bidding Number must be "1" (next available sequence).']);
 
+        // v1 lists several errors as "• " lines ("Schedule Validation Failed").
         $row['bidding_number'] = '1';
         $row['bidding_result'] = 'SUCCESSFUL';
         $this->actingAs($this->user)->put($this->url('/modes'), $this->payload($items))
-            ->assertSessionHasErrors(['modes' => "Item Item 10 (Supply A): Cannot set Bidding Result to 'SUCCESSFUL' without IB No., Submission & Opening of Bids or Pre-Proc Conference. Item Item 10 (Supply A): Bid Evaluation Date, Post Qualification Date required for SUCCESSFUL bidding result."]);
+            ->assertSessionHasErrors([SaveItemModes::SCHEDULE => "\n• Item Item 10 (Supply A): Cannot set Bidding Result to 'SUCCESSFUL' without IB No., Submission & Opening of Bids or Pre-Proc Conference.\n• Item Item 10 (Supply A): Bid Evaluation Date, Post Qualification Date required for SUCCESSFUL bidding result."]);
+
+        // From the history modal v1 checks first, under "Validation Failed".
+        $this->actingAs($this->user)->put($this->url('/modes'), [...$this->payload($items), 'editing_uid' => 'MOP-2-2'])
+            ->assertSessionHasErrors('modes');
 
         $row['bidding_result'] = null;
         $row['ib_number'] = 'IB-7';
@@ -258,6 +295,27 @@ class PerItemTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame('Forwarded date updated for 1 procurement(s).', session('inertia.flash_data')['alert']['text'] ?? null);
         $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 02:00:00']);
+    }
+
+    public function test_a_failed_forward_is_reported_like_v1(): void
+    {
+        $this->mop('B', 'MOP-8-2', 8, 2);
+        DB::table('pr_svps')->insert([
+            'ref_id' => $this->id('B'), 'mop_uid' => 'MOP-8-2', 'uid' => 'MOP-8-2-1', 'resolution_number_mop' => 'RES-1',
+            'rfq_no' => 'RFQ-1', 'canvass_date' => '2026-02-01', 'date_returned_of_canvass' => '2026-02-03', 'abstract_of_canvass_date' => '2026-02-05',
+        ]);
+        $supplier = Supplier::query()->create(['name' => 'ACME Medical', 'slug' => 'acme-medical']);
+        DB::table('post_procurements')->insert([
+            'ref_id' => $this->id('B'), 'resolution_award_number' => 'RA-9', 'resolution_award_date' => '2026-02-10', 'notice_of_award_number' => 'NOA-9',
+            'notice_of_award' => '2026-02-12', 'awarded_amount' => 45000, 'supplier_id' => $supplier->id, 'date_receipt_of_supplier_noa' => '2026-02-13',
+        ]);
+        Event::listen('eloquent.creating: '.PrItemPrstage::class, fn (): never => throw new RuntimeException('boom'));
+
+        $this->actingAs($this->user)->post($this->url('/forward'), ['items' => [$this->id('B')], 'actual_date_forwarded' => '2026-02-20T10:00'])
+            ->assertSessionHasErrors([SaveFailure::FORWARD => 'Failed to forward to PMU. Please try again.']);
+        $this->assertDatabaseMissing('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7]);
+
+        Event::forget('eloquent.creating: '.PrItemPrstage::class);
     }
 
     public function test_an_edited_history_row_is_saved(): void

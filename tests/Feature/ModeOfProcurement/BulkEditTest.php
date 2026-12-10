@@ -3,14 +3,19 @@
 namespace Tests\Feature\ModeOfProcurement;
 
 use App\Models\ModeOfProcurement;
+use App\Models\PostProcurement;
+use App\Models\PrLotPrstage;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\Remarks;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\Mop\SaveFailure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -37,6 +42,8 @@ class BulkEditTest extends TestCase
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->user = User::factory()->create();
         $this->user->givePermissionTo(Permission::findOrCreate('update_mode::of::procurement', 'web'));
+        // Bulk Edit opens over the list, which needs view_any.
+        $this->user->givePermissionTo(Permission::findOrCreate('view_any_mode::of::procurement', 'web'));
 
         foreach ([1 => 'Pending', 2 => 'Public Bidding', 3 => 'Limited Source Bidding', 8 => 'Small Value Procurement'] as $id => $name) {
             ModeOfProcurement::factory()->create(['id' => $id, 'modeofprocurements' => $name]);
@@ -69,9 +76,20 @@ class BulkEditTest extends TestCase
         return session('inertia.flash_data')['alert']['title'] ?? null;
     }
 
+    /** The list with the Bulk Edit modal open for $ids (?bulk[]=…). */
+    private function modal(array $ids, array $query = []): string
+    {
+        return '/mode-of-procurement?'.http_build_query([...$query, 'bulk' => $ids]);
+    }
+
     public function test_it_needs_update_permission(): void
     {
         $this->actingAs(User::factory()->create())->get(self::URL.'?items[]='.$this->a->procID)->assertForbidden();
+
+        // The list alone does not open the modal (v1's page needed update_…).
+        $listOnly = User::factory()->create();
+        $listOnly->givePermissionTo(Permission::findOrCreate('view_any_mode::of::procurement', 'web'));
+        $this->actingAs($listOnly)->get($this->modal($this->ids()))->assertForbidden();
     }
 
     public function test_without_a_selection_it_goes_back_to_the_list(): void
@@ -79,18 +97,37 @@ class BulkEditTest extends TestCase
         $this->actingAs($this->user)->get(self::URL)->assertRedirect('/mode-of-procurement');
     }
 
-    public function test_page_lists_the_picked_prs_by_pr_number(): void
+    public function test_the_old_page_url_opens_the_modal_on_the_list(): void
     {
-        $this->actingAs($this->user)->get(self::URL.'?'.http_build_query(['items' => array_reverse($this->ids()), 'search' => 'x']))
+        $this->actingAs($this->user)->get(self::URL.'?'.http_build_query(['items' => $this->ids(), 'page' => 2]))
+            ->assertRedirect($this->modal($this->ids(), ['page' => 2]));
+
+        $this->actingAs($this->user)->get('/mode-of-procurement')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('bulk', null));
+
+        // An old v1 filter link (?search=) keeps the modal through its redirect.
+        $this->actingAs($this->user)->get('/mode-of-procurement?'.http_build_query(['search' => 'x', 'bulk' => $this->ids()]))
+            ->assertRedirect('/mode-of-procurement?'.http_build_query(['filter' => ['search' => 'x'], 'bulk' => $this->ids()]));
+    }
+
+    public function test_modal_lists_the_picked_prs_by_pr_number(): void
+    {
+        $this->actingAs($this->user)->get($this->modal(array_reverse($this->ids()), ['filter' => ['search' => 'x']]))
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('mode-of-procurement/bulk-edit')
-                ->has('groups', 2)
-                ->where('groups.0.pr_number', '2026-0001')
-                ->where('groups.1.pr_number', '2026-0002')
-                ->where('groups.0.modes.0.uid', 'MOP-1-1')
-                ->where('backQuery', 'search=x')
-                ->where('withPost', [])
-                ->where('canForward', []));
+                ->component('mode-of-procurement/index')
+                ->has('bulk.groups', 2)
+                ->where('bulk.groups.0.pr_number', '2026-0001')
+                ->where('bulk.groups.1.pr_number', '2026-0002')
+                ->where('bulk.groups.0.modes.0.uid', 'MOP-1-1')
+                ->where('bulk.withPost', [])
+                ->where('bulk.canForward', []));
+    }
+
+    public function test_a_save_returns_to_the_list_with_the_modal_open(): void
+    {
+        $this->actingAs($this->user)->from($this->modal($this->ids()))
+            ->put(self::URL.'/modes', ['items' => $this->ids(), 'mode_of_procurement_id' => 2])
+            ->assertRedirect($this->modal($this->ids()));
     }
 
     public function test_selection_must_share_one_mode_and_identical_fields(): void
@@ -207,5 +244,41 @@ class BulkEditTest extends TestCase
         $this->actingAs($this->user)->post(self::URL.'/forward', ['items' => $this->ids(), 'actual_date_forwarded' => '2026-03-11T10:00'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-03-11 02:00:00']);
         $this->assertSame(1, DB::table('pr_lot_prstage')->where('procID', $this->a->procID)->where('pr_stage_id', 7)->count());
+    }
+
+    public function test_an_svp_rows_philgeps_comes_from_pr_svps_only_on_this_page(): void
+    {
+        // A bidding row changed to SVP keeps its uid and its old bid schedule.
+        DB::table('mop_lot')->where('procID', $this->a->procID)->update(['mode_of_procurement_id' => 8, 'uid' => 'MOP-2-1']);
+        DB::table('bid_schedules')->insert(['uid' => 'MOP-2-1-1', 'ref_id' => $this->a->procID, 'mop_uid' => 'MOP-2-1', 'philgeps_posting_ref_no' => 'PHL-BID']);
+        DB::table('pr_svps')->insert(['uid' => 'MOP-2-1-1', 'ref_id' => $this->a->procID, 'mop_uid' => 'MOP-2-1', 'rfq_no' => 'RFQ-1']);
+
+        // v1's Bulk Edit map has no fallback; Update per Lot's has.
+        $this->actingAs($this->user)->get($this->modal([(string) $this->a->procID]))->assertInertia(fn (Assert $page): Assert => $page
+            ->where('bulk.groups.0.modes.0.philgeps_posting_ref_no', null)
+            ->where('bulk.groups.0.modes.0.rfq_no', 'RFQ-1'));
+        $this->actingAs($this->user)->get('/mode-of-procurement?update='.$this->a->procID)->assertInertia(fn (Assert $page): Assert => $page
+            ->where('update.rows.0.philgeps_posting_ref_no', 'PHL-BID'));
+    }
+
+    public function test_failed_bulk_saves_are_reported_like_v1(): void
+    {
+        // Post Bulk Edit: v1 shows "Error!" with the error's own text.
+        Event::listen('eloquent.saving: '.PostProcurement::class, fn (): never => throw new RuntimeException('boom'));
+        $this->actingAs($this->user)->put(self::URL.'/post', ['items' => $this->ids(), 'notice_of_award_number' => 'NOA-1'])
+            ->assertSessionHasErrors([SaveFailure::POST_BULK => 'Failed to update post-procurement data: boom']);
+        Event::forget('eloquent.saving: '.PostProcurement::class);
+
+        // Forward: "Forward Failed", nothing forwarded.
+        $supplier = Supplier::factory()->create();
+        DB::table('post_procurements')->insert([
+            'ref_id' => $this->a->procID, 'resolution_award_number' => 'RES-1', 'resolution_award_date' => '2026-03-01', 'notice_of_award_number' => 'NOA-1',
+            'notice_of_award' => '2026-03-05', 'awarded_amount' => 1000, 'supplier_id' => $supplier->id,
+        ]);
+        Event::listen('eloquent.creating: '.PrLotPrstage::class, fn (): never => throw new RuntimeException('boom'));
+        $this->actingAs($this->user)->post(self::URL.'/forward', ['items' => $this->ids(), 'actual_date_forwarded' => '2026-03-10T10:00'])
+            ->assertSessionHasErrors([SaveFailure::FORWARD => 'Failed to forward to PMU. Please try again.']);
+        $this->assertDatabaseMissing('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7]);
+        Event::forget('eloquent.creating: '.PrLotPrstage::class);
     }
 }

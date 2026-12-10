@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
 import {
     Check,
@@ -10,7 +10,7 @@ import {
     Send,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { Post, Supplier } from '@/components/pmis/mop-shared';
+import type { ConfirmAsk, Post, Supplier } from '@/components/pmis/mop-shared';
 import {
     FIELDS,
     FieldInput,
@@ -22,6 +22,7 @@ import {
     SelectionBar,
     Stepper,
     toast,
+    useConfirm,
 } from '@/components/pmis/mop-shared';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,7 +43,7 @@ import {
     itemHasSchedule,
     postAvailable,
 } from '@/lib/mop-rules';
-import { confirmAlert, showAlert } from '@/lib/pmis-alert';
+import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 
 type Group = {
@@ -54,7 +55,8 @@ type Group = {
     modes: MopRow[];
 };
 
-type Props = {
+/** The list's `bulk` prop (App\Support\Mop\BulkLotData::page()). */
+export type BulkEditData = {
     groups: Group[];
     posts: Record<string, Post>;
     /** PRs with a saved post_procurements row. */
@@ -65,8 +67,16 @@ type Props = {
     now: string;
     modes: { id: number; name: string }[];
     suppliers: Supplier[];
-    backQuery: string;
     ids: string[];
+};
+
+type Props = BulkEditData;
+
+/** v1's question before both modals' Apply (confirmBulkEditSave / confirmPostBulkEditSave). */
+const APPLY_ASK: ConfirmAsk = {
+    title: 'Apply Changes?',
+    text: 'Apply changes to selected items?',
+    confirmText: 'Yes, Apply',
 };
 
 /** v1's toast title and icon for each kind of server error. */
@@ -84,6 +94,9 @@ const TITLES: Record<string, { title: string; icon: 'error' | 'warning' }> = {
         icon: 'warning',
     },
     post_bulk_none: { title: 'No Data to Save', icon: 'warning' },
+    // v1's try/catch blocks (App\Support\Mop\SaveFailure).
+    post_bulk_failed: { title: 'Error!', icon: 'error' },
+    forward_failed: { title: 'Forward Failed', icon: 'error' },
 };
 
 const failed = (errors: Record<string, string>) => {
@@ -166,8 +179,20 @@ const FORWARD_KEYS = [
     'supplier_id',
 ] as const;
 
-/** v1 ModeOfProcurementBulkEditPerLotPage. */
-export default function BulkEdit(props: Props) {
+/**
+ * v1 ModeOfProcurementBulkEditPerLotPage, as a modal over the Mode of
+ * Procurement list (?bulk[]=procID; user, 2026-12-10). Its actions return
+ * to the list with the modal still open, so `data` is always the saved state.
+ * The page itself keeps no unsaved edits (they live in its Edit modals), so
+ * closing never asks.
+ */
+export function BulkEditDialog({
+    data: props,
+    onClose,
+}: {
+    data: BulkEditData;
+    onClose: () => void;
+}) {
     const { groups, modes, suppliers, posts } = props;
     const can = useCan();
     const canEditMop = can('edit_mode::of::procurement');
@@ -201,8 +226,9 @@ export default function BulkEdit(props: Props) {
             preserveScroll: true,
             onStart: () => setBusy(true),
             onFinish: () => setBusy(false),
+            // The list re-renders; the modal's data is its `bulk` prop.
             onSuccess: (next: InertiaPage) =>
-                onDone?.(next.props as unknown as Props),
+                onDone?.((next.props as unknown as { bulk: Props }).bulk),
             onError: failed,
         });
 
@@ -249,16 +275,9 @@ export default function BulkEdit(props: Props) {
         });
     };
 
-    const applyBulk = async () => {
+    // v1 asks "Apply Changes?" first; the dialog does that (APPLY_ASK).
+    const applyBulk = () => {
         if (!bulk) {
-            return;
-        }
-        const ok = await confirmAlert({
-            title: 'Apply Changes?',
-            text: 'Apply changes to selected items?',
-            confirmText: 'Yes, Apply',
-        });
-        if (!ok) {
             return;
         }
         send(
@@ -309,16 +328,8 @@ export default function BulkEdit(props: Props) {
         return first && ids.every((id) => all[id]) ? { ...first } : BLANK_POST;
     };
 
-    const applyPostBulk = async () => {
+    const applyPostBulk = () => {
         if (!postBulk) {
-            return;
-        }
-        const ok = await confirmAlert({
-            title: 'Apply Changes?',
-            text: 'Apply changes to selected items?',
-            confirmText: 'Yes, Apply',
-        });
-        if (!ok) {
             return;
         }
         send(
@@ -393,292 +404,315 @@ export default function BulkEdit(props: Props) {
     const pickedRows = pickedGroups.map(current);
 
     return (
-        <>
-            <Head title="Mode of Procurement" />
-            <div className="space-y-6 pb-20">
-                <Stepper
-                    tab={tab}
-                    postAvailable={isPostAvailable}
-                    onTab={goTo}
-                />
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
+                <DialogHeader className="shrink-0 space-y-4 border-b border-border bg-muted/30 p-4 pr-12 text-left">
+                    <div>
+                        <DialogTitle>Bulk Edit Mode of Procurement</DialogTitle>
+                        <DialogDescription>
+                            {groups.length} procurement(s) picked on the list.
+                        </DialogDescription>
+                    </div>
+                    <Stepper
+                        tab={tab}
+                        postAvailable={isPostAvailable}
+                        onTab={goTo}
+                    />
+                </DialogHeader>
 
-                {tab === 1 ? (
-                    <>
-                        {selected.length > 0 && (
-                            <SelectionBar
-                                count={selected.length}
-                                noun="procurement"
-                                text="Click Edit to update mode of procurement data for all selected PRs"
-                                onClear={() => setSelected([])}
-                            >
-                                <Button
-                                    onClick={openBulk}
-                                    disabled={busy}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                <div
+                    key={tab}
+                    className="pmis-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto p-4"
+                >
+                    {tab === 1 ? (
+                        <>
+                            {selected.length > 0 && (
+                                <SelectionBar
+                                    count={selected.length}
+                                    noun="procurement"
+                                    text="Click Edit to update mode of procurement data for all selected PRs"
+                                    onClear={() => setSelected([])}
                                 >
-                                    <Pencil />
-                                    Edit
-                                </Button>
-                            </SelectionBar>
-                        )}
+                                    <Button
+                                        onClick={openBulk}
+                                        disabled={busy}
+                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    >
+                                        <Pencil />
+                                        Edit
+                                    </Button>
+                                </SelectionBar>
+                            )}
 
-                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                            <SectionTitle
-                                title="Selected Purchase Requests"
-                                text="Select PRs and use Bulk Edit to update multiple records"
-                            />
-                            <div className="max-h-[60vh] overflow-auto">
-                                <table className="w-full min-w-max text-xs">
-                                    <caption className="sr-only">
-                                        Selected Purchase Requests for Bulk
-                                        Editing
-                                    </caption>
-                                    <thead className="sticky top-0 z-10 bg-muted">
-                                        <tr>
-                                            <th className="w-12 px-2 py-3 text-center">
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label="Select all procurements"
-                                                    checked={
-                                                        groups.length > 0 &&
-                                                        selected.length ===
-                                                            groups.length
-                                                    }
-                                                    onChange={(e) =>
-                                                        setSelected(
-                                                            e.target.checked
-                                                                ? groups.map(
-                                                                      (g) =>
-                                                                          g.procID,
-                                                                  )
-                                                                : [],
-                                                        )
-                                                    }
-                                                    className="rounded border-input text-emerald-600"
-                                                />
-                                            </th>
-                                            <th className="w-16 px-2 py-3" />
-                                            <th className="w-32 px-2 py-3 text-left font-semibold">
-                                                PR Number
-                                            </th>
-                                            <th className="w-64 px-2 py-3 text-left font-semibold">
-                                                Procurement Program / Project
-                                            </th>
-                                            <th className="w-32 px-2 py-3 text-right font-semibold">
-                                                ABC Amount
-                                            </th>
-                                            <th className="w-44 px-2 py-3 text-left font-semibold">
-                                                Mode of Procurement
-                                            </th>
-                                            {FIELDS.map((f) => (
-                                                <th
-                                                    key={f.key}
-                                                    className="px-2 py-3 text-left font-semibold whitespace-nowrap"
-                                                >
-                                                    {f.label}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border">
-                                        {groups.length === 0 && (
-                                            <tr>
-                                                <td
-                                                    colSpan={FIELDS.length + 6}
-                                                    className="px-2 py-8 text-center text-muted-foreground"
-                                                >
-                                                    No Per Lot procurement
-                                                    requests to display.
-                                                </td>
-                                            </tr>
-                                        )}
-                                        {groups.map((group) => {
-                                            const head = current(group);
-                                            const open =
-                                                history === group.procID;
-                                            const older = group.modes
-                                                .filter((m) => m !== head)
-                                                .sort(
-                                                    (a, b) =>
-                                                        b.mode_order -
-                                                        a.mode_order,
-                                                );
-
-                                            return (
-                                                <GroupRows
-                                                    key={group.procID}
-                                                    group={group}
-                                                    head={head}
-                                                    older={open ? older : []}
-                                                    hasOlder={older.length > 0}
-                                                    open={open}
-                                                    selected={selected.includes(
-                                                        group.procID,
-                                                    )}
-                                                    modes={modes}
-                                                    canView={can(
-                                                        'view_procurement',
-                                                    )}
-                                                    onSelect={(on) =>
-                                                        setSelected((s) =>
-                                                            on
-                                                                ? [
-                                                                      ...s,
-                                                                      group.procID,
-                                                                  ]
-                                                                : s.filter(
-                                                                      (id) =>
-                                                                          id !==
-                                                                          group.procID,
-                                                                  ),
-                                                        )
-                                                    }
-                                                    onHistory={() =>
-                                                        setHistory(
-                                                            open
-                                                                ? null
-                                                                : group.procID,
-                                                        )
-                                                    }
-                                                />
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
-                    </>
-                ) : (
-                    <>
-                        {selectedPost.length > 0 && (
-                            <SelectionBar
-                                count={selectedPost.length}
-                                noun="procurement"
-                                text="Click Edit to update post-procurement data for all selected PRs"
-                                onClear={() => setSelectedPost([])}
-                            >
-                                <Button
-                                    onClick={openPostBulk}
-                                    disabled={busy}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
-                                >
-                                    <Pencil />
-                                    Edit
-                                </Button>
-                                <Button
-                                    onClick={openForward}
-                                    disabled={!canForwardNow}
-                                    title={
-                                        canForwardNow
-                                            ? undefined
-                                            : 'Select items and complete all required fields to forward: Resolution Award Number, Resolution Award Date, Notice of Award Number, Notice of Award Date, Awarded Amount, Supplier, Date Receipt of Supplier (NOA)'
-                                    }
-                                    className="bg-blue-600 text-white hover:bg-blue-700"
-                                >
-                                    {canForwardNow ? <Send /> : <Lock />}
-                                    Forward to PMU
-                                    {forwardedIds(selectedPost).length > 0 && (
-                                        <span className="ml-1 rounded-full bg-card/20 px-1.5 py-0.5 text-xs">
-                                            {forwardedIds(selectedPost).length}{' '}
-                                            done
-                                        </span>
-                                    )}
-                                </Button>
-                            </SelectionBar>
-                        )}
-
-                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                            <SectionTitle
-                                title="Post-Procurement Data - Eligible PRs"
-                                text="Select PRs with SUCCESSFUL bidding or complete SVP data to bulk edit"
-                            />
-                            <div className="max-h-[600px] overflow-auto">
-                                <PostTable
-                                    groups={eligibleGroups}
-                                    posts={posts}
-                                    suppliers={suppliers}
-                                    forwarded={props.forwarded}
-                                    selected={selectedPost}
-                                    canView={can('view_procurement')}
-                                    onSelect={setSelectedPost}
+                            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                                <SectionTitle
+                                    title="Selected Purchase Requests"
+                                    text="Select PRs and use Bulk Edit to update multiple records"
                                 />
-                            </div>
-                        </section>
-                    </>
-                )}
-            </div>
+                                <div className="max-h-[60vh] overflow-auto">
+                                    <table className="w-full min-w-max text-xs">
+                                        <caption className="sr-only">
+                                            Selected Purchase Requests for Bulk
+                                            Editing
+                                        </caption>
+                                        <thead className="sticky top-0 z-10 bg-muted">
+                                            <tr>
+                                                <th className="w-12 px-2 py-3 text-center">
+                                                    <input
+                                                        type="checkbox"
+                                                        aria-label="Select all procurements"
+                                                        checked={
+                                                            groups.length > 0 &&
+                                                            selected.length ===
+                                                                groups.length
+                                                        }
+                                                        onChange={(e) =>
+                                                            setSelected(
+                                                                e.target.checked
+                                                                    ? groups.map(
+                                                                          (g) =>
+                                                                              g.procID,
+                                                                      )
+                                                                    : [],
+                                                            )
+                                                        }
+                                                        className="rounded border-input text-emerald-600"
+                                                    />
+                                                </th>
+                                                <th className="w-16 px-2 py-3" />
+                                                <th className="w-32 px-2 py-3 text-left font-semibold">
+                                                    PR Number
+                                                </th>
+                                                <th className="w-64 px-2 py-3 text-left font-semibold">
+                                                    Procurement Program /
+                                                    Project
+                                                </th>
+                                                <th className="w-32 px-2 py-3 text-right font-semibold">
+                                                    ABC Amount
+                                                </th>
+                                                <th className="w-44 px-2 py-3 text-left font-semibold">
+                                                    Mode of Procurement
+                                                </th>
+                                                {FIELDS.map((f) => (
+                                                    <th
+                                                        key={f.key}
+                                                        className="px-2 py-3 text-left font-semibold whitespace-nowrap"
+                                                    >
+                                                        {f.label}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border">
+                                            {groups.length === 0 && (
+                                                <tr>
+                                                    <td
+                                                        colSpan={
+                                                            FIELDS.length + 6
+                                                        }
+                                                        className="px-2 py-8 text-center text-muted-foreground"
+                                                    >
+                                                        No Per Lot procurement
+                                                        requests to display.
+                                                    </td>
+                                                </tr>
+                                            )}
+                                            {groups.map((group) => {
+                                                const head = current(group);
+                                                const open =
+                                                    history === group.procID;
+                                                const older = group.modes
+                                                    .filter((m) => m !== head)
+                                                    .sort(
+                                                        (a, b) =>
+                                                            b.mode_order -
+                                                            a.mode_order,
+                                                    );
 
-            <div className="fixed right-0 bottom-10 left-0 z-40 border-t border-border bg-card p-2 lg:left-48">
-                <div className="mx-auto flex w-full max-w-[110rem] justify-end gap-3 sm:px-6 lg:px-8">
-                    <Button
-                        variant="secondary"
-                        onClick={() =>
-                            router.get(
-                                `/mode-of-procurement${props.backQuery ? `?${props.backQuery}` : ''}`,
+                                                return (
+                                                    <GroupRows
+                                                        key={group.procID}
+                                                        group={group}
+                                                        head={head}
+                                                        older={
+                                                            open ? older : []
+                                                        }
+                                                        hasOlder={
+                                                            older.length > 0
+                                                        }
+                                                        open={open}
+                                                        selected={selected.includes(
+                                                            group.procID,
+                                                        )}
+                                                        modes={modes}
+                                                        canView={can(
+                                                            'view_procurement',
+                                                        )}
+                                                        onSelect={(on) =>
+                                                            setSelected((s) =>
+                                                                on
+                                                                    ? [
+                                                                          ...s,
+                                                                          group.procID,
+                                                                      ]
+                                                                    : s.filter(
+                                                                          (
+                                                                              id,
+                                                                          ) =>
+                                                                              id !==
+                                                                              group.procID,
+                                                                      ),
+                                                            )
+                                                        }
+                                                        onHistory={() =>
+                                                            setHistory(
+                                                                open
+                                                                    ? null
+                                                                    : group.procID,
+                                                            )
+                                                        }
+                                                    />
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </>
+                    ) : (
+                        <>
+                            {selectedPost.length > 0 && (
+                                <SelectionBar
+                                    count={selectedPost.length}
+                                    noun="procurement"
+                                    text="Click Edit to update post-procurement data for all selected PRs"
+                                    onClear={() => setSelectedPost([])}
+                                >
+                                    <Button
+                                        onClick={openPostBulk}
+                                        disabled={busy}
+                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    >
+                                        <Pencil />
+                                        Edit
+                                    </Button>
+                                    <Button
+                                        onClick={openForward}
+                                        disabled={!canForwardNow}
+                                        title={
+                                            canForwardNow
+                                                ? undefined
+                                                : 'Select items and complete all required fields to forward: Resolution Award Number, Resolution Award Date, Notice of Award Number, Notice of Award Date, Awarded Amount, Supplier, Date Receipt of Supplier (NOA)'
+                                        }
+                                        className="bg-blue-600 text-white hover:bg-blue-700"
+                                    >
+                                        {canForwardNow ? <Send /> : <Lock />}
+                                        Forward to PMU
+                                        {forwardedIds(selectedPost).length >
+                                            0 && (
+                                            <span className="ml-1 rounded-full bg-card/20 px-1.5 py-0.5 text-xs">
+                                                {
+                                                    forwardedIds(selectedPost)
+                                                        .length
+                                                }{' '}
+                                                done
+                                            </span>
+                                        )}
+                                    </Button>
+                                </SelectionBar>
+                            )}
+
+                            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                                <SectionTitle
+                                    title="Post-Procurement Data - Eligible PRs"
+                                    text="Select PRs with SUCCESSFUL bidding or complete SVP data to bulk edit"
+                                />
+                                <div className="max-h-[600px] overflow-auto">
+                                    <PostTable
+                                        groups={eligibleGroups}
+                                        posts={posts}
+                                        suppliers={suppliers}
+                                        forwarded={props.forwarded}
+                                        selected={selectedPost}
+                                        canView={can('view_procurement')}
+                                        onSelect={setSelectedPost}
+                                    />
+                                </div>
+                            </section>
+                        </>
+                    )}
+                </div>
+
+                <DialogFooter className="shrink-0 border-t border-border p-3">
+                    <Button variant="secondary" onClick={onClose}>
+                        Close
+                    </Button>
+                </DialogFooter>
+
+                {bulk && (
+                    <BulkDialog
+                        bulk={bulk}
+                        rows={pickedRows}
+                        prNumbers={pickedGroups.map((g) => g.pr_number ?? '')}
+                        abc={modalAbc(pickedGroups)}
+                        modes={modes}
+                        canEditMop={canEditMop}
+                        withPost={pickedGroups.map((g) =>
+                            withPost.has(g.procID),
+                        )}
+                        busy={busy}
+                        onChange={setBulk}
+                        onApply={applyBulk}
+                        onClose={() => setBulk(null)}
+                    />
+                )}
+
+                {postBulk && (
+                    <PostBulkDialog
+                        data={postBulk}
+                        labels={eligibleGroups
+                            .filter((g) => selectedPost.includes(g.procID))
+                            .map((g) => g.pr_number ?? '')}
+                        noun="PR"
+                        note="Only the fields you fill in are applied to every selected PR; blank fields leave each PR's value as it is."
+                        suppliers={suppliers}
+                        busy={busy}
+                        ask={APPLY_ASK}
+                        onChange={setPostBulk}
+                        onApply={applyPostBulk}
+                        onClose={() => setPostBulk(null)}
+                    />
+                )}
+
+                {forward && (
+                    <ForwardManyDialog
+                        subtitle={`${forward.ids.length} PR(s) selected`}
+                        initial={forward.at}
+                        forwardedCount={forwardedIds(forward.ids).length}
+                        pendingCount={
+                            forward.ids.length -
+                            forwardedIds(forward.ids).length
+                        }
+                        busy={busy}
+                        onClose={() => setForward(null)}
+                        onConfirm={(at) =>
+                            send(
+                                'post',
+                                `${base}/forward`,
+                                {
+                                    items: forward.ids,
+                                    actual_date_forwarded: at,
+                                },
+                                () => {
+                                    setForward(null);
+                                    setSelectedPost([]);
+                                },
                             )
                         }
-                    >
-                        Cancel
-                    </Button>
-                </div>
-            </div>
-
-            {bulk && (
-                <BulkDialog
-                    bulk={bulk}
-                    rows={pickedRows}
-                    prNumbers={pickedGroups.map((g) => g.pr_number ?? '')}
-                    abc={modalAbc(pickedGroups)}
-                    modes={modes}
-                    canEditMop={canEditMop}
-                    withPost={pickedGroups.map((g) => withPost.has(g.procID))}
-                    busy={busy}
-                    onChange={setBulk}
-                    onApply={applyBulk}
-                    onClose={() => setBulk(null)}
-                />
-            )}
-
-            {postBulk && (
-                <PostBulkDialog
-                    data={postBulk}
-                    labels={eligibleGroups
-                        .filter((g) => selectedPost.includes(g.procID))
-                        .map((g) => g.pr_number ?? '')}
-                    noun="PR"
-                    note="Only the fields you fill in are applied to every selected PR; blank fields leave each PR's value as it is."
-                    suppliers={suppliers}
-                    busy={busy}
-                    onChange={setPostBulk}
-                    onApply={applyPostBulk}
-                    onClose={() => setPostBulk(null)}
-                />
-            )}
-
-            {forward && (
-                <ForwardManyDialog
-                    subtitle={`${forward.ids.length} PR(s) selected`}
-                    initial={forward.at}
-                    forwardedCount={forwardedIds(forward.ids).length}
-                    pendingCount={
-                        forward.ids.length - forwardedIds(forward.ids).length
-                    }
-                    busy={busy}
-                    onClose={() => setForward(null)}
-                    onConfirm={(at) =>
-                        send(
-                            'post',
-                            `${base}/forward`,
-                            { items: forward.ids, actual_date_forwarded: at },
-                            () => {
-                                setForward(null);
-                                setSelectedPost([]);
-                            },
-                        )
-                    }
-                />
-            )}
-        </>
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -1058,6 +1092,7 @@ function BulkDialog({
         !bulk.addForm &&
         rows.length > 0 &&
         rows.every((r) => canAddItemMode(r, false, true));
+    const confirm = useConfirm(APPLY_ASK, onApply);
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -1184,7 +1219,7 @@ function BulkDialog({
                         Cancel
                     </Button>
                     <Button
-                        onClick={onApply}
+                        onClick={confirm.request}
                         disabled={busy}
                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
@@ -1192,6 +1227,7 @@ function BulkDialog({
                         Save
                     </Button>
                 </DialogFooter>
+                {confirm.dialog}
             </DialogContent>
         </Dialog>
     );

@@ -27,11 +27,14 @@ dashboard division panel already use.
 
 ## Modules converted
 
-| Module                   | Date       | Modals                                                                  | Notes                                                                                                                                                               |
-| ------------------------ | ---------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Procurements             | 2026-12-10 | Create, Edit, Update Status, View (wide)                                | Reference implementation (below). View keeps a full-page fallback.                                                                                                  |
-| BAC Approved PR          | 2026-12-10 | New, Edit, View in **one** modal; PR number → Procurements View Details | Small-module variant (section 2b) and another module's modal (2c). No View fallback (no role has `view_` without `view_any_`). PR No. locked on Edit; no autofocus. |
-| Schedule for Procurement | 2026-12-10 | New, Edit in one modal (with the Select picker inside)                  | Section 2d: type chosen first, picker results served by the list. No View screen.                                                                                   |
+| Module                   | Date       | Modals                                                                               | Notes                                                                                                                                                                                                     |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procurements             | 2026-12-10 | Create, Edit, Update Status, View (wide)                                             | Reference implementation (below). View keeps a full-page fallback.                                                                                                                                        |
+| BAC Approved PR          | 2026-12-10 | New, Edit, View in **one** modal; PR number → Procurements View Details              | Small-module variant (section 2b) and another module's modal (2c). No View fallback (no role has `view_` without `view_any_`). PR No. locked on Edit; no autofocus.                                       |
+| Schedule for Procurement | 2026-12-10 | New, Edit in one modal (with the Select picker inside)                               | Section 2d: type chosen first, picker results served by the list. No View screen.                                                                                                                         |
+| Supply                   | 2026-12-10 | Edit (`?edit=supplies.id`)                                                           | `SupplyEditData::for()` (also builds the expanded rows); old `/supply/{id}/edit` lands on the Received tab. Same as PMU: actions keep the modal open, no discard check.                                   |
+| PMU                      | 2026-12-10 | Update (`?edit=NOA number`); View Details was already a modal (`?view=`)             | `PmuEditData::for()`; old `/pmu/{NOA}/edit` lands on the Received tab. Actions `back()` keep the modal open (v1 stayed on the page). No discard check: edits live in its Edit / Forward / Remarks modals. |
+| Mode of Procurement      | 2026-12-10 | Update per Lot / per Item in one `?update=` param; PR number → View Details (`?pr=`) | The PR's type picks the modal. Saves `back()` keep the modal open (v1 stayed on the page). Bulk Edit (Edit (N)) is a modal too (`?bulk[]=`).                                                              |
 
 ## 2. Reference implementation (Procurements)
 
@@ -407,6 +410,50 @@ asks), and update this file.
 - New and Edit in one modal (`schedule-form-dialog.tsx`); the Per Lot / Per
   Item choice opens it; the Select picker is served by the list; old URLs
   redirect; saving returns to the same list page.
+
+**Mode of Procurement**
+
+- The PR number (list rows and the "PR(s) Selected" panel) opens the
+  Procurements View Details modal over the list (`?pr=procID`, needs
+  `view_procurement`); v1 opened the View page in a new tab. Tests:
+  `IndexTest::test_the_pr_number_opens_the_procurements_view_details_modal`.
+- **Update per Lot / per Item open as one wide modal over the list**
+  (`?update=procID`; the PR's `procurement_type` picks
+  `components/pmis/mop/lot-update-dialog.tsx` or `item-update-dialog.tsx`).
+    - Server: the list's `update` prop (`ModeOfProcurementController::updateDialog()`,
+      `update_mode::of::procurement`, `findOrFail`) built by
+      `LotData::page()` / `ItemData::page()`. `LotController::edit` /
+      `ItemController::edit` redirect to the list with `update` and the
+      query kept.
+    - **Saves stay open** (unlike section 3): every save / post / forward
+      still returns `back()`, whose referer is the list with `?update=`, so
+      the modal re-renders with the saved data on the same tab (keyed by
+      procID only) and the list updates behind it. v1 stayed on its page
+      after a save. MOP alerts are toasts, so they work over the open modal.
+    - "Unsaved changes" compares the local rows / items / posts with the
+      **current** `update` prop, so Cancel right after a save doesn't ask.
+    - Layout: `Header` + `Stepper` fixed on top, the tab scrolls, Cancel /
+      Save in the footer; every nested dialog (history, forward, bulk, post
+      bulk, confirm, discard) is inside the `DialogContent`.
+    - Tests: `PerLotTest`, `PerItemTest` (`modal()` helper; old URL
+      redirects; `?update=` 403 / 404; save returns to the modal).
+- **Bulk Edit per Lot ("Edit (N)") opens as a modal over the list too**
+  (`?bulk[]=procID…`, `components/pmis/mop/bulk-edit-dialog.tsx`, data from
+  `BulkLotData::page()`, `update_mode::of::procurement`).
+  `/mode-of-procurement/bulk-edit?items[]=` redirects to the list with
+  `bulk[]=` and the rest of the query. Its actions return `back()` and keep
+  the modal open, as Update does. It has no "Discard changes?": its own
+  page keeps no unsaved edits (they live in its Edit modals). `listQuery()`
+  strips array params by their base name (`bulk[]`), and the list's
+  legacy-filter redirect keeps `update` / `bulk` / `pr`.
+- The list's **Current Mode** column is plain text (was a blue badge).
+- Section 7 check of the MOP windows: v1's "Apply Changes?" / "Forward to
+  PMU?" questions are nested Radix dialogs (`ConfirmDialog` + `useConfirm()`
+  in `components/pmis/mop-shared.tsx`, rendered inside the parent's
+  `DialogContent`). Bulk Edit per Lot had them as SweetAlerts over its open
+  modals; Update per Item didn't have them at all (v1 did). The other rules
+  were already met (native selects, no autofocus problem; Inertia 3 keeps
+  state on put/post; skeletons right for MOP URLs).
 
 **Shared code**
 

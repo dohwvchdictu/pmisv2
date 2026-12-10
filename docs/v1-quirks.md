@@ -278,6 +278,12 @@ kept for the policies.
       Saving returns to the same list page and filters (v1's Create went to
       page 1); errors keep the modal open.
 - **Supply**:
+    - **Changed (user, 2026-12-10): Edit opens as a modal over the list**
+      (`?edit=supplies.id`), with the same table, Edit / Remarks modals,
+      checks, messages and saves as v1's page; it stays open after an
+      action, as v1's page did. v1's `/supply/{id}/edit` URL redirects to the
+      list's Received tab with the modal open (the list's query is kept).
+      Same permission (`update_supply`); an unknown id is a 404.
     - **`supply_po` columns**: the local copy of the v1 database had not run
       v1's `2026_04_13_000001_alter_supply_po_replace_batch_no_with_new_fields`,
       so it had no `description`, `deadline`, `date_of_delivery` or
@@ -344,11 +350,102 @@ kept for the policies.
       Received A/B (all, Mar–Jun, mode=2) exports are cell-for-cell identical to
       v1's export classes (sorted rows).
 
+## PMU
+
+- **Changed (user, 2026-12-10): Update opens as a modal over the list**
+  (`?edit=NOA number`), with the same table, Edit / Forward to Supply /
+  Remarks modals, checks, messages and saves as v1's page; it stays open
+  after an action, as v1's page did. v1's `/pmu/{NOA}/edit` URL redirects to
+  the list's Received tab with the modal open (the list's query is kept).
+  Same permission (`update_pmu`); an unknown NOA is a 404.
+
 ## Mode of Procurement (Phase 9)
 
 - **Not ported (user, 2026-12-07)**: v1's Create page (mop_groups / mops,
   both empty) and its generic Update / Edit / View pages. Their URLs go to the
   list, or to the PR's Update per Lot / per Item page.
+- **List** (parity audit 2026-12-10, `docs/mop-parity.md`):
+    - **SVP status** is always "Pending": v1 reads `pr_svps.resolution_number`,
+      which v1's own 2026_01_15 migration renamed to `resolution_number_mop`.
+      Kept.
+    - **Select-all box, v1 (user, 2026-12-10)**: ticking replaces the
+      selection with this page's Per Lot PRs; unticking clears the whole
+      selection (picks from other pages too); it resets after any page,
+      filter or per-page change.
+    - **Expanded Per Item table, v1 (user, 2026-12-10)**: 5 / 10 / 25 / 50
+      items per page (default 10), one value for every expanded PR; the
+      selector shows only while the PR has more items than that.
+    - **Changed (user, 2026-12-10): Update opens as a modal over the list**
+      (`?update=procID`), Update per Lot or Update per Item by the PR's type.
+      Same fields, rules, messages, saves and permission as v1's pages; the
+      modal stays open after a save, as v1's page did. v1's page URLs
+      (`/{procID}/update-per-lot`, `/update-per-item`, `/update`, `/edit`)
+      redirect to the list with the modal open. New: closing with unsaved
+      changes asks "Discard changes?" (v1 had no such question).
+    - **Changed (user, 2026-12-10): Bulk Edit ("Edit (N)") opens as a modal
+      over the list** (`?bulk[]=procID…`), with the same tabs, checks,
+      messages and saves as v1's page; it stays open after an action, as
+      v1's page did. v1's `/mode-of-procurement/bulk-edit?items[]=` URL
+      redirects to the list with the modal open.
+    - **Changed (user, 2026-12-10): Current Mode is plain text** in the list,
+      the expanded Per Item rows and the Selected panel (was a blue badge).
+    - **Changed (user, 2026-12-10): the PR number opens the Procurements View
+      Details modal** over the list (`?pr=procID`, with the stage history;
+      needs `view_procurement`). v1 opened the View page in a new tab;
+      Ctrl/middle-click still opens a new tab.
+    - **Changes (UI)**: "Edit (N)" and the row menu show only with
+      `update_mode::of::procurement` (v1 showed the bulk button and then gave
+      403); the search is trimmed; paging inside an expanded row works (v1's
+      links reloaded the page and closed the row).
+- **Whole module, v1 (user, 2026-12-10, parity audit)**:
+    - **Unexpected errors**: a save or forward that fails is logged and shown
+      as v1's toast ("Save Failed" / "Forward Failed", v1's texts); the page
+      keeps the user's input (`App\Support\Mop\SaveFailure`). Before, v2
+      showed the error page.
+    - **Re-forwarding** (changing the date of an already forwarded PR) is
+      allowed whatever the award details are now; only the first forward
+      needs them complete.
+    - **No Remove (X)** on a new, unsaved row: v1 had none (reload to drop
+      it).
+- **Update per Lot (parity audit 2026-12-10)**:
+    - **"Every row needs a mode"**: v1's exact text, "Please check the
+      following errors: The form.items.N.mode_of_procurement_id field is
+      required." (one per empty row, N from 0, oldest first).
+    - **A row with both a bid schedule and an SVP row** (a saved bidding row
+      changed to an SVP mode keeps its uid): its SVP fields come from the
+      SVP row only, blanks included; PhilGEPS / Ads fall back to the bid
+      schedule. As in v1.
+    - **Award details "Prerequisites not met"**: checked against the saved
+      modes (v1 used the page's unsaved rows); toast titled "Validation
+      Failed" (v1: "Invalid Action"). Kept.
+- **Confirm questions, v1 (user, 2026-12-10)**: Bulk Edit per Lot asks
+  "Apply Changes?" before both modals' Apply; Update per Item asks "Apply
+  Changes?" (Bulk Edit), "Apply Changes?" / "Apply post-procurement changes
+  to selected items?" (Post Bulk Edit) and "Forward to PMU?" (Forward), as
+  v1. Update per Lot and Bulk Edit's Forward ask nothing, as v1. They are
+  nested dialogs (No, Cancel / Yes, …), not SweetAlerts, so they work over
+  the open modal.
+- **Update per Item (parity audit 2026-12-10), v1 (user)**:
+    - **Schedule errors** are titled "Schedule Validation Failed" (from the
+      history modal: "Validation Failed"); several errors are written as
+      v1's "• " list (shown inline, as SweetAlert drops line breaks).
+    - **Bulk Edit modal**: the mode select is also locked while the inputs
+      are locked and while the + (Add Mode) button shows; + is disabled
+      while the inputs are locked.
+    - **Re-forwarding** an item still needs its six award fields: v1's
+      pencil runs the same check as the first forward.
+    - **The NOA receipt date** must be a date (v1 didn't check; the input
+      only gives dates). Kept.
+- **Bulk Edit per Lot (parity audit 2026-12-10), v1 (user)**:
+    - **A row with both a bid schedule and an SVP row**: on this page its
+      SVP fields, PhilGEPS / Ads included, come from the SVP row only (v1's
+      Bulk Edit has its own map; Update per Lot falls back for PhilGEPS /
+      Ads).
+    - **Post Bulk Edit failure**: "Error!" with "Failed to update
+      post-procurement data: " and the error's own text, not logged, as v1.
+    - **"No valid mode selected for PRs: …"** has no final full stop.
+    - **`savePost()`** (one award for every eligible PR): nothing on v1's
+      page calls it; not ported.
 - **Error toasts**: v1 listed every schedule error in one toast. Inertia
   passes one message per field, so v2 joins the messages into one.
 - **Update per Item (9e)**, kept as v1 does:

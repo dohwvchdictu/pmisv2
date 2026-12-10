@@ -9,6 +9,7 @@ use App\Models\PrItemPrstage;
 use App\Models\PrItemRemark;
 use App\Support\Mop\ItemData;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\SaveFailure;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +43,38 @@ final class ForwardItemsToPmu
         $updated = 0;
         $skipped = 0;
 
+        // v1 wraps the forward in a try/catch: logged, "Forward Failed" toast
+        // (user, 2026-12-10: follow v1, module-wide).
+        SaveFailure::guard(
+            function () use ($procID, $prItemIDs, $at, &$forwarded, &$updated, &$skipped): void {
+                $this->forward($procID, $prItemIDs, $at, $forwarded, $updated, $skipped);
+            },
+            SaveFailure::FORWARD,
+            'Failed to forward to PMU. Please try again.',
+            'Forward to PMU (per item) failed',
+            ['procID' => $procID],
+        );
+
+        $message = match (true) {
+            $forwarded > 0 && $updated > 0 => "{$forwarded} procurement(s) forwarded and {$updated} updated.",
+            $forwarded > 0 => "{$forwarded} procurement(s) successfully forwarded to PMU.",
+            $updated > 0 => "Forwarded date updated for {$updated} procurement(s).",
+            default => '',
+        };
+        if ($skipped > 0) {
+            $message .= " {$skipped} item(s) skipped (incomplete post-procurement data).";
+        }
+
+        return $forwarded + $updated > 0
+            ? ['title' => 'Forwarded to PMU!', 'text' => $message, 'icon' => 'success']
+            : ['title' => 'No Items Forwarded', 'text' => $message !== '' ? $message : 'All selected items were skipped due to incomplete post-procurement data.', 'icon' => 'warning'];
+    }
+
+    /**
+     * @param  list<string>  $prItemIDs
+     */
+    private function forward(string $procID, array $prItemIDs, CarbonInterface $at, int &$forwarded, int &$updated, int &$skipped): void
+    {
         DB::transaction(function () use ($procID, $prItemIDs, $at, &$forwarded, &$updated, &$skipped): void {
             foreach ($prItemIDs as $id) {
                 $latest = PrItemPrstage::query()->where('procID', $procID)->where('prItemID', $id)->latest()->orderByDesc('id')->first();
@@ -93,19 +126,5 @@ final class ForwardItemsToPmu
                 }
             }
         });
-
-        $message = match (true) {
-            $forwarded > 0 && $updated > 0 => "{$forwarded} procurement(s) forwarded and {$updated} updated.",
-            $forwarded > 0 => "{$forwarded} procurement(s) successfully forwarded to PMU.",
-            $updated > 0 => "Forwarded date updated for {$updated} procurement(s).",
-            default => '',
-        };
-        if ($skipped > 0) {
-            $message .= " {$skipped} item(s) skipped (incomplete post-procurement data).";
-        }
-
-        return $forwarded + $updated > 0
-            ? ['title' => 'Forwarded to PMU!', 'text' => $message, 'icon' => 'success']
-            : ['title' => 'No Items Forwarded', 'text' => $message !== '' ? $message : 'All selected items were skipped due to incomplete post-procurement data.', 'icon' => 'warning'];
     }
 }

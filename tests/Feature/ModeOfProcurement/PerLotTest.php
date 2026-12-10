@@ -3,16 +3,21 @@
 namespace Tests\Feature\ModeOfProcurement;
 
 use App\Models\ModeOfProcurement;
+use App\Models\MopLot;
+use App\Models\PrLotPrstage;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\Remarks;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\SaveFailure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -35,6 +40,8 @@ class PerLotTest extends TestCase
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->user = User::factory()->create();
         $this->user->givePermissionTo(Permission::findOrCreate('update_mode::of::procurement', 'web'));
+        // Update per Lot opens over the list, which needs view_any.
+        $this->user->givePermissionTo(Permission::findOrCreate('view_any_mode::of::procurement', 'web'));
 
         foreach ([1 => 'Pending', 2 => 'Public Bidding', 3 => 'Limited Source Bidding', 8 => 'Small Value Procurement'] as $id => $name) {
             ModeOfProcurement::factory()->create(['id' => $id, 'modeofprocurements' => $name]);
@@ -56,14 +63,20 @@ class PerLotTest extends TestCase
         return '/mode-of-procurement/'.$this->pr->procID.'/update-per-lot'.$suffix;
     }
 
+    /** The list with the Update modal open (?update=procID). */
+    private function modal(): string
+    {
+        return '/mode-of-procurement?update='.$this->pr->procID;
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
     private function rows(): array
     {
         $rows = [];
-        $this->actingAs($this->user)->get($this->url())->assertInertia(function (Assert $page) use (&$rows): Assert {
-            $rows = $page->toArray()['props']['rows'];
+        $this->actingAs($this->user)->get($this->modal())->assertInertia(function (Assert $page) use (&$rows): Assert {
+            $rows = $page->toArray()['props']['update']['rows'];
 
             return $page;
         });
@@ -88,18 +101,43 @@ class PerLotTest extends TestCase
     public function test_it_needs_update_permission(): void
     {
         $this->actingAs(User::factory()->create())->get($this->url())->assertForbidden();
+
+        // The list alone does not open the modal (v1's page needed update_…).
+        $listOnly = User::factory()->create();
+        $listOnly->givePermissionTo(Permission::findOrCreate('view_any_mode::of::procurement', 'web'));
+        $this->actingAs($listOnly)->get($this->modal())->assertForbidden();
     }
 
-    public function test_page_lists_the_modes_oldest_first(): void
+    public function test_the_old_page_url_opens_the_modal_on_the_list(): void
     {
-        $this->actingAs($this->user)->get($this->url())->assertInertia(fn (Assert $page): Assert => $page
-            ->component('mode-of-procurement/per-lot')
-            ->where('procurement.pr_number', '2026-0001')
-            ->where('procurement.abc', 150000)
-            ->has('rows', 1)
-            ->where('rows.0.uid', 'MOP-1-1')
-            ->where('hasPost', false)
-            ->where('canForward', false));
+        $this->actingAs($this->user)->get($this->url().'?page=2')
+            ->assertRedirect('/mode-of-procurement?page=2&update='.$this->pr->procID);
+
+        $this->actingAs($this->user)->get('/mode-of-procurement')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('update', null));
+        $this->actingAs($this->user)->get('/mode-of-procurement?update=NOPE')->assertNotFound();
+    }
+
+    public function test_modal_lists_the_modes_oldest_first(): void
+    {
+        $this->actingAs($this->user)->get($this->modal())->assertInertia(fn (Assert $page): Assert => $page
+            ->component('mode-of-procurement/index')
+            ->where('update.type', 'perLot')
+            ->where('update.procurement.pr_number', '2026-0001')
+            ->where('update.procurement.abc', 150000)
+            ->has('update.rows', 1)
+            ->where('update.rows.0.uid', 'MOP-1-1')
+            ->where('update.hasPost', false)
+            ->where('update.canForward', false));
+    }
+
+    public function test_a_save_returns_to_the_list_with_the_modal_open(): void
+    {
+        $rows = $this->rows();
+        $rows[] = $this->blank('temp_1', 2, 2);
+
+        $this->actingAs($this->user)->from($this->modal())->put($this->url('/modes'), ['rows' => $rows])
+            ->assertRedirect($this->modal());
     }
 
     public function test_adding_a_bidding_mode_moves_the_stage_to_pre_procurement(): void
@@ -166,9 +204,9 @@ class PerLotTest extends TestCase
         // NOA date + supplier → stage 17 (NOA for Approval of HoPE).
         $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 17]);
 
-        $this->actingAs($this->user)->get($this->url())->assertInertia(fn (Assert $page): Assert => $page
-            ->where('canForward', true)
-            ->where('post.awarded_amount', '140,000.50'));
+        $this->actingAs($this->user)->get($this->modal())->assertInertia(fn (Assert $page): Assert => $page
+            ->where('update.canForward', true)
+            ->where('update.post.awarded_amount', '140,000.50'));
 
         // 10:00 in Manila is 02:00 UTC; the PO deadline is 10 days after receipt
         // (Feb 23, a Monday).
@@ -181,6 +219,76 @@ class PerLotTest extends TestCase
         // v1 does not check edit_mode::of::procurement on the server when the date is changed again.
         $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-21T10:00'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 02:00:00']);
+    }
+
+    public function test_a_row_without_a_mode_gets_v1s_message(): void
+    {
+        $rows = $this->rows();
+        $rows[] = $this->blank('temp_1', null, 2);
+
+        $this->actingAs($this->user)->put($this->url('/modes'), ['rows' => $rows])
+            ->assertSessionHasErrors(['modes' => 'Please check the following errors: The form.items.1.mode_of_procurement_id field is required.']);
+    }
+
+    public function test_an_unexpected_error_is_reported_like_v1_and_nothing_is_saved(): void
+    {
+        Event::listen('eloquent.creating: '.MopLot::class, fn (): never => throw new RuntimeException('boom'));
+        $rows = $this->rows();
+        $rows[] = $this->blank('temp_1', 2, 2);
+
+        $this->actingAs($this->user)->put($this->url('/modes'), ['rows' => $rows])
+            ->assertSessionHasErrors([SaveFailure::SAVE => 'An error occurred while saving. Please try again or contact support.']);
+        $this->assertDatabaseMissing('mop_lot', ['procID' => $this->pr->procID, 'mode_order' => 2]);
+
+        Event::forget('eloquent.creating: '.MopLot::class);
+    }
+
+    public function test_a_failed_forward_is_reported_like_v1(): void
+    {
+        $this->forwardablePr();
+        Event::listen('eloquent.creating: '.PrLotPrstage::class, fn (): never => throw new RuntimeException('boom'));
+
+        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])
+            ->assertSessionHasErrors([SaveFailure::FORWARD => 'Failed to forward to PMU. Please try again.']);
+        $this->assertDatabaseMissing('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7]);
+
+        Event::forget('eloquent.creating: '.PrLotPrstage::class);
+    }
+
+    public function test_the_forwarded_date_can_change_after_the_award_details_change(): void
+    {
+        // Not forwarded yet and the award details are incomplete: refused.
+        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])
+            ->assertSessionHasErrors('actual_date_forwarded');
+
+        // Already forwarded: v1's pencil changes the date whatever the award details are now.
+        DB::table('pr_lot_prstage')->insert(['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-19 02:00:00', 'created_at' => '2026-02-19 02:00:00']);
+        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-20 02:00:00']);
+    }
+
+    public function test_an_svp_row_reads_its_svp_fields_from_pr_svps_only(): void
+    {
+        // A bidding row whose mode was changed to SVP keeps its uid and its old bid schedule.
+        DB::table('mop_lot')->insert(['procID' => $this->pr->procID, 'uid' => 'MOP-2-2', 'mode_of_procurement_id' => 8, 'mode_order' => 2]);
+        DB::table('bid_schedules')->insert(['ref_id' => $this->pr->procID, 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'resolution_number_mop' => 'RES-BID', 'philgeps_posting_ref_no' => 'PHL-BID']);
+        DB::table('pr_svps')->insert(['ref_id' => $this->pr->procID, 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'rfq_no' => 'RFQ-1']);
+
+        $row = $this->rows()[1];
+        $this->assertNull($row['resolution_number_mop']);
+        $this->assertSame('RFQ-1', $row['rfq_no']);
+        // PhilGEPS / Ads still fall back to the bid schedule, as in v1.
+        $this->assertSame('PHL-BID', $row['philgeps_posting_ref_no']);
+    }
+
+    private function forwardablePr(): void
+    {
+        $supplier = Supplier::query()->create(['name' => 'ACME Medical', 'slug' => 'acme-medical']);
+        DB::table('post_procurements')->insert([
+            'ref_id' => $this->pr->procID, 'resolution_award_number' => 'RA-1', 'resolution_award_date' => '2026-02-10',
+            'notice_of_award_number' => 'NOA-1', 'notice_of_award' => '2026-02-12', 'awarded_amount' => 1000,
+            'supplier_id' => $supplier->id, 'date_receipt_of_supplier_noa' => '2026-02-13',
+        ]);
     }
 
     public function test_old_urls_redirect(): void

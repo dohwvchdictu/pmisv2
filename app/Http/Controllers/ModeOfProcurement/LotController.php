@@ -4,20 +4,13 @@ namespace App\Http\Controllers\ModeOfProcurement;
 
 use App\Actions\ModeOfProcurement\SaveLotModes;
 use App\Http\Controllers\Controller;
-use App\Models\ModeOfProcurement;
-use App\Models\PostProcurement;
-use App\Models\PrLotPrstage;
 use App\Models\Procurement;
-use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Date;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * v1 ModeOfProcurementPerLotPage (/mode-of-procurement/{procID}/update-per-lot):
@@ -25,39 +18,16 @@ use Inertia\Response;
  */
 class LotController extends Controller
 {
-    public const string TIMEZONE = 'Asia/Manila';
+    public const string TIMEZONE = LotData::TIMEZONE;
 
-    public function edit(Request $request, Procurement $procurement): Response|RedirectResponse
+    /**
+     * v1's page URL: Update per Lot now opens as a modal over the list
+     * (?update=procID, docs/modal-pattern.md; user, 2026-12-10). The list's
+     * query is kept; the list picks Lot or Item from the PR.
+     */
+    public function edit(Request $request, Procurement $procurement): RedirectResponse
     {
-        if ($procurement->procurement_type === 'perItem') {
-            return redirect("/mode-of-procurement/{$procurement->procID}/update-per-item");
-        }
-
-        $procID = (string) $procurement->procID;
-        $post = PostProcurement::query()->where('ref_id', $procID)->first();
-        $stage7 = PrLotPrstage::query()->where('procID', $procID)->where('pr_stage_id', 7);
-
-        return Inertia::render('mode-of-procurement/per-lot', [
-            'procurement' => [
-                'procID' => $procID,
-                'pr_number' => $procurement->pr_number,
-                'procurement_program_project' => $procurement->procurement_program_project,
-                'abc' => $procurement->abc === null ? null : (float) $procurement->abc,
-            ],
-            'rows' => LotData::rows($procID),
-            'post' => LotData::post($post),
-            'hasPost' => $post instanceof PostProcurement,
-            'canForward' => LotData::canForward($post),
-            'forwarded' => (clone $stage7)->whereNotNull('actual_date_forwarded')->exists(),
-            'forwardedAt' => $this->manila((clone $stage7)->latest()->value('actual_date_forwarded'), 'F d, Y g:i A'),
-            'forwardDefault' => $this->manila((clone $stage7)->value('actual_date_forwarded'), 'Y-m-d\TH:i')
-                ?? now(self::TIMEZONE)->format('Y-m-d\TH:i'),
-            'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
-                ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
-            'suppliers' => Supplier::query()->get(['id', 'name'])
-                ->map(fn (Supplier $s): array => ['id' => $s->id, 'name' => (string) $s->name])->all(),
-            'backQuery' => $request->getQueryString() ?? '',
-        ]);
+        return to_route('mode-of-procurement.index', [...$request->query(), 'update' => (string) $procurement->procID]);
     }
 
     /**
@@ -78,10 +48,5 @@ class LotController extends Controller
         $alert['icon'] === 'success' ? Alert::success($alert['title'], $alert['text']) : Alert::info($alert['title'], $alert['text']);
 
         return back();
-    }
-
-    private function manila(mixed $utc, string $format): ?string
-    {
-        return is_string($utc) && $utc !== '' ? Date::parse($utc, 'UTC')->setTimezone(self::TIMEZONE)->format($format) : null;
     }
 }

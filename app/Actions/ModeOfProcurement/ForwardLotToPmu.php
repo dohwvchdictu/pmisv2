@@ -9,6 +9,7 @@ use App\Models\PrLotPrstage;
 use App\Models\PrLotRemark;
 use App\Models\Procurement;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\SaveFailure;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +38,20 @@ final class ForwardLotToPmu
     {
         $procID = (string) $procurement->procID;
 
+        return SaveFailure::guard(
+            fn (): array => $this->forward($procID, $at),
+            SaveFailure::FORWARD,
+            'Failed to forward to PMU. Please try again.',
+            'Forward to PMU failed',
+            ['procID' => $procID],
+        );
+    }
+
+    /**
+     * @return array{title: string, text: string, updated: bool}
+     */
+    private function forward(string $procID, CarbonInterface $at): array
+    {
         return DB::transaction(function () use ($procID, $at): array {
             $latest = PrLotPrstage::query()->where('procID', $procID)->latest()->orderByDesc('id')->first();
 

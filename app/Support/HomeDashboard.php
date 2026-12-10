@@ -4,8 +4,6 @@ namespace App\Support;
 
 use App\Models\Division;
 use App\Models\Procurement;
-use App\Queries\PmuIndexQuery;
-use App\Queries\SupplyIndexQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -321,6 +319,7 @@ final readonly class HomeDashboard
             ->map(fn (object $row): array => ['name' => (string) $row->name, 'count' => (int) $row->count])
             ->all());
     }
+
     /**
      * PRs received per month (and their ABC). A specific year shows its 12
      * months by date_receipt; "all" the latest 24 months with data.
@@ -423,10 +422,10 @@ final readonly class HomeDashboard
         }
         arsort($merged);
 
-        return array_values(array_map(
+        return array_map(
             fn (string $name, int $count): array => ['name' => $name, 'count' => $count],
             array_keys($merged),
             $merged,
-        ));
+        );
     }
 }

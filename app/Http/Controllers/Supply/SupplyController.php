@@ -4,14 +4,16 @@ namespace App\Http\Controllers\Supply;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supply;
-use App\Models\SupplyPo;
 use App\Queries\SupplyIndexQuery;
 use App\Support\DataTable;
+use App\Support\SupplyEditData;
 use Carbon\CarbonInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -60,48 +62,43 @@ class SupplyController extends Controller
             ],
             // v1's expanded PO rows, on demand.
             'expanded' => Inertia::optional(fn (): array => $this->expanded($request->string('po')->toString())),
+            // The row menu's Edit opens over this list (?edit=supplies.id).
+            'edit' => fn (): ?array => $this->editDialog($request),
         ]);
     }
 
     /**
-     * v1 SupplyEditPage (/supply/{id}/edit): the record header and its
-     * PRs / items, whose supply details are edited in bulk.
+     * v1 SupplyEditPage's URL (/supply/{id}/edit): it now opens as a modal
+     * over the list (?edit=id, docs/modal-pattern.md; user, 2026-12-10), on
+     * the Received tab where the record is listed. The list's query is kept.
      */
-    public function edit(int $id): Response
+    public function edit(Request $request, int $id): RedirectResponse
     {
-        $supply = Supply::query()->findOrFail($id);
-        $details = $this->details($supply);
+        $query = $request->query();
+        if (! isset($query['filter']['tab'])) {
+            $query['filter'] = [...(array) ($query['filter'] ?? []), 'tab' => 'received'];
+        }
 
-        return Inertia::render('supply/edit', [
-            'supply' => [
-                'id' => $supply->id,
-                'po_contract_number' => $supply->po_contract_number,
-                // The list's timestamp, as a Manila date; v1 showed supplies.date_forwarded,
-                // the UTC date, which can be a day earlier than the list.
-                'date_forwarded' => $this->manilaDate(SupplyIndexQuery::forwardedAt($supply->po_contract_number))
-                    ?? $this->castDate($supply->date_forwarded)?->format('M d, Y'),
-                'date_received' => $this->castDate($supply->date_received)?->format('M d, Y'),
-                'remarks' => $supply->remarks,
-            ],
-            'rows' => array_values(SupplyIndexQuery::rows($supply->po_contract_number)
-                ->map(function (\stdClass $r) use ($details): array {
-                    $spo = $details->get((string) $r->rowKey);
+        return to_route('supply.index', [...$query, 'edit' => $id]);
+    }
 
-                    return [
-                        ...$this->row($r, $spo),
-                        'key' => (string) $r->rowKey,
-                        // Raw values for the bulk edit form (v1 compares them across the selection).
-                        'spo' => [
-                            'description' => (string) ($spo->description ?? ''),
-                            'deadline' => $this->castDate($spo?->deadline)?->format('Y-m-d') ?? '',
-                            'date_of_delivery' => $this->castDate($spo?->date_of_delivery)?->format('Y-m-d') ?? '',
-                            'date_of_acceptance' => $this->castDate($spo?->date_of_acceptance)?->format('Y-m-d') ?? '',
-                            'delivery_completion' => $this->castDate($spo?->delivery_completion)?->format('Y-m-d') ?? '',
-                            'date_received_from_end_user' => $this->castDate($spo?->date_received_from_end_user)?->format('Y-m-d\TH:i') ?? '',
-                        ],
-                    ];
-                })->all()),
-        ]);
+    /**
+     * The Edit modal's data for ?edit=supplies.id, or null when closed. Same
+     * permission as v1's page (update_supply); an unknown id is a 404.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function editDialog(Request $request): ?array
+    {
+        $id = $request->query('edit');
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_supply'), 403);
+        abort_unless(ctype_digit($id), 404);
+
+        return SupplyEditData::for(Supply::query()->findOrFail((int) $id));
     }
 
     /**
@@ -116,39 +113,11 @@ class SupplyController extends Controller
         }
 
         $supply = Supply::query()->where('po_contract_number', $poNumber)->first();
-        $details = $supply instanceof Supply ? $this->details($supply) : new Collection;
+        $details = $supply instanceof Supply ? SupplyEditData::details($supply) : new Collection;
 
         return array_values(SupplyIndexQuery::rows($poNumber)
-            ->map(fn (\stdClass $r): array => $this->row($r, $details->get((string) $r->rowKey)))
+            ->map(fn (\stdClass $r): array => SupplyEditData::row($r, $details->get((string) $r->rowKey)))
             ->all());
-    }
-
-    /**
-     * @return Collection<string, SupplyPo>
-     */
-    private function details(Supply $supply): Collection
-    {
-        return SupplyPo::query()->where('supply_id', $supply->getKey())->get()
-            ->keyBy(fn (SupplyPo $spo): string => (string) $spo->ref_id);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function row(\stdClass $r, ?SupplyPo $spo): array
-    {
-        return [
-            'procID' => (string) $r->procID,
-            'pr_number' => $r->pr_number,
-            'description' => $r->description,
-            'supplier' => $r->supplier_name,
-            'items' => $spo?->description,
-            'contract_amount' => $r->contract_amount ? '₱ '.number_format((float) $r->contract_amount, 2) : null,
-            'end_user' => $r->end_user_name,
-            'date_po_receipt_by_supplier' => $this->date($r->date_po_receipt_by_supplier),
-            'date_of_acceptance' => $this->castDate($spo?->date_of_acceptance)?->format('M d, Y'),
-            'date_coa_stamped_received' => $this->date($r->date_coa_stamped_received),
-        ];
     }
 
     private function castDate(mixed $value): ?CarbonInterface
@@ -169,15 +138,5 @@ class SupplyController extends Controller
         return is_string($value) && $value !== ''
             ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y g:i A')
             : null;
-    }
-
-    private function manilaDate(?string $value): ?string
-    {
-        return $value !== null ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y') : null;
-    }
-
-    private function date(mixed $value): ?string
-    {
-        return is_string($value) && $value !== '' ? Date::parse($value)->format('M d, Y') : null;
     }
 }

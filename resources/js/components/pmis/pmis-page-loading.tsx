@@ -232,6 +232,10 @@ const OPENS_A_MODAL_ON_THE_LIST: RegExp[] = [
     /^\/bac-approved-pr\/[^/]+(\/edit)?\/?$/,
     /^\/schedule-for-procurement\/create\/?$/,
     /^\/schedule-for-procurement\/\d+\/edit\/?$/,
+    /^\/mode-of-procurement\/[^/]+\/(update-per-lot|update-per-item|update|edit|view)\/?$/,
+    /^\/mode-of-procurement\/bulk-edit\/?$/,
+    /^\/pmu\/[^/]+\/edit\/?$/,
+    /^\/supply\/\d+\/edit\/?$/,
 ];
 
 /** Which skeleton fits the page at this path (routes follow v1's URLs). */

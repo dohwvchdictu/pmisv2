@@ -7,6 +7,7 @@ use App\Models\Pmu;
 use App\Models\PostProcurement;
 use App\Queries\PmuIndexQuery;
 use App\Support\DataTable;
+use App\Support\PmuEditData;
 use App\Support\PmuPoStatus;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -89,66 +91,43 @@ class PmuController extends Controller
             // v1's expanded NOA rows and View Details modal, on demand.
             'expanded' => Inertia::optional(fn (): array => $this->rows($request->string('noa')->toString())),
             'details' => Inertia::optional(fn (): ?array => $this->details($request->string('view')->toString())),
+            // The row menu's Update opens over this list (?edit=NOA number).
+            'edit' => fn (): ?array => $this->editDialog($request),
         ]);
     }
 
     /**
-     * v1 PmuEditPage (/pmu/{NOA number}/edit): the NOA's PRs / items and
-     * their PMU POs, edited in bulk and forwarded to Supply.
+     * v1 PmuEditPage's URL (/pmu/{NOA number}/edit): it now opens as a modal
+     * over the list (?edit=NOA number, docs/modal-pattern.md; user,
+     * 2026-12-10), on the Received tab where its NOA is listed. The list's
+     * query is kept.
      */
-    public function edit(string $id): Response
+    public function edit(Request $request, string $id): RedirectResponse
     {
-        $pmu = Pmu::query()->where('notice_of_award_number', $id)->firstOrFail();
-        $noticeOfAward = PostProcurement::query()->where('notice_of_award_number', $id)->value('notice_of_award');
+        $query = $request->query();
+        if (! isset($query['filter']['tab'])) {
+            $query['filter'] = [...(array) ($query['filter'] ?? []), 'tab' => 'received'];
+        }
 
-        $rows = PmuIndexQuery::rows($id)->map(function (\stdClass $r): array {
-            $raw = fn (mixed $v): ?string => is_string($v) && $v !== '' ? substr($v, 0, 10) : null;
+        return to_route('pmu.index', [...$query, 'edit' => $id]);
+    }
 
-            return [
-                'key' => (string) $r->row_key,
-                'type' => (string) $r->row_type,
-                'procID' => $r->procID,
-                'pr_number' => $r->pr_number,
-                'description' => $r->description,
-                'abc' => '₱ '.number_format((float) $r->abc, 2),
-                'awarded_amount' => $r->awarded_amount ? '₱ '.number_format((float) $r->awarded_amount, 2) : null,
-                'supplier' => $r->supplier_name,
-                'date_receipt_of_supplier_noa' => $this->date($r->date_receipt_of_supplier_noa),
-                'po_date_deadline' => $this->date($r->po_date_deadline),
-                'issuance' => PmuPoStatus::issuance($r),
-                'status' => PmuPoStatus::label($r, editPage: true),
-                'complete' => PmuPoStatus::editComplete($r),
-                'forwarded' => $r->manual_status === 'forwarded_to_supply',
-                'forwarded_at' => is_string($r->forwarded_to_supply_at) && $r->forwarded_to_supply_at !== ''
-                    ? Date::parse($r->forwarded_to_supply_at, 'UTC')->setTimezone(self::TIMEZONE)->format('F d, Y g:i A')
-                    : null,
-                // Raw values for the bulk edit form (v1 compares them across the selection).
-                'po' => [
-                    'po_date_deadline' => $raw($r->po_date_deadline),
-                    'po_date' => $raw($r->po_date),
-                    'date_coa_stamped_received' => $raw($r->date_coa_stamped_received),
-                    'date_po_receipt_by_supplier' => $raw($r->date_po_receipt_by_supplier),
-                    'contract_amount' => $r->contract_amount === null ? '' : (string) $r->contract_amount,
-                    'po_contract_number' => (string) ($r->po_contract_number ?? ''),
-                    'po_contract_number_link' => (string) ($r->po_contract_number_link ?? ''),
-                    'ntp_link' => (string) ($r->ntp_link ?? ''),
-                    'contract_signing_date' => $raw($r->contract_signing_date),
-                    'notice_to_proceed_date' => $raw($r->notice_to_proceed_date),
-                    'remarks' => (string) ($r->remarks ?? ''),
-                    'manual_status' => $r->manual_status,
-                    'exists' => $r->pmu_po_id !== null,
-                ],
-            ];
-        });
+    /**
+     * The Update modal's data for ?edit=NOA number, or null when closed.
+     * Same permission as v1's page (update_pmu); an unknown NOA is a 404.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function editDialog(Request $request): ?array
+    {
+        $noa = $request->query('edit');
+        if (! is_string($noa) || $noa === '') {
+            return null;
+        }
 
-        return Inertia::render('pmu/edit', [
-            'noa' => $id,
-            'noticeOfAward' => $this->date($noticeOfAward),
-            // v1 reads it through the model's date cast (no time).
-            'dateForwarded' => $this->castDate($pmu->date_forwarded)?->format('M d, Y'),
-            'remarks' => $pmu->received_remarks,
-            'rows' => array_values($rows->all()),
-        ]);
+        abort_unless(Gate::allows('update_pmu'), 403);
+
+        return PmuEditData::for(Pmu::query()->where('notice_of_award_number', $noa)->firstOrFail());
     }
 
     /** v1's create page was an unfinished stub that saved nothing. */

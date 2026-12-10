@@ -65,6 +65,31 @@ class IndexTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/mode-of-procurement')->assertForbidden();
     }
 
+    public function test_the_pr_number_opens_the_procurements_view_details_modal(): void
+    {
+        $id = (string) $this->lot('2026-0011', '2026-01-01')->procID;
+
+        $this->actingAs($this->user)
+            ->get('/mode-of-procurement')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('details', null)->missing('stageHistory'));
+
+        // Same permission as the Procurements view (view_procurement).
+        $this->actingAs($this->user)->get("/mode-of-procurement?pr={$id}")->assertForbidden();
+
+        $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->actingAs($this->user)
+            ->get("/mode-of-procurement?page=2&pr={$id}&history=lot")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('mode-of-procurement/index')
+                ->where('details.procID', $id)
+                ->where('details.pr_number', '2026-0011')
+                ->has('details.steps')
+                // The stage history loads on demand, as on the Procurements list.
+                ->reloadOnly('stageHistory', fn (Assert $reload): Assert => $reload->has('stageHistory')));
+
+        $this->actingAs($this->user)->get('/mode-of-procurement?pr=NOPE')->assertNotFound();
+    }
+
     public function test_rows_show_the_current_mode_ib_and_status(): void
     {
         $this->lot('2026-0001', '2026-01-01 00:00:00');

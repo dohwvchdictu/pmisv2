@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
+import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import {
     CheckCircle2,
     ChevronDown,
@@ -13,6 +13,8 @@ import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { PageHeader } from '@/components/pmis/page-header';
 import { StatusBadge } from '@/components/pmis/status-badge';
+import type { SupplyEditData } from '@/components/pmis/supply/supply-edit-dialog';
+import { SupplyEditDialog } from '@/components/pmis/supply/supply-edit-dialog';
 import type { SupplyRow } from '@/components/pmis/supply-rows';
 import { SupplyRowsTable } from '@/components/pmis/supply-rows';
 import { Button } from '@/components/ui/button';
@@ -53,7 +55,38 @@ type Props = {
     tab: Tab;
     counts: Record<Tab, number>;
     expanded?: SupplyRow[];
+    /** The Edit modal, while the URL has ?edit=supplies.id. */
+    edit: SupplyEditData | null;
 };
+
+/** The current query without the Edit modal's param. */
+function listQuery(): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+    delete query.edit;
+
+    return query;
+}
+
+/** Open a record's Edit modal: ?edit=id, fetching only that prop. */
+function openEdit(id: number): void {
+    router.get(
+        window.location.pathname,
+        { ...listQuery(), edit: id },
+        { only: ['edit'], preserveState: true, preserveScroll: true },
+    );
+}
+
+/** Close it: drop the param (replacing the history entry). */
+function closeEdit(): void {
+    router.get(window.location.pathname, listQuery(), {
+        only: ['edit'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 const INPUT =
     'mt-1 w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
@@ -69,6 +102,7 @@ export default function SupplyIndex({
     tab,
     counts,
     expanded,
+    edit,
 }: Props) {
     const can = useCan();
     const canUpdate = can('update_supply');
@@ -189,7 +223,7 @@ export default function SupplyIndex({
                               {canUpdate && (
                                   <RowMenu
                                       po={row.original.po_contract_number}
-                                      editHref={`/supply/${row.original.id}/edit`}
+                                      onEdit={() => openEdit(row.original.id)}
                                   />
                               )}
                           </div>
@@ -394,6 +428,14 @@ export default function SupplyIndex({
                     }}
                 />
             )}
+
+            {edit && (
+                <SupplyEditDialog
+                    key={edit.supply.id}
+                    data={edit}
+                    onClose={closeEdit}
+                />
+            )}
         </>
     );
 }
@@ -523,7 +565,7 @@ function ReceiveDialog({
     );
 }
 
-function RowMenu({ po, editHref }: { po: string; editHref: string }) {
+function RowMenu({ po, onEdit }: { po: string; onEdit: () => void }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -537,14 +579,13 @@ function RowMenu({ po, editHref }: { po: string; editHref: string }) {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-48">
-                <DropdownMenuItem asChild>
-                    <Link
-                        href={editHref}
-                        className="cursor-pointer gap-2.5 font-medium"
-                    >
-                        <PencilLine className="size-4 text-amber-600 dark:text-amber-400" />
-                        Edit
-                    </Link>
+                {/* Opens the Edit modal over the list (user, 2026-12-10). */}
+                <DropdownMenuItem
+                    onSelect={onEdit}
+                    className="cursor-pointer gap-2.5 font-medium"
+                >
+                    <PencilLine className="size-4 text-amber-600 dark:text-amber-400" />
+                    Edit
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

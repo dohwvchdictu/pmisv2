@@ -87,6 +87,6 @@ class HandleInertiaRequests extends Middleware
 
         return is_string($first) && trim($first) !== ''
             ? trim($first)
-            : (explode(' ', trim((string) $user->name))[0] ?? '');
+            : explode(' ', trim((string) $user->name))[0];
     }
 }

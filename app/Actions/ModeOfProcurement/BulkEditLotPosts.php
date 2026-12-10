@@ -6,6 +6,7 @@ use App\Models\PostProcurement;
 use App\Models\Supplier;
 use App\Support\Mop\BulkLotData;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\SaveFailure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -95,26 +96,36 @@ final class BulkEditLotPosts
         $updated = 0;
         $ids = array_column(BulkLotData::groups($procIDs), 'procID');
 
-        DB::transaction(function () use ($ids, $data, &$updated): void {
-            foreach ($ids as $procID) {
-                $post = PostProcurement::query()->firstOrNew(['ref_id' => $procID]);
-                $changed = false;
+        // v1's try/catch: "Error!" with the error's own text, not logged
+        // (user, 2026-12-10: follow v1, module-wide).
+        SaveFailure::guard(
+            function () use ($ids, $data, &$updated): void {
+                DB::transaction(function () use ($ids, $data, &$updated): void {
+                    foreach ($ids as $procID) {
+                        $post = PostProcurement::query()->firstOrNew(['ref_id' => $procID]);
+                        $changed = false;
 
-                foreach (array_keys(self::FIELDS) as $field) {
-                    if (! MopRules::hasValue($data[$field] ?? null)) {
-                        continue;
+                        foreach (array_keys(self::FIELDS) as $field) {
+                            if (! MopRules::hasValue($data[$field] ?? null)) {
+                                continue;
+                            }
+                            // v1 cleanAmount(): the money mask's commas removed.
+                            $post->setAttribute($field, $field === 'awarded_amount' ? (float) str_replace(',', '', (string) $data[$field]) : $data[$field]);
+                            $changed = true;
+                        }
+
+                        if ($changed) {
+                            $post->save();
+                            $updated++;
+                        }
                     }
-                    // v1 cleanAmount(): the money mask's commas removed.
-                    $post->setAttribute($field, $field === 'awarded_amount' ? (float) str_replace(',', '', (string) $data[$field]) : $data[$field]);
-                    $changed = true;
-                }
-
-                if ($changed) {
-                    $post->save();
-                    $updated++;
-                }
-            }
-        });
+                });
+            },
+            SaveFailure::POST_BULK,
+            'Failed to update post-procurement data: ',
+            null,
+            withError: true,
+        );
 
         return ['title' => 'Success!', 'text' => "{$updated} post-procurement record(s) updated successfully.", 'icon' => 'success'];
     }
