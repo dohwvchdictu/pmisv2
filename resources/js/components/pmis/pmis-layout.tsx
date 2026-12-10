@@ -1,12 +1,23 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { PageHeaderContext, usePageHeaderState } from '@/components/pmis/page-header';
+import {
+    PageHeaderContext,
+    usePageHeaderState,
+} from '@/components/pmis/page-header';
 import { PmisBreadcrumb } from '@/components/pmis/pmis-breadcrumb';
 import { PmisNavbar } from '@/components/pmis/pmis-navbar';
-import { PageLoadingSkeleton, usePageLoading } from '@/components/pmis/pmis-page-loading';
+import {
+    PageLoadingSkeleton,
+    usePageLoading,
+} from '@/components/pmis/pmis-page-loading';
 import { PmisSidebar } from '@/components/pmis/pmis-sidebar';
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { findNavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +59,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
         }
     };
 
-    const path = ((page.url ?? '').split('?')[0] ?? '');
+    const path = (page.url ?? '').split('?')[0] ?? '';
     const crumbs = page.props.breadcrumbs ?? [];
     const title = state.title ?? undefined;
     const TitleIcon = state.icon ?? findNavItem(path)?.icon;
@@ -101,7 +112,9 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                             crumbs.length > 1 && 'lg:pt-1.5',
                         )}
                     >
-                        <header className={cn('space-y-1', !hasHeader && 'hidden')}>
+                        <header
+                            className={cn('space-y-1', !hasHeader && 'hidden')}
+                        >
                             <PmisBreadcrumb />
                             <div
                                 className={cn(

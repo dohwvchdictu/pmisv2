@@ -21,7 +21,15 @@ const number = new Intl.NumberFormat('en-PH');
  * A list's search box: a soft field that brightens on focus, a spinner while
  * results load, the match count once they're in, and ✕ or Esc to clear.
  */
-export default function SearchInput({ value, onChange, placeholder = 'Search…', label, loading = false, resultCount, className }: SearchInputProps) {
+export default function SearchInput({
+    value,
+    onChange,
+    placeholder = 'Search…',
+    label,
+    loading = false,
+    resultCount,
+    className,
+}: SearchInputProps) {
     const input = useRef<HTMLInputElement>(null);
     const searching = value.trim() !== '';
 
@@ -46,10 +54,16 @@ export default function SearchInput({ value, onChange, placeholder = 'Search…'
             )}
         >
             {loading ? (
-                <Loader2 className="pointer-events-none absolute left-3 size-4 animate-spin text-emerald-600" aria-hidden="true" />
+                <Loader2
+                    className="pointer-events-none absolute left-3 size-4 animate-spin text-emerald-600"
+                    aria-hidden="true"
+                />
             ) : (
                 <Search
-                    className={cn('pointer-events-none absolute left-3 size-4 text-muted-foreground transition-colors group-focus-within:text-foreground', searching && 'text-foreground')}
+                    className={cn(
+                        'pointer-events-none absolute left-3 size-4 text-muted-foreground transition-colors group-focus-within:text-foreground',
+                        searching && 'text-foreground',
+                    )}
                     aria-hidden="true"
                 />
             )}
@@ -68,8 +82,12 @@ export default function SearchInput({ value, onChange, placeholder = 'Search…'
             {searching && (
                 <div className="flex shrink-0 items-center gap-1 pr-1.5">
                     {resultCount !== undefined && !loading && (
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums" aria-live="polite">
-                            {number.format(resultCount)} {resultCount === 1 ? 'match' : 'matches'}
+                        <span
+                            className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums"
+                            aria-live="polite"
+                        >
+                            {number.format(resultCount)}{' '}
+                            {resultCount === 1 ? 'match' : 'matches'}
                         </span>
                     )}
                     <button

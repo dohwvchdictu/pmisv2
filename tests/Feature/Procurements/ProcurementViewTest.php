@@ -39,6 +39,7 @@ class ProcurementViewTest extends TestCase
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->user = User::factory()->create(['name' => 'Bea BAC']);
         $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->user->givePermissionTo(Permission::findOrCreate('view_any_procurement', 'web'));
 
         ModeOfProcurement::factory()->create(['id' => 1, 'modeofprocurements' => 'Not set']);
         ModeOfProcurement::factory()->create(['id' => 2, 'modeofprocurements' => 'Competitive Bidding']);
@@ -51,13 +52,48 @@ class ProcurementViewTest extends TestCase
     public function test_it_needs_view_procurement(): void
     {
         $procurement = Procurement::factory()->create();
+        $listOnly = User::factory()->create();
+        $listOnly->givePermissionTo('view_any_procurement');
 
         $this->actingAs(User::factory()->create())->get("/procurements/{$procurement->procID}/view")->assertForbidden();
-        $this->actingAs($this->user)->get("/procurements/{$procurement->procID}/view")
+        // The View modal checks the same permission.
+        $this->actingAs($listOnly)->get("/procurements?view={$procurement->procID}")->assertForbidden();
+    }
+
+    public function test_v1_page_url_opens_the_side_panel_on_the_list(): void
+    {
+        $procurement = Procurement::factory()->create();
+
+        $this->actingAs($this->user)
+            ->get("/procurements/{$procurement->procID}/view?page=2")
+            ->assertRedirect("/procurements?page=2&view={$procurement->procID}");
+
+        $this->actingAs($this->user)
+            ->get('/procurements')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('details', null));
+
+        $this->actingAs($this->user)
+            ->get("/procurements?view={$procurement->procID}")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('procurements/index')
+                ->where('details.procID', $procurement->procID)
+                // Only Details is open on an untouched PR.
+                ->where('details.steps', ['mop' => false, 'post' => false, 'pmu' => false, 'supply' => false])
+                ->missing('stageHistory'));
+
+        $this->actingAs($this->user)->get('/procurements?view=NOPE')->assertNotFound();
+    }
+
+    public function test_without_the_list_permission_it_stays_a_page(): void
+    {
+        $procurement = Procurement::factory()->create();
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_procurement');
+
+        $this->actingAs($viewer)->get("/procurements/{$procurement->procID}/view")
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('procurements/view')
-                // Only Details is open on an untouched PR.
-                ->where('procurement.steps', ['mop' => false, 'post' => false, 'pmu' => false, 'supply' => false])
+                ->where('procurement.procID', $procurement->procID)
                 ->missing('stageHistory'));
     }
 
@@ -75,23 +111,23 @@ class ProcurementViewTest extends TestCase
         DB::table('pr_lot_prstage')->insert(['procID' => $id, 'pr_stage_id' => 7, 'created_at' => '2026-02-01']);
 
         $this->actingAs($this->user)
-            ->get("/procurements/{$id}/view")
+            ->get("/procurements?view={$id}")
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('procurement.steps', ['mop' => true, 'post' => true, 'pmu' => true, 'supply' => false])
+                ->where('details.steps', ['mop' => true, 'post' => true, 'pmu' => true, 'supply' => false])
                 // v1 runs the free-text fields through its date formatter.
-                ->where('procurement.details.immediate_date_needed', 'ASAP, 30 days')
-                ->where('procurement.details.date_needed', 'May 4, 2026')
+                ->where('details.details.immediate_date_needed', 'ASAP, 30 days')
+                ->where('details.details.date_needed', 'May 4, 2026')
                 // The default MOP-1-1 is left out.
-                ->has('procurement.mop_lots', 1)
-                ->where('procurement.mop_lots.0.mode', 'Competitive Bidding')
-                ->where('procurement.mop_lots.0.ib_number', 'IB-1')
-                ->where('procurement.mop_lots.0.pre_bid_conf', 'Oct 27, 2025')
-                ->where('procurement.post.notice_of_award', 'Jan 21, 2026')
-                ->where('procurement.post.awarded_amount', '1,500.00')
-                ->where('procurement.pmu.po_date', 'Feb 05, 2026')
+                ->has('details.mop_lots', 1)
+                ->where('details.mop_lots.0.mode', 'Competitive Bidding')
+                ->where('details.mop_lots.0.ib_number', 'IB-1')
+                ->where('details.mop_lots.0.pre_bid_conf', 'Oct 27, 2025')
+                ->where('details.post.notice_of_award', 'Jan 21, 2026')
+                ->where('details.post.awarded_amount', '1,500.00')
+                ->where('details.pmu.po_date', 'Feb 05, 2026')
                 // v1 shows a zero contract amount ("0.00" is truthy).
-                ->where('procurement.pmu.contract_amount', '₱ 0.00')
-                ->where('procurement.pmu.supplier', 'Acme Medical'));
+                ->where('details.pmu.contract_amount', '₱ 0.00')
+                ->where('details.pmu.supplier', 'Acme Medical'));
     }
 
     public function test_per_item_rows_follow_v1(): void
@@ -106,15 +142,15 @@ class ProcurementViewTest extends TestCase
         MopItem::query()->create(['procID' => $id, 'prItemID' => "{$id}-1", 'uid' => 'MOP-7-3', 'mode_of_procurement_id' => 7, 'mode_order' => 3]);
 
         $this->actingAs($this->user)
-            ->get("/procurements/{$id}/view")
+            ->get("/procurements?view={$id}")
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('procurement.steps.mop', true)
+                ->where('details.steps.mop', true)
                 // Item 1 (no mode) once; item 2 once per mode, newest first.
-                ->has('procurement.items', 3)
-                ->where('procurement.items.0.description', 'Masks')
-                ->where('procurement.items.0.mode', null)
-                ->where('procurement.items.1.mode', 'SVP')
-                ->where('procurement.items.2.mode', 'Competitive Bidding'));
+                ->has('details.items', 3)
+                ->where('details.items.0.description', 'Masks')
+                ->where('details.items.0.mode', null)
+                ->where('details.items.1.mode', 'SVP')
+                ->where('details.items.2.mode', 'Competitive Bidding'));
     }
 
     public function test_stage_history_names_who_changed_it(): void
@@ -131,12 +167,22 @@ class ProcurementViewTest extends TestCase
         $audit->created_at = $stage->created_at?->copy()->addMinute();
         $audit->save();
 
+        // In the list's View modal.
         $this->actingAs($this->user)
-            ->get("/procurements/{$procurement->procID}/view?history=lot")
+            ->get("/procurements?view={$procurement->procID}&history=lot")
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->reloadOnly('stageHistory', fn (Assert $reload): Assert => $reload
                     ->where('stageHistory.0.stage', 'Forwarded to PMU')
                     ->where('stageHistory.0.user', 'Bea BAC')
                     ->where('stageHistory.1.user', 'System')));
+
+        // On the page, for a user without the list.
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_procurement');
+        $this->actingAs($viewer)
+            ->get("/procurements/{$procurement->procID}/view?history=lot")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->reloadOnly('stageHistory', fn (Assert $reload): Assert => $reload
+                    ->where('stageHistory.0.stage', 'Forwarded to PMU')));
     }
 }

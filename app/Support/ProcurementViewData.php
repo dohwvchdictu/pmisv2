@@ -19,8 +19,12 @@ use App\Models\PrSvp;
 use App\Models\Supplier;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\OptionalProp;
 
 /**
  * v1 ProcurementViewPage (read-only): the PR and what happened to it in the
@@ -51,6 +55,54 @@ final class ProcurementViewData
         'bid_evaluation_date', 'post_qualification_date', 'bidding_date', 'canvass_date',
         'date_returned_of_canvass', 'abstract_of_canvass_date',
     ];
+
+    /**
+     * The props a list page needs to show the View Details modal over itself
+     * (docs/modal-pattern.md): `details` while the URL has ?{$param}=procID,
+     * and its stage history on demand (?history=lot|prItemID). Procurements
+     * uses ?view=; other lists (BAC Approved PR) pick a param of their own.
+     *
+     * @return array{details: \Closure(): (array<string, mixed>|null), stageHistory: OptionalProp}
+     */
+    public static function modalProps(Request $request, string $param = 'view'): array
+    {
+        return [
+            'details' => fn (): ?array => ($procurement = self::opened($request, $param)) instanceof Procurement
+                ? self::for($procurement)
+                : null,
+            'stageHistory' => Inertia::optional(fn (): array => ($procurement = self::opened($request, $param)) instanceof Procurement
+                ? self::historyFor($request, $procurement)
+                : []),
+        ];
+    }
+
+    /**
+     * The PR open in a View modal (?{$param}=procID), or null when closed.
+     * Same permission as v1's view page (view_procurement); unknown PR: 404.
+     */
+    public static function opened(Request $request, string $param = 'view'): ?Procurement
+    {
+        $procID = $request->query($param);
+        if (! is_string($procID) || $procID === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('view_procurement'), 403);
+
+        return Procurement::query()->findOrFail($procID);
+    }
+
+    /**
+     * v1's stage history modal for ?history=lot or ?history={prItemID}.
+     *
+     * @return list<array{stage: string, user: string, date: string}>
+     */
+    public static function historyFor(Request $request, Procurement $procurement): array
+    {
+        $history = $request->string('history')->toString();
+
+        return self::stageHistory($procurement, $history === '' || $history === 'lot' ? null : $history);
+    }
 
     /**
      * @return array<string, mixed>

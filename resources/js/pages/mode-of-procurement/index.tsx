@@ -251,7 +251,9 @@ export default function ModeOfProcurementIndex({
                                 size="icon"
                                 className="size-7 shrink-0"
                                 aria-expanded={isOpen}
-                                aria-label={isOpen ? 'Hide items' : 'Show items'}
+                                aria-label={
+                                    isOpen ? 'Hide items' : 'Show items'
+                                }
                                 onClick={() => toggleExpanded(p.procID)}
                             >
                                 {isOpen ? (

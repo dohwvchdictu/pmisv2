@@ -1,15 +1,15 @@
-import { router } from "@inertiajs/react";
+import { router } from '@inertiajs/react';
 import type {
     ColumnDef,
     RowData,
     SortingState,
     Updater,
-} from "@tanstack/react-table";
+} from '@tanstack/react-table';
 import {
     rowSortingFeature,
     tableFeatures,
     useTable,
-} from "@tanstack/react-table";
+} from '@tanstack/react-table';
 import {
     ArrowDown,
     ArrowUp,
@@ -19,18 +19,18 @@ import {
     ChevronsRight,
     ChevronsUpDown,
     SearchX,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import SearchInput from "@/components/pmis/search-input";
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import SearchInput from '@/components/pmis/search-input';
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -38,9 +38,9 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-import type { Paginated, TableState } from "@/types";
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+import type { Paginated, TableState } from '@/types';
 
 type Query = {
     filter?: Record<string, string>;
@@ -98,13 +98,13 @@ type Props<T extends RowData> = {
 };
 
 /** Pinned cells need an opaque background (rows tint with a translucent hover). */
-const HEAD_BG = "bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]";
+const HEAD_BG = 'bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]';
 /** Header cells stick to the top of the table viewport, above every body cell. */
 const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--border)] ${HEAD_BG}`;
 /** Pinned header cells also stick left, above the other header cells. */
 const STICKY_HEAD = `sticky top-0 z-30 ${HEAD_BG}`;
 const STICKY_CELL =
-    "sticky z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]";
+    'sticky z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -136,7 +136,7 @@ function toSorting(sort: string | null): SortingState {
         return [];
     }
 
-    return sort.startsWith("-")
+    return sort.startsWith('-')
         ? [{ id: sort.slice(1), desc: true }]
         : [{ id: sort, desc: false }];
 }
@@ -161,7 +161,7 @@ export function DataTable<T extends RowData>({
     rows,
     state,
     only,
-    searchPlaceholder = "Search...",
+    searchPlaceholder = 'Search...',
     toolbar,
     getRowId,
     renderSubRow,
@@ -182,15 +182,15 @@ export function DataTable<T extends RowData>({
                   className: cn(
                       base,
                       columnId === lastStickyId &&
-                          "shadow-[1px_0_0_var(--border)]",
+                          'shadow-[1px_0_0_var(--border)]',
                   ),
                   style: { left },
               };
     };
 
     const [loading, setLoading] = useState(false);
-    const [search, setSearch] = useState(state.filter.search ?? "");
-    const lastSentSearch = useRef(state.filter.search ?? "");
+    const [search, setSearch] = useState(state.filter.search ?? '');
+    const lastSentSearch = useRef(state.filter.search ?? '');
 
     const visit = (changes: Query) => {
         const query: Query = {
@@ -215,7 +215,7 @@ export function DataTable<T extends RowData>({
         const filter = { ...state.filter };
 
         for (const [name, value] of Object.entries(changes)) {
-            if (value === null || value === "") {
+            if (value === null || value === '') {
                 delete filter[name];
             } else {
                 filter[name] = value;
@@ -230,7 +230,7 @@ export function DataTable<T extends RowData>({
 
     const sendSearch = useEffectEvent((value: string) => {
         lastSentSearch.current = value;
-        setFilter("search", value.trim());
+        setFilter('search', value.trim());
     });
 
     useEffect(() => {
@@ -259,13 +259,13 @@ export function DataTable<T extends RowData>({
         enableMultiSort: false,
         onSortingChange: (updater: Updater<SortingState>) => {
             const next =
-                typeof updater === "function" ? updater(sorting) : updater;
+                typeof updater === 'function' ? updater(sorting) : updater;
             visit({ sort: fromSorting(next), page: 1 });
         },
     });
 
     const { meta } = rows;
-    const hasFilters = Object.values(state.filter).some((v) => v !== "");
+    const hasFilters = Object.values(state.filter).some((v) => v !== '');
 
     return (
         <div className="space-y-4">
@@ -278,7 +278,7 @@ export function DataTable<T extends RowData>({
                     loading={loading}
                     // Only once the server's answer matches what is typed.
                     resultCount={
-                        search.trim() === (state.filter.search ?? "")
+                        search.trim() === (state.filter.search ?? '')
                             ? meta.total
                             : undefined
                     }
@@ -295,11 +295,11 @@ export function DataTable<T extends RowData>({
                     so its horizontal scrollbar and header stay on screen. */}
                 <Table
                     containerClassName={cn(
-                        "min-h-80 overflow-auto",
+                        'min-h-80 overflow-auto',
                         // Full class names, so Tailwind can see both.
                         hasTitleRow
-                            ? "max-h-[calc(100dvh-20rem)]"
-                            : "max-h-[calc(100dvh-16.5rem)]",
+                            ? 'max-h-[calc(100dvh-20rem)]'
+                            : 'max-h-[calc(100dvh-16.5rem)]',
                     )}
                 >
                     <TableHeader className="bg-muted/40">
@@ -323,11 +323,11 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                "h-11 text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase",
-                                                direction && "text-foreground",
+                                                'h-11 text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase',
+                                                direction && 'text-foreground',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
-                                                ) && "text-right",
+                                                ) && 'text-right',
                                                 stickyProps(
                                                     header.column.id,
                                                     STICKY_HEAD,
@@ -335,13 +335,13 @@ export function DataTable<T extends RowData>({
                                                 // Keep the header's bottom line on the last pinned column too.
                                                 header.column.id ===
                                                     lastStickyId &&
-                                                    "shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]",
+                                                    'shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]',
                                             )}
                                             aria-sort={
-                                                direction === "asc"
-                                                    ? "ascending"
-                                                    : direction === "desc"
-                                                      ? "descending"
+                                                direction === 'asc'
+                                                    ? 'ascending'
+                                                    : direction === 'desc'
+                                                      ? 'descending'
                                                       : undefined
                                             }
                                         >
@@ -349,19 +349,19 @@ export function DataTable<T extends RowData>({
                                                 <button
                                                     type="button"
                                                     className={cn(
-                                                        "group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase transition-colors hover:bg-muted hover:text-foreground",
+                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase transition-colors hover:bg-muted hover:text-foreground',
                                                         rightAlignedColumns?.includes(
                                                             header.column.id,
                                                         )
-                                                            ? "-mr-1"
-                                                            : "-ml-1",
+                                                            ? '-mr-1'
+                                                            : '-ml-1',
                                                     )}
                                                     onClick={header.column.getToggleSortingHandler()}
                                                 >
                                                     {label}
-                                                    {direction === "asc" ? (
+                                                    {direction === 'asc' ? (
                                                         <ArrowUp className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                                    ) : direction === "desc" ? (
+                                                    ) : direction === 'desc' ? (
                                                         <ArrowDown className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                                                     ) : (
                                                         <ChevronsUpDown className="size-3.5 opacity-40 transition-opacity group-hover/sort:opacity-100" />
@@ -378,7 +378,7 @@ export function DataTable<T extends RowData>({
                     </TableHeader>
                     <TableBody
                         className={
-                            loading ? "opacity-60 transition-opacity" : ""
+                            loading ? 'opacity-60 transition-opacity' : ''
                         }
                     >
                         {table.getRowModel().rows.length > 0 ? (
@@ -390,10 +390,10 @@ export function DataTable<T extends RowData>({
                                         <TableRow
                                             data-open={sub != null || undefined}
                                             className={cn(
-                                                "group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40",
+                                                'group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40',
                                                 // An expanded row joins the panel under it.
                                                 sub != null &&
-                                                    "border-b-0 bg-muted/40",
+                                                    'border-b-0 bg-muted/40',
                                             )}
                                         >
                                             {row
@@ -406,10 +406,10 @@ export function DataTable<T extends RowData>({
                                                             STICKY_CELL,
                                                         )}
                                                         className={cn(
-                                                            "py-3",
+                                                            'py-3',
                                                             // Left accent bar on hover / focus / expanded (first cell).
                                                             index === 0 &&
-                                                                "relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100",
+                                                                'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100',
                                                             stickyProps(
                                                                 cell.column.id,
                                                                 STICKY_CELL,
@@ -448,13 +448,13 @@ export function DataTable<T extends RowData>({
                                         </span>
                                         <p className="text-sm font-semibold text-foreground">
                                             {hasFilters
-                                                ? "No matching records"
-                                                : "No records yet"}
+                                                ? 'No matching records'
+                                                : 'No records yet'}
                                         </p>
                                         <p className="max-w-sm text-sm">
                                             {hasFilters
-                                                ? "Nothing fits the current search and filters. Try removing one, or clear them all."
-                                                : "Records will show up here once they are added."}
+                                                ? 'Nothing fits the current search and filters. Try removing one, or clear them all.'
+                                                : 'Records will show up here once they are added.'}
                                         </p>
                                         {!hasFilters && emptyAction}
                                         {hasFilters && (
@@ -462,8 +462,8 @@ export function DataTable<T extends RowData>({
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => {
-                                                    setSearch("");
-                                                    lastSentSearch.current = "";
+                                                    setSearch('');
+                                                    lastSentSearch.current = '';
                                                     setFilters(
                                                         Object.fromEntries(
                                                             Object.keys(
@@ -491,17 +491,17 @@ export function DataTable<T extends RowData>({
                     <div>
                         {meta.total > 0 ? (
                             <>
-                                Showing{" "}
+                                Showing{' '}
                                 <span className="font-medium text-foreground">
                                     {meta.from}–{meta.to}
-                                </span>{" "}
-                                of{" "}
+                                </span>{' '}
+                                of{' '}
                                 <span className="font-medium text-foreground">
-                                    {meta.total.toLocaleString("en-US")}
+                                    {meta.total.toLocaleString('en-US')}
                                 </span>
                             </>
                         ) : (
-                            "No records"
+                            'No records'
                         )}
                     </div>
                     <div className="flex items-center gap-4">
@@ -575,14 +575,14 @@ export function DataTable<T extends RowData>({
                                             variant="ghost"
                                             size="icon"
                                             className={cn(
-                                                "size-8 text-xs tabular-nums",
+                                                'size-8 text-xs tabular-nums',
                                                 p === meta.current_page &&
-                                                    "bg-emerald-600 font-semibold text-white hover:bg-emerald-600 hover:text-white",
+                                                    'bg-emerald-600 font-semibold text-white hover:bg-emerald-600 hover:text-white',
                                             )}
                                             disabled={loading}
                                             aria-current={
                                                 p === meta.current_page
-                                                    ? "page"
+                                                    ? 'page'
                                                     : undefined
                                             }
                                             onClick={() => visit({ page: p })}

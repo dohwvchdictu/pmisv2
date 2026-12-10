@@ -100,7 +100,7 @@ function RailTip({
 export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
     const { url, props } = usePage();
     const can = useCan();
-    const path = ((url ?? '').split('?')[0] ?? '');
+    const path = (url ?? '').split('?')[0] ?? '';
     const counts = props.sidebarCounts;
     const count = (key?: string) => (key && counts ? (counts[key] ?? 0) : 0);
 
@@ -141,7 +141,11 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
         }
     };
 
-    const renderItem = (item: NavLinkItem, nested = false, inFlyout = false) => {
+    const renderItem = (
+        item: NavLinkItem,
+        nested = false,
+        inFlyout = false,
+    ) => {
         const Icon = item.icon;
         const active = isActiveUrl(path, item);
         const n = count(item.badge);
@@ -208,7 +212,9 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                             <button
                                 type="button"
                                 onClick={() =>
-                                    setFlyout((c) => (c === g.title ? null : g.title))
+                                    setFlyout((c) =>
+                                        c === g.title ? null : g.title,
+                                    )
                                 }
                                 aria-label={g.title}
                                 aria-haspopup="menu"
@@ -219,24 +225,36 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                     active
                                         ? 'bg-emerald-100/70 dark:bg-emerald-500/15'
                                         : rowIdle,
-                                    flyout === g.title && !active && 'bg-accent',
+                                    flyout === g.title &&
+                                        !active &&
+                                        'bg-accent',
                                 )}
                             >
                                 <span className="relative">
                                     <Icon
                                         weight="fill"
-                                        className={cn(iconClass(active), 'size-[1.15rem]')}
+                                        className={cn(
+                                            iconClass(active),
+                                            'size-[1.15rem]',
+                                        )}
                                     />
                                     <RailBadge count={count(g.badge)} />
                                 </span>
                             </button>
                         </HoverCardTrigger>
-                        <HoverCardContent side="right" align="start" sideOffset={12} className="w-60 p-2">
+                        <HoverCardContent
+                            side="right"
+                            align="start"
+                            sideOffset={12}
+                            className="w-60 p-2"
+                        >
                             <p className="px-2.5 pt-1 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                 {g.title}
                             </p>
                             <ul className="space-y-0.5">
-                                {g.items.map((item) => renderItem(item, true, true))}
+                                {g.items.map((item) =>
+                                    renderItem(item, true, true),
+                                )}
                             </ul>
                         </HoverCardContent>
                     </HoverCard>
@@ -254,7 +272,12 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     onClick={() => toggleGroup(g)}
                     aria-expanded={open}
                     aria-controls={panelId}
-                    className={cn(rowBase, 'h-9', rowIdle, active && 'text-foreground')}
+                    className={cn(
+                        rowBase,
+                        'h-9',
+                        rowIdle,
+                        active && 'text-foreground',
+                    )}
                 >
                     <Icon
                         weight="fill"
@@ -293,7 +316,11 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
     };
 
     return (
-        <nav id="app-sidebar" aria-label="Main" className="flex h-full flex-col">
+        <nav
+            id="app-sidebar"
+            aria-label="Main"
+            className="flex h-full flex-col"
+        >
             <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
                 <ul className="space-y-0.5">
                     {mainEntries.map((e) =>
@@ -303,14 +330,24 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
 
                 {reportsGroup && (
                     <>
-                        <hr className={cn('border-border', collapsed ? 'mx-2' : 'mx-1')} />
+                        <hr
+                            className={cn(
+                                'border-border',
+                                collapsed ? 'mx-2' : 'mx-1',
+                            )}
+                        />
                         <ul>{renderGroup(reportsGroup)}</ul>
                     </>
                 )}
 
                 {visible(administrator) && (
                     <>
-                        <hr className={cn('border-border', collapsed ? 'mx-2' : 'mx-1')} />
+                        <hr
+                            className={cn(
+                                'border-border',
+                                collapsed ? 'mx-2' : 'mx-1',
+                            )}
+                        />
                         <ul>{renderItem(administrator)}</ul>
                     </>
                 )}

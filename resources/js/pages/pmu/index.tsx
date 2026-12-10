@@ -239,7 +239,9 @@ export default function PmuIndex({
                                       noa={row.original.noa}
                                       canView={can('view_pmu')}
                                       canUpdate={canReceive}
-                                      onView={() => openDetails(row.original.noa)}
+                                      onView={() =>
+                                          openDetails(row.original.noa)
+                                      }
                                   />
                               )}
                           </div>

@@ -346,7 +346,9 @@ function RowMenu({
                                 rel="noopener noreferrer"
                                 className="cursor-pointer gap-2.5 font-medium"
                             >
-                                <link.icon className={cn('size-4', link.tone)} />
+                                <link.icon
+                                    className={cn('size-4', link.tone)}
+                                />
                                 {link.label}
                             </a>
                         ) : (
@@ -354,7 +356,9 @@ function RowMenu({
                                 href={link.href}
                                 className="cursor-pointer gap-2.5 font-medium"
                             >
-                                <link.icon className={cn('size-4', link.tone)} />
+                                <link.icon
+                                    className={cn('size-4', link.tone)}
+                                />
                                 {link.label}
                             </Link>
                         )}

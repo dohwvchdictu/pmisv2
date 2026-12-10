@@ -18,12 +18,15 @@ use App\Models\VenueSpecific;
 use App\Queries\ProcurementIndexQuery;
 use App\Support\Alert;
 use App\Support\DataTable;
+use App\Support\ProcurementStatusData;
 use App\Support\ProcurementViewData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -65,6 +68,13 @@ class ProcurementController extends Controller
                     ->through(fn (Procurement $procurement): array => $this->row($procurement)),
             ),
             'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
+            // The Update Status modal, open while the URL has ?status=procID.
+            'status' => fn (): ?array => $this->statusDialog($request),
+            // The New / Edit modal, open while the URL has ?create=1 or ?edit=procID.
+            'form' => fn (): ?array => $this->formDialog($request),
+            // The View modal, open while the URL has ?view=procID; its
+            // stage history loads on demand (?history=lot|prItemID).
+            ...ProcurementViewData::modalProps($request),
             'table' => DataTable::state(
                 $request,
                 ProcurementIndexQuery::DEFAULT_SORT,
@@ -88,25 +98,18 @@ class ProcurementController extends Controller
     }
 
     /**
-     * v1 ProcurementCreatePage. ?early=1 starts with Early Procurement on.
+     * v1 ProcurementCreatePage: now the list with the New Procurement modal
+     * open (?create=1; ?early=1 starts with Early Procurement on).
      */
-    public function create(Request $request): Response
+    public function create(Request $request): RedirectResponse
     {
-        return Inertia::render('procurements/form', [
-            'mode' => 'create',
-            'procurement' => [
-                ...self::BLANK,
-                'early_procurement' => $request->boolean('early'),
-            ],
-            'options' => $this->formOptions(),
-            'canConvertType' => true,
-            'backQuery' => '',
-        ]);
+        return to_route('procurements.index', [...$request->query(), 'create' => 1]);
     }
 
     /**
-     * v1 confirmSave(); with review=1 it only validates (v1's "Save", which
-     * opens the review modal before "Confirm & Save").
+     * v1 confirmSave(); with review=1 it only validates (v1's "Save", before
+     * "Confirm & Save") and the modal stays open. Saved: back to the list's
+     * page, modal closed.
      */
     public function store(ProcurementRequest $request, CreateProcurement $create): RedirectResponse
     {
@@ -115,32 +118,78 @@ class ProcurementController extends Controller
         }
 
         $create->handle($request->validated());
-        // v1's wording.
-        Alert::success('Saved!', 'Your Mode of Procurement has been created successfully.');
+        // v1 said "Your Mode of Procurement has been created" (a copy-paste slip).
+        Alert::success('Saved!', 'Your Procurement has been created successfully.');
 
-        return to_route('procurements.index');
+        return to_route('procurements.index', Arr::except($request->query(), ['create', 'early']));
     }
 
     /**
-     * v1 ProcurementViewPage (read-only). ?history=lot or ?history={prItemID}
-     * loads a stage history (v1's modal).
+     * v1 ProcurementViewPage (read-only): the list's View modal (?view=procID),
+     * keeping the list's query. A user who may view a PR but not the list
+     * (view_procurement without view_any_procurement, e.g. following a link
+     * from PMU) gets the full page instead.
      */
-    public function show(Request $request, Procurement $procurement): Response
+    public function show(Request $request, Procurement $procurement): Response|RedirectResponse
     {
+        if (Gate::allows('view_any_procurement')) {
+            return to_route('procurements.index', [...$request->query(), 'view' => $procurement->procID]);
+        }
+
         return Inertia::render('procurements/view', [
             'procurement' => ProcurementViewData::for($procurement),
-            'stageHistory' => Inertia::optional(function () use ($request, $procurement): array {
-                $history = $request->string('history')->toString();
-
-                return ProcurementViewData::stageHistory($procurement, $history === '' || $history === 'lot' ? null : $history);
-            }),
+            'stageHistory' => Inertia::optional(fn (): array => ProcurementViewData::historyFor($request, $procurement)),
         ]);
     }
 
     /**
-     * v1 ProcurementEditPage. The list's query string is kept for "back".
+     * v1 ProcurementEditPage: now the list with the Edit modal open
+     * (?edit=procID), keeping the list's query.
      */
-    public function edit(Request $request, Procurement $procurement): Response
+    public function edit(Request $request, Procurement $procurement): RedirectResponse
+    {
+        return to_route('procurements.index', [...$request->query(), 'edit' => $procurement->procID]);
+    }
+
+    /**
+     * The form modal's data, or null when closed: New Procurement for
+     * ?create=1 (create_procurement), Edit for ?edit=procID
+     * (update_procurement), the same permissions as v1's pages.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function formDialog(Request $request): ?array
+    {
+        if ($request->boolean('create')) {
+            abort_unless(Gate::allows('create_procurement'), 403);
+
+            return [
+                'mode' => 'create',
+                'procurement' => [
+                    ...self::BLANK,
+                    'early_procurement' => $request->boolean('early'),
+                ],
+                'options' => $this->formOptions(),
+                'canConvertType' => true,
+            ];
+        }
+
+        $procID = $request->query('edit');
+        if (! is_string($procID) || $procID === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_procurement'), 403);
+
+        return $this->editForm(Procurement::query()->findOrFail($procID));
+    }
+
+    /**
+     * v1 ProcurementEditPage's form: the PR's values, items and dropdowns.
+     *
+     * @return array<string, mixed>
+     */
+    private function editForm(Procurement $procurement): array
     {
         $procurement->load('pr_items');
         $perItem = $procurement->procurement_type === 'perItem';
@@ -161,7 +210,7 @@ class ProcurementController extends Controller
             $items[] = ['uid' => 'new-1', 'prItemID' => null, 'item_no' => 1, 'description' => '', 'amount' => '0.00'];
         }
 
-        return Inertia::render('procurements/form', [
+        return [
             'mode' => 'edit',
             'procID' => $procurement->procID,
             'procurement' => [
@@ -189,10 +238,13 @@ class ProcurementController extends Controller
             ],
             'options' => $this->formOptions(),
             'canConvertType' => $procurement->canConvertToPerItem(),
-            'backQuery' => http_build_query($request->query()),
-        ]);
+        ];
     }
 
+    /**
+     * With review=1 it only validates (v1's "Save", before "Confirm & Save"),
+     * and the modal stays open. Saved: back to the list's page, modal closed.
+     */
     public function update(ProcurementRequest $request, Procurement $procurement, UpdateProcurement $update): RedirectResponse
     {
         if ($request->boolean('review')) {
@@ -202,7 +254,7 @@ class ProcurementController extends Controller
         $update->handle($procurement, $request->validated());
         Alert::success('Saved!', 'Your Procurement has been updated successfully.');
 
-        return to_route('procurements.index', $request->query());
+        return to_route('procurements.index', Arr::except($request->query(), ['edit']));
     }
 
     /** v1 defaultForm(). */
@@ -320,5 +372,23 @@ class ProcurementController extends Controller
             ])->values()->all();
 
         return ['procID' => $procID, 'items' => $items];
+    }
+
+    /**
+     * The Update Status modal's data for ?status=procID, or null when closed.
+     * Same permission as v1's page (update_procurement).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function statusDialog(Request $request): ?array
+    {
+        $procID = $request->query('status');
+        if (! is_string($procID) || $procID === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_procurement'), 403);
+
+        return ProcurementStatusData::for(Procurement::query()->findOrFail($procID));
     }
 }

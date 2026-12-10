@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\DB;
  * date_receipt within that year, "all"), selectedDivision (id or "all").
  * Soft-deleted PRs are excluded (Procurement uses SoftDeletes).
  *
- * v1 also computed stage/remark/venue/category-type counts and recent PRs,
- * but never displayed them; only what the page shows is computed here.
+ * v1 also computed stage/remark/venue/category-type counts but never displayed
+ * them (and its recent-PRs getter was never called); only what the page shows
+ * is computed here.
  */
 final readonly class HomeDashboard
 {

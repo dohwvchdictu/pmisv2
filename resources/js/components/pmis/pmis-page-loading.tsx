@@ -220,10 +220,26 @@ function DetailSkeleton() {
 
 type Shape = 'dashboard' | 'form' | 'detail' | 'list';
 
+/**
+ * v1 page URLs that now redirect to their list with a modal open
+ * (docs/modal-pattern.md): they load the list, so show the list skeleton.
+ * Add one line per converted module.
+ */
+const OPENS_A_MODAL_ON_THE_LIST: RegExp[] = [
+    /^\/procurements\/create\/?$/,
+    /^\/procurements\/[^/]+\/(view|edit|update_status)\/?$/,
+    /^\/bac-approved-pr\/create\/?$/,
+    /^\/bac-approved-pr\/[^/]+(\/edit)?\/?$/,
+];
+
 /** Which skeleton fits the page at this path (routes follow v1's URLs). */
 function shapeFor(path: string): Shape {
     if (path === '/dashboard') {
         return 'dashboard';
+    }
+
+    if (OPENS_A_MODAL_ON_THE_LIST.some((pattern) => pattern.test(path))) {
+        return 'list';
     }
 
     if (/\/view\/?$/.test(path)) {

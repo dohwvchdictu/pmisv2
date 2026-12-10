@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DataTableApi } from '@/components/data-table';
-import type {
-    FilterField,
-    FilterOption,
-} from '@/components/pmis/filter-panel';
+import type { FilterField, FilterOption } from '@/components/pmis/filter-panel';
 import { FilterPanel } from '@/components/pmis/filter-panel';
 
 export type ProcurementFilterOptions = {

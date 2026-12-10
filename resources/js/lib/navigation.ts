@@ -2,7 +2,7 @@ import {
     CalendarCheckIcon,
     ChartBarIcon,
     ClipboardTextIcon,
-        FileTextIcon,
+    FileTextIcon,
     HouseIcon,
     ListChecksIcon,
     PackageIcon,
@@ -40,12 +40,42 @@ export type NavGroup = {
 /** v1 sidebar order: plain links. */
 export const main: (NavLinkItem | NavGroup)[] = [
     { title: 'Dashboard', href: '/dashboard', icon: HouseIcon, exact: true },
-    { title: 'Procurement', href: '/procurements', icon: ClipboardTextIcon, permission: 'view_any_procurement' },
-    { title: 'BAC Approved PR', href: '/bac-approved-pr', icon: ClipboardCheckIcon, permission: 'view_any_b::a::c::approved::p::r' },
-    { title: 'Schedule for PR', href: '/schedule-for-procurement', icon: CalendarCheckIcon, permission: 'view_any_schedule::for::procurement' },
-    { title: 'Mode of PR', href: '/mode-of-procurement', icon: StackIcon, permission: 'view_any_mode::of::procurement' },
-    { title: 'PMU', href: '/pmu', icon: ListChecksIcon, permission: 'view_any_pmu' },
-    { title: 'Supply', href: '/supply', icon: PackageIcon, permission: 'view_any_supply' },
+    {
+        title: 'Procurement',
+        href: '/procurements',
+        icon: ClipboardTextIcon,
+        permission: 'view_any_procurement',
+    },
+    {
+        title: 'BAC Approved PR',
+        href: '/bac-approved-pr',
+        icon: ClipboardCheckIcon,
+        permission: 'view_any_b::a::c::approved::p::r',
+    },
+    {
+        title: 'Schedule for PR',
+        href: '/schedule-for-procurement',
+        icon: CalendarCheckIcon,
+        permission: 'view_any_schedule::for::procurement',
+    },
+    {
+        title: 'Mode of PR',
+        href: '/mode-of-procurement',
+        icon: StackIcon,
+        permission: 'view_any_mode::of::procurement',
+    },
+    {
+        title: 'PMU',
+        href: '/pmu',
+        icon: ListChecksIcon,
+        permission: 'view_any_pmu',
+    },
+    {
+        title: 'Supply',
+        href: '/supply',
+        icon: PackageIcon,
+        permission: 'view_any_supply',
+    },
 ];
 
 /** Below a divider. Labels are v1's. */
@@ -54,15 +84,44 @@ export const reports: NavGroup = {
     icon: ChartBarIcon,
     permission: 'view_reports',
     items: [
-        { title: 'PMR (CAT A)', href: '/reports/pmr-cat-a', icon: TableIcon, exact: true },
-        { title: 'PMR (CAT B)', href: '/reports/pmr-cat-b', icon: TableIcon, exact: true },
-        { title: "PR's Received (A)", href: '/reports/bac/prs-received', icon: FileTextIcon, permission: 'view_bac_reports', exact: true },
-        { title: "PR's Received (B)", href: '/reports/bac/prs-received-b', icon: FileTextIcon, permission: 'view_bac_reports', exact: true },
-        { title: 'Procurement Status', href: '/reports/bac/procurement-status', icon: ChartBarIcon, permission: 'view_bac_reports', exact: true },
+        {
+            title: 'PMR (CAT A)',
+            href: '/reports/pmr-cat-a',
+            icon: TableIcon,
+            exact: true,
+        },
+        {
+            title: 'PMR (CAT B)',
+            href: '/reports/pmr-cat-b',
+            icon: TableIcon,
+            exact: true,
+        },
+        {
+            title: "PR's Received (A)",
+            href: '/reports/bac/prs-received',
+            icon: FileTextIcon,
+            permission: 'view_bac_reports',
+            exact: true,
+        },
+        {
+            title: "PR's Received (B)",
+            href: '/reports/bac/prs-received-b',
+            icon: FileTextIcon,
+            permission: 'view_bac_reports',
+            exact: true,
+        },
+        {
+            title: 'Procurement Status',
+            href: '/reports/bac/procurement-status',
+            icon: ChartBarIcon,
+            permission: 'view_bac_reports',
+            exact: true,
+        },
     ],
 };
 
-export const isGroup = (entry: NavLinkItem | NavGroup): entry is NavGroup => 'items' in entry;
+export const isGroup = (entry: NavLinkItem | NavGroup): entry is NavGroup =>
+    'items' in entry;
 
 /** Pinned below the groups, behind a divider. */
 export const administrator: NavLinkItem = {
@@ -72,12 +131,21 @@ export const administrator: NavLinkItem = {
     permission: 'view_any_administrator',
 };
 
-export function isActiveUrl(path: string, item: Pick<NavLinkItem, 'href' | 'exact'>): boolean {
-    return item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
+export function isActiveUrl(
+    path: string,
+    item: Pick<NavLinkItem, 'href' | 'exact'>,
+): boolean {
+    return item.exact
+        ? path === item.href
+        : path === item.href || path.startsWith(`${item.href}/`);
 }
 
 /** Nav item for a URL (used for the page title's default icon). */
 export function findNavItem(path: string): NavLinkItem | undefined {
-    const flat = [...main.flatMap((e) => (isGroup(e) ? e.items : [e])), ...reports.items, administrator];
+    const flat = [
+        ...main.flatMap((e) => (isGroup(e) ? e.items : [e])),
+        ...reports.items,
+        administrator,
+    ];
     return flat.find((i) => isActiveUrl(path, i));
 }

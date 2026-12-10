@@ -58,9 +58,13 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                     type="button"
                     onClick={onToggleSidebar}
                     className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
-                    aria-label={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                    aria-label={
+                        sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
+                    }
                     aria-controls="app-sidebar"
-                    title={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                    title={
+                        sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
+                    }
                 >
                     <Menu className="size-5" />
                 </button>
@@ -69,9 +73,20 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                     href={dashboard()}
                     className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                 >
-                    <img src="/img/doh.png" alt="Department of Health" className="size-10 shrink-0" />
-                    <img src="/img/bagongpilipinas.png" alt="Bagong Pilipinas" className="size-10 shrink-0 scale-[1.2]" />
-                    <span aria-hidden="true" className="mx-1 h-10 w-px shrink-0 bg-white/50" />
+                    <img
+                        src="/img/doh.png"
+                        alt="Department of Health"
+                        className="size-10 shrink-0"
+                    />
+                    <img
+                        src="/img/bagongpilipinas.png"
+                        alt="Bagong Pilipinas"
+                        className="size-10 shrink-0 scale-[1.2]"
+                    />
+                    <span
+                        aria-hidden="true"
+                        className="mx-1 h-10 w-px shrink-0 bg-white/50"
+                    />
 
                     <span className="hidden min-w-0 gap-1 lg:grid">
                         <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">
@@ -85,16 +100,23 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                         </span>
                     </span>
                     <span className="grid gap-1 lg:hidden">
-                        <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">DOH</span>
-                        <span className="text-[0.6rem] leading-3 tracking-wide uppercase">WVCHD</span>
-                        <span className="text-base leading-5 font-bold tracking-tight">PMIS</span>
+                        <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">
+                            DOH
+                        </span>
+                        <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
+                            WVCHD
+                        </span>
+                        <span className="text-base leading-5 font-bold tracking-tight">
+                            PMIS
+                        </span>
                     </span>
                 </Link>
 
                 <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
                     {user && (
                         <span className="hidden text-sm whitespace-nowrap md:inline">
-                            Hi, <span className="font-semibold">{firstName}</span>
+                            Hi,{' '}
+                            <span className="font-semibold">{firstName}</span>
                         </span>
                     )}
 
@@ -116,15 +138,27 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                                 )}
                             </span>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" sideOffset={8} className="w-64">
+                        <DropdownMenuContent
+                            align="end"
+                            sideOffset={8}
+                            className="w-64"
+                        >
                             <DropdownMenuLabel className="font-normal">
-                                <p className="text-xs text-muted-foreground">Signed in as</p>
-                                <p className="truncate text-sm font-medium">{user?.name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Signed in as
+                                </p>
+                                <p className="truncate text-sm font-medium">
+                                    {user?.name}
+                                </p>
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
 
                             {/* Plain buttons, so picking a theme keeps the menu open. */}
-                            <div role="radiogroup" aria-label="Theme" className="flex gap-1 p-1">
+                            <div
+                                role="radiogroup"
+                                aria-label="Theme"
+                                className="flex gap-1 p-1"
+                            >
                                 {THEMES.map(({ value, label, icon: Icon }) => (
                                     <button
                                         key={value}
@@ -145,7 +179,9 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                                 ))}
                             </div>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onSelect={() => router.post(logout())}>
+                            <DropdownMenuItem
+                                onSelect={() => router.post(logout())}
+                            >
                                 <LogOut />
                                 Logout
                             </DropdownMenuItem>

@@ -94,24 +94,47 @@ class ProcurementSaveTest extends TestCase
 
     public function test_create_needs_create_procurement(): void
     {
-        $this->actingAs(User::factory()->create())->get('/procurements/create')->assertForbidden();
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_any_procurement');
+
+        $this->actingAs($viewer)->get('/procurements/create')->assertForbidden();
+        // The modal on the list checks the same permission.
+        $this->actingAs($viewer)->get('/procurements?create=1')->assertForbidden();
+    }
+
+    public function test_v1_page_url_opens_the_new_procurement_modal(): void
+    {
         $this->actingAs($this->user)
             ->get('/procurements/create?early=1')
+            ->assertRedirect('/procurements?early=1&create=1');
+
+        $this->actingAs($this->user)
+            ->get('/procurements?create=1&early=1')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('procurements/form')
-                ->where('mode', 'create')
-                ->where('procurement.early_procurement', true));
+                ->component('procurements/index')
+                ->where('form.mode', 'create')
+                ->where('form.procurement.pr_number', '')
+                ->where('form.procurement.early_procurement', true)
+                ->where('form.canConvertType', true)
+                ->has('form.options.categories'));
     }
 
     public function test_review_validates_without_saving(): void
     {
+        // "Save" (review) keeps the modal open.
         $this->actingAs($this->user)
-            ->from('/procurements/create')
-            ->post('/procurements', [...$this->form, 'review' => true])
-            ->assertRedirect('/procurements/create')
+            ->from('/procurements?page=2&create=1')
+            ->post('/procurements?page=2&create=1', [...$this->form, 'review' => true])
+            ->assertRedirect('/procurements?page=2&create=1')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('procurements', 0);
+
+        // "Confirm & Save": back to the list's page, modal closed.
+        $this->actingAs($this->user)
+            ->post('/procurements?page=2&create=1&early=1', $this->form)
+            ->assertRedirect('/procurements?page=2');
+        $this->assertDatabaseCount('procurements', 1);
     }
 
     public function test_v1_validation(): void
@@ -142,6 +165,7 @@ class ProcurementSaveTest extends TestCase
         $this->actingAs($this->user)
             ->post('/procurements', $this->form)
             ->assertRedirect('/procurements');
+        $this->assertSame('Your Procurement has been created successfully.', session('inertia.flash_data')['alert']['text'] ?? null);
 
         $procID = 'BAC2026-004220261207091530';
         $procurement = Procurement::query()->findOrFail($procID);
@@ -188,19 +212,49 @@ class ProcurementSaveTest extends TestCase
     public function test_edit_updates_and_returns_to_the_list(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0042']);
+        $id = $procurement->procID;
+
+        // v1's page URL opens the Edit modal on the list, keeping its query.
+        $this->actingAs($this->user)
+            ->get("/procurements/{$id}/edit?page=2&filter%5Bdivision%5D=3")
+            ->assertRedirect("/procurements?page=2&filter%5Bdivision%5D=3&edit={$id}");
 
         $this->actingAs($this->user)
-            ->get("/procurements/{$procurement->procID}/edit?page=2&filter%5Bdivision%5D=3")
+            ->get('/procurements')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('form', null));
+
+        $this->actingAs($this->user)
+            ->get("/procurements?page=2&edit={$id}")
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('mode', 'edit')
-                ->where('backQuery', 'page=2&filter%5Bdivision%5D=3')
-                ->where('procurement.pr_number', '2026-0042'));
+                ->component('procurements/index')
+                ->where('form.mode', 'edit')
+                ->where('form.procID', $id)
+                ->where('form.procurement.pr_number', '2026-0042')
+                ->has('form.options.divisions'));
 
+        // "Save" (review) keeps the modal open.
         $this->actingAs($this->user)
-            ->put("/procurements/{$procurement->procID}?page=2", [...$this->form, 'procurement_program_project' => 'Renamed'])
+            ->from("/procurements?page=2&edit={$id}")
+            ->put("/procurements/{$id}?page=2&edit={$id}", [...$this->form, 'review' => true])
+            ->assertRedirect("/procurements?page=2&edit={$id}");
+
+        // "Confirm & Save": back to the list's page, modal closed.
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}?page=2&edit={$id}", [...$this->form, 'procurement_program_project' => 'Renamed'])
             ->assertRedirect('/procurements?page=2');
 
         $this->assertSame('Renamed', $procurement->fresh()?->procurement_program_project);
+    }
+
+    public function test_the_edit_modal_needs_update_procurement(): void
+    {
+        $procurement = Procurement::factory()->create();
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo('view_any_procurement');
+
+        $this->actingAs($viewer)->get("/procurements/{$procurement->procID}/edit")->assertForbidden();
+        $this->actingAs($viewer)->get("/procurements?edit={$procurement->procID}")->assertForbidden();
+        $this->actingAs($this->user)->get('/procurements?edit=NOPE')->assertNotFound();
     }
 
     public function test_edit_with_a_blank_pr_number_generates_one(): void

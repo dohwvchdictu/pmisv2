@@ -25,10 +25,7 @@ export const PageHeaderContext = createContext<Ctx | null>(null);
 export function usePageHeaderState() {
     const [state, set] = useState<HeaderState>({});
     const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
-    const ctx = useMemo<Ctx>(
-        () => ({ set, actionsSlot }),
-        [set, actionsSlot],
-    );
+    const ctx = useMemo<Ctx>(() => ({ set, actionsSlot }), [set, actionsSlot]);
 
     return { state, ctx, setActionsSlot };
 }

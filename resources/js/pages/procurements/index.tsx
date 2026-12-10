@@ -16,6 +16,15 @@ import { DataTable } from '@/components/data-table';
 import type { ProcurementFilterOptions } from '@/components/pmis/procurement-filters';
 import { ProcurementFilters } from '@/components/pmis/procurement-filters';
 import { PageHeader } from '@/components/pmis/page-header';
+import type {
+    HistoryRow,
+    ViewData,
+} from '@/components/pmis/procurement/procurement-details';
+import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
+import type { ProcurementFormData } from '@/components/pmis/procurement/procurement-form';
+import { ProcurementFormBody } from '@/components/pmis/procurement/procurement-form';
+import type { StatusDialogData } from '@/components/pmis/procurement/status-dialog';
+import { StatusDialog } from '@/components/pmis/procurement/status-dialog';
 import {
     Amount,
     formatDate,
@@ -75,7 +84,55 @@ type Props = {
     expanded?: { procID: string; items: Item[] };
     table: TableState;
     options: ProcurementFilterOptions;
+    /** The Update Status modal, while the URL has ?status=procID. */
+    status: StatusDialogData | null;
+    /** The Edit modal, while the URL has ?edit=procID. */
+    form: ProcurementFormData | null;
+    /** The View modal, while the URL has ?view=procID. */
+    details: ViewData | null;
+    /** Its stage history, loaded on demand (?history=lot|prItemID). */
+    stageHistory?: HistoryRow[];
 };
+
+/** URL param that opens a modal or panel over the list, and the prop it fills. */
+const DIALOGS = {
+    status: 'status',
+    view: 'details',
+    edit: 'form',
+    create: 'form',
+} as const;
+type DialogParam = keyof typeof DIALOGS;
+
+/** The current query without any modal params. */
+function listQuery(): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+    for (const param of [...Object.keys(DIALOGS), 'history', 'early']) {
+        delete query[param];
+    }
+
+    return query;
+}
+
+/** Open a modal: the URL gets ?{param}=id and only its prop is fetched. */
+function openDialog(param: DialogParam, id: string): void {
+    router.get(
+        window.location.pathname,
+        { ...listQuery(), [param]: id },
+        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
+    );
+}
+
+/** Close it: drop the param (replacing the history entry). */
+function closeDialog(param: DialogParam): void {
+    router.get(window.location.pathname, listQuery(), {
+        only: [DIALOGS[param]],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 /** v1 items-per-page inside an expanded Per Item PR. */
 const ITEMS_PER_PAGE = 10;
@@ -134,6 +191,10 @@ export default function ProcurementsIndex({
     table,
     options,
     expanded: loadedItems,
+    status,
+    details,
+    stageHistory,
+    form,
 }: Props) {
     const can = useCan();
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -172,9 +233,6 @@ export default function ProcurementsIndex({
             });
         }
     };
-    // v1 passes the list state to Edit / Update Status so "back" returns here.
-    const listQuery =
-        typeof window === 'undefined' ? '' : window.location.search;
 
     const columns: DataTableColumn<ProcurementRow>[] = [
         {
@@ -183,11 +241,7 @@ export default function ProcurementsIndex({
             // Fixed width even without permissions, so the pinned offsets hold.
             cell: ({ row }) => (
                 <div className="w-8">
-                    <RowMenu
-                        procID={row.original.procID}
-                        query={listQuery}
-                        can={can}
-                    />
+                    <RowMenu procID={row.original.procID} can={can} />
                 </div>
             ),
         },
@@ -228,10 +282,23 @@ export default function ProcurementsIndex({
                             <span className="size-7 shrink-0" aria-hidden />
                         )}
                         {can('view_procurement') ? (
+                            // A click opens the View modal here; Ctrl/Cmd/middle-click
+                            // still open the link in a new tab.
                             <a
-                                href={`/procurements/${p.procID}/view`}
-                                target="_blank"
-                                rel="noreferrer"
+                                href={`/procurements?view=${encodeURIComponent(p.procID)}`}
+                                onClick={(e) => {
+                                    if (
+                                        e.button !== 0 ||
+                                        e.ctrlKey ||
+                                        e.metaKey ||
+                                        e.shiftKey ||
+                                        e.altKey
+                                    ) {
+                                        return;
+                                    }
+                                    e.preventDefault();
+                                    openDialog('view', p.procID);
+                                }}
                                 className={cn(
                                     chip,
                                     'whitespace-nowrap hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
@@ -407,14 +474,12 @@ export default function ProcurementsIndex({
                     emptyAction={
                         can('create_procurement') ? (
                             <Button
-                                asChild
                                 size="sm"
+                                onClick={() => openDialog('create', '1')}
                                 className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
-                                <Link href="/procurements/create">
-                                    <Plus />
-                                    New Procurement
-                                </Link>
+                                <Plus />
+                                New Procurement
                             </Button>
                         ) : undefined
                     }
@@ -445,13 +510,13 @@ export default function ProcurementsIndex({
                             trailing={
                                 can('create_procurement') ? (
                                     <Button
-                                        asChild
+                                        onClick={() =>
+                                            openDialog('create', '1')
+                                        }
                                         className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
                                     >
-                                        <Link href="/procurements/create">
-                                            <Plus />
-                                            New Procurement
-                                        </Link>
+                                        <Plus />
+                                        New Procurement
                                     </Button>
                                 ) : undefined
                             }
@@ -459,35 +524,73 @@ export default function ProcurementsIndex({
                     )}
                 />
             </div>
+
+            {status && (
+                <StatusDialog
+                    key={status.procurement.procID}
+                    data={status}
+                    onClose={() => closeDialog('status')}
+                />
+            )}
+
+            {form && (
+                <ProcurementFormBody
+                    key={form.procID ?? 'new'}
+                    data={form}
+                    // The list's query rides along: saving returns to the same page.
+                    submitUrl={
+                        form.mode === 'edit'
+                            ? `/procurements/${form.procID}${window.location.search}`
+                            : `/procurements${window.location.search}`
+                    }
+                    inModal
+                    onCancel={() =>
+                        closeDialog(form.mode === 'edit' ? 'edit' : 'create')
+                    }
+                />
+            )}
+
+            {details && (
+                <ProcurementDetailsDialog
+                    details={details}
+                    stageHistory={stageHistory}
+                    onClose={() => closeDialog('view')}
+                />
+            )}
         </>
     );
 }
 
 function RowMenu({
     procID,
-    query,
     can,
 }: {
     procID: string;
-    query: string;
     can: (permission: string) => boolean;
 }) {
-    const links = [
+    // A link (still a page) or an action (opens a modal over the list).
+    const links: {
+        label: string;
+        icon: typeof Eye;
+        tone: string;
+        href?: string;
+        onSelect?: () => void;
+    }[] = [
         // v1 shows Edit to edit_procurement; the page itself needs update_procurement.
         can('view_procurement') && {
-            href: `/procurements/${procID}/view`,
+            onSelect: () => openDialog('view', procID),
             label: 'View Details',
             icon: Eye,
             tone: 'text-blue-600 dark:text-blue-400',
         },
         can('edit_procurement') && {
-            href: `/procurements/${procID}/edit${query}`,
+            onSelect: () => openDialog('edit', procID),
             label: 'Edit',
             icon: Pencil,
             tone: 'text-amber-600 dark:text-amber-400',
         },
         can('update_procurement') && {
-            href: `/procurements/${procID}/update_status${query}`,
+            onSelect: () => openDialog('status', procID),
             label: 'Update Status',
             icon: CircleCheck,
             tone: 'text-purple-600 dark:text-purple-400',
@@ -511,17 +614,30 @@ function RowMenu({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-48">
-                {links.map((link) => (
-                    <DropdownMenuItem key={link.label} asChild>
-                        <Link
-                            href={link.href}
+                {links.map((link) =>
+                    link.href ? (
+                        <DropdownMenuItem key={link.label} asChild>
+                            <Link
+                                href={link.href}
+                                className="cursor-pointer gap-2.5 font-medium"
+                            >
+                                <link.icon
+                                    className={cn('size-4', link.tone)}
+                                />
+                                {link.label}
+                            </Link>
+                        </DropdownMenuItem>
+                    ) : (
+                        <DropdownMenuItem
+                            key={link.label}
+                            onSelect={link.onSelect}
                             className="cursor-pointer gap-2.5 font-medium"
                         >
                             <link.icon className={cn('size-4', link.tone)} />
                             {link.label}
-                        </Link>
-                    </DropdownMenuItem>
-                ))}
+                        </DropdownMenuItem>
+                    ),
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

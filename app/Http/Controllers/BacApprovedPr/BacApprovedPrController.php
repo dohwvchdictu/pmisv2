@@ -9,10 +9,13 @@ use App\Queries\BacApprovedPrIndexQuery;
 use App\Queries\ProcurementIndexQuery;
 use App\Support\Alert;
 use App\Support\DataTable;
+use App\Support\ProcurementViewData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,28 +62,85 @@ class BacApprovedPrController extends Controller
             'approvedPrs' => JsonResource::collection($rows),
             'table' => DataTable::state($request, '-created_at', BacApprovedPrIndexQuery::PER_PAGE_OPTIONS, BacApprovedPrIndexQuery::DEFAULT_PER_PAGE),
             'options' => fn (): array => BacApprovedPrIndexQuery::options(ProcurementIndexQuery::filters($request)),
+            // The form modal, open while the URL has ?create=1, ?edit= or ?view=procID.
+            'form' => fn (): ?array => $this->formDialog($request),
+            // The PR number opens the Procurements View Details modal over this
+            // list (?pr=procID; ?view= is this record's own view).
+            ...ProcurementViewData::modalProps($request, 'pr'),
         ]);
     }
 
     /**
-     * v1 BacApprovedPrCreatePage: pick a PR that has no approved PR yet.
+     * The form modal's data, or null when closed: New for ?create=1, Edit for
+     * ?edit=procID, read-only View for ?view=procID, with the same permissions
+     * as v1's pages.
+     *
+     * @return array<string, mixed>|null
      */
-    public function create(): Response
+    private function formDialog(Request $request): ?array
     {
-        return Inertia::render('bac-approved-pr/form', [
-            'mode' => 'create',
-            'record' => ['pr_number' => null, 'procurement_program_project' => '', 'filepath' => '', 'remarks' => ''],
-            'procurements' => array_values(Procurement::query()
-                ->whereDoesntHave('bacApprovedPr')
-                ->orderByDesc('pr_number')
-                ->get(['procID', 'pr_number', 'procurement_program_project'])
-                ->map(fn (Procurement $p): array => [
-                    'value' => $p->procID,
-                    'label' => (string) $p->pr_number,
-                    'project' => $p->procurement_program_project,
-                ])->all()),
-            'backQuery' => '',
-        ]);
+        if ($request->boolean('create')) {
+            abort_unless(Gate::allows('create_b::a::c::approved::p::r'), 403);
+
+            // v1: pick a PR that has no approved PR yet.
+            return [
+                'mode' => 'create',
+                'record' => ['pr_number' => null, 'procurement_program_project' => '', 'filepath' => '', 'remarks' => ''],
+                'procurements' => array_values(Procurement::query()
+                    ->whereDoesntHave('bacApprovedPr')
+                    ->orderByDesc('pr_number')
+                    ->get(['procID', 'pr_number', 'procurement_program_project'])
+                    ->map(fn (Procurement $p): array => [
+                        'value' => $p->procID,
+                        'label' => (string) $p->pr_number,
+                        'project' => $p->procurement_program_project,
+                    ])->all()),
+            ];
+        }
+
+        foreach (['edit' => 'edit_b::a::c::approved::p::r', 'view' => 'view_b::a::c::approved::p::r'] as $mode => $ability) {
+            $procID = $request->query($mode);
+            if (! is_string($procID) || $procID === '') {
+                continue;
+            }
+
+            abort_unless(Gate::allows($ability), 403);
+
+            return $this->recordForm($mode, BACApprovedPR::query()->where('procID', $procID)->firstOrFail());
+        }
+
+        return null;
+    }
+
+    /**
+     * An approved PR for the Edit / View form: only the URL and remarks change.
+     *
+     * @return array<string, mixed>
+     */
+    private function recordForm(string $mode, BACApprovedPR $approved): array
+    {
+        $procurement = $approved->procurement;
+
+        return [
+            'mode' => $mode,
+            'procID' => $approved->procID,
+            'record' => [
+                'pr_number' => $procurement?->pr_number,
+                'procurement_program_project' => $procurement->procurement_program_project ?? '',
+                'filepath' => $approved->filepath,
+                'remarks' => $approved->remarks ?? '',
+            ],
+            'procurements' => [],
+        ];
+    }
+
+    /**
+     * v1 BacApprovedPrCreatePage: now the list with the New modal open
+     * (?create=1), keeping the list's query.
+     */
+    public function create(Request $request): RedirectResponse
+    {
+        return to_route('bac-approved-pr.index', [...$request->query(), 'create' => 1]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -106,28 +166,17 @@ class BacApprovedPrController extends Controller
 
         Alert::success('Saved!', 'Your BAC Approved Procurement has been created successfully.');
 
-        return to_route('bac-approved-pr.index');
+        // Back to the list's page and filters, modal closed.
+        return to_route('bac-approved-pr.index', Arr::except($request->query(), ['create']));
     }
 
     /**
-     * v1 BacApprovedPrEditPage: only the document URL and remarks change.
+     * v1 BacApprovedPrEditPage: now the list with the Edit modal open
+     * (?edit=procID), keeping the list's query.
      */
-    public function edit(Request $request, BACApprovedPR $bacapprovedpr): Response
+    public function edit(Request $request, BACApprovedPR $bacapprovedpr): RedirectResponse
     {
-        $procurement = $bacapprovedpr->procurement;
-
-        return Inertia::render('bac-approved-pr/form', [
-            'mode' => 'edit',
-            'procID' => $bacapprovedpr->procID,
-            'record' => [
-                'pr_number' => $procurement?->pr_number,
-                'procurement_program_project' => $procurement->procurement_program_project ?? '',
-                'filepath' => $bacapprovedpr->filepath,
-                'remarks' => $bacapprovedpr->remarks ?? '',
-            ],
-            'procurements' => [],
-            'backQuery' => http_build_query($request->query()),
-        ]);
+        return to_route('bac-approved-pr.index', [...$request->query(), 'edit' => $bacapprovedpr->procID]);
     }
 
     public function update(Request $request, BACApprovedPR $bacapprovedpr): RedirectResponse
@@ -143,27 +192,17 @@ class BacApprovedPrController extends Controller
 
         Alert::success('Saved!', 'BAC Approved Procurement has been updated successfully.');
 
-        return to_route('bac-approved-pr.index', $request->query());
+        // Back to the list's page and filters, modal closed.
+        return to_route('bac-approved-pr.index', Arr::except($request->query(), ['edit']));
     }
 
     /**
-     * v1's view page was empty; v2 shows the record read-only.
+     * v1's view page was empty; v2 shows the record read-only, now in the
+     * list's View modal (?view=procID). Always redirects: every role with
+     * view_ also has view_any_ (checked 2026-12-10), so no full-page fallback.
      */
-    public function show(BACApprovedPR $bacapprovedpr): Response
+    public function show(Request $request, BACApprovedPR $bacapprovedpr): RedirectResponse
     {
-        $procurement = $bacapprovedpr->procurement;
-
-        return Inertia::render('bac-approved-pr/form', [
-            'mode' => 'view',
-            'procID' => $bacapprovedpr->procID,
-            'record' => [
-                'pr_number' => $procurement?->pr_number,
-                'procurement_program_project' => $procurement->procurement_program_project ?? '',
-                'filepath' => $bacapprovedpr->filepath,
-                'remarks' => $bacapprovedpr->remarks ?? '',
-            ],
-            'procurements' => [],
-            'backQuery' => '',
-        ]);
+        return to_route('bac-approved-pr.index', [...$request->query(), 'view' => $bacapprovedpr->procID]);
     }
 }

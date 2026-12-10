@@ -1,7 +1,14 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ExternalLink, MoreVertical, Pencil, Plus } from 'lucide-react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import type { ApprovedPrFormData } from '@/components/pmis/bac-approved-pr/approved-pr-dialog';
+import { ApprovedPrDialog } from '@/components/pmis/bac-approved-pr/approved-pr-dialog';
+import type {
+    HistoryRow,
+    ViewData,
+} from '@/components/pmis/procurement/procurement-details';
+import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import {
     Amount,
     formatDate,
@@ -40,20 +47,67 @@ type Props = {
     approvedPrs: Paginated<Row>;
     table: TableState;
     options: ProcurementFilterOptions;
+    /** The form modal, while the URL has ?create=1, ?edit= or ?view=procID. */
+    form: ApprovedPrFormData | null;
+    /** The Procurements View Details modal, while the URL has ?pr=procID. */
+    details: ViewData | null;
+    /** Its stage history, loaded on demand (?history=lot|prItemID). */
+    stageHistory?: HistoryRow[];
 };
 
 const PERM = 'b::a::c::approved::p::r';
+
+/** URL param that opens a modal over the list, and the prop it fills. */
+const DIALOGS = {
+    edit: 'form',
+    create: 'form',
+    view: 'form',
+    // The PR number: the Procurements View Details modal.
+    pr: 'details',
+} as const;
+type DialogParam = keyof typeof DIALOGS;
+
+/** The current query without any modal params. */
+function listQuery(): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+    for (const param of [...Object.keys(DIALOGS), 'history']) {
+        delete query[param];
+    }
+
+    return query;
+}
+
+/** Open a modal: the URL gets ?{param}=id and only its prop is fetched. */
+function openDialog(param: DialogParam, id: string): void {
+    router.get(
+        window.location.pathname,
+        { ...listQuery(), [param]: id },
+        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
+    );
+}
+
+/** Close it: drop the param (replacing the history entry). */
+function closeDialog(param: DialogParam): void {
+    router.get(window.location.pathname, listQuery(), {
+        only: [DIALOGS[param]],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 /** v1 BacApprovedPrIndexPage. */
 export default function BacApprovedPrIndex({
     approvedPrs,
     table,
     options,
+    form,
+    details,
+    stageHistory,
 }: Props) {
     const can = useCan();
-    // v1 passes the list state to Edit so Save/Cancel return here.
-    const listQuery =
-        typeof window === 'undefined' ? '' : window.location.search;
 
     const columns: DataTableColumn<Row>[] = [
         {
@@ -62,8 +116,8 @@ export default function BacApprovedPrIndex({
             cell: ({ row }) => (
                 <div className="w-8">
                     <RowMenu
+                        procID={row.original.procID}
                         filepath={row.original.filepath}
-                        editHref={`/bac-approved-pr/${row.original.procID}/edit${listQuery}`}
                         can={can}
                     />
                 </div>
@@ -74,11 +128,40 @@ export default function BacApprovedPrIndex({
             accessorKey: 'pr_number',
             header: 'PR Number',
             enableSorting: true,
-            cell: ({ row }) => (
-                <span className="inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                    {row.original.pr_number}
-                </span>
-            ),
+            cell: ({ row }) => {
+                const chip =
+                    'inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                const procID = row.original.procID;
+
+                return can('view_procurement') ? (
+                    // A click opens the Procurements View Details modal here;
+                    // Ctrl/Cmd/middle-click still open the link in a new tab.
+                    <a
+                        href={`/bac-approved-pr?pr=${encodeURIComponent(procID)}`}
+                        onClick={(e) => {
+                            if (
+                                e.button !== 0 ||
+                                e.ctrlKey ||
+                                e.metaKey ||
+                                e.shiftKey ||
+                                e.altKey
+                            ) {
+                                return;
+                            }
+                            e.preventDefault();
+                            openDialog('pr', procID);
+                        }}
+                        className={cn(
+                            chip,
+                            'hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
+                        )}
+                    >
+                        {row.original.pr_number}
+                    </a>
+                ) : (
+                    <span className={chip}>{row.original.pr_number}</span>
+                );
+            },
         },
         {
             id: 'project',
@@ -191,14 +274,12 @@ export default function BacApprovedPrIndex({
                     emptyAction={
                         can(`create_${PERM}`) ? (
                             <Button
-                                asChild
                                 size="sm"
+                                onClick={() => openDialog('create', '1')}
                                 className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
-                                <Link href="/bac-approved-pr/create">
-                                    <Plus />
-                                    New Approved PR
-                                </Link>
+                                <Plus />
+                                New Approved PR
                             </Button>
                         ) : undefined
                     }
@@ -210,13 +291,13 @@ export default function BacApprovedPrIndex({
                             trailing={
                                 can(`create_${PERM}`) ? (
                                     <Button
-                                        asChild
+                                        onClick={() =>
+                                            openDialog('create', '1')
+                                        }
                                         className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
                                     >
-                                        <Link href="/bac-approved-pr/create">
-                                            <Plus />
-                                            New Approved PR
-                                        </Link>
+                                        <Plus />
+                                        New Approved PR
                                     </Button>
                                 ) : undefined
                             }
@@ -224,33 +305,61 @@ export default function BacApprovedPrIndex({
                     )}
                 />
             </div>
+
+            {form && (
+                <ApprovedPrDialog
+                    key={`${form.mode}-${form.procID ?? 'new'}`}
+                    data={form}
+                    // The list's query rides along: saving returns to the same page.
+                    submitUrl={
+                        form.mode === 'create'
+                            ? `/bac-approved-pr${window.location.search}`
+                            : `/bac-approved-pr/${form.procID}${window.location.search}`
+                    }
+                    // The mode is also the URL param (create / edit / view).
+                    onClose={() => closeDialog(form.mode)}
+                />
+            )}
+
+            {details && (
+                <ProcurementDetailsDialog
+                    details={details}
+                    stageHistory={stageHistory}
+                    onClose={() => closeDialog('pr')}
+                />
+            )}
         </>
     );
 }
 
 function RowMenu({
+    procID,
     filepath,
-    editHref,
     can,
 }: {
+    procID: string;
     filepath: string;
-    editHref: string;
     can: (permission: string) => boolean;
 }) {
-    const links = [
+    // "View PR" opens the document (external); Edit opens the modal.
+    const links: {
+        label: string;
+        icon: typeof ExternalLink;
+        tone: string;
+        href?: string;
+        onSelect?: () => void;
+    }[] = [
         can(`view_${PERM}`) && {
             href: filepath,
             label: 'View PR',
             icon: ExternalLink,
             tone: 'text-blue-600 dark:text-blue-400',
-            external: true,
         },
         can(`edit_${PERM}`) && {
-            href: editHref,
+            onSelect: () => openDialog('edit', procID),
             label: 'Edit',
             icon: Pencil,
             tone: 'text-amber-600 dark:text-amber-400',
-            external: false,
         },
     ].filter((link) => link !== false);
 
@@ -271,29 +380,32 @@ function RowMenu({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-48">
-                {links.map((link) => (
-                    <DropdownMenuItem key={link.label} asChild>
-                        {link.external ? (
+                {links.map((link) =>
+                    link.href ? (
+                        <DropdownMenuItem key={link.label} asChild>
                             <a
                                 href={link.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="cursor-pointer gap-2.5 font-medium"
                             >
-                                <link.icon className={cn('size-4', link.tone)} />
+                                <link.icon
+                                    className={cn('size-4', link.tone)}
+                                />
                                 {link.label}
                             </a>
-                        ) : (
-                            <Link
-                                href={link.href}
-                                className="cursor-pointer gap-2.5 font-medium"
-                            >
-                                <link.icon className={cn('size-4', link.tone)} />
-                                {link.label}
-                            </Link>
-                        )}
-                    </DropdownMenuItem>
-                ))}
+                        </DropdownMenuItem>
+                    ) : (
+                        <DropdownMenuItem
+                            key={link.label}
+                            onSelect={link.onSelect}
+                            className="cursor-pointer gap-2.5 font-medium"
+                        >
+                            <link.icon className={cn('size-4', link.tone)} />
+                            {link.label}
+                        </DropdownMenuItem>
+                    ),
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

@@ -256,10 +256,7 @@ export function PmuRowsTable({
                     <tbody>
                         {pager.shown.length === 0 ? (
                             <tr>
-                                <td
-                                    colSpan={16}
-                                    className={EMPTY}
-                                >
+                                <td colSpan={16} className={EMPTY}>
                                     {showStatus
                                         ? 'No items found.'
                                         : 'No linked PRs or items found.'}
@@ -273,14 +270,22 @@ export function PmuRowsTable({
                                         : null;
 
                                 return (
-                                    <tr key={`${r.procID}-${pager.offset + i}`} className={TROW}>
+                                    <tr
+                                        key={`${r.procID}-${pager.offset + i}`}
+                                        className={TROW}
+                                    >
                                         <td className={td}>
                                             <PrLink
                                                 procID={r.procID}
                                                 pr={r.pr_number}
                                             />
                                         </td>
-                                        <td className={cn(TD, 'max-w-sm min-w-64')}>
+                                        <td
+                                            className={cn(
+                                                TD,
+                                                'max-w-sm min-w-64',
+                                            )}
+                                        >
                                             {r.description}
                                         </td>
                                         <td className={cn(td, 'text-right')}>

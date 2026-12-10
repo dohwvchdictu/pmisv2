@@ -70,14 +70,17 @@ kept for the policies.
   receipt date. In the current data every PR number starts with `2026-`, so
   "2026" and "All Years" show the same 1,203 PRs. The quarter filter does use
   `date_receipt`.
-- **Chart tooltips**: v1's percentage tooltip was nested under `legend`, where
-  Chart.js ignores it, so v1 shows the default "Name: count" tooltip. Kept.
-- **Crowded charts**: with ~40 categories and ~80 fund sources, the right-hand
-  legend takes most of the chart area and the doughnut is drawn very small.
-  The Chart.js settings are the same as v1's.
-- **Unused queries** (not carried over): v1's `HomePage` also computed
-  stage/remark/venue/category-type counts and recent PRs on every load but
-  never displayed them. v2 only computes what the page shows.
+- **Charts (UI redesign)**: v1 drew the category and fund source doughnuts
+  side by side with Chart.js and a right-hand legend. v2 uses Recharts: the
+  two are tabs of one breakdown card (default tab: Mode of Procurement, new
+  in v2), each with a count and percent list under the doughnut. The data is
+  the same. v1's tooltip quirk (percentage set under `legend`, so ignored) no
+  longer applies.
+- **Unused queries** (not carried over): v1's `HomePage::render()` also
+  computed stage/remark (per lot and per item), venue-specific,
+  venue province/HUC, category-type and a by-BAC-type duplicate count on every
+  load, but the page never displayed them. Its "recent 10 procurements"
+  getter was never called at all. v2 only computes what the page shows.
 - **Reloading after "All Years"**: v1 drops `selectedYear` from the URL for
   "all" and then defaults back to the current year on reload. v2 keeps
   `selectedYear=all` in the URL, so a reload shows the same view.
@@ -150,10 +153,25 @@ kept for the policies.
 ## Procurements (Phase 5)
 
 - **Index**:
-    - **Edit link**: shown to users with `edit_procurement`, but the Edit page
+    - **Edit link**: shown to users with `edit_procurement`, but the Edit form
       itself needs `update_procurement` (as in v1). A BAC Encoder has
       `update_procurement` only, so they get no Edit link but can open the URL.
       Kept.
+    - **Changed (user, 2026-12-10): the screens open over the list.** Create,
+      Edit and Update Status are modals and View is a wide modal, instead of
+      separate pages. The URL keeps the list's filters and page plus one of
+      `?create=1` (with `&early=1`), `?edit=`, `?status=` or `?view=`
+      (`&history=` for a stage history), so a reload, Back and shared links
+      work. Each modal checks the same permission as v1's page. Saving closes
+      the modal and returns to the same list page and filters (v1's Create
+      went back to page 1); "Save" (review) and validation errors keep it open.
+      v1's page URLs (`/procurements/create`, `/{procID}/edit`,
+      `/{procID}/update_status`, `/{procID}/view`) redirect to the list with
+      the modal open, so links from MOP, PMU and the reports still work. A
+      user with `view_procurement` but not `view_any_procurement` still gets
+      the full View page. The Create/Edit "Review before saving" is now shown
+      in the form's place instead of a second dialog; fields, rules and
+      messages are unchanged.
     - **Remarks filter**: a PR matches if _any_ of its remark rows (current or
       past) has that remark. The dropdown, however, lists only current
       remarks. Kept.
@@ -163,8 +181,9 @@ kept for the policies.
       Updated; v1 always sorted by PR number, newest first, which is still the
       default. Old v1 links (`?divisionFilter=3&search=…`) still work.
 - **Create**:
-    - The success message says "Your Mode of Procurement has been created
-      successfully." (v1's wording). Kept.
+    - **Success message, FIXED (user, 2026-12-10)**: v1 said "Your Mode of
+      Procurement has been created successfully." (a copy-paste slip). v2 says
+      "Your Procurement has been created successfully.", like Edit's message.
     - **Per Item**: items are saved in reverse order, so the _last_ item gets
       `{procID}-1`. Kept, since other modules read these IDs.
 - **Create / Edit**:
@@ -219,6 +238,19 @@ kept for the policies.
       to the document, and so does v2. Nothing to fix.
     - **View page** (`/bac-approved-pr/{procID}`): empty in v1. v2 shows the
       record read-only.
+    - **Changed (user, 2026-12-10): New, Edit and View open as one modal over
+      the list** (`?create=1`, `?edit=procID`, `?view=procID`; see
+      `docs/modal-pattern.md`). v1's page URLs redirect to the list with the
+      modal open. Each modal checks the same permission as v1's page. Saving
+      returns to the same list page and filters (v1's Create went to page 1);
+      errors, including "already been saved", keep the modal open. View always
+      redirects: every role with `view_` also has `view_any_` (checked
+      2026-12-10), so there is no full-page fallback. The row menu's "View PR"
+      still opens the document itself.
+    - **Changed (user, 2026-12-10): the PR number opens the Procurements View
+      Details modal** over this list (`?pr=procID`, with the same steps and
+      stage history; needs `view_procurement`). In v1 the PR number was plain
+      text.
     - **Filters**: every filter option is limited to PRs that have an approved
       PR. The Remarks filter matches a lot remark or an item remark, whatever
       the PR type (unlike the Procurements list). Kept.
@@ -363,3 +395,25 @@ kept for the policies.
   export classes (none of them converts a timezone). Kept (user, 2026-12-09):
   the date can be a day earlier than Manila's for a forward made after 16:00
   Manila time.
+
+## API
+
+- **`GET /api/spr-per-lot-prs`** (v1 `Api\PerLotContractController`): ported
+  2026-12-10 with the same query, order and `{"data": [...]}` shape. Like v1 it
+  needs **no sign-in**: anyone who can reach the server can read Per Lot PR
+  numbers, projects, categories, PO/contract numbers and suppliers. Kept for
+  the systems that already call it. No rate limit, as in v1. CORS is
+  Laravel's default (`api/*`, any origin), the same as v1's `config/cors.php`.
+- **`GET /api/procurements` and `GET /api/procurements/{procID}`** (v1
+  `Api\ProcurementController` + `ProcurementResource`): ported 2026-12-10,
+  same fields, nested lookups and `{"data": ...}` wrapping. Also public, no
+  rate limit, as in v1: every PR (soft-deleted excluded), unpaginated. v1's
+  small lookup resources are inlined into one resource; the venue-specific
+  object's key is `venue_province_huc` in v1 too (copy-paste there), kept.
+  v1 also registered `POST`/`PUT`/`DELETE` on these URLs as empty stubs that
+  answered 200 with no body and changed nothing; in v2 they are 404.
+- **`/api/user`: not ported (user, 2026-12-10).** It is Laravel's starter
+  route (`auth:sanctum`) and never worked in v1: v1 creates no Sanctum tokens
+  (`personal_access_tokens` had 0 rows on 2026-12-10) and the stateful-SPA
+  middleware is commented out in v1's `app/Http/Kernel.php`, so it always
+  answered 401. v2 has no Sanctum; the URL is a 404.

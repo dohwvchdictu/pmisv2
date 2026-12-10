@@ -48,27 +48,50 @@ class ProcurementStatusTest extends TestCase
     public function test_it_needs_update_procurement(): void
     {
         $procurement = Procurement::factory()->create();
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo(Permission::findOrCreate('view_any_procurement', 'web'));
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($viewer)
             ->get("/procurements/{$procurement->procID}/update_status")
+            ->assertForbidden();
+        // The modal on the list checks the same permission.
+        $this->actingAs($viewer)
+            ->get("/procurements?status={$procurement->procID}")
             ->assertForbidden();
     }
 
-    public function test_per_lot_page_preselects_the_current_values(): void
+    public function test_v1_page_url_opens_the_modal_on_the_list(): void
     {
+        $procurement = Procurement::factory()->create();
+
+        $this->actingAs($this->user)
+            ->get("/procurements/{$procurement->procID}/update_status?page=2")
+            ->assertRedirect("/procurements?page=2&status={$procurement->procID}");
+    }
+
+    public function test_per_lot_modal_preselects_the_current_values(): void
+    {
+        $this->user->givePermissionTo(Permission::findOrCreate('view_any_procurement', 'web'));
         $procurement = Procurement::factory()->create();
         $remark = Remarks::factory()->create();
         DB::table('pr_lot_prstage')->insert(['procID' => $procurement->procID, 'pr_stage_id' => 2, 'created_at' => '2026-01-01']);
         DB::table('pr_lot_remark')->insert(['procID' => $procurement->procID, 'remarks_id' => $remark->id, 'notes' => 'Waiting', 'remark_history' => '2026-01-01']);
 
         $this->actingAs($this->user)
-            ->get("/procurements/{$procurement->procID}/update_status")
+            ->get('/procurements')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('status', null));
+
+        $this->actingAs($this->user)
+            ->get("/procurements?status={$procurement->procID}")
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('procurements/update-status')
-                ->where('procurement.stage_id', 2)
-                ->where('procurement.remarks_id', $remark->id)
-                ->where('procurement.notes', 'Waiting')
-                ->has('stages', 3));
+                ->component('procurements/index')
+                ->where('status.procurement.procID', $procurement->procID)
+                ->where('status.procurement.stage_id', 2)
+                ->where('status.procurement.remarks_id', $remark->id)
+                ->where('status.procurement.notes', 'Waiting')
+                ->has('status.stages', 3));
+
+        $this->actingAs($this->user)->get('/procurements?status=NOPE')->assertNotFound();
     }
 
     public function test_per_lot_writes_v1_rows(): void
@@ -79,7 +102,8 @@ class ProcurementStatusTest extends TestCase
         $remark = Remarks::factory()->create();
 
         $this->actingAs($this->user)
-            ->put("/procurements/{$id}/update_status?page=3", ['selectedStageId' => 2, 'remarksId' => $remark->id, 'lotNotes' => 'Posted'])
+            // Saved from the modal: back to the list's page, modal closed.
+            ->put("/procurements/{$id}/update_status?page=3&status={$id}", ['selectedStageId' => 2, 'remarksId' => $remark->id, 'lotNotes' => 'Posted'])
             ->assertRedirect('/procurements?page=3');
 
         $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $id, 'pr_stage_id' => 2, 'stage_history' => '1']);
@@ -131,13 +155,13 @@ class ProcurementStatusTest extends TestCase
         $this->assertDatabaseCount('pr_item_prstage', 3);
         $this->assertDatabaseHas('pr_item_remark', ['prItemID' => "{$id}-2", 'remarks_id' => $remark->id, 'notes' => 'Check']);
 
-        // Nothing selected: v1's "No Changes".
+        // Nothing selected: v1's "No Changes", and the modal stays open.
         $this->actingAs($this->user)
-            ->from("/procurements/{$id}/update_status")
-            ->put("/procurements/{$id}/update_status", ['items' => [
+            ->from("/procurements?status={$id}")
+            ->put("/procurements/{$id}/update_status?status={$id}", ['items' => [
                 ['prItemID' => "{$id}-1", 'stage_id' => 2, 'remarks_id' => null, 'notes' => ''],
             ]])
-            ->assertRedirect("/procurements/{$id}/update_status");
+            ->assertRedirect("/procurements?status={$id}");
         $this->assertSame('No Changes', session('inertia.flash_data')['alert']['title'] ?? null);
     }
 }

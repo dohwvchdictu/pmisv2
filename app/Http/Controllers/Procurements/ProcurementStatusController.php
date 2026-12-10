@@ -4,15 +4,11 @@ namespace App\Http\Controllers\Procurements;
 
 use App\Actions\Procurements\UpdateStatus;
 use App\Http\Controllers\Controller;
-use App\Models\PrItem;
 use App\Models\Procurement;
-use App\Models\ProcurementStage;
-use App\Models\Remarks;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Support\Arr;
 
 /**
  * v1 PRUpdateStatus (/procurements/{procID}/update_status): a new stage
@@ -20,46 +16,13 @@ use Inertia\Response;
  */
 class ProcurementStatusController extends Controller
 {
-    public function edit(Request $request, Procurement $procurement): Response
+    /**
+     * v1's page URL: now the list with the Update Status modal open
+     * (?status=procID, see ProcurementController::index), keeping the list's query.
+     */
+    public function edit(Request $request, Procurement $procurement): RedirectResponse
     {
-        $procurement->load([
-            'pr_items.prstage',
-            'pr_items.currentItemRemark',
-            'currentPrStage',
-            'currentLotRemark',
-        ]);
-
-        $option = fn (iterable $rows, string $label): array => array_values(collect($rows)
-            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label)])
-            ->all());
-
-        return Inertia::render('procurements/update-status', [
-            'procurement' => [
-                'procID' => $procurement->procID,
-                'pr_number' => $procurement->pr_number,
-                'procurement_program_project' => $procurement->procurement_program_project,
-                'procurement_type' => $procurement->procurement_type,
-                // v1 pre-selects the current lot stage, remark and notes.
-                'stage_id' => $procurement->currentPrStage?->pr_stage_id,
-                'remarks_id' => $procurement->currentLotRemark?->remarks_id,
-                'notes' => $procurement->currentLotRemark?->notes,
-                'items' => $procurement->procurement_type === 'perItem'
-                    ? array_values($procurement->pr_items->map(fn (PrItem $item): array => [
-                        'prItemID' => $item->prItemID,
-                        'item_no' => $item->item_no,
-                        'description' => $item->description,
-                        'amount' => number_format((float) $item->amount, 2),
-                        'stage_id' => $item->prstage?->pr_stage_id,
-                        'remarks_id' => $item->currentItemRemark?->remarks_id,
-                        'notes' => $item->currentItemRemark->notes ?? '',
-                    ])->all())
-                    : [],
-            ],
-            // v1: active stages and remarks, by name.
-            'stages' => $option(ProcurementStage::query()->where('is_active', true)->orderBy('procurementstage')->get(['id', 'procurementstage']), 'procurementstage'),
-            'remarks' => $option(Remarks::query()->where('is_active', true)->orderBy('remarks')->get(['id', 'remarks']), 'remarks'),
-            'backQuery' => http_build_query($request->query()),
-        ]);
+        return to_route('procurements.index', [...$request->query(), 'status' => $procurement->procID]);
     }
 
     public function update(Request $request, Procurement $procurement, UpdateStatus $updateStatus): RedirectResponse
@@ -83,7 +46,7 @@ class ProcurementStatusController extends Controller
 
             Alert::success('Saved!', 'Procurement status updated successfully.');
 
-            return to_route('procurements.index', $request->query());
+            return $this->toList($request);
         }
 
         // v1 didn't validate item values; v2 checks they exist (no 500s).
@@ -121,6 +84,12 @@ class ProcurementStatusController extends Controller
         }
         Alert::success('Saved!', implode(' and ', $messages).' successfully.');
 
-        return to_route('procurements.index', $request->query());
+        return $this->toList($request);
+    }
+
+    /** Back to the list with its filters and page, and the modal closed. */
+    private function toList(Request $request): RedirectResponse
+    {
+        return to_route('procurements.index', Arr::except($request->query(), ['status']));
     }
 }
