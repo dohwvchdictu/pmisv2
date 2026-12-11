@@ -2,13 +2,11 @@ import { router, useForm } from '@inertiajs/react';
 import {
     ArrowRight,
     Check,
-    ChevronDown,
-    ChevronRight,
     CircleCheck,
-    History,
     Lock,
     Pencil,
     Plus,
+    X,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { MopProcurement, Post } from '@/components/pmis/mop-shared';
@@ -23,8 +21,10 @@ import {
 } from '@/components/pmis/mop-shared';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import {
+    HistoryButton,
     HistoryDialog,
-    HistoryItem,
+    HistoryListDialog,
+    LockNote,
     PostFields,
     RoundFields,
 } from '@/components/pmis/mop/round-form';
@@ -187,13 +187,24 @@ export function LotUpdateDialog({
     const current = rows.at(-1);
     const currentIndex = rows.length - 1;
     // The initial mode (1, for BAC decision) has no schedule fields: only the
-    // Add Mode of Procurement button is shown for it.
+    // Add Mode of Procurement button is shown for it (user, 2026-12-11).
+    // A mode just added with Add and not saved yet: Remove drops it (as the
+    // single-item modal; user, 2026-12-11).
+    const unsaved = !!current && current.id === null && rows.length > 1;
     const isInitial =
         current?.mode_of_procurement_id === 1 && current.id !== null;
     const history = rows
         .map((row, index) => ({ row, index }))
         .slice(0, -1)
         .reverse();
+    // Why the mode card's inputs are greyed out (v1's rule, unchanged), shown
+    // as a note (user, 2026-12-11).
+    const lockReason =
+        canEditMop || (!props.hasPost && !props.forwarded)
+            ? null
+            : props.forwarded
+              ? 'This PR has been forwarded to PMU.'
+              : 'This PR has post-procurement data.';
     const lockedByPost = (row: MopRow) =>
         row.bidding_result === 'SUCCESSFUL' && props.hasPost && !canEditMop;
     const modeName = (id: number | null) =>
@@ -242,25 +253,12 @@ export function LotUpdateDialog({
                                 </p>
                             )}
 
-                            {current && isInitial && canAdd && (
-                                <div className="flex items-center justify-end gap-4 rounded-xl border border-border bg-card px-4 py-4 shadow-md">
-                                    {canAdd && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() =>
-                                                setRows((list) => [
-                                                    ...list,
-                                                    newRow(list.length + 1),
-                                                ])
-                                            }
-                                            className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                                        >
-                                            <Plus />
-                                            Add Mode of Procurement
-                                        </Button>
-                                    )}
-                                </div>
+                            {current && !isInitial && lockReason && (
+                                <LockNote>
+                                    {lockReason} Editing its Mode of Procurement
+                                    requires the Edit Mode of Procurement
+                                    permission.
+                                </LockNote>
                             )}
 
                             {current && !isInitial && (
@@ -273,27 +271,36 @@ export function LotUpdateDialog({
                                             >
                                                 Mode of Procurement
                                             </label>
-                                            {history.length > 0 && (
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setShowHistory(
-                                                            (s) => !s,
-                                                        )
-                                                    }
-                                                    aria-expanded={showHistory}
-                                                >
-                                                    <History />
-                                                    History ({history.length})
-                                                    {showHistory ? (
-                                                        <ChevronDown />
-                                                    ) : (
-                                                        <ChevronRight />
-                                                    )}
-                                                </Button>
-                                            )}
+                                            <div className="flex items-center gap-2">
+                                                {unsaved && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            setRows((list) =>
+                                                                list.slice(
+                                                                    0,
+                                                                    -1,
+                                                                ),
+                                                            )
+                                                        }
+                                                        className="text-red-600 hover:bg-red-50"
+                                                    >
+                                                        <X />
+                                                        Remove
+                                                    </Button>
+                                                )}
+                                                {history.length > 0 && (
+                                                    <HistoryButton
+                                                        count={history.length}
+                                                        label="History"
+                                                        onClick={() =>
+                                                            setShowHistory(true)
+                                                        }
+                                                    />
+                                                )}
+                                            </div>
                                         </div>
                                         <div>
                                             <select
@@ -372,8 +379,7 @@ export function LotUpdateDialog({
                                             disableInputs={
                                                 (props.hasPost &&
                                                     !canEditMop) ||
-                                                (props.forwarded &&
-                                                    !canEditMop)
+                                                (props.forwarded && !canEditMop)
                                             }
                                             lockResult={lockedByPost(current)}
                                             onChange={(field, value) =>
@@ -384,57 +390,41 @@ export function LotUpdateDialog({
                                                 )
                                             }
                                         />
-                                        {canAdd && (
-                                            <div className="flex justify-end border-t border-border pt-4">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setRows((list) => [
-                                                            ...list,
-                                                            newRow(
-                                                                list.length + 1,
-                                                            ),
-                                                        ])
-                                                    }
-                                                    className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                                                >
-                                                    <Plus />
-                                                    Add Mode of Procurement
-                                                </Button>
-                                            </div>
-                                        )}
                                     </div>
                                 </section>
                             )}
 
-                            {showHistory && history.length > 0 && (
-                                <ol className="relative space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
-                                    {history.map(({ row, index }) => (
-                                        <HistoryItem
-                                            key={row.uid}
-                                            row={row}
-                                            modeName={modeName(
-                                                row.mode_of_procurement_id,
-                                            )}
-                                            abc={procurement.abc}
-                                            modes={modes}
-                                            canEdit={
-                                                row.mode_of_procurement_id !==
-                                                    1 && canEditMop
-                                            }
-                                            onEdit={() =>
-                                                lockedByPost(row)
-                                                    ? toast(
-                                                          'Permission Denied',
-                                                          'Cannot edit SUCCESSFUL bidding records when post-procurement data exists. This requires special permission.',
-                                                      )
-                                                    : setEditing(index)
-                                            }
-                                        />
-                                    ))}
-                                </ol>
-                            )}
+                            {current &&
+                                (canAdd ||
+                                    (isInitial && history.length > 0)) && (
+                                    <div className="flex items-center justify-end gap-3">
+                                        {isInitial && history.length > 0 && (
+                                            <HistoryButton
+                                                count={history.length}
+                                                label="History"
+                                                onClick={() =>
+                                                    setShowHistory(true)
+                                                }
+                                            />
+                                        )}
+                                        {canAdd && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setRows((list) => [
+                                                        ...list,
+                                                        newRow(list.length + 1),
+                                                    ])
+                                                }
+                                                className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                            >
+                                                <Plus />
+                                                Add Mode of Procurement
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
                         </div>
                     ) : (
                         <PostTab
@@ -463,6 +453,34 @@ export function LotUpdateDialog({
                         Save
                     </Button>
                 </DialogFooter>
+
+                {showHistory && (
+                    <HistoryListDialog
+                        title="Mode of Procurement History"
+                        description={`PR Number: ${procurement.pr_number ?? 'N/A'}`}
+                        rows={rows.slice(0, -1)}
+                        abc={procurement.abc}
+                        modes={modes}
+                        canEditMop={canEditMop}
+                        onEdit={(uid) => {
+                            const index = rows.findIndex((r) => r.uid === uid);
+                            const row = rows[index];
+                            if (!row) {
+                                return;
+                            }
+                            if (lockedByPost(row)) {
+                                toast(
+                                    'Permission Denied',
+                                    'Cannot edit SUCCESSFUL bidding records when post-procurement data exists. This requires special permission.',
+                                );
+
+                                return;
+                            }
+                            setEditing(index);
+                        }}
+                        onClose={() => setShowHistory(false)}
+                    />
+                )}
 
                 {editing !== null && rows[editing] && (
                     <HistoryDialog
@@ -593,6 +611,13 @@ function PostTab({
                 )}
             </SectionTitle>
             <div className="space-y-5 p-4">
+                {disabled && (
+                    <LockNote>
+                        This PR has been forwarded to PMU. Editing its award
+                        details requires the Edit Mode of Procurement
+                        permission.
+                    </LockNote>
+                )}
                 {!forwarded && !canForward && (
                     <p className="text-xs text-muted-foreground">
                         <span className="font-semibold text-red-500">*</span>{' '}

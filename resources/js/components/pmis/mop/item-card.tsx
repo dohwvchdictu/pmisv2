@@ -2,16 +2,19 @@ import {
     ChevronDown,
     ChevronLeft,
     ChevronRight,
-    History,
-    X,
+    Pencil,
+    Plus,
 } from 'lucide-react';
 import { useState } from 'react';
-import { FORM_INPUT } from '@/components/pmis/mop-shared';
 import type { ModeOption } from '@/components/pmis/mop/round-form';
-import { HistoryItem, RoundFields } from '@/components/pmis/mop/round-form';
+import { HistoryButton, RoundSummary } from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
-import type { MopRow, ScheduleField } from '@/lib/mop-rules';
-import { postRequiredFields } from '@/lib/mop-rules';
+import type { MopRow } from '@/lib/mop-rules';
+import {
+    hasValue,
+    itemPostEligible,
+    postRequiredFields,
+} from '@/lib/mop-rules';
 import { cn } from '@/lib/utils';
 
 export type CardItem = {
@@ -23,22 +26,102 @@ export type CardItem = {
     modes: MopRow[];
 };
 
+/** Where an item stands in Update per Item (UI only: the chips and filter). */
+export type ItemStatus = 'noMode' | 'inProgress' | 'ready';
+
+export const STATUS_LABELS: Record<ItemStatus, string> = {
+    noMode: 'Needs mode',
+    inProgress: 'In progress',
+    ready: 'Ready for Post',
+};
+
+export const STATUS_CHIP: Record<ItemStatus, string> = {
+    noMode: 'bg-muted text-muted-foreground',
+    inProgress:
+        'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+    ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+};
+
+/**
+ * The item's status from its current mode row: no mode yet (or For BAC
+ * decision), schedule in progress, or ready for Post Procurement. Forwarded
+ * shows on the Post Procurement tab only (user, 2026-12-11).
+ */
+export function itemStatus(row: MopRow | undefined): ItemStatus {
+    const mode = row?.mode_of_procurement_id ?? null;
+    if (!row || mode === null || mode === 1) {
+        return 'noMode';
+    }
+
+    return itemPostEligible(row) ? 'ready' : 'inProgress';
+}
+
+/** How many of the fields Post Procurement needs are filled. */
+export function requiredProgress(
+    row: MopRow,
+    abc: number | null,
+): { done: number; total: number } {
+    const fields = postRequiredFields(row.mode_of_procurement_id, abc);
+
+    return {
+        done: fields.filter((f) => hasValue(row[f])).length,
+        total: fields.length,
+    };
+}
+
+/** The status chip on an item card. */
+export function StatusChip({
+    status,
+    row,
+    abc,
+}: {
+    status: ItemStatus;
+    row: MopRow | undefined;
+    abc: number | null;
+}) {
+    const progress =
+        status === 'inProgress' && row ? requiredProgress(row, abc) : null;
+
+    return (
+        <span
+            className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                STATUS_CHIP[status],
+            )}
+            title={
+                progress
+                    ? 'Fields needed for Post Procurement that are filled in'
+                    : undefined
+            }
+        >
+            {progress && progress.total > 0
+                ? `${progress.done}/${progress.total} required`
+                : STATUS_LABELS[status]}
+        </span>
+    );
+}
+
 const peso = (n: number) =>
     `₱${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** The IB Number, Current Mode and Amount cells of the index's per-item table. */
+/**
+ * The IB Number, Current Mode and Amount cells of an item card's header.
+ * `showIb={false}` drops the IB Number (Mode of Procurement tab; user, 2026-12-11).
+ */
 export function ItemColumns({
     ib,
     modeName,
     amount,
+    showIb = true,
 }: {
     ib: string | null;
     modeName: string | undefined;
     amount: number;
+    showIb?: boolean;
 }) {
     return (
         <>
-            <span className="hidden shrink-0 sm:inline-flex">
+            <span className={cn('hidden shrink-0', showIb && 'sm:inline-flex')}>
                 {ib ? (
                     <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-xs font-semibold whitespace-nowrap text-indigo-700 dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
                         {ib}
@@ -141,35 +224,37 @@ export function ItemsFooter({
 
 /**
  * Update per Item, tab 1: one item as a card (v1's table row). The header
- * shows the item and its current mode; the body (opened by clicking the
- * header) is the same form-card layout as Update per Lot. The rules that
- * decide what is enabled come from the dialog, exactly as v1's row had them.
+ * shows the item, its status and its Edit button; the body (opened by
+ * clicking the header) is the current mode's schedule, read-only. Every
+ * change goes through the dialog's Bulk Edit (user, 2026-12-11).
  */
 export function ItemCard({
     item,
     abc,
     modes,
     selected,
-    showHistory,
-    showRequired,
+    dimmed = false,
+    canAdd,
+    onOpenEdit,
+    onOpenAdd,
     onSelect,
     onHistory,
-    onRemove,
-    onEdit,
-    onChange,
 }: {
     item: CardItem;
     abc: number | null;
     modes: ModeOption[];
     selected: boolean;
-    showHistory: boolean;
-    /** Mark the fields Post Procurement needs (while that step is locked). */
-    showRequired: boolean;
+    /** Can't be bulk edited with the current selection (still selectable). */
+    dimmed?: boolean;
+    /** For BAC decision (mode 1) with a new mode allowed: the card offers Add. */
+    canAdd: boolean;
+    /** Open Bulk Edit for this item only. */
+    onOpenEdit: () => void;
+    /** Open Bulk Edit's Add Mode of Procurement form for this item only. */
+    onOpenAdd: () => void;
     onSelect: (on: boolean) => void;
+    /** Open the item's history modal (shown when it has earlier modes). */
     onHistory: () => void;
-    onRemove: (uid: string) => void;
-    onEdit: (uid: string) => void;
-    onChange: (uid: string, patch: Partial<MopRow>) => void;
 }) {
     const [open, setOpen] = useState(false);
     const row = item.modes.at(-1);
@@ -179,28 +264,23 @@ export function ItemCard({
 
     const mode = row.mode_of_procurement_id;
     const saved = row.id !== null;
-    const history = item.modes.slice(0, -1).reverse();
-    // v1: the item's inputs lock once it has award details; the mode once it
-    // has a schedule or is Pending.
-    const disableInputs = true;
-    const disableSelect = true;
+    const historyCount = item.modes.length - 1;
     // The initial mode (1, for BAC decision) has no fields: only Add.
     const isInitial = mode === 1 && saved;
     // Mode 1 has nothing to expand: its Add button sits in the header row.
     const expandable = !isInitial;
     const showBody = !isInitial && open;
-    const required: ScheduleField[] | undefined = showRequired
-        ? postRequiredFields(mode, abc)
-        : undefined;
+    const required = postRequiredFields(mode, abc);
     const modeName = modes.find((m) => m.id === mode)?.name;
 
     return (
         <li
             className={cn(
-                'overflow-hidden rounded-xl border bg-card shadow-md',
+                'overflow-hidden rounded-xl border bg-card shadow-md transition-opacity',
                 selected
                     ? 'border-emerald-400 ring-2 ring-emerald-200 dark:ring-emerald-900/40'
                     : 'border-border',
+                dimmed && 'opacity-50 hover:opacity-100',
             )}
         >
             <div className="flex items-center gap-3 px-4 py-3">
@@ -237,10 +317,12 @@ export function ItemCard({
                         {item.description}
                     </span>
                     <ItemColumns
+                        showIb={false}
                         ib={row.ib_number}
                         modeName={modeName}
                         amount={item.amount}
                     />
+                    <StatusChip status={itemStatus(row)} row={row} abc={abc} />
                     {row.bidding_result && (
                         <span
                             className={cn(
@@ -254,16 +336,38 @@ export function ItemCard({
                         </span>
                     )}
                 </button>
-                {!saved && item.modes.length > 1 && (
-                    <button
+                {historyCount > 0 ? (
+                    <HistoryButton
+                        count={historyCount}
+                        label={`History of item ${item.item_no ?? ''}`}
+                        onClick={onHistory}
+                    />
+                ) : (
+                    <span className="size-8 shrink-0" aria-hidden />
+                )}
+                {isInitial && canAdd ? (
+                    <Button
                         type="button"
-                        onClick={() => onRemove(row.uid)}
-                        aria-label="Remove this unsaved mode"
-                        title="Remove"
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50"
+                        variant="outline"
+                        size="sm"
+                        onClick={onOpenAdd}
+                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
                     >
-                        <X className="size-4" />
-                    </button>
+                        <Plus />
+                        Add Mode of Procurement
+                    </Button>
+                ) : (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onOpenEdit}
+                        aria-label={`Edit item ${item.item_no ?? ''}`}
+                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                    >
+                        <Pencil />
+                        Edit
+                    </Button>
                 )}
             </div>
 
@@ -272,104 +376,34 @@ export function ItemCard({
                     {!isInitial && (
                         <>
                             <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
-                                <div className="mb-1 flex items-center justify-between gap-4">
-                                    <label
-                                        htmlFor={`mode-${row.uid}`}
-                                        className="text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
-                                    >
-                                        Mode of Procurement
-                                    </label>
-                                    {history.length > 0 && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={onHistory}
-                                            aria-expanded={showHistory}
-                                        >
-                                            <History />
-                                            History ({history.length})
-                                            {showHistory ? (
-                                                <ChevronDown />
-                                            ) : (
-                                                <ChevronRight />
-                                            )}
-                                        </Button>
-                                    )}
+                                <div className="flex items-center justify-between gap-4">
+                                    <div className="min-w-0">
+                                        <span className="block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                                            Mode of Procurement
+                                        </span>
+                                        <span className="block truncate text-base font-semibold text-foreground">
+                                            {modeName ?? 'No Mode'}
+                                        </span>
+                                    </div>
                                 </div>
-                                <select
-                                    id={`mode-${row.uid}`}
-                                    value={mode ?? ''}
-                                    disabled={disableSelect}
-                                    onChange={(e) =>
-                                        onChange(row.uid, {
-                                            mode_of_procurement_id:
-                                                e.target.value === ''
-                                                    ? null
-                                                    : Number(e.target.value),
-                                        })
-                                    }
-                                    className={cn(
-                                        FORM_INPUT,
-                                        'border-emerald-300 bg-card text-base font-semibold shadow-xs',
-                                    )}
-                                >
-                                    <option value="">Select Mode...</option>
-                                    {modes.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.name}
-                                        </option>
-                                    ))}
-                                </select>
                             </div>
-                            <div className="space-y-5 p-4">
-                                {saved && (required?.length ?? 0) > 0 && (
+                            <div className="space-y-4 p-4">
+                                {required.length > 0 && (
                                     <p className="text-xs text-muted-foreground">
                                         <span className="font-semibold text-red-500">
                                             *
                                         </span>{' '}
-                                        Needed to unlock Post Procurement (one
-                                        item is enough). Not required to save:
-                                        fill in what you have now.
+                                        Needed to unlock Post Procurement. Use
+                                        Edit to fill them in.
                                     </p>
                                 )}
-                                <RoundFields
-                                    hideSelect
-                                    requiredKeys={required}
+                                <RoundSummary
                                     row={row}
                                     abc={abc}
-                                    modes={modes}
-                                    disableSelect={disableSelect}
-                                    disableInputs={disableInputs}
-                                    lockResult={false}
-                                    onChange={(field, value) =>
-                                        onChange(row.uid, { [field]: value })
-                                    }
+                                    requiredKeys={required}
                                 />
                             </div>
                         </>
-                    )}
-
-                    {showHistory && history.length > 0 && (
-                        <ol className="relative mx-4 mb-4 space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
-                            {history.map((h) => (
-                                <HistoryItem
-                                    key={h.uid}
-                                    row={h}
-                                    modeName={
-                                        modes.find(
-                                            (m) =>
-                                                m.id ===
-                                                h.mode_of_procurement_id,
-                                        )?.name ?? 'Unknown Mode'
-                                    }
-                                    abc={abc}
-                                    modes={modes}
-                                    canEdit={false}
-                                    onEdit={() => onEdit(h.uid)}
-                                />
-                            ))}
-                        </ol>
                     )}
                 </div>
             )}

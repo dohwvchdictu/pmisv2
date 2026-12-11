@@ -1,4 +1,11 @@
-import { Check, ChevronDown, ChevronRight, Lock, Pencil } from 'lucide-react';
+import {
+    Check,
+    ChevronDown,
+    ChevronRight,
+    History,
+    Lock,
+    Pencil,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ConfirmAsk, Field, Post } from '@/components/pmis/mop-shared';
 import {
@@ -8,8 +15,10 @@ import {
     FORM_INPUT,
     money,
     POST_FIELDS,
+    SectionTitle,
     useConfirm,
 } from '@/components/pmis/mop-shared';
+import { formatDate } from '@/components/pmis/cells';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,6 +29,11 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { MopRow, ScheduleField } from '@/lib/mop-rules';
 import { hasValue, isBidding, isSvp } from '@/lib/mop-rules';
 import { cn } from '@/lib/utils';
@@ -483,13 +497,172 @@ export function PostFields({
 }
 
 /**
- * v1's Post Procurement Bulk Edit modal, in the form-card layout: the nine
- * award fields for the picked rows. Fields needed to forward to PMU carry the
- * red `*` and line (not needed to save). Same apply flow as before.
+ * The nine award fields as read-only label / value pairs: the same sections
+ * as PostFields, the supplier by name and the amount with ₱. Fields in
+ * `requiredKeys` that are still empty read "Not set".
+ */
+export function PostSummary({
+    data,
+    suppliers,
+    requiredKeys = [],
+}: {
+    data: Post | undefined;
+    suppliers: { id: number; name: string }[];
+    requiredKeys?: (keyof Post)[];
+}) {
+    return (
+        <div className="space-y-4">
+            {POST_GROUPS.map((g) => (
+                <div key={g.title}>
+                    <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        {g.title}
+                    </h4>
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {g.keys.map((k) => {
+                            const f = POST_FIELDS.find((p) => p.key === k);
+                            if (!f) {
+                                return null;
+                            }
+                            const raw = data?.[f.key];
+                            const empty = !hasValue(raw);
+                            const required = requiredKeys.includes(f.key);
+                            const value =
+                                f.type === 'supplier'
+                                    ? (suppliers.find((s) => s.id === raw)
+                                          ?.name ?? String(raw))
+                                    : f.type === 'date'
+                                      ? formatDate(String(raw))
+                                      : f.type === 'amount'
+                                        ? `₱${money(String(raw))}`
+                                        : String(raw);
+
+                            return (
+                                <div
+                                    key={f.key}
+                                    className={cn(
+                                        'min-w-0',
+                                        f.type === 'supplier' &&
+                                            'sm:col-span-2',
+                                    )}
+                                >
+                                    <dt className="text-xs text-muted-foreground">
+                                        {f.label}
+                                        {required && (
+                                            <span
+                                                className="text-red-500"
+                                                title="Needed to forward to PMU"
+                                            >
+                                                {' '}
+                                                *
+                                            </span>
+                                        )}
+                                    </dt>
+                                    <dd
+                                        className={cn(
+                                            'text-sm wrap-break-word',
+                                            empty
+                                                ? required
+                                                    ? 'text-amber-600 italic dark:text-amber-400'
+                                                    : 'text-muted-foreground'
+                                                : 'font-medium text-foreground',
+                                        )}
+                                    >
+                                        {empty
+                                            ? required
+                                                ? 'Not set'
+                                                : '—'
+                                            : value}
+                                    </dd>
+                                </div>
+                            );
+                        })}
+                    </dl>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** One item or PR an edit modal changes (see EditTargets). */
+export type EditTarget = {
+    key: string;
+    /** Shown as is, e.g. "#3" or a PR number. */
+    label: string;
+    description?: string | null;
+    amount?: number;
+};
+
+/**
+ * The top of an edit modal: what it changes. One target as a strip (label,
+ * description, amount), several as chips under `summary`.
+ */
+export function EditTargets({
+    targets,
+    summary,
+}: {
+    targets: EditTarget[];
+    summary: string;
+}) {
+    const single = targets.length === 1 ? targets[0] : undefined;
+
+    if (single) {
+        return (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+                <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                    {single.label}
+                </span>
+                {single.description && (
+                    <span
+                        className="min-w-0 flex-1 truncate"
+                        title={single.description}
+                    >
+                        {single.description}
+                    </span>
+                )}
+                {single.amount !== undefined && (
+                    <span className="ml-auto shrink-0 font-semibold">
+                        ₱
+                        {single.amount.toLocaleString('en-PH', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                        })}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-md">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
+                {summary}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+                {targets.map((t) => (
+                    <span
+                        key={t.key}
+                        title={t.description ?? undefined}
+                        className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
+                    >
+                        {t.label}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * v1's Post Procurement Bulk Edit modal, laid out as Update per Lot's Post
+ * step: what is edited on top, then one card with the nine award fields.
+ * Titled "Edit Post Procurement" for one item / PR, "Bulk Edit Post
+ * Procurement" for several (user, 2026-12-11). Fields needed to forward to
+ * PMU carry the red `*` and line (not needed to save). Same apply flow.
  */
 export function PostBulkDialog({
     data,
     labels,
+    targets,
     noun = 'item',
     note,
     suppliers,
@@ -501,6 +674,8 @@ export function PostBulkDialog({
 }: {
     data: Post;
     labels: string[];
+    /** Richer top card (description, amount); defaults to `labels`. */
+    targets?: EditTarget[];
     noun?: string;
     note?: string;
     suppliers: { id: number; name: string }[];
@@ -512,38 +687,61 @@ export function PostBulkDialog({
     onClose: () => void;
 }) {
     const confirm = useConfirm(ask, onApply);
+    const single = labels.length === 1;
+    const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
+    const label = (l: string) => (noun === 'item' ? `#${l}` : l);
+    const shown = targets ?? labels.map((l) => ({ key: l, label: label(l) }));
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-4xl">
                 <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Bulk Edit Post Procurement
+                        {single
+                            ? 'Edit Post Procurement'
+                            : 'Bulk Edit Post Procurement'}
                     </DialogTitle>
                     <DialogDescription>
-                        {labels.length} {noun}
-                        {labels.length > 1 ? 's' : ''}: {labels.join(', ')}
+                        {single
+                            ? `${Noun} ${label(labels[0] ?? '')}`
+                            : `${labels.length} ${noun}s`}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
-                    {note && (
-                        <p className="text-xs text-muted-foreground">{note}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                        <span className="font-semibold text-red-500">*</span>{' '}
-                        Needed to forward to PMU. Not required to save: fill in
-                        what you have now.
-                    </p>
-                    <PostFields
-                        data={data}
-                        disabled={false}
-                        suppliers={suppliers}
-                        idPrefix="post-bulk"
-                        marks
-                        onChange={(key, value) =>
-                            onChange({ ...data, [key]: value })
-                        }
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-5">
+                    <EditTargets
+                        targets={shown}
+                        summary={`Editing ${labels.length} ${noun}s`}
                     />
+                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                        <SectionTitle
+                            title="Post-Procurement Data"
+                            text="Award information and supplier details"
+                        />
+                        <div className="space-y-5 p-4">
+                            {note && (
+                                <p className="text-xs text-muted-foreground">
+                                    {note}
+                                </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                <span className="font-semibold text-red-500">
+                                    *
+                                </span>{' '}
+                                Needed to forward to PMU. Not required to save:
+                                fill in what you have now.
+                            </p>
+                            <PostFields
+                                data={data}
+                                disabled={false}
+                                suppliers={suppliers}
+                                idPrefix="post-bulk"
+                                marks
+                                onChange={(key, value) =>
+                                    onChange({ ...data, [key]: value })
+                                }
+                            />
+                        </div>
+                    </section>
                 </div>
                 <DialogFooter className="shrink-0 border-t border-border p-3">
                     <Button variant="outline" onClick={onClose}>
@@ -655,19 +853,108 @@ export function HistoryDialog({
     );
 }
 
+/**
+ * One mode's schedule as read-only label / value pairs: the same groups and
+ * show-per-mode rules as RoundFields, for cards that are not edited inline.
+ * Fields in `requiredKeys` that are still empty read "Not set".
+ */
+export function RoundSummary({
+    row,
+    abc,
+    requiredKeys = [],
+}: {
+    row: MopRow;
+    abc: number | null;
+    requiredKeys?: ScheduleField[];
+}) {
+    const mode = row.mode_of_procurement_id;
+    const sections = GROUPS.map((g) => ({
+        title: g.title,
+        fields: g.keys
+            .map((k) => FIELDS.find((f) => f.key === k))
+            .filter((f): f is Field => !!f && fieldShown(f, mode, abc)),
+    })).filter((g) => g.fields.length > 0);
+
+    if (sections.length === 0) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                This mode has no schedule fields.
+            </p>
+        );
+    }
+
+    return (
+        <div className="space-y-4">
+            {sections.map((section) => (
+                <div key={section.title}>
+                    <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        {section.title}
+                    </h4>
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {section.fields.map((field) => {
+                            const raw = row[field.key];
+                            const empty = !hasValue(raw);
+                            const required = requiredKeys.includes(field.key);
+
+                            return (
+                                <div
+                                    key={field.key}
+                                    className={cn(
+                                        'min-w-0',
+                                        field.type === 'textarea' &&
+                                            'sm:col-span-2',
+                                    )}
+                                >
+                                    <dt className="text-xs text-muted-foreground">
+                                        {field.label}
+                                        {required && (
+                                            <span className="text-red-500">
+                                                {' '}
+                                                *
+                                            </span>
+                                        )}
+                                    </dt>
+                                    <dd
+                                        className={cn(
+                                            'text-sm wrap-break-word',
+                                            field.type === 'textarea' &&
+                                                'whitespace-pre-line',
+                                            empty
+                                                ? required
+                                                    ? 'text-amber-600 italic dark:text-amber-400'
+                                                    : 'text-muted-foreground'
+                                                : 'font-medium text-foreground',
+                                        )}
+                                    >
+                                        {empty
+                                            ? required
+                                                ? 'Not set'
+                                                : '—'
+                                            : field.type === 'date'
+                                              ? formatDate(raw)
+                                              : raw}
+                                    </dd>
+                                </div>
+                            );
+                        })}
+                    </dl>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 /** A previous mode: a summary line that expands to its read-only fields. */
 export function HistoryItem({
     row,
     modeName,
     abc,
-    modes,
     canEdit,
     onEdit,
 }: {
     row: MopRow;
     modeName: string;
     abc: number | null;
-    modes: ModeOption[];
     canEdit: boolean;
     onEdit: () => void;
 }) {
@@ -728,19 +1015,133 @@ export function HistoryItem({
                     )}
                 </div>
                 {open && expandable && (
-                    <div className="space-y-5 border-t border-amber-200 bg-card p-4 dark:border-amber-800">
-                        <RoundFields
-                            row={row}
-                            abc={abc}
-                            modes={modes}
-                            disableSelect
-                            disableInputs
-                            lockResult
-                            onChange={() => undefined}
-                        />
+                    <div className="border-t border-amber-200 bg-card p-4 dark:border-amber-800">
+                        <RoundSummary row={row} abc={abc} />
                     </div>
                 )}
             </div>
         </li>
+    );
+}
+
+/**
+ * One item's earlier modes in a modal (newest first), opened from the item
+ * card's History button. The pencil (v1: edit_mode::of::procurement, not For
+ * BAC decision) opens HistoryDialog over it through `onEdit`.
+ */
+export function HistoryListDialog({
+    title,
+    description,
+    rows,
+    abc,
+    modes,
+    canEditMop,
+    onEdit,
+    onClose,
+}: {
+    title: string;
+    description: string;
+    /** Earlier modes, oldest first (the item's modes without its current one). */
+    rows: MopRow[];
+    abc: number | null;
+    modes: ModeOption[];
+    canEditMop: boolean;
+    onEdit: (uid: string) => void;
+    onClose: () => void;
+}) {
+    const modeName = (id: number | null) =>
+        modes.find((m) => m.id === id)?.name ?? 'Unknown Mode';
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-amber-400 p-0 sm:max-w-4xl">
+                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-6 py-4 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
+                    <DialogTitle className="text-amber-900 dark:text-amber-200">
+                        {title}
+                    </DialogTitle>
+                    <DialogDescription className="truncate">
+                        {description}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+                    {rows.length === 0 ? (
+                        <p className="py-8 text-center text-sm text-muted-foreground">
+                            No earlier modes.
+                        </p>
+                    ) : (
+                        <ol className="relative ml-2 space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
+                            {[...rows].reverse().map((row) => (
+                                <HistoryItem
+                                    key={row.uid}
+                                    row={row}
+                                    modeName={modeName(
+                                        row.mode_of_procurement_id,
+                                    )}
+                                    abc={abc}
+                                    canEdit={
+                                        row.mode_of_procurement_id !== 1 &&
+                                        canEditMop
+                                    }
+                                    onEdit={() => onEdit(row.uid)}
+                                />
+                            ))}
+                        </ol>
+                    )}
+                </div>
+                <DialogFooter className="shrink-0 border-t border-border p-3">
+                    <Button variant="outline" onClick={onClose}>
+                        Close
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/**
+ * The amber icon-only History button (with the count of earlier modes) that
+ * opens HistoryListDialog: item cards and the Per Lot mode card.
+ */
+export function HistoryButton({
+    count,
+    label,
+    onClick,
+}: {
+    count: number;
+    /** Accessible name, e.g. "History of item 3". */
+    label: string;
+    onClick: () => void;
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={onClick}
+                    aria-label={`${label} (${count})`}
+                    className="relative size-8 shrink-0 border-amber-300 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300"
+                >
+                    <History />
+                    <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 font-semibold text-white tabular-nums">
+                        {count}
+                    </span>
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+                History ({count} earlier mode{count === 1 ? '' : 's'})
+            </TooltipContent>
+        </Tooltip>
+    );
+}
+
+/** The amber note saying why the fields are greyed out. */
+export function LockNote({ children }: { children: React.ReactNode }) {
+    return (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+            <Lock className="mt-0.5 size-4 shrink-0" />
+            <span>{children}</span>
+        </div>
     );
 }

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
-import { ArrowRight, Check, Lock, Pencil, Plus } from 'lucide-react';
+import { ArrowRight, Check, Lock, Pencil, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
     ConfirmAsk,
@@ -17,15 +17,24 @@ import {
     Stepper,
     toast,
 } from '@/components/pmis/mop-shared';
-import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
-import { ItemCard, ItemsFooter } from '@/components/pmis/mop/item-card';
+import type { ItemStatus } from '@/components/pmis/mop/item-card';
+import {
+    ItemCard,
+    ItemsFooter,
+    itemStatus,
+    STATUS_LABELS,
+} from '@/components/pmis/mop/item-card';
 import { ItemPostCard } from '@/components/pmis/mop/item-post-card';
+import type { EditTarget } from '@/components/pmis/mop/round-form';
 import {
     FieldSections,
     HistoryDialog,
+    EditTargets,
+    HistoryListDialog,
     PostBulkDialog,
 } from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Dialog,
     DialogContent,
@@ -145,6 +154,57 @@ export const failed = (errors: Record<string, string>) => {
 
 const current = (item: Item): MopRow => item.modes.at(-1) ?? newRow(1);
 
+/** An item as the top card of the Edit modals. */
+const toTarget = (i: Item): EditTarget => ({
+    key: i.prItemID,
+    label: `#${i.item_no ?? ''}`,
+    description: i.description,
+    amount: i.amount,
+});
+
+/** The item search shows when a PR has more items than this. */
+const SEARCH_FROM = 10;
+
+/** The search matches the item number or description, any case. */
+const matches = (item: Item, needle: string) =>
+    !needle ||
+    `${item.item_no ?? ''} ${item.description ?? ''}`
+        .toLowerCase()
+        .includes(needle);
+
+/** The item search box of both tabs (shown above SEARCH_FROM items). */
+function ItemSearch({
+    value,
+    onChange,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <div className="relative max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+                type="text"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="Search item no. or description"
+                aria-label="Search items"
+                className="h-9 pr-8 pl-8"
+            />
+            {value && (
+                <button
+                    type="button"
+                    onClick={() => onChange('')}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted"
+                >
+                    <X className="size-3.5" />
+                </button>
+            )}
+        </div>
+    );
+}
+
 /** The bidding fields the Bulk Edit modal edits (v1 updateBiddingFields()). */
 const BULK_BIDDING = FIELDS.filter((f) => f.show !== 'svp').map((f) => f.key);
 
@@ -164,6 +224,8 @@ const bulkFields = (mode: number | null, abc: number | null): ScheduleField[] =>
     isBidding(mode) ? BULK_BIDDING : isSvp(mode) ? bulkSvp(abc) : [];
 
 type Bulk = {
+    /** The items the dialog edits: the selection, or one card's Edit. */
+    items: string[];
     mode: number | null;
     values: Partial<Record<ScheduleField, string>>;
     addForm: boolean;
@@ -220,6 +282,7 @@ export function ItemUpdateDialog({
     const [selectedPost, setSelectedPost] = useState<string[]>([]);
     const [bulk, setBulk] = useState<Bulk | null>(null);
     const [postBulk, setPostBulk] = useState<Post | null>(null);
+    const [postBulkIds, setPostBulkIds] = useState<string[]>([]);
     const [forward, setForward] = useState<{
         items: string[];
         at: string;
@@ -227,6 +290,10 @@ export function ItemUpdateDialog({
     const [busy, setBusy] = useState(false);
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
+    /** The summary strip's filter (tab 1); null shows every item. */
+    const [filter, setFilter] = useState<ItemStatus | null>(null);
+    /** The search box (tab 1, PRs with more than SEARCH_FROM items). */
+    const [query, setQuery] = useState('');
 
     const withPost = useMemo(() => new Set(saved.withPost), [saved.withPost]);
     // Post Procurement unlocks, and Add Mode of Procurement shows, from the
@@ -284,33 +351,6 @@ export function ItemUpdateDialog({
             () => onDone?.(),
         );
 
-    const save = () => {
-        if (tab === 2) {
-            send('put', `${base}/post`, {
-                posts: Object.fromEntries(
-                    eligible.map((i) => [i.prItemID, posts[i.prItemID]]),
-                ),
-            });
-
-            return;
-        }
-        saveModes(items, null);
-    };
-
-    const setRow = (prItemID: string, uid: string, patch: Partial<MopRow>) =>
-        setItems((list) =>
-            list.map((i) =>
-                i.prItemID === prItemID
-                    ? {
-                          ...i,
-                          modes: i.modes.map((r) =>
-                              r.uid === uid ? { ...r, ...patch } : r,
-                          ),
-                      }
-                    : i,
-            ),
-        );
-
     const goTo = (t: 1 | 2) => {
         if (t === 2 && !isPostAvailable) {
             toast(
@@ -328,21 +368,11 @@ export function ItemUpdateDialog({
 
     // ---- Bulk Edit (tab 1) -------------------------------------------------
 
-    const selectedRows = items
-        .filter((i) => selected.includes(i.prItemID))
-        .map(current);
+    const rowsOf = (ids: string[]) =>
+        items.filter((i) => ids.includes(i.prItemID)).map(current);
 
-    const openBulk = () => {
-        if (selected.length === 0) {
-            toast(
-                'No Items Selected',
-                'Please select at least one item to edit.',
-                'warning',
-            );
-
-            return;
-        }
-        // v1 validateBulkEditSelection().
+    /** v1 validateBulkEditSelection(): why these rows can't be bulk edited. */
+    const bulkErrors = (selectedRows: MopRow[]): string[] => {
         const errors: string[] = [];
         const used = [
             ...new Set(
@@ -378,6 +408,30 @@ export function ItemUpdateDialog({
                 );
             }
         }
+
+        return errors;
+    };
+
+    /** Bulk Edit for the selection, or for one card's Edit button. */
+    const openBulk = (ids: string[] = selected) => {
+        const selectedRows = rowsOf(ids);
+        if (ids.length === 0) {
+            toast(
+                'No Items Selected',
+                'Please select at least one item to edit.',
+                'warning',
+            );
+
+            return;
+        }
+        const errors = bulkErrors(selectedRows);
+        const used = [
+            ...new Set(
+                selectedRows
+                    .map((r) => r.mode_of_procurement_id)
+                    .filter((m): m is number => m !== null),
+            ),
+        ];
         if (errors.length > 0) {
             toast('Bulk Edit Validation Failed', errors.join(' '));
 
@@ -385,31 +439,38 @@ export function ItemUpdateDialog({
         }
         const mode = used[0] ?? 1;
         setBulk({
+            items: ids,
             mode,
             values: bulkValues(selectedRows, mode, procurement.abc),
             addForm: false,
         });
     };
 
+    /** A card's Add Mode of Procurement: Bulk Edit's add form for that item. */
+    const openAdd = (id: string) =>
+        setBulk({ items: [id], mode: null, values: {}, addForm: true });
+
     const applyBulk = () => {
         if (!bulk) {
             return;
         }
+        const ids = bulk.items;
         send(
             'put',
             `${base}/bulk`,
             {
-                items: selected,
+                items: ids,
                 mode_of_procurement_id: bulk.mode,
                 add_mode: bulk.addForm,
                 ...bulk.values,
             },
             (p) => {
                 const rows = p.items
-                    .filter((i) => selected.includes(i.prItemID))
+                    .filter((i) => ids.includes(i.prItemID))
                     .map(current);
                 const mode = rows[0]?.mode_of_procurement_id ?? bulk.mode;
                 setBulk({
+                    items: ids,
                     mode,
                     values: bulkValues(rows, mode, procurement.abc),
                     addForm: false,
@@ -420,8 +481,9 @@ export function ItemUpdateDialog({
 
     // ---- Post tab ----------------------------------------------------------
 
-    const openPostBulk = () => {
-        if (selectedPost.length === 0) {
+    /** Post Bulk Edit for the selection, or for one card's Edit button. */
+    const openPostBulk = (ids: string[] = selectedPost) => {
+        if (ids.length === 0) {
             toast(
                 'No Items Selected',
                 'Please select at least one item to edit.',
@@ -435,7 +497,7 @@ export function ItemUpdateDialog({
             (k) => k !== 'date_receipt_of_supplier_noa',
         );
         const signatures = new Set(
-            selectedPost.map((id) =>
+            ids.map((id) =>
                 JSON.stringify(keys.map((k) => saved.posts[id]?.[k] ?? null)),
             ),
         );
@@ -447,8 +509,9 @@ export function ItemUpdateDialog({
 
             return;
         }
-        const first = saved.posts[selectedPost[0] ?? ''];
+        const first = saved.posts[ids[0] ?? ''];
         if (first) {
+            setPostBulkIds(ids);
             setPostBulk({ ...first });
         }
     };
@@ -460,9 +523,9 @@ export function ItemUpdateDialog({
         send(
             'put',
             `${base}/post/bulk`,
-            { items: selectedPost, ...postBulk },
+            { items: postBulkIds, ...postBulk },
             (p) => {
-                const first = p.posts[selectedPost[0] ?? ''];
+                const first = p.posts[postBulkIds[0] ?? ''];
                 if (first) {
                     setPostBulk({ ...first });
                 }
@@ -538,25 +601,52 @@ export function ItemUpdateDialog({
 
     // ---- Paging (by item, as v1) -------------------------------------------
 
-    const lastPage = Math.max(1, Math.ceil(items.length / perPage));
+    const statusOf = (item: Item) => itemStatus(item.modes.at(-1));
+    // Search by item number or description, then the status filter; the
+    // strip counts what the search found.
+    const needle = query.trim().toLowerCase();
+    const searched = items.filter((i) => matches(i, needle));
+    const counts = searched.reduce(
+        (c, i) => ({ ...c, [statusOf(i)]: c[statusOf(i)] + 1 }),
+        { noMode: 0, inProgress: 0, ready: 0 } as Record<ItemStatus, number>,
+    );
+    const listed = filter
+        ? searched.filter((i) => statusOf(i) === filter)
+        : searched;
+    const lastPage = Math.max(1, Math.ceil(listed.length / perPage));
     const pageNo = Math.min(page, lastPage);
-    const visible = items.slice((pageNo - 1) * perPage, pageNo * perPage);
+    const visible = listed.slice((pageNo - 1) * perPage, pageNo * perPage);
 
+    // Selection guidance (tab 1): the items Bulk Edit accepts together with
+    // the current selection, by the same checks as its Edit button.
+    const selectionErrors =
+        selected.length > 0 ? bulkErrors(rowsOf(selected)) : [];
+    const selectionOk = selected.length > 0 && selectionErrors.length === 0;
+    const matching = selectionOk
+        ? listed
+              .map((i) => i.prItemID)
+              .filter(
+                  (id) =>
+                      selected.includes(id) ||
+                      bulkErrors(rowsOf([...selected, id])).length === 0,
+              )
+        : [];
+    const allListedSelected = listed.every((i) =>
+        selected.includes(i.prItemID),
+    );
+
+    const historyItem = history
+        ? items.find((i) => i.prItemID === history)
+        : undefined;
     const editingItem = editing
         ? items.find((i) => i.prItemID === editing.item)
         : undefined;
     const editingRow = editingItem?.modes.find((r) => r.uid === editing?.uid);
 
-    // Unsaved changes: against the saved state the list just sent (props),
-    // so Cancel right after a good save closes without asking.
-    const [confirmingClose, setConfirmingClose] = useState(false);
-    const dirty =
-        JSON.stringify(items) !== JSON.stringify(props.items) ||
-        JSON.stringify(posts) !== JSON.stringify(props.posts);
-    const requestCancel = () => (dirty ? setConfirmingClose(true) : onClose());
-
+    // No "Discard changes?" check: nothing here is edited inline, every change
+    // is saved by its own Edit / History / Forward dialog (user, 2026-12-11).
     return (
-        <Dialog open onOpenChange={(open) => !open && requestCancel()}>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <DialogHeader className="sr-only">
                     <DialogTitle>
@@ -593,12 +683,84 @@ export function ItemUpdateDialog({
                                         Select items and use Bulk Edit to update
                                         multiple records
                                     </p>
+                                    {items.length > SEARCH_FROM && (
+                                        <ItemSearch
+                                            value={query}
+                                            onChange={(v) => {
+                                                setQuery(v);
+                                                setPage(1);
+                                            }}
+                                        />
+                                    )}
+                                    {items.length > 0 && (
+                                        <div
+                                            role="group"
+                                            aria-label="Filter items by status"
+                                            className="flex flex-wrap gap-2"
+                                        >
+                                            {(
+                                                [
+                                                    null,
+                                                    'noMode',
+                                                    'inProgress',
+                                                    'ready',
+                                                ] as (ItemStatus | null)[]
+                                            ).map((s) => {
+                                                const n =
+                                                    s === null
+                                                        ? searched.length
+                                                        : counts[s];
+                                                if (
+                                                    s !== null &&
+                                                    n === 0 &&
+                                                    filter !== s
+                                                ) {
+                                                    return null;
+                                                }
+
+                                                return (
+                                                    <button
+                                                        key={s ?? 'all'}
+                                                        type="button"
+                                                        aria-pressed={
+                                                            filter === s
+                                                        }
+                                                        onClick={() => {
+                                                            setFilter(s);
+                                                            setPage(1);
+                                                        }}
+                                                        className={cn(
+                                                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                                            filter === s
+                                                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                                : 'border-border bg-card text-muted-foreground hover:bg-muted',
+                                                        )}
+                                                    >
+                                                        {s === null
+                                                            ? 'All'
+                                                            : STATUS_LABELS[s]}
+                                                        <span className="font-semibold tabular-nums">
+                                                            {n}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                     {items.length === 0 && (
                                         <p className="py-8 text-center text-sm text-muted-foreground">
                                             This procurement request has no
                                             items to display.
                                         </p>
                                     )}
+                                    {items.length > 0 &&
+                                        listed.length === 0 && (
+                                            <p className="py-8 text-center text-sm text-muted-foreground">
+                                                {needle
+                                                    ? `No items match "${query.trim()}"${filter ? ' with this status' : ''}.`
+                                                    : 'No items with this status.'}
+                                            </p>
+                                        )}
                                     {visible.length > 0 && (
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -643,6 +805,27 @@ export function ItemUpdateDialog({
                                                 />
                                                 Select all on this page
                                             </label>
+                                            {listed.length > visible.length &&
+                                                !allListedSelected && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setSelected((s) => [
+                                                                ...new Set([
+                                                                    ...s,
+                                                                    ...listed.map(
+                                                                        (i) =>
+                                                                            i.prItemID,
+                                                                    ),
+                                                                ]),
+                                                            ])
+                                                        }
+                                                        className="text-xs font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                                                    >
+                                                        Select all{' '}
+                                                        {listed.length} items
+                                                    </button>
+                                                )}
                                             {selected.length > 0 && (
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -660,7 +843,9 @@ export function ItemUpdateDialog({
                                                     </Button>
                                                     <Button
                                                         size="sm"
-                                                        onClick={openBulk}
+                                                        onClick={() =>
+                                                            openBulk()
+                                                        }
                                                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                                                     >
                                                         <Pencil />
@@ -670,9 +855,62 @@ export function ItemUpdateDialog({
                                             )}
                                         </div>
                                     )}
+                                    {selectionOk && (
+                                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+                                            <span>
+                                                Bulk Edit needs the same mode
+                                                and schedule data.{' '}
+                                                {matching.length} of{' '}
+                                                {listed.length} item
+                                                {listed.length === 1
+                                                    ? ''
+                                                    : 's'}{' '}
+                                                match the selection; the others
+                                                are dimmed.
+                                            </span>
+                                            {matching.length >
+                                                matching.filter((id) =>
+                                                    selected.includes(id),
+                                                ).length && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setSelected((s) => [
+                                                            ...new Set([
+                                                                ...s,
+                                                                ...matching,
+                                                            ]),
+                                                        ])
+                                                    }
+                                                    className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                                >
+                                                    <Check />
+                                                    Select all matching (
+                                                    {matching.length})
+                                                </Button>
+                                            )}
+                                        </div>
+                                    )}
+                                    {selectionErrors.length > 0 && (
+                                        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                                            <Lock className="mt-0.5 size-3.5 shrink-0" />
+                                            <span>
+                                                Bulk Edit won't open for this
+                                                selection.{' '}
+                                                {selectionErrors.join(' ')}
+                                            </span>
+                                        </div>
+                                    )}
                                     <ul className="space-y-3">
                                         {visible.map((item) => (
                                             <ItemCard
+                                                dimmed={
+                                                    selectionOk &&
+                                                    !matching.includes(
+                                                        item.prItemID,
+                                                    )
+                                                }
                                                 key={item.prItemID}
                                                 item={item}
                                                 abc={procurement.abc}
@@ -680,10 +918,23 @@ export function ItemUpdateDialog({
                                                 selected={selected.includes(
                                                     item.prItemID,
                                                 )}
-                                                showHistory={
-                                                    history === item.prItemID
+                                                canAdd={
+                                                    !!item.modes.at(-1) &&
+                                                    current(item)
+                                                        .mode_of_procurement_id ===
+                                                        1 &&
+                                                    canAddItemMode(
+                                                        current(item),
+                                                        false,
+                                                        true,
+                                                    )
                                                 }
-                                                showRequired={false}
+                                                onOpenEdit={() =>
+                                                    openBulk([item.prItemID])
+                                                }
+                                                onOpenAdd={() =>
+                                                    openAdd(item.prItemID)
+                                                }
                                                 onSelect={(on) =>
                                                     setSelected((s) =>
                                                         on
@@ -699,48 +950,14 @@ export function ItemUpdateDialog({
                                                     )
                                                 }
                                                 onHistory={() =>
-                                                    setHistory((h) =>
-                                                        h === item.prItemID
-                                                            ? null
-                                                            : item.prItemID,
-                                                    )
-                                                }
-                                                onRemove={(uid) =>
-                                                    setItems((list) =>
-                                                        list.map((i) =>
-                                                            i.prItemID ===
-                                                            item.prItemID
-                                                                ? {
-                                                                      ...i,
-                                                                      modes: i.modes.filter(
-                                                                          (r) =>
-                                                                              r.uid !==
-                                                                              uid,
-                                                                      ),
-                                                                  }
-                                                                : i,
-                                                        ),
-                                                    )
-                                                }
-                                                onEdit={(uid) =>
-                                                    setEditing({
-                                                        item: item.prItemID,
-                                                        uid,
-                                                    })
-                                                }
-                                                onChange={(uid, patch) =>
-                                                    setRow(
-                                                        item.prItemID,
-                                                        uid,
-                                                        patch,
-                                                    )
+                                                    setHistory(item.prItemID)
                                                 }
                                             />
                                         ))}
                                     </ul>
                                 </div>
                                 <ItemsFooter
-                                    total={items.length}
+                                    total={listed.length}
                                     perPage={perPage}
                                     page={pageNo}
                                     onPage={setPage}
@@ -762,12 +979,6 @@ export function ItemUpdateDialog({
                             canEditMop={canEditMop}
                             selected={selectedPost}
                             onSelect={setSelectedPost}
-                            onChange={(id, key, value) =>
-                                setPosts((p) => ({
-                                    ...p,
-                                    [id]: { ...p[id], [key]: value } as Post,
-                                }))
-                            }
                             onBulk={openPostBulk}
                             onForward={openForward}
                         />
@@ -775,18 +986,27 @@ export function ItemUpdateDialog({
                 </div>
 
                 <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="secondary" onClick={requestCancel}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={save}
-                        disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
-                    >
-                        {busy ? <Spinner /> : <Check />}
-                        Save
+                    {/* No Save: the cards are read-only and every change is
+                        saved by its own Edit / Forward dialog (user, 2026-12-11). */}
+                    <Button variant="secondary" onClick={onClose}>
+                        Close
                     </Button>
                 </DialogFooter>
+
+                {historyItem && (
+                    <HistoryListDialog
+                        title="Mode of Procurement History"
+                        description={`Item #${historyItem.item_no ?? ''} · ${historyItem.description ?? ''}`}
+                        rows={historyItem.modes.slice(0, -1)}
+                        abc={procurement.abc}
+                        modes={modes}
+                        canEditMop={canEditMop}
+                        onEdit={(uid) =>
+                            setEditing({ item: historyItem.prItemID, uid })
+                        }
+                        onClose={() => setHistory(null)}
+                    />
+                )}
 
                 {editing && editingItem && editingRow && (
                     <HistoryDialog
@@ -826,14 +1046,16 @@ export function ItemUpdateDialog({
                 {bulk && (
                     <BulkDialog
                         bulk={bulk}
-                        rows={selectedRows}
-                        itemNos={items
-                            .filter((i) => selected.includes(i.prItemID))
-                            .map((i) => i.item_no ?? '')}
+                        picked={items.filter((i) =>
+                            bulk.items.includes(i.prItemID),
+                        )}
+                        rows={rowsOf(bulk.items)}
                         abc={procurement.abc}
                         modes={modes}
                         canEditMop={canEditMop}
-                        withPost={selected.map((id) => withPost.has(id))}
+                        withPost={items
+                            .filter((i) => bulk.items.includes(i.prItemID))
+                            .map((i) => withPost.has(i.prItemID))}
                         busy={busy}
                         onChange={setBulk}
                         onApply={applyBulk}
@@ -845,8 +1067,11 @@ export function ItemUpdateDialog({
                     <PostBulkDialog
                         data={postBulk}
                         labels={eligible
-                            .filter((i) => selectedPost.includes(i.prItemID))
+                            .filter((i) => postBulkIds.includes(i.prItemID))
                             .map((i) => i.item_no ?? '')}
+                        targets={eligible
+                            .filter((i) => postBulkIds.includes(i.prItemID))
+                            .map(toTarget)}
                         suppliers={suppliers}
                         busy={busy}
                         ask={ASK.postBulk}
@@ -887,24 +1112,20 @@ export function ItemUpdateDialog({
                         }
                     />
                 )}
-
-                <DiscardChangesDialog
-                    open={confirmingClose}
-                    onKeepEditing={() => setConfirmingClose(false)}
-                    onDiscard={() => {
-                        setConfirmingClose(false);
-                        onClose();
-                    }}
-                />
             </DialogContent>
         </Dialog>
     );
 }
-/** v1's Bulk Edit modal (tab 1). */
+/**
+ * v1's Bulk Edit modal (tab 1), laid out as Update per Lot: the items being
+ * edited, then one card with the mode in its green header and the schedule
+ * fields below. Titled by what it does: Edit (one item), Bulk Edit (several)
+ * or Add Mode of Procurement (user, 2026-12-11). Same rules as v1.
+ */
 function BulkDialog({
     bulk,
+    picked,
     rows,
-    itemNos,
     abc,
     modes,
     canEditMop,
@@ -915,8 +1136,9 @@ function BulkDialog({
     onClose,
 }: {
     bulk: Bulk;
+    /** The items being edited, in list order (rows / withPost follow it). */
+    picked: Item[];
     rows: MopRow[];
-    itemNos: string[];
     abc: number | null;
     modes: Props['modes'];
     canEditMop: boolean;
@@ -943,140 +1165,158 @@ function BulkDialog({
     // Add Mode button shows (click + first) (user, 2026-12-10: follow v1).
     const lockMode = disableInputs || disableMode || showAdd;
     const confirm = useConfirm(ASK.bulk, onApply);
+    const required = postRequiredFields(bulk.mode, abc);
+
+    const single = picked.length === 1 ? picked[0] : undefined;
+    const title = bulk.addForm
+        ? 'Add Mode of Procurement'
+        : single
+          ? 'Edit Mode of Procurement'
+          : 'Bulk Edit Mode of Procurement';
+    const startAdd = () =>
+        onChange({
+            items: bulk.items,
+            mode: null,
+            values: {},
+            addForm: true,
+        });
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-6xl">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-6xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Bulk Edit Mode of Procurement
+                        {title}
                     </DialogTitle>
                     <DialogDescription>
-                        {itemNos.length} item{itemNos.length > 1 ? 's' : ''}:{' '}
-                        {itemNos.join(', ')}
+                        {single
+                            ? `Item #${single.item_no ?? ''}`
+                            : `${picked.length} items`}
                     </DialogDescription>
                 </DialogHeader>
-                {disableInputs && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-                        <Lock className="mt-0.5 size-4" />
-                        These items have a SUCCESSFUL bidding result with
-                        post-procurement data. Editing them requires the Edit
-                        Mode of Procurement permission.
-                    </div>
-                )}
-                {bulk.mode === 1 && !bulk.addForm && showAdd ? (
-                    // For BAC decision (mode 1): only the Add Mode of Procurement button.
-                    <div className="flex justify-end">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={disableInputs}
-                            onClick={() =>
-                                onChange({
-                                    mode: null,
-                                    values: {},
-                                    addForm: true,
-                                })
-                            }
-                            className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                        >
-                            <Plus />
-                            Add Mode of Procurement
-                        </Button>
-                    </div>
-                ) : (
-                    <div className="pmis-scrollbar max-h-[60vh] space-y-5 overflow-y-auto pr-4">
-                        <div className="rounded-lg border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
-                            <label
-                                htmlFor="bulk-mode"
-                                className="mb-1 block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
-                            >
-                                Mode of Procurement
-                            </label>
-                            <div className="flex items-center gap-3">
-                                <select
-                                    id="bulk-mode"
-                                    value={bulk.mode ?? ''}
-                                    disabled={lockMode}
-                                    onChange={(e) => {
-                                        const mode =
-                                            e.target.value === ''
-                                                ? null
-                                                : Number(e.target.value);
-                                        // v1: a new mode starts blank; otherwise the items' common values.
-                                        onChange({
-                                            ...bulk,
-                                            mode,
-                                            values: bulk.addForm
-                                                ? {}
-                                                : bulkValues(rows, mode, abc),
-                                        });
-                                    }}
-                                    className={cn(
-                                        FORM_INPUT,
-                                        'min-w-0 flex-1 border-emerald-300 bg-card text-base font-semibold shadow-xs',
-                                    )}
+
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-5">
+                    <EditTargets
+                        targets={picked.map(toTarget)}
+                        summary={`Editing ${picked.length} items with the same mode and schedule data`}
+                    />
+
+                    {disableInputs && (
+                        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                            <Lock className="mt-0.5 size-4 shrink-0" />
+                            {single ? 'This item has' : 'These items have'} a
+                            SUCCESSFUL bidding result with post-procurement
+                            data. Editing {single ? 'it' : 'them'} requires the
+                            Edit Mode of Procurement permission.
+                        </div>
+                    )}
+
+                    {/* For BAC decision (mode 1): only the Add button (v1; user, 2026-12-11). */}
+                    {!(bulk.mode === 1 && !bulk.addForm) && (
+                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                            <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                                <label
+                                    htmlFor="bulk-mode"
+                                    className="mb-1 block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
                                 >
-                                    <option value="">Select Mode...</option>
-                                    {modes.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                {showAdd && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={disableInputs}
-                                        onClick={() =>
+                                    {bulk.addForm
+                                        ? 'New Mode of Procurement'
+                                        : 'Mode of Procurement'}
+                                </label>
+                                <div className="flex items-center gap-3">
+                                    <select
+                                        id="bulk-mode"
+                                        value={bulk.mode ?? ''}
+                                        disabled={lockMode}
+                                        onChange={(e) => {
+                                            const mode =
+                                                e.target.value === ''
+                                                    ? null
+                                                    : Number(e.target.value);
+                                            // v1: a new mode starts blank; otherwise the items' common values.
                                             onChange({
-                                                mode: null,
-                                                values: {},
-                                                addForm: true,
-                                            })
-                                        }
-                                        className="shrink-0 border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                                ...bulk,
+                                                mode,
+                                                values: bulk.addForm
+                                                    ? {}
+                                                    : bulkValues(
+                                                          rows,
+                                                          mode,
+                                                          abc,
+                                                      ),
+                                            });
+                                        }}
+                                        className={cn(
+                                            FORM_INPUT,
+                                            'min-w-0 flex-1 border-emerald-300 bg-card text-base font-semibold shadow-xs',
+                                        )}
                                     >
-                                        <Plus />
-                                        Add Mode of Procurement
-                                    </Button>
+                                        <option value="">Select Mode...</option>
+                                        {modes.map((m) => (
+                                            <option key={m.id} value={m.id}>
+                                                {m.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="space-y-5 p-4">
+                                {bulk.addForm ? (
+                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                                        Choose the new mode and press Apply. Its
+                                        schedule fields open here once it is
+                                        saved.
+                                    </p>
+                                ) : (
+                                    <>
+                                        {required.length > 0 && (
+                                            <p className="text-xs text-muted-foreground">
+                                                <span className="font-semibold text-red-500">
+                                                    *
+                                                </span>{' '}
+                                                Needed to unlock Post
+                                                Procurement. Not required to
+                                                save: fill in what you have now.
+                                            </p>
+                                        )}
+                                        <FieldSections
+                                            fields={fields}
+                                            values={bulk.values}
+                                            requiredKeys={required}
+                                            disabled={disableInputs}
+                                            onChange={(key, value) =>
+                                                onChange({
+                                                    ...bulk,
+                                                    values: {
+                                                        ...bulk.values,
+                                                        [key]: value ?? '',
+                                                    },
+                                                })
+                                            }
+                                        />
+                                    </>
                                 )}
                             </div>
-                        </div>
-                        {!bulk.addForm &&
-                            postRequiredFields(bulk.mode, abc).length > 0 && (
-                                <p className="text-xs text-muted-foreground">
-                                    <span className="font-semibold text-red-500">
-                                        *
-                                    </span>{' '}
-                                    Needed to unlock Post Procurement. Not
-                                    required to save: fill in what you have now.
-                                </p>
-                            )}
-                        {!bulk.addForm && (
-                            <FieldSections
-                                fields={fields}
-                                values={bulk.values}
-                                requiredKeys={postRequiredFields(
-                                    bulk.mode,
-                                    abc,
-                                )}
+                        </section>
+                    )}
+
+                    {showAdd && (
+                        <div className="flex justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
                                 disabled={disableInputs}
-                                onChange={(key, value) =>
-                                    onChange({
-                                        ...bulk,
-                                        values: {
-                                            ...bulk.values,
-                                            [key]: value ?? '',
-                                        },
-                                    })
-                                }
-                            />
-                        )}
-                    </div>
-                )}
-                <DialogFooter>
+                                onClick={startAdd}
+                                className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                            >
+                                <Plus />
+                                Add Mode of Procurement
+                            </Button>
+                        </div>
+                    )}
+                </div>
+
+                <DialogFooter className="shrink-0 border-t border-border p-3">
                     <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
@@ -1106,7 +1346,6 @@ function PostTab({
     canEditMop,
     selected,
     onSelect,
-    onChange,
     onBulk,
     onForward,
 }: {
@@ -1119,15 +1358,14 @@ function PostTab({
     canEditMop: boolean;
     selected: string[];
     onSelect: (ids: string[]) => void;
-    onChange: (
-        id: string,
-        key: keyof Post,
-        value: string | number | null,
-    ) => void;
-    onBulk: () => void;
+    onBulk: (ids?: string[]) => void;
     onForward: (ids: string[]) => void;
 }) {
-    const selectable = eligible
+    // Search (as the Mode of Procurement tab), then paging over what it found.
+    const [query, setQuery] = useState('');
+    const needle = query.trim().toLowerCase();
+    const found = eligible.filter((i) => matches(i, needle));
+    const selectable = found
         .map((i) => i.prItemID)
         .filter((id) => !forwarded[id]);
     const ready = selected.some((id) => canForward.includes(id));
@@ -1137,9 +1375,9 @@ function PostTab({
     const [perPage, setPerPage] = useState(10);
     const pageNo = Math.min(
         page,
-        Math.max(1, Math.ceil(eligible.length / perPage)),
+        Math.max(1, Math.ceil(found.length / perPage)),
     );
-    const shown = eligible.slice((pageNo - 1) * perPage, pageNo * perPage);
+    const shown = found.slice((pageNo - 1) * perPage, pageNo * perPage);
 
     return (
         <div className="flex flex-col gap-6">
@@ -1148,9 +1386,23 @@ function PostTab({
                     <p className="text-sm text-muted-foreground">
                         {`${eligible.length} item${eligible.length === 1 ? '' : 's'} available for post-procurement`}
                     </p>
+                    {eligible.length > SEARCH_FROM && (
+                        <ItemSearch
+                            value={query}
+                            onChange={(v) => {
+                                setQuery(v);
+                                setPage(1);
+                            }}
+                        />
+                    )}
                     {eligible.length === 0 && (
                         <p className="py-8 text-center text-sm text-muted-foreground">
                             No items found
+                        </p>
+                    )}
+                    {eligible.length > 0 && found.length === 0 && (
+                        <p className="py-8 text-center text-sm text-muted-foreground">
+                            {`No items match "${query.trim()}".`}
                         </p>
                     )}
                     {selectable.length > 0 && (
@@ -1166,8 +1418,18 @@ function PostTab({
                                         onChange={(e) =>
                                             onSelect(
                                                 e.target.checked
-                                                    ? selectable
-                                                    : [],
+                                                    ? [
+                                                          ...new Set([
+                                                              ...selected,
+                                                              ...selectable,
+                                                          ]),
+                                                      ]
+                                                    : selected.filter(
+                                                          (id) =>
+                                                              !selectable.includes(
+                                                                  id,
+                                                              ),
+                                                      ),
                                             )
                                         }
                                         className="rounded border-border text-emerald-600"
@@ -1188,7 +1450,7 @@ function PostTab({
                                         </Button>
                                         <Button
                                             size="sm"
-                                            onClick={onBulk}
+                                            onClick={() => onBulk()}
                                             className="bg-emerald-600 text-white hover:bg-emerald-700"
                                         >
                                             <Pencil />
@@ -1276,16 +1538,14 @@ function PostTab({
                                         )
                                     }
                                     onForward={() => onForward([id])}
-                                    onChange={(key, value) =>
-                                        onChange(id, key, value)
-                                    }
+                                    onEdit={() => onBulk([id])}
                                 />
                             );
                         })}
                     </ul>
                 </div>
                 <ItemsFooter
-                    total={eligible.length}
+                    total={found.length}
                     perPage={perPage}
                     page={pageNo}
                     onPage={setPage}

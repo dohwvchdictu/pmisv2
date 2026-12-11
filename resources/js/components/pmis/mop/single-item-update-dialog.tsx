@@ -3,10 +3,7 @@ import { router } from '@inertiajs/react';
 import {
     ArrowRight,
     Check,
-    ChevronDown,
-    ChevronRight,
     CircleCheck,
-    History,
     Lock,
     Pencil,
     Plus,
@@ -26,7 +23,10 @@ import {
 import { ASK, failed } from '@/components/pmis/mop/item-update-dialog';
 import type { ItemUpdateData } from '@/components/pmis/mop/item-update-dialog';
 import {
-    HistoryItem,
+    HistoryButton,
+    HistoryDialog,
+    HistoryListDialog,
+    LockNote,
     PostFields,
     RoundFields,
 } from '@/components/pmis/mop/round-form';
@@ -123,6 +123,8 @@ export function SingleItemUpdateDialog({
             : 1,
     );
     const [showHistory, setShowHistory] = useState(false);
+    /** The history round open in Edit History Record (v1 pencil). */
+    const [editingUid, setEditingUid] = useState<string | null>(null);
     const [forwarding, setForwarding] = useState(false);
     const [busy, setBusy] = useState(false);
 
@@ -228,6 +230,9 @@ export function SingleItemUpdateDialog({
         ? postRequiredFields(current.mode_of_procurement_id, procurement.abc)
         : [];
     const unsaved = !!current && current.id === null && rows.length > 1;
+    const editingRow = editingUid
+        ? rows.find((r) => r.uid === editingUid)
+        : undefined;
 
     // Unsaved changes: against the saved state the list just sent (props).
     const [confirmingClose, setConfirmingClose] = useState(false);
@@ -295,23 +300,12 @@ export function SingleItemUpdateDialog({
                                 </p>
                             )}
 
-                            {current && isInitial && canAdd && (
-                                <div className="flex items-center justify-end gap-4 rounded-xl border border-border bg-card px-4 py-4 shadow-md">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() =>
-                                            setRows((list) => [
-                                                ...list,
-                                                newRow(list.length + 1),
-                                            ])
-                                        }
-                                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                                    >
-                                        <Plus />
-                                        Add Mode of Procurement
-                                    </Button>
-                                </div>
+                            {current && !isInitial && disableInputs && (
+                                <LockNote>
+                                    This item has post-procurement data. Editing
+                                    its Mode of Procurement requires the Edit
+                                    Mode of Procurement permission.
+                                </LockNote>
                             )}
 
                             {current && !isInitial && (
@@ -345,28 +339,13 @@ export function SingleItemUpdateDialog({
                                                     </Button>
                                                 )}
                                                 {history.length > 0 && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
+                                                    <HistoryButton
+                                                        count={history.length}
+                                                        label="History"
                                                         onClick={() =>
-                                                            setShowHistory(
-                                                                (s) => !s,
-                                                            )
+                                                            setShowHistory(true)
                                                         }
-                                                        aria-expanded={
-                                                            showHistory
-                                                        }
-                                                    >
-                                                        <History />
-                                                        History (
-                                                        {history.length})
-                                                        {showHistory ? (
-                                                            <ChevronDown />
-                                                        ) : (
-                                                            <ChevronRight />
-                                                        )}
-                                                    </Button>
+                                                    />
                                                 )}
                                             </div>
                                         </div>
@@ -426,47 +405,41 @@ export function SingleItemUpdateDialog({
                                             lockResult={false}
                                             onChange={update}
                                         />
-                                        {canAdd && (
-                                            <div className="flex justify-end border-t border-border pt-4">
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setRows((list) => [
-                                                            ...list,
-                                                            newRow(
-                                                                list.length + 1,
-                                                            ),
-                                                        ])
-                                                    }
-                                                    className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                                                >
-                                                    <Plus />
-                                                    Add Mode of Procurement
-                                                </Button>
-                                            </div>
-                                        )}
                                     </div>
                                 </section>
                             )}
 
-                            {showHistory && history.length > 0 && (
-                                <ol className="relative space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
-                                    {history.map((row) => (
-                                        <HistoryItem
-                                            key={row.uid}
-                                            row={row}
-                                            modeName={modeName(
-                                                row.mode_of_procurement_id,
-                                            )}
-                                            abc={procurement.abc}
-                                            modes={modes}
-                                            canEdit={false}
-                                            onEdit={() => undefined}
-                                        />
-                                    ))}
-                                </ol>
-                            )}
+                            {current &&
+                                (canAdd ||
+                                    (isInitial && history.length > 0)) && (
+                                    <div className="flex items-center justify-end gap-3">
+                                        {isInitial && history.length > 0 && (
+                                            <HistoryButton
+                                                count={history.length}
+                                                label="History"
+                                                onClick={() =>
+                                                    setShowHistory(true)
+                                                }
+                                            />
+                                        )}
+                                        {canAdd && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setRows((list) => [
+                                                        ...list,
+                                                        newRow(list.length + 1),
+                                                    ])
+                                                }
+                                                className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                            >
+                                                <Plus />
+                                                Add Mode of Procurement
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
                         </>
                     ) : eligible && post ? (
                         <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
@@ -602,6 +575,40 @@ export function SingleItemUpdateDialog({
                                     actual_date_forwarded: at,
                                 },
                                 () => setForwarding(false),
+                            )
+                        }
+                    />
+                )}
+
+                {showHistory && (
+                    <HistoryListDialog
+                        title="Mode of Procurement History"
+                        description={`Item #${item?.item_no ?? ''} · ${item?.description ?? ''}`}
+                        rows={rows.slice(0, -1)}
+                        abc={procurement.abc}
+                        modes={modes}
+                        canEditMop={canEditMop}
+                        onEdit={setEditingUid}
+                        onClose={() => setShowHistory(false)}
+                    />
+                )}
+
+                {editingRow && (
+                    <HistoryDialog
+                        row={editingRow}
+                        modeName={modeName(editingRow.mode_of_procurement_id)}
+                        locked={
+                            editingRow.bidding_result === 'SUCCESSFUL' &&
+                            hasPostData &&
+                            !canEditMop
+                        }
+                        saving={busy}
+                        onClose={() => setEditingUid(null)}
+                        onSave={(row) =>
+                            saveModes(
+                                rows.map((r) => (r.uid === row.uid ? row : r)),
+                                row.uid,
+                                () => setEditingUid(null),
                             )
                         }
                     />

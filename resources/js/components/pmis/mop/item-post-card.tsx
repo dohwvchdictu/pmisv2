@@ -3,13 +3,24 @@ import { useState } from 'react';
 import type { Post } from '@/components/pmis/mop-shared';
 import type { CardItem } from '@/components/pmis/mop/item-card';
 import { ItemColumns } from '@/components/pmis/mop/item-card';
-import { PostFields } from '@/components/pmis/mop/round-form';
+import { PostSummary } from '@/components/pmis/mop/round-form';
+import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+
+/** The six award fields per-item Forward to PMU needs (v1 openForwardModal()). */
+const FORWARD_KEYS: (keyof Post)[] = [
+    'resolution_award_number',
+    'resolution_award_date',
+    'notice_of_award_number',
+    'notice_of_award',
+    'awarded_amount',
+    'supplier_id',
+];
 
 /**
  * Update per Item, tab 2: one item's award details as a card (v1's table
@@ -27,7 +38,7 @@ export function ItemPostCard({
     canEditMop,
     onSelect,
     onForward,
-    onChange,
+    onEdit,
 }: {
     item: CardItem;
     post: Post | undefined;
@@ -40,7 +51,8 @@ export function ItemPostCard({
     onSelect: (on: boolean) => void;
     /** Edit the forwarded date. */
     onForward: () => void;
-    onChange: (key: keyof Post, value: string | number | null) => void;
+    /** Open Post Bulk Edit for this item only. */
+    onEdit: () => void;
 }) {
     const [open, setOpen] = useState(false);
     const supplier = suppliers.find((s) => s.id === post?.supplier_id)?.name;
@@ -133,16 +145,34 @@ export function ItemPostCard({
                         </span>
                     )}
                 </button>
+                {!sent && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onEdit}
+                        aria-label={`Edit item ${item.item_no ?? ''}`}
+                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                    >
+                        <Pencil />
+                        Edit
+                    </Button>
+                )}
             </div>
             {open && (
-                <div className="space-y-5 border-t border-border p-4">
-                    <PostFields
+                <div className="space-y-4 border-t border-border p-4">
+                    {!sent && (
+                        <p className="text-xs text-muted-foreground">
+                            <span className="font-semibold text-red-500">
+                                *
+                            </span>{' '}
+                            Needed to forward to PMU. Use Edit to fill them in.
+                        </p>
+                    )}
+                    <PostSummary
                         data={post}
-                        disabled
                         suppliers={suppliers}
-                        idPrefix={`post-${item.prItemID}`}
-                        marks={false}
-                        onChange={onChange}
+                        requiredKeys={sent ? [] : FORWARD_KEYS}
                     />
                 </div>
             )}

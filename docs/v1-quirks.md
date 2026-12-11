@@ -364,11 +364,110 @@ kept for the policies.
 - **Not ported (user, 2026-12-07)**: v1's Create page (mop_groups / mops,
   both empty) and its generic Update / Edit / View pages. Their URLs go to the
   list, or to the PR's Update per Lot / per Item page.
+- **Update per Lot, Add Mode below the card (user, 2026-12-11)**: as in the
+  Per Item Edit modal, Add Mode of Procurement sits on its own row under the
+  mode card (was inside it). For BAC decision (mode 1) shows only the
+  + Add Mode of Procurement button, with no card, as v1; the same in the Per
+  Item Edit modal and the single-item modal (user, 2026-12-11). Same rules for
+  when Add shows. UI only.
+- **Update per Lot history (user, 2026-12-11)**: the "History (N)" toggle
+  and inline list are replaced by the amber History icon (count badge) in
+  the mode card's header (next to Add for For BAC decision), which opens the
+  same History modal as Per Item (`HistoryListDialog`). Pencil rules, the
+  "Permission Denied" toast and the `editing_index` save are unchanged. UI
+  only.
+- **Update per Lot lock note (user, 2026-12-11)**: when v1's rule greys out
+  the mode card (post-procurement data or forwarded, without
+  edit_mode::of::procurement), an amber note above the card says why and
+  that the permission is needed; the Post step shows the same note when it
+  is greyed out after forwarding. UI only.
+- **Update per Lot Remove (user, 2026-12-11)**: while a mode added with Add
+  is not saved yet, a red Remove button in the mode card header drops it
+  (as the single-item modal), instead of Cancel → Discard. UI only.
+- **Update per Item single-item modal, as Per Lot (user, 2026-12-11)**: Add
+  Mode of Procurement below the card; History icon opening the History modal
+  (now with v1's pencil for edit_mode::of::procurement, saving with
+  `editing_uid` as the multi-item modal); an amber note when the inputs are
+  locked by award data. UI only.
 - **Update per Item with ONE item (user, 2026-12-10)**: a Per Item PR with a
   single item opens `single-item-update-dialog.tsx` (the Per Lot single-card
   layout) instead of the multi-item list. UI only: it saves through the same
   Per Item endpoints and rules (mop_item, award per item, item stages). PRs
   with 2+ items keep `ItemUpdateDialog` (selection, Bulk Edit, paging).
+- **Update per Item, per-card Edit (user, 2026-12-11)**: each item card has
+  an Edit button that opens Bulk Edit for that item only (For BAC decision
+  items show Add Mode of Procurement, which opens Bulk Edit's add form), and
+  each not-yet-forwarded Post card has an Edit button that opens Post Bulk
+  Edit for that item. UI only: same endpoints, checks and confirm questions
+  as selecting the item and clicking Edit; the checkbox selection is left as
+  it was.
+- **Update per Item Edit modal layout (user, 2026-12-11)**: the Bulk Edit
+  modal is titled by what it does: "Edit Mode of Procurement" (one item),
+  "Bulk Edit Mode of Procurement" (several) or "Add Mode of Procurement"
+  (add form). It is laid out as Update per Lot: the item (or the items as
+  chips) on top, then one card with the mode select in its green header and
+  the schedule fields below, and the Add Mode of Procurement button on its
+  own row under the card (right); Close / Apply in a fixed footer. Same rules, values, confirm and saves as v1. UI only.
+- **Post Procurement edit modal layout (user, 2026-12-11)**: the Post Bulk
+  Edit modal (`PostBulkDialog`, shared by Update per Item and the list's
+  Bulk Edit per Lot) is titled "Edit Post Procurement" for one item / PR and
+  "Bulk Edit Post Procurement" for several. It is laid out as Update per
+  Lot's Post step: what is edited on top (`EditTargets`: one as a strip with
+  description and amount, several as chips), then one "Post-Procurement
+  Data" card with the nine award fields. Same values, confirm and saves.
+  UI only.
+- **Update per Item footer (user, 2026-12-11)**: the 2+ item modal has only
+  **Close** (was Cancel + Save). Its cards are read-only, so Save had nothing
+  of its own to send; every change is saved by its Edit / Forward dialog.
+  The single-item modal and Update per Lot keep Save. It also has no
+  "Discard changes?" check and no card Remove (×) button any more: nothing
+  is edited inline, so there are never unsaved changes or unsaved mode rows
+  (user, 2026-12-11). The single-item modal and Update per Lot keep both.
+- **Update per Item status chips and filter (user, 2026-12-11)**: each item
+  card shows its status from the current mode row: Needs mode (none, or For
+  BAC decision), "x/y required" (fields Post Procurement needs, filled),
+  or Ready for Post (`itemPostEligible`). A strip above the list counts each
+  status and filters the cards (All / one status). Forwarded shows only on
+  the Post Procurement tab's cards, and the Mode of Procurement tab's card
+  header has no IB No. (it is in the expanded card) (user, 2026-12-11). UI
+  only.
+- **Update per Item search (user, 2026-12-11)**: a PR with more than 10
+  items gets a search box above the strip (item no. or description, any
+  case). The strip counts what the search found; the status filter applies
+  on top. The Post Procurement tab has the same search (from 11 eligible
+  items); its paging and "Select all" follow what the search found, and
+  items ticked before searching stay ticked. UI only.
+- **Update per Item selection guidance (user, 2026-12-11)**: with items
+  ticked, cards Bulk Edit would not accept together with them are dimmed
+  (still selectable), and a hint offers "Select all matching (N)". A selection
+  Bulk Edit would refuse shows v1's reasons in an amber note before Edit is
+  clicked (Edit still shows v1's toast). "Select all N items" ticks every
+  item in the list (all pages, current filter). Same checks as v1's
+  validateBulkEditSelection(), shared with the Edit button. UI only.
+- **Update per Item card body (user, 2026-12-11)**: an expanded item card
+  shows its current mode as text and its schedule as read-only label /
+  value pairs (`RoundSummary`: same groups and show rules as the form; dates
+  as "Dec 1, 2026"; empty fields Post Procurement needs read "Not set"),
+  instead of a form of disabled inputs. UI only.
+- **Update per Item Post card body (user, 2026-12-11)**: an expanded Post
+  Procurement card shows the nine award fields read-only (`PostSummary`:
+  same sections as the form, supplier by name, amount with ₱, dates as
+  "Dec 1, 2026"). On items not yet forwarded, the six fields per-item Forward
+  to PMU needs read "Not set" while empty. Changes go through the card's
+  Edit (Post Bulk Edit). UI only.
+- **History rounds read-only (user, 2026-12-11)**: an expanded history round
+  (`HistoryItem`) shows its schedule as read-only label / value pairs
+  (`RoundSummary`) instead of disabled inputs, in Update per Lot, the
+  single-item modal and the per-item History modal alike. The pencil still
+  opens the Edit History Record form. UI only.
+- **Update per Item history (user, 2026-12-11)**: in the 2+ item modal,
+  each card with earlier modes has an icon-only History button (with the
+  count) in its header that opens a History modal (`HistoryListDialog`,
+  newest first); the inline History toggle is gone. Items whose current mode
+  is For BAC decision can now show their history too. In that modal a round
+  (not For BAC decision) shows v1's pencil for users with
+  edit_mode::of::procurement; it opens the Edit History Record modal over it
+  and saves with `editing_uid`, as v1 and Update per Lot.
 - **List** (parity audit 2026-12-10, `docs/mop-parity.md`):
     - **SVP status** is always "Pending": v1 reads `pr_svps.resolution_number`,
       which v1's own 2026_01_15 migration renamed to `resolution_number_mop`.
