@@ -163,7 +163,7 @@ const toTarget = (i: Item): EditTarget => ({
 });
 
 /** The item search shows when a PR has more items than this. */
-const SEARCH_FROM = 10;
+export const SEARCH_FROM = 10;
 
 /** The search matches the item number or description, any case. */
 const matches = (item: Item, needle: string) =>
@@ -173,12 +173,14 @@ const matches = (item: Item, needle: string) =>
         .includes(needle);
 
 /** The item search box of both tabs (shown above SEARCH_FROM items). */
-function ItemSearch({
+export function ItemSearch({
     value,
     onChange,
+    placeholder = 'Search item no. or description',
 }: {
     value: string;
     onChange: (value: string) => void;
+    placeholder?: string;
 }) {
     return (
         <div className="relative max-w-sm">
@@ -187,7 +189,7 @@ function ItemSearch({
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder="Search item no. or description"
+                placeholder={placeholder}
                 aria-label="Search items"
                 className="h-9 pr-8 pl-8"
             />

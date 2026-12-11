@@ -2,6 +2,7 @@ import {
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    ExternalLink,
     Pencil,
     Plus,
 } from 'lucide-react';
@@ -47,13 +48,17 @@ export const STATUS_CHIP: Record<ItemStatus, string> = {
  * decision), schedule in progress, or ready for Post Procurement. Forwarded
  * shows on the Post Procurement tab only (user, 2026-12-11).
  */
-export function itemStatus(row: MopRow | undefined): ItemStatus {
+export function itemStatus(
+    row: MopRow | undefined,
+    /** Overrides "ready for Post" (Per Lot: postAvailable, which also checks the ABC side). */
+    ready?: boolean,
+): ItemStatus {
     const mode = row?.mode_of_procurement_id ?? null;
     if (!row || mode === null || mode === 1) {
         return 'noMode';
     }
 
-    return itemPostEligible(row) ? 'ready' : 'inProgress';
+    return (ready ?? itemPostEligible(row)) ? 'ready' : 'inProgress';
 }
 
 /** How many of the fields Post Procurement needs are filled. */
@@ -234,6 +239,11 @@ export function ItemCard({
     modes,
     selected,
     dimmed = false,
+    label,
+    noun = 'item',
+    link,
+    ready,
+    plain = false,
     canAdd,
     onOpenEdit,
     onOpenAdd,
@@ -246,6 +256,16 @@ export function ItemCard({
     selected: boolean;
     /** Can't be bulk edited with the current selection (still selectable). */
     dimmed?: boolean;
+    /** Shown instead of "#item_no" (e.g. a PR number in Bulk Edit per Lot). */
+    label?: string;
+    /** "item" or "PR", for the accessible names. */
+    noun?: string;
+    /** Opens in a new tab from an icon after the header (e.g. the PR's View page). */
+    link?: string;
+    /** Overrides "Ready for Post" (see itemStatus). */
+    ready?: boolean;
+    /** Display only: no checkbox, no Edit / Add button. */
+    plain?: boolean;
     /** For BAC decision (mode 1) with a new mode allowed: the card offers Add. */
     canAdd: boolean;
     /** Open Bulk Edit for this item only. */
@@ -272,6 +292,7 @@ export function ItemCard({
     const showBody = !isInitial && open;
     const required = postRequiredFields(mode, abc);
     const modeName = modes.find((m) => m.id === mode)?.name;
+    const title = label ?? `#${item.item_no ?? ''}`;
 
     return (
         <li
@@ -284,13 +305,15 @@ export function ItemCard({
             )}
         >
             <div className="flex items-center gap-3 px-4 py-3">
-                <input
-                    type="checkbox"
-                    aria-label={`Select item ${item.item_no ?? ''}`}
-                    checked={selected}
-                    onChange={(e) => onSelect(e.target.checked)}
-                    className="rounded border-border text-emerald-600"
-                />
+                {!plain && (
+                    <input
+                        type="checkbox"
+                        aria-label={`Select ${noun} ${title}`}
+                        checked={selected}
+                        onChange={(e) => onSelect(e.target.checked)}
+                        className="rounded border-border text-emerald-600"
+                    />
+                )}
                 <button
                     type="button"
                     disabled={!expandable}
@@ -308,7 +331,7 @@ export function ItemCard({
                         <span className="size-4 shrink-0" />
                     )}
                     <span className="shrink-0 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                        #{item.item_no}
+                        {title}
                     </span>
                     <span
                         className="min-w-0 flex-1 truncate text-sm"
@@ -322,7 +345,11 @@ export function ItemCard({
                         modeName={modeName}
                         amount={item.amount}
                     />
-                    <StatusChip status={itemStatus(row)} row={row} abc={abc} />
+                    <StatusChip
+                        status={itemStatus(row, ready)}
+                        row={row}
+                        abc={abc}
+                    />
                     {row.bidding_result && (
                         <span
                             className={cn(
@@ -336,16 +363,28 @@ export function ItemCard({
                         </span>
                     )}
                 </button>
+                {link && (
+                    <a
+                        href={link}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`View ${title} in Procurements (new tab)`}
+                        title="View in Procurements (new tab)"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-emerald-700"
+                    >
+                        <ExternalLink className="size-4" />
+                    </a>
+                )}
                 {historyCount > 0 ? (
                     <HistoryButton
                         count={historyCount}
-                        label={`History of item ${item.item_no ?? ''}`}
+                        label={`History of ${noun} ${title}`}
                         onClick={onHistory}
                     />
                 ) : (
                     <span className="size-8 shrink-0" aria-hidden />
                 )}
-                {isInitial && canAdd ? (
+                {plain ? null : isInitial && canAdd ? (
                     <Button
                         type="button"
                         variant="outline"
@@ -362,7 +401,7 @@ export function ItemCard({
                         variant="outline"
                         size="sm"
                         onClick={onOpenEdit}
-                        aria-label={`Edit item ${item.item_no ?? ''}`}
+                        aria-label={`Edit ${noun} ${title}`}
                         className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
                     >
                         <Pencil />

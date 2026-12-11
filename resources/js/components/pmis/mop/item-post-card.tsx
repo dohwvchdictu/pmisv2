@@ -1,4 +1,10 @@
-import { ArrowRight, ChevronDown, ChevronRight, Pencil } from 'lucide-react';
+import {
+    ArrowRight,
+    ChevronDown,
+    ChevronRight,
+    ExternalLink,
+    Pencil,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { Post } from '@/components/pmis/mop-shared';
 import type { CardItem } from '@/components/pmis/mop/item-card';
@@ -36,6 +42,11 @@ export function ItemPostCard({
     sent,
     selected,
     canEditMop,
+    label,
+    noun = 'item',
+    link,
+    requiredKeys = FORWARD_KEYS,
+    plain = false,
     onSelect,
     onForward,
     onEdit,
@@ -48,6 +59,16 @@ export function ItemPostCard({
     sent: { at: string; input: string } | undefined;
     selected: boolean;
     canEditMop: boolean;
+    /** Shown instead of "#item_no" (e.g. a PR number in Bulk Edit per Lot). */
+    label?: string;
+    /** "item" or "PR", for the accessible names. */
+    noun?: string;
+    /** Opens in a new tab from an icon after the header. */
+    link?: string;
+    /** The award fields marked as needed to forward (per item: six). */
+    requiredKeys?: (keyof Post)[];
+    /** Display only: no checkbox, no Edit button (Bulk Edit per Lot's Post tab). */
+    plain?: boolean;
     onSelect: (on: boolean) => void;
     /** Edit the forwarded date. */
     onForward: () => void;
@@ -55,6 +76,7 @@ export function ItemPostCard({
     onEdit: () => void;
 }) {
     const [open, setOpen] = useState(false);
+    const title = label ?? `#${item.item_no ?? ''}`;
     const supplier = suppliers.find((s) => s.id === post?.supplier_id)?.name;
     const row = item.modes.at(-1);
     const modeName = modes.find(
@@ -101,13 +123,15 @@ export function ItemPostCard({
                         )}
                     </div>
                 ) : (
-                    <input
-                        type="checkbox"
-                        aria-label={`Select item ${item.item_no ?? ''}`}
-                        checked={selected}
-                        onChange={(e) => onSelect(e.target.checked)}
-                        className="rounded border-border text-emerald-600"
-                    />
+                    !plain && (
+                        <input
+                            type="checkbox"
+                            aria-label={`Select ${noun} ${title}`}
+                            checked={selected}
+                            onChange={(e) => onSelect(e.target.checked)}
+                            className="rounded border-border text-emerald-600"
+                        />
+                    )
                 )}
                 <button
                     type="button"
@@ -121,7 +145,7 @@ export function ItemPostCard({
                         <ChevronRight className="size-4 shrink-0" />
                     )}
                     <span className="shrink-0 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                        #{item.item_no}
+                        {title}
                     </span>
                     <span
                         className="min-w-0 flex-1 truncate text-sm"
@@ -145,13 +169,25 @@ export function ItemPostCard({
                         </span>
                     )}
                 </button>
-                {!sent && (
+                {link && (
+                    <a
+                        href={link}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`View ${title} in Procurements (new tab)`}
+                        title="View in Procurements (new tab)"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-emerald-700"
+                    >
+                        <ExternalLink className="size-4" />
+                    </a>
+                )}
+                {!sent && !plain && (
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={onEdit}
-                        aria-label={`Edit item ${item.item_no ?? ''}`}
+                        aria-label={`Edit ${noun} ${title}`}
                         className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
                     >
                         <Pencil />
@@ -166,13 +202,14 @@ export function ItemPostCard({
                             <span className="font-semibold text-red-500">
                                 *
                             </span>{' '}
-                            Needed to forward to PMU. Use Edit to fill them in.
+                            Needed to forward to PMU.
+                            {plain ? '' : ' Use Edit to fill them in.'}
                         </p>
                     )}
                     <PostSummary
                         data={post}
                         suppliers={suppliers}
-                        requiredKeys={sent ? [] : FORWARD_KEYS}
+                        requiredKeys={sent ? [] : requiredKeys}
                     />
                 </div>
             )}
