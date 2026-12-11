@@ -7,6 +7,7 @@ import {
     ClipboardCheck,
     MoreVertical,
     Pencil,
+    TriangleAlert,
     X,
     XCircle,
 } from 'lucide-react';
@@ -37,6 +38,14 @@ import type {
 import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     DropdownMenu,
@@ -243,7 +252,20 @@ export default function ModeOfProcurementIndex({
     // PRs, unticking clears the whole selection, and the box goes back to
     // unticked whenever the page, filters, search or per-page change.
     const [selectAll, setSelectAll] = useState(false);
+    // The "N PRs selected" list modal.
+    const [viewing, setViewing] = useState(false);
     useEffect(() => setSelectAll(false), [procurements]);
+    // A selected PR that shows up in fresh results replaces its saved copy.
+    useEffect(() => {
+        setSelected((s) => {
+            const next = s.map(
+                (r) =>
+                    procurements.data.find((x) => x.procID === r.procID) ?? r,
+            );
+
+            return next.some((r, i) => r !== s[i]) ? next : s;
+        });
+    }, [procurements]);
     // v1 itemsPerPage: one value for every expanded Per Item PR.
     const [itemsPerPage, setItemsPerPage] = useState(ITEMS_PER_PAGE);
 
@@ -471,24 +493,17 @@ export default function ModeOfProcurementIndex({
             <Head title="Mode of Procurement" />
             <PageHeader fullWidth />
             <div className="space-y-5">
-                {selected.length > 0 && (
-                    <SelectedPanel
-                        rows={selected}
-                        onRemove={(procID) =>
-                            setSelected((s) =>
-                                s.filter((r) => r.procID !== procID),
-                            )
-                        }
-                        onClear={() => {
-                            setSelected([]);
-                            setSelectAll(false);
-                        }}
-                        canView={can('view_procurement')}
-                    />
-                )}
-
                 <DataTable
                     columns={columns}
+                    pinnedRows={selected}
+                    rowTone={(r) =>
+                        isSelected(r.procID)
+                            ? oddModeIds(selected).has(r.procID)
+                                ? 'warning'
+                                : 'selected'
+                            : undefined
+                    }
+                    pinnedLabel={`Selected (${selected.length}): pinned here while you search or filter`}
                     rows={procurements}
                     state={table}
                     only={['procurements', 'table', 'options']}
@@ -522,24 +537,6 @@ export default function ModeOfProcurementIndex({
                     toolbar={(api) => (
                         <FilterPanel
                             api={api}
-                            // Bulk edit appears once PRs are ticked.
-                            trailing={
-                                selected.length > 0 &&
-                                can('update_mode::of::procurement') ? (
-                                    <Button
-                                        onClick={() =>
-                                            openDialog(
-                                                'bulk',
-                                                selected.map((r) => r.procID),
-                                            )
-                                        }
-                                        className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
-                                    >
-                                        <Pencil />
-                                        Edit ({selected.length})
-                                    </Button>
-                                ) : undefined
-                            }
                             fields={[
                                 {
                                     key: 'bac',
@@ -571,7 +568,65 @@ export default function ModeOfProcurementIndex({
                         />
                     )}
                 />
+
+                {selected.length > 0 && (
+                    <SelectionActionBar
+                        rows={selected}
+                        onView={() => setViewing(true)}
+                        onClear={() => {
+                            setSelected([]);
+                            setSelectAll(false);
+                        }}
+                        onEdit={
+                            can('update_mode::of::procurement')
+                                ? () =>
+                                      openDialog(
+                                          'bulk',
+                                          selected.map((r) => r.procID),
+                                      )
+                                : undefined
+                        }
+                    />
+                )}
             </div>
+
+            {viewing && selected.length > 0 && (
+                <SelectedListDialog
+                    rows={selected}
+                    canView={can('view_procurement')}
+                    onRemove={(procID) => {
+                        if (selected.length === 1) {
+                            setViewing(false);
+                            setSelectAll(false);
+                        }
+                        setSelected((s) =>
+                            s.filter((r) => r.procID !== procID),
+                        );
+                    }}
+                    onKeep={(ids) =>
+                        setSelected((s) =>
+                            s.filter((r) => ids.includes(r.procID)),
+                        )
+                    }
+                    onClear={() => {
+                        setViewing(false);
+                        setSelected([]);
+                        setSelectAll(false);
+                    }}
+                    onEdit={
+                        can('update_mode::of::procurement')
+                            ? () => {
+                                  setViewing(false);
+                                  openDialog(
+                                      'bulk',
+                                      selected.map((r) => r.procID),
+                                  );
+                              }
+                            : undefined
+                    }
+                    onClose={() => setViewing(false)}
+                />
+            )}
 
             {details && (
                 <ProcurementDetailsDialog
@@ -680,132 +735,336 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
     );
 }
 
-/** v1's "PR(s) Selected" panel above the list. */
-function SelectedPanel({
+/** The PRs whose mode differs from the most common one (empty when all share a mode). */
+function oddModeIds(rows: Row[]): Set<string> {
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+        if (r.mode) {
+            counts.set(r.mode, (counts.get(r.mode) ?? 0) + 1);
+        }
+    }
+    const majority = [...counts].sort((x, y) => y[1] - x[1])[0]?.[0];
+
+    return new Set(
+        counts.size > 1
+            ? rows
+                  .filter((r) => r.mode && r.mode !== majority)
+                  .map((r) => r.procID)
+            : [],
+    );
+}
+
+/** Why these PRs can't be Bulk Edited together by mode (null when they can). */
+function modeProblem(rows: Row[]): string | null {
+    const modes = new Set(rows.map((r) => r.mode).filter(Boolean));
+
+    return modes.size > 1
+        ? 'The selected PRs have different modes of procurement. Bulk Edit needs the same mode.'
+        : modes.size === 0
+          ? 'None of the selected PRs has a mode of procurement yet.'
+          : null;
+}
+
+/** The selected PRs as a list; each can be removed from the selection. */
+function SelectedListDialog({
     rows,
-    onRemove,
-    onClear,
     canView,
+    onRemove,
+    onKeep,
+    onClear,
+    onEdit,
+    onClose,
 }: {
     rows: Row[];
-    onRemove: (procID: string) => void;
-    onClear: () => void;
     canView: boolean;
+    onRemove: (procID: string) => void;
+    onKeep: (procIDs: string[]) => void;
+    onClear: () => void;
+    /** Opens Bulk Edit (needs the update permission). */
+    onEdit?: () => void;
+    onClose: () => void;
 }) {
-    const [open, setOpen] = useState(true);
-    const th =
-        'px-3 py-2 text-left text-xs font-bold tracking-wider whitespace-nowrap text-emerald-700 uppercase dark:text-emerald-200';
-    const td = 'px-3 py-2.5 text-sm';
+    const odd = oddModeIds(rows);
+    const reason = modeProblem(rows);
 
     return (
-        <section className="overflow-hidden rounded-lg border border-emerald-200 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-900/20">
-            <div className="flex items-center justify-between px-4 py-3">
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-3xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
+                        Selected PRs ({rows.length})
+                    </DialogTitle>
+                    <DialogDescription>
+                        Remove a PR to take it out of the selection.
+                    </DialogDescription>
+                </DialogHeader>
+                <div
+                    className={cn(
+                        'shrink-0 border-b',
+                        reason ? 'bg-amber-50 dark:bg-amber-900/20' : 'bg-card',
+                    )}
+                >
+                    <div className="pt-3">
+                        <SelectionSummary rows={rows} onKeep={onKeep} />
+                    </div>
+                </div>
+                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-5">
+                    {rows.map((r) => (
+                        <li
+                            key={r.procID}
+                            className={cn(
+                                'relative space-y-1.5 rounded-lg border bg-card p-3 pr-10 shadow-xs',
+                                odd.has(r.procID)
+                                    ? 'border-amber-400 bg-amber-50/60 ring-1 ring-amber-200 dark:bg-amber-900/10'
+                                    : 'border-border',
+                            )}
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <PrChip row={r} canView={canView} />
+                                <Amount value={r.abc} />
+                            </div>
+                            <p
+                                className="line-clamp-2 text-xs leading-snug font-medium"
+                                title={r.procurement_program_project ?? ''}
+                            >
+                                {r.procurement_program_project}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <Mode value={r.mode} />
+                                <Status value={r.status} />
+                                {odd.has(r.procID) && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                        <TriangleAlert className="size-3" />
+                                        Different mode
+                                    </span>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => onRemove(r.procID)}
+                                aria-label={`Remove ${r.pr_number ?? ''}`}
+                                title="Remove from selection"
+                                className="absolute top-2 right-2 rounded p-1 text-red-500 hover:bg-red-50 hover:text-red-700"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+                <DialogFooter className="shrink-0 border-t border-border p-3">
+                    <Button
+                        variant="outline"
+                        onClick={onClear}
+                        className="mr-auto text-red-600 hover:bg-red-50"
+                    >
+                        Clear all
+                    </Button>
+                    <Button variant="secondary" onClick={onClose}>
+                        Close
+                    </Button>
+                    {onEdit && (
+                        <Button
+                            onClick={onEdit}
+                            disabled={!!reason}
+                            title={reason ?? undefined}
+                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                            <Pencil />
+                            Edit ({rows.length})
+                        </Button>
+                    )}
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/**
+ * The floating bar at the bottom of the screen: it stays in view while the
+ * list scrolls, with the selection's count and total, Clear and Edit.
+ */
+function SelectionActionBar({
+    rows,
+    onView,
+    onClear,
+    onEdit,
+}: {
+    rows: Row[];
+    /** Opens the list of the selected PRs. */
+    onView: () => void;
+    onClear: () => void;
+    /** Opens Bulk Edit (needs the update permission). */
+    onEdit?: () => void;
+}) {
+    const reason = modeProblem(rows);
+    const total = rows.reduce((sum, r) => sum + (r.abc ?? 0), 0);
+
+    return (
+        <div className="sticky bottom-4 z-30 flex justify-center">
+            <div
+                className={cn(
+                    'flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border bg-card px-5 py-2.5 shadow-lg',
+                    reason ? 'border-amber-400' : 'border-emerald-400',
+                )}
+            >
                 <button
                     type="button"
-                    onClick={() => setOpen((o) => !o)}
-                    aria-expanded={open}
-                    className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300"
+                    onClick={onView}
+                    title="View the selected PRs"
+                    className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
                 >
                     <ClipboardCheck className="size-5 text-emerald-600" />
-                    {rows.length} PR(s) Selected
-                    <ChevronDown
-                        className={cn(
-                            'size-4 transition-transform',
-                            open && 'rotate-180',
-                        )}
-                    />
+                    {rows.length} PR{rows.length === 1 ? '' : 's'} selected
+                    <ChevronDown className="size-4" />
                 </button>
+                <span className="text-xs text-muted-foreground">
+                    ₱
+                    {total.toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    })}
+                </span>
+                {reason && (
+                    <span className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        <TriangleAlert className="size-4" />
+                        Different modes
+                    </span>
+                )}
                 <button
                     type="button"
                     onClick={onClear}
                     className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
                 >
-                    Clear All
+                    Clear
                 </button>
+                {onEdit && (
+                    <Button
+                        onClick={onEdit}
+                        disabled={!!reason}
+                        title={reason ?? undefined}
+                        className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        <Pencil />
+                        Edit ({rows.length})
+                    </Button>
+                )}
             </div>
-            {open && (
-                <div className="max-h-96 overflow-auto border-t border-emerald-200 bg-card dark:border-emerald-700">
-                    <table className="min-w-full">
-                        <thead className="sticky top-0 bg-emerald-100 dark:bg-emerald-900/40">
-                            <tr>
-                                <th className={th}>
-                                    <span className="sr-only">Remove</span>
-                                </th>
-                                {[
-                                    'PR Number',
-                                    'Procurement Program / Project',
-                                    'BAC Category',
-                                    'IB Number',
-                                    'Current Mode',
-                                    'Status',
-                                    'Cluster / Committee',
-                                    'Category',
-                                    'Source of Funds',
-                                    'ABC Amount',
-                                ].map((h) => (
-                                    <th key={h} className={th}>
-                                        {h}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {rows.map((r) => (
-                                <tr key={r.procID}>
-                                    <td className={td}>
-                                        <button
-                                            type="button"
-                                            onClick={() => onRemove(r.procID)}
-                                            aria-label={`Remove ${r.pr_number ?? ''}`}
-                                            className="p-1 text-red-500 hover:text-red-700"
-                                        >
-                                            <X className="size-4" />
-                                        </button>
-                                    </td>
-                                    <td className={td}>
-                                        <PrChip row={r} canView={canView} />
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            td,
-                                            'max-w-80 truncate text-xs',
-                                        )}
-                                        title={
-                                            r.procurement_program_project ?? ''
-                                        }
-                                    >
-                                        {r.procurement_program_project}
-                                    </td>
-                                    <td className={td}>{r.bac_category}</td>
-                                    <td className={td}>
-                                        <Ib value={r.ib_number} />
-                                    </td>
-                                    <td className={td}>
-                                        <Mode value={r.mode} />
-                                    </td>
-                                    <td className={td}>
-                                        <Status value={r.status} />
-                                    </td>
-                                    <td className={td}>{r.cluster}</td>
-                                    <td className={td}>{r.category}</td>
-                                    <td className={cn(td, 'text-xs')}>
-                                        {r.fund_source}
-                                    </td>
-                                    <td
-                                        className={cn(
-                                            td,
-                                            'text-right font-bold whitespace-nowrap',
-                                        )}
-                                    >
-                                        <Amount value={r.abc} />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+        </div>
+    );
+}
+
+/**
+ * What the selection holds: a chip per mode and status, and, when the modes
+ * differ, why Bulk Edit won't open with the buttons to fix it.
+ */
+function SelectionSummary({
+    rows,
+    onKeep,
+}: {
+    rows: Row[];
+    /** Narrow the selection to these PRs (the "Keep …" buttons). */
+    onKeep: (procIDs: string[]) => void;
+}) {
+    // Bulk Edit needs one mode (the modal checks the schedule data too).
+    const byMode = new Map<string, Row[]>();
+    for (const r of rows) {
+        if (r.mode) {
+            byMode.set(r.mode, [...(byMode.get(r.mode) ?? []), r]);
+        }
+    }
+    // The most common mode is the one Bulk Edit would keep; PRs with another mode are the odd ones out.
+    const majority = [...byMode].sort(
+        (x, y) => y[1].length - x[1].length,
+    )[0]?.[0];
+    const odd = (r: Row) => !!r.mode && byMode.size > 1 && r.mode !== majority;
+    const oddRows = rows.filter(odd);
+    const byStatus = new Map<string, number>();
+    for (const r of rows) {
+        const key = r.status || 'Pending';
+        byStatus.set(key, (byStatus.get(key) ?? 0) + 1);
+    }
+    const chip =
+        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium';
+    const reason = modeProblem(rows);
+
+    return (
+        <>
+            <div className="flex flex-wrap items-center gap-1.5 px-4 pb-3">
+                {[...byMode].map(([mode, list]) => (
+                    <span
+                        key={mode}
+                        className={cn(
+                            chip,
+                            byMode.size > 1 && mode !== majority
+                                ? 'border-amber-300 bg-amber-100 text-amber-800'
+                                : 'border-emerald-300 bg-card text-emerald-800 dark:text-emerald-300',
+                        )}
+                    >
+                        {mode}
+                        <span className="font-bold tabular-nums">
+                            {list.length}
+                        </span>
+                    </span>
+                ))}
+                {rows.some((r) => !r.mode) && (
+                    <span
+                        className={cn(
+                            chip,
+                            'border-border bg-card text-muted-foreground',
+                        )}
+                    >
+                        No Mode
+                        <span className="font-bold tabular-nums">
+                            {rows.filter((r) => !r.mode).length}
+                        </span>
+                    </span>
+                )}
+                <span className="mx-1 h-4 w-px bg-border" aria-hidden />
+                {[...byStatus].map(([status, n]) => (
+                    <span
+                        key={status}
+                        className={cn(
+                            chip,
+                            'border-border bg-muted text-muted-foreground',
+                        )}
+                    >
+                        {status}
+                        <span className="font-bold tabular-nums">{n}</span>
+                    </span>
+                ))}
+            </div>
+            {reason && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-amber-200 px-4 py-2 text-xs text-amber-800 dark:border-amber-800 dark:text-amber-200">
+                    <TriangleAlert className="size-4 shrink-0" />
+                    <span>{reason}</span>
+                    {[...byMode].map(([mode, list]) => (
+                        <button
+                            key={mode}
+                            type="button"
+                            onClick={() => onKeep(list.map((r) => r.procID))}
+                            className="rounded-full border border-amber-300 bg-card px-2.5 py-0.5 font-medium text-amber-800 hover:bg-amber-100 dark:text-amber-200"
+                        >
+                            Keep {mode} ×{list.length}
+                        </button>
+                    ))}
+                    {oddRows.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onKeep(
+                                    rows
+                                        .filter((r) => !odd(r))
+                                        .map((r) => r.procID),
+                                )
+                            }
+                            className="rounded-full border border-red-300 bg-card px-2.5 py-0.5 font-medium text-red-700 hover:bg-red-50 dark:text-red-300"
+                        >
+                            Remove mismatched ({oddRows.length})
+                        </button>
+                    )}
                 </div>
             )}
-        </section>
+        </>
     );
 }
 

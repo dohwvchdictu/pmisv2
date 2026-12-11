@@ -95,6 +95,16 @@ type Props<T extends RowData> = {
      * (false) gets about 3.5rem more.
      */
     hasTitleRow?: boolean;
+    /**
+     * Rows shown first, above the page's rows and outside its paging and
+     * sorting (e.g. the ticked rows, which stay while the search changes). A
+     * page row with the same id is left out of the page's own list.
+     */
+    pinnedRows?: T[];
+    /** The band above the pinned rows. */
+    pinnedLabel?: ReactNode;
+    /** Colours a row: "selected" (green) or "warning" (amber); undefined for none. */
+    rowTone?: (row: T) => 'selected' | 'warning' | undefined;
 };
 
 /** Pinned cells need an opaque background (rows tint with a translucent hover). */
@@ -104,7 +114,7 @@ const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--border)] ${HEA
 /** Pinned header cells also stick left, above the other header cells. */
 const STICKY_HEAD = `sticky top-0 z-30 ${HEAD_BG}`;
 const STICKY_CELL =
-    'sticky z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]';
+    'sticky z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -169,6 +179,9 @@ export function DataTable<T extends RowData>({
     rightAlignedColumns,
     emptyAction,
     hasTitleRow = true,
+    pinnedRows,
+    pinnedLabel,
+    rowTone,
 }: Props<T>) {
     // The right edge line goes on the last pinned column only.
     const stickyIds = Object.keys(stickyColumns ?? {});
@@ -248,9 +261,14 @@ export function DataTable<T extends RowData>({
 
     const sorting = toSorting(state.sort);
 
+    const pinned = pinnedRows ?? [];
+    const pinnedIds = new Set(pinned.map((r) => getRowId?.(r)));
     const table = useTable({
         features: dataTableFeatures,
-        data: rows.data,
+        data:
+            pinned.length > 0 && getRowId
+                ? rows.data.filter((r) => !pinnedIds.has(getRowId(r)))
+                : rows.data,
         columns,
         getRowId,
         state: { sorting },
@@ -263,6 +281,61 @@ export function DataTable<T extends RowData>({
             visit({ sort: fromSorting(next), page: 1 });
         },
     });
+
+    const pinnedTable = useTable({
+        features: dataTableFeatures,
+        data: pinned,
+        columns,
+        getRowId,
+        manualSorting: true,
+    });
+    type BodyRow = (
+        typeof table.getRowModel extends () => infer M ? M : never
+    ) extends { rows: (infer R)[] }
+        ? R
+        : never;
+    const bodyRow = (t: typeof table, row: BodyRow, keyPrefix = '') => {
+        const sub = renderSubRow?.(row.original);
+
+        return (
+            <Fragment key={`${keyPrefix}${row.id}`}>
+                <TableRow
+                    data-open={sub != null || undefined}
+                    data-tone={rowTone?.(row.original)}
+                    className={cn(
+                        'group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40',
+                        'data-[tone=selected]:bg-emerald-50 data-[tone=warning]:bg-amber-50 dark:data-[tone=selected]:bg-emerald-950 dark:data-[tone=warning]:bg-amber-950',
+                        // An expanded row joins the panel under it.
+                        sub != null && 'border-b-0 bg-muted/40',
+                    )}
+                >
+                    {row.getAllCells().map((cell, index) => (
+                        <TableCell
+                            key={cell.id}
+                            {...stickyProps(cell.column.id, STICKY_CELL)}
+                            className={cn(
+                                'py-3',
+                                // Left accent bar on hover / focus / expanded (first cell).
+                                index === 0 &&
+                                    'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=warning]/row:before:bg-amber-500',
+                                stickyProps(cell.column.id, STICKY_CELL)
+                                    .className,
+                            )}
+                        >
+                            <t.FlexRender cell={cell} />
+                        </TableCell>
+                    ))}
+                </TableRow>
+                {sub != null && (
+                    <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={columns.length} className="p-0">
+                            {sub}
+                        </TableCell>
+                    </TableRow>
+                )}
+            </Fragment>
+        );
+    };
 
     const { meta } = rows;
     const hasFilters = Object.values(state.filter).some((v) => v !== '');
@@ -381,60 +454,33 @@ export function DataTable<T extends RowData>({
                             loading ? 'opacity-60 transition-opacity' : ''
                         }
                     >
+                        {pinned.length > 0 && (
+                            <>
+                                <TableRow className="hover:bg-transparent">
+                                    <TableCell
+                                        colSpan={columns.length}
+                                        className="bg-emerald-50 p-0 dark:bg-emerald-900/20"
+                                    >
+                                        <div className="sticky left-0 w-[100cqw] px-4 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                            {pinnedLabel}
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                                {pinnedTable
+                                    .getRowModel()
+                                    .rows.map((row) =>
+                                        bodyRow(
+                                            pinnedTable as unknown as typeof table,
+                                            row as BodyRow,
+                                            'pin-',
+                                        ),
+                                    )}
+                            </>
+                        )}
                         {table.getRowModel().rows.length > 0 ? (
-                            table.getRowModel().rows.map((row) => {
-                                const sub = renderSubRow?.(row.original);
-
-                                return (
-                                    <Fragment key={row.id}>
-                                        <TableRow
-                                            data-open={sub != null || undefined}
-                                            className={cn(
-                                                'group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40',
-                                                // An expanded row joins the panel under it.
-                                                sub != null &&
-                                                    'border-b-0 bg-muted/40',
-                                            )}
-                                        >
-                                            {row
-                                                .getAllCells()
-                                                .map((cell, index) => (
-                                                    <TableCell
-                                                        key={cell.id}
-                                                        {...stickyProps(
-                                                            cell.column.id,
-                                                            STICKY_CELL,
-                                                        )}
-                                                        className={cn(
-                                                            'py-3',
-                                                            // Left accent bar on hover / focus / expanded (first cell).
-                                                            index === 0 &&
-                                                                'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100',
-                                                            stickyProps(
-                                                                cell.column.id,
-                                                                STICKY_CELL,
-                                                            ).className,
-                                                        )}
-                                                    >
-                                                        <table.FlexRender
-                                                            cell={cell}
-                                                        />
-                                                    </TableCell>
-                                                ))}
-                                        </TableRow>
-                                        {sub != null && (
-                                            <TableRow className="hover:bg-transparent">
-                                                <TableCell
-                                                    colSpan={columns.length}
-                                                    className="p-0"
-                                                >
-                                                    {sub}
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </Fragment>
-                                );
-                            })
+                            table
+                                .getRowModel()
+                                .rows.map((row) => bodyRow(table, row))
                         ) : (
                             <TableRow>
                                 <TableCell
