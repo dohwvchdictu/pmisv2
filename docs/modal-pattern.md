@@ -94,6 +94,12 @@ Any list can show the Procurements View Details modal over itself:
   open modal's `DialogContent` (pass it down as a `prModal` node); `PrLink`
   takes an optional `onOpen` and keeps the new-tab link without it.
 
+- **PMR (CAT A / B)** (2026-12-14) also uses it (`?pr=`), from the PR Number
+  chip of a read-only report on `DataTable` (`reportDataColumns(columns, tone,
+  onOpenPr)` in `components/pmis/report-table.tsx`). Reports have no create /
+  edit / row actions, so only the PR modal applies. Its rows carry `proc_id`
+  (the link) and `row_key` (unique per row: a Per Item PR has several).
+
 ## 2d. A choice before the modal, and a picker inside it (Schedule for Procurement)
 
 - **Choice first** (Per Lot / Per Item): keep the small choice dialog; its

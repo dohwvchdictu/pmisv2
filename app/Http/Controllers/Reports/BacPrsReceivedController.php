@@ -14,10 +14,11 @@ use App\Models\Remarks;
 use App\Models\User;
 use App\Queries\BacPrsReceivedIndexQuery;
 use App\Support\DataTable;
+use App\Support\ProcurementViewData;
 use App\Support\QueuedExports;
 use App\Support\Reports\BacPrsReceived;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,7 +45,10 @@ class BacPrsReceivedController extends Controller
         $context = BacPrsReceived::context($procurements);
         $rows = [];
         foreach ($procurements as $p) {
-            array_push($rows, ...BacPrsReceived::pageRows($p, $context, $category));
+            foreach (BacPrsReceived::pageRows($p, $context, $category) as $i => $row) {
+                // The PR behind the row (its link) and a key unique per row (CAT B: a row per item).
+                $rows[] = [...$row, 'proc_id' => (string) $p->procID, 'row_key' => $p->procID.'#'.$i];
+            }
         }
 
         // CAT B pages by PR but counts rows (a Per Item PR is a row per item), in SQL.
@@ -61,28 +65,37 @@ class BacPrsReceivedController extends Controller
         return Inertia::render('reports/bac-prs-received', [
             'category' => $category,
             'columns' => BacPrsReceived::columns(),
+            // The shape DataTable reads (docs/modal-pattern.md); CAT B counts rows.
             'rows' => [
                 'data' => $rows,
-                'current_page' => $page->currentPage(),
-                'last_page' => $page->lastPage(),
-                'from' => $counts['from'] ?? $page->firstItem(),
-                'to' => $counts['to'] ?? $page->lastItem(),
-                'total' => $counts['total'] ?? $page->total(),
+                'links' => ['first' => null, 'last' => null, 'prev' => null, 'next' => null],
+                'meta' => [
+                    'current_page' => $page->currentPage(),
+                    'from' => $counts['from'] ?? $page->firstItem(),
+                    'last_page' => $page->lastPage(),
+                    'path' => $request->url(),
+                    'per_page' => $perPage,
+                    'to' => $counts['to'] ?? $page->lastItem(),
+                    'total' => $counts['total'] ?? $page->total(),
+                ],
             ],
+            'table' => $this->table($request, $filters),
+            // A PR number opens the Procurements View Details modal (?pr=procID, view_procurement).
+            ...ProcurementViewData::modalProps($request, 'pr'),
             'filters' => [...$filters, 'per_page' => $perPage],
             'options' => Inertia::once(fn (): array => [
                 'clusters' => ClusterCommittee::query()->orderBy('clustercommittee')->get()
-                    ->map(fn (ClusterCommittee $c): array => ['value' => $c->id, 'label' => (string) $c->clustercommittee])->all(),
+                    ->map(fn (ClusterCommittee $c): array => ['value' => (string) $c->id, 'label' => (string) $c->clustercommittee])->all(),
                 'stages' => ProcurementStage::query()->where('is_active', true)->orderBy('procurementstage')->get()
-                    ->map(fn (ProcurementStage $s): array => ['value' => $s->id, 'label' => (string) $s->procurementstage])->all(),
+                    ->map(fn (ProcurementStage $s): array => ['value' => (string) $s->id, 'label' => (string) $s->procurementstage])->all(),
                 'fund_sources' => FundSource::query()->orderBy('fundsources')->get()
-                    ->map(fn (FundSource $f): array => ['value' => $f->id, 'label' => (string) $f->fundsources])->all(),
+                    ->map(fn (FundSource $f): array => ['value' => (string) $f->id, 'label' => (string) $f->fundsources])->all(),
                 'fund_source_groups' => FundSourceGroup::query()->where('is_active', true)->orderBy('name')->get()
-                    ->map(fn (FundSourceGroup $g): array => ['value' => $g->id, 'label' => (string) $g->name])->all(),
+                    ->map(fn (FundSourceGroup $g): array => ['value' => (string) $g->id, 'label' => (string) $g->name])->all(),
                 'modes' => ModeOfProcurement::query()->orderBy('id')->get()
-                    ->map(fn (ModeOfProcurement $m): array => ['value' => $m->id, 'label' => (string) $m->modeofprocurements])->all(),
+                    ->map(fn (ModeOfProcurement $m): array => ['value' => (string) $m->id, 'label' => (string) $m->modeofprocurements])->all(),
                 'remarks' => Remarks::query()->where('is_active', true)->orderBy('remarks')->get()
-                    ->map(fn (Remarks $r): array => ['value' => $r->id, 'label' => (string) $r->remarks])->all(),
+                    ->map(fn (Remarks $r): array => ['value' => (string) $r->id, 'label' => (string) $r->remarks])->all(),
             ]),
         ]);
     }
@@ -91,7 +104,7 @@ class BacPrsReceivedController extends Controller
      * v1 exportToExcel(), in the background: the file is listed on the
      * Exports page, which downloads it when it is ready.
      */
-    public function store(Request $request, #[CurrentUser] User $user): RedirectResponse
+    public function store(Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $filters = $this->filters($request);
         $from = $filters['from'];
@@ -112,7 +125,28 @@ class BacPrsReceivedController extends Controller
             makeExport: fn (int $exportId): BacPrsReceivedExport => new BacPrsReceivedExport($exportId, $filters),
         );
 
-        return to_route('exports.index', ['new' => $export->id]);
+        // The report page waits for its own file (a loading overlay, then the
+        // download); there is no Exports page.
+        return response()->json(['id' => $export->id]);
+    }
+
+    /**
+     * The table state the toolbar reads: the filters in effect as filter[...] strings (no sort: v1 had none).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{filter: array<string, string>, sort: null, per_page: int, per_page_options: list<int>}
+     */
+    private function table(Request $request, array $filters): array
+    {
+        $state = DataTable::state($request, '', self::PER_PAGE, 10);
+        unset($filters['category']);
+
+        return [
+            'filter' => array_map(strval(...), array_filter($filters, fn (mixed $v): bool => $v !== null && $v !== '')),
+            'sort' => null,
+            'per_page' => $state['per_page'],
+            'per_page_options' => $state['per_page_options'],
+        ];
     }
 
     /**
@@ -120,16 +154,18 @@ class BacPrsReceivedController extends Controller
      */
     private function filters(Request $request): array
     {
-        $id = fn (string $key): ?int => $request->integer($key) > 0 ? $request->integer($key) : null;
-        $date = function (string $key) use ($request): ?string {
-            $value = $request->string($key)->toString();
+        // The page sends filter[...]; the export (and v1's links) send them flat.
+        $input = fn (string $key): mixed => $request->input('filter.'.$key, $request->input($key));
+        $id = fn (string $key): ?int => is_numeric($input($key)) && (int) $input($key) > 0 ? (int) $input($key) : null;
+        $date = function (string $key) use ($input): ?string {
+            $value = is_string($input($key)) ? $input($key) : '';
 
             return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? $value : null;
         };
 
         return [
             'category' => $request->route('category') === 'B' ? 'B' : 'A',
-            'search' => trim($request->string('search')->toString()),
+            'search' => is_string($input('search')) ? trim($input('search')) : '',
             'from' => $date('from'),
             'to' => $date('to'),
             'mode' => $id('mode'),

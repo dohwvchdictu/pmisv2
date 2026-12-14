@@ -148,7 +148,7 @@ kept for the policies.
     - v1's 30-second auto refresh and Refresh button are kept; v1's separate
       view page (`/audits/{id}`) opens the details modal.
     - **No Excel export** on Users, as in v1. The v2 starter export was removed;
-      the background-export feature (`/exports`) stays for later reports.
+      the background-export feature stays for later reports (its `/exports` page was removed 2026-12-14: see Reports).
 
 ## Procurements (Phase 5)
 
@@ -363,8 +363,11 @@ kept for the policies.
       rounded bottom corners (the old layout left them square).
 - **Reports (Phase 8)**:
     - **Exports run in the background**: v1 built the Excel file while the
-      user waited. v2 queues it, opens the Exports page and downloads the
-      file as soon as it is ready. The queue worker needs about 200 MB for the
+      user waited. v2 queues it; the report page shows a loading overlay
+      ("Preparing your export", with Hide) and downloads the file as soon as it
+      is ready (changed, user, 2026-12-14: it used to redirect to an Exports
+      page; that page and `/exports` are gone; `GET /exports/{id}/status` and
+      `/download` remain, owner only). The queue worker needs about 200 MB for the
       largest file (PMR CAT A, a full year): run it with
       `php -d memory_limit=512M artisan queue:work --memory=512`.
     - **PMR CAT A**: the page reads the mode of Per Lot PRs only (a Per Item
@@ -373,6 +376,39 @@ kept for the policies.
     - **PMR CAT B and PR's Received CAT B**: paged by PR, but a Per Item PR is
       shown as one row per item. v1 loaded every PR of the report on every page
       to count rows; v2 counts them in SQL.
+    - **Changed (user, 2026-12-14): PMR (CAT A and B) list UI rework**
+      (page body only; same 71 columns, filters, page sizes, permission and
+      background export). Full-width page with the shared list look (search,
+      Filters button with chips and Clear all, pinned PR Number column,
+      bottom pager); Year is a box in the toolbar and Export sits at the
+      right. Filters travel as `filter[...]` (v1's flat `?year=&mode=` links and
+      the export request still work). No sorting (v1 had none). A PR number
+      opens the Procurements View Details modal over the report
+      (`?pr=procID`, needs `view_procurement`; without it the chip is plain;
+      v1 had no link). A CAT B item row opens its PR. A row menu / row-detail
+      modal was tried and removed: the report has no actions beyond filter and
+      Export. Tests: `PmrTest` (`filter[...]` params, the `?pr=` modal). The
+      shared pieces (`reportDataColumns()` in `report-table.tsx`) are for the
+      other reports.
+    - **Changed (user, 2026-12-14): PR's Received (CAT A / B) list UI rework**
+      (same columns, filters, page sizes, permission, export). Same list look
+      as PMR: full width, search, a Date received from–to pair, the Filters
+      panel (Cluster, PR Stage, Fund Source, Fund Source Group, Current Mode,
+      Remarks) with chips, pinned PR Number, Export at the right. Filters
+      travel as `filter[...]` (flat v1 links still work); a PR number opens
+      the Procurements View Details modal (`?pr=`, `view_procurement`; v1
+      opened a new tab).
+    - **Changed (user, 2026-12-14): Procurement Status UI rework** (same
+      data, totals, summary, filters and export). Full width; the toolbar
+      matches the lists (search, Year, Quarter, the Filters panel with chips
+      for PMO/End-User, Source of Funds and Category, Export). The two tables
+      keep their grouped headers and pagers (a DataTable can't draw them); the
+      Code (PAP) column is pinned and a Code (PAP) opens the Procurements View
+      Details modal (`?pr=`, `view_procurement`; v1 opened a new tab).
+      The filters stay flat in the URL (names, not ids).
+    - **Changed (user, 2026-12-14): every report's Export waits on the page**
+      (see Exports above): the same overlay for PMR, PR's Received and
+      Procurement Status.
     - **PR's Received CAT B, IB No of Per Lot PRs, FIXED**: v1's page looked
       up the bid schedule by the mode's uid alone (not unique across PRs), so
       it could show another PR's IB No. v2 matches PR and uid, as v1's export

@@ -3,8 +3,8 @@
 use App\Http\Controllers\Auth\LoginPageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeePhotoController;
-use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExportDownloadController;
+use App\Http\Controllers\ExportStatusController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -17,7 +17,7 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth'])->group(function (): void {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('user/photo', EmployeePhotoController::class)->name('user.photo');
-    Route::get('exports', [ExportController::class, 'index'])->name('exports.index');
+    Route::get('exports/{export}/status', ExportStatusController::class)->name('exports.status');
     Route::get('exports/{export}/download', ExportDownloadController::class)->name('exports.download');
 });
 

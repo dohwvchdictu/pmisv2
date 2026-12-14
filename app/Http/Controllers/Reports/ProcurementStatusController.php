@@ -10,10 +10,11 @@ use App\Models\FundSource;
 use App\Models\Procurement;
 use App\Models\User;
 use App\Queries\ProcurementStatusIndexQuery;
+use App\Support\ProcurementViewData;
 use App\Support\QueuedExports;
 use App\Support\Reports\ProcurementStatus;
 use Illuminate\Container\Attributes\CurrentUser;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
@@ -38,6 +39,8 @@ class ProcurementStatusController extends Controller
             ->paginate($perPage('ongoing_per_page'), ['*'], 'ongoing_page')->withQueryString();
 
         return Inertia::render('reports/procurement-status', [
+            // A Code (PAP) opens the Procurements View Details modal (?pr=procID, view_procurement).
+            ...ProcurementViewData::modalProps($request, 'pr'),
             'completed' => $this->section($completed, true),
             'ongoing' => $this->section($ongoing, false),
             // Over every matching record, so loaded after the page (v1 computeTotals()).
@@ -61,7 +64,7 @@ class ProcurementStatusController extends Controller
      * v1 exportToExcel(), in the background: the file is listed on the
      * Exports page, which downloads it when it is ready.
      */
-    public function store(Request $request, #[CurrentUser] User $user): RedirectResponse
+    public function store(Request $request, #[CurrentUser] User $user): JsonResponse
     {
         $filters = $this->filters($request);
 
@@ -74,7 +77,9 @@ class ProcurementStatusController extends Controller
             export: new ProcurementStatusExport($filters),
         );
 
-        return to_route('exports.index', ['new' => $export->id]);
+        // The report page waits for its own file (a loading overlay, then the
+        // download); there is no Exports page.
+        return response()->json(['id' => $export->id]);
     }
 
     /**

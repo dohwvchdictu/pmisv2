@@ -105,7 +105,7 @@ class PmrTest extends TestCase
                 ->component('reports/pmr')
                 ->where('category', 'A')
                 ->has('columns', 71)
-                ->where('rows.total', 2)
+                ->where('rows.meta.total', 2)
                 ->where('rows.data.0.pr_number', '2026-0001')
                 // The page shows "Multiple" for a Per Item PR, as v1.
                 ->where('rows.data.0.mode', 'Multiple')
@@ -132,7 +132,7 @@ class PmrTest extends TestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('category', 'B')
                 // Paged by PR (2), shown as 3 rows.
-                ->where('rows.total', 2)
+                ->where('rows.meta.total', 2)
                 ->has('rows.data', 3)
                 ->where('rows.data.0.bac', 'SBAC')
                 ->where('rows.data.0.ib_number', 'IB-1')
@@ -151,7 +151,7 @@ class PmrTest extends TestCase
         // CAT B's mode filter also matches an item's latest mode.
         $this->actingAs($this->user)
             ->get('/reports/pmr-cat-b?year=2026&mode=7')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('rows.total', 1)->where('rows.data.0.pr_number', '2026-0011'));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('rows.meta.total', 1)->where('rows.data.0.pr_number', '2026-0011'));
     }
 
     public function test_filters(): void
@@ -161,10 +161,62 @@ class PmrTest extends TestCase
 
         $get = fn (string $q) => $this->actingAs($this->user)->get('/reports/pmr-cat-a?year=2026&'.$q);
 
-        $get('search=dental')->assertInertia(fn (Assert $page): Assert => $page->where('rows.total', 1)->where('rows.data.0.pr_number', '2026-0005'));
+        $get('search=dental')->assertInertia(fn (Assert $page): Assert => $page->where('rows.meta.total', 1)->where('rows.data.0.pr_number', '2026-0005'));
         // The latest mode only: 2026-0002 started as SVP (7) and is now bidding (2).
-        $get('mode=2')->assertInertia(fn (Assert $page): Assert => $page->where('rows.total', 1));
-        $get('mode=7')->assertInertia(fn (Assert $page): Assert => $page->where('rows.total', 0));
+        $get('mode=2')->assertInertia(fn (Assert $page): Assert => $page->where('rows.meta.total', 1));
+        $get('mode=7')->assertInertia(fn (Assert $page): Assert => $page->where('rows.meta.total', 0));
+    }
+
+    public function test_the_list_page_filters_arrive_as_filter_params_and_rows_carry_their_pr(): void
+    {
+        $pr = $this->biddingPr('2026-0002');
+        Procurement::factory()->create(['pr_number' => '2026-0005', 'category_id' => $this->catA->id, 'procurement_program_project' => 'Dental supplies']);
+
+        $this->actingAs($this->user)
+            ->get('/reports/pmr-cat-a?filter[year]=2026&filter[search]=dental')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('rows.meta.total', 1)
+                ->where('rows.data.0.pr_number', '2026-0005')
+                ->where('table.filter', ['search' => 'dental', 'year' => '2026'])
+                ->where('table.sort', null));
+
+        // No filters in the URL: nothing is "applied" (the year defaults).
+        $this->actingAs($this->user)
+            ->get('/reports/pmr-cat-a')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('table.filter', []));
+
+        $this->actingAs($this->user)
+            ->get('/reports/pmr-cat-a?filter[year]=2026&filter[mode]=2')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('rows.meta.total', 1)
+                ->where('rows.data.0.proc_id', (string) $pr->procID)
+                ->where('rows.data.0.row_key', $pr->procID.'#0'));
+    }
+
+    public function test_the_pr_number_opens_the_procurements_view_details_modal(): void
+    {
+        $id = $this->biddingPr('2026-0002')->procID;
+
+        $this->actingAs($this->user)
+            ->get('/reports/pmr-cat-a?filter[year]=2026')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('details', null)->missing('stageHistory'));
+
+        // Same permission as the Procurements view (view_procurement).
+        $this->actingAs($this->user)->get("/reports/pmr-cat-a?filter[year]=2026&pr={$id}")->assertForbidden();
+
+        $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->actingAs($this->user)
+            ->get("/reports/pmr-cat-a?filter[year]=2026&pr={$id}&history=lot")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('reports/pmr')
+                ->where('details.procID', (string) $id)
+                ->where('details.pr_number', '2026-0002')
+                ->has('details.steps')
+                // The report stays under it.
+                ->where('rows.meta.total', 1)
+                ->reloadOnly('stageHistory', fn (Assert $reload): Assert => $reload->has('stageHistory')));
+
+        $this->actingAs($this->user)->get('/reports/pmr-cat-a?pr=NOPE')->assertNotFound();
     }
 
     public function test_cat_a_export_runs_in_the_background_with_v1s_columns(): void
@@ -173,7 +225,7 @@ class PmrTest extends TestCase
 
         $this->actingAs($this->user)
             ->post('/reports/pmr-cat-a/export', ['year' => 2026])
-            ->assertRedirect('/exports?new='.Export::query()->value('id'));
+            ->assertExactJson(['id' => Export::query()->value('id')]);
 
         // QUEUE_CONNECTION=sync in tests: the file is already written.
         $export = Export::query()->sole();

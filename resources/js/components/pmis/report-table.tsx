@@ -1,5 +1,7 @@
 import { FileText } from 'lucide-react';
+import type { DataTableColumn } from '@/components/data-table';
 import { StatusBadge } from '@/components/pmis/status-badge';
+import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 
 /**
@@ -98,15 +100,22 @@ const TONE = {
     },
 } as const;
 
-function Cell({
+export function Cell({
     column,
     value,
     tone,
+    procID,
+    onOpenPr,
 }: {
     column: ReportColumn;
     value: ReportValue;
     tone: ReportTone;
+    /** The PR behind the row; makes a PR number a link. */
+    procID?: string | null;
+    /** Opens its View Details modal over the page (without it: a new tab). */
+    onOpenPr?: (procID: string) => void;
 }) {
+    const canViewPr = useCan()('view_procurement');
     const text = value === null || value === false ? '' : String(value);
     const chip =
         'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs whitespace-nowrap';
@@ -164,17 +173,43 @@ function Cell({
                     {text}
                 </div>
             );
-        case 'pr':
-            return (
-                <span
-                    className={cn(
-                        'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-bold whitespace-nowrap',
-                        TONE[tone].chip,
-                    )}
+        case 'pr': {
+            const chipClass = cn(
+                'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-bold whitespace-nowrap',
+                TONE[tone].chip,
+            );
+
+            // A PR link needs view_procurement; without it, a plain chip.
+            return procID && canViewPr ? (
+                <a
+                    href={`/procurements/${procID}/view`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="View the PR's details"
+                    onClick={(e) => {
+                        // Ctrl / Cmd / middle-click still open a new tab.
+                        if (
+                            !onOpenPr ||
+                            e.button !== 0 ||
+                            e.ctrlKey ||
+                            e.metaKey ||
+                            e.shiftKey ||
+                            e.altKey
+                        ) {
+                            return;
+                        }
+
+                        e.preventDefault();
+                        onOpenPr(procID);
+                    }}
+                    className={cn(chipClass, 'hover:underline')}
                 >
                     {text}
-                </span>
+                </a>
+            ) : (
+                <span className={chipClass}>{text}</span>
             );
+        }
         case 'money':
             return typeof value === 'number' ? (
                 <span className="inline-flex items-baseline gap-0.5 font-bold whitespace-nowrap">
@@ -243,6 +278,43 @@ const width = (column: ReportColumn) =>
             column.kind === 'mode'
           ? 'min-w-48'
           : 'min-w-28';
+
+/**
+ * A server `ReportColumn[]` as DataTable columns (the list-page look): each
+ * cell is drawn by <Cell>, money is right-aligned and the width follows the
+ * column's kind. The page pins a column with DataTable's `stickyColumns`.
+ */
+export function reportDataColumns(
+    columns: ReportColumn[],
+    tone: ReportTone = 'emerald',
+    onOpenPr?: (procID: string) => void,
+): DataTableColumn<ReportRow>[] {
+    return columns.map((c) => ({
+        id: c.key,
+        header: c.label,
+        cell: ({ row }) => (
+            <div
+                className={cn(
+                    width(c),
+                    align(c.kind),
+                    c.kind === 'text' && 'whitespace-nowrap',
+                )}
+            >
+                <Cell
+                    column={c}
+                    value={row.original[c.key] ?? null}
+                    tone={tone}
+                    procID={
+                        row.original.proc_id === undefined
+                            ? null
+                            : String(row.original.proc_id)
+                    }
+                    onOpenPr={onOpenPr}
+                />
+            </div>
+        ),
+    }));
+}
 
 /**
  * A wide v1 report table: sticky header and PR column, zebra rows, every

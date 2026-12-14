@@ -1,12 +1,20 @@
 import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
-import type { SelectOption } from '@/components/pmis/forms/pmis-select';
-import { PmisSearchableSelect } from '@/components/pmis/forms/pmis-select';
-import { FilterField, ReportFrame } from '@/components/pmis/report-frame';
+import { FileSpreadsheet } from 'lucide-react';
+import { DataTable } from '@/components/data-table';
+import { useReportExport } from '@/components/pmis/export-progress-dialog';
+import type { FilterField, FilterOption } from '@/components/pmis/filter-panel';
+import { FilterPanel } from '@/components/pmis/filter-panel';
+import { PageHeader } from '@/components/pmis/page-header';
+import type {
+    HistoryRow,
+    ViewData,
+} from '@/components/pmis/procurement/procurement-details';
+import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import type { ReportColumn, ReportRow } from '@/components/pmis/report-table';
-import { ReportTable } from '@/components/pmis/report-table';
-import type { Page } from '@/components/pmis/server-pager';
-import { ServerPager } from '@/components/pmis/server-pager';
+import { reportDataColumns } from '@/components/pmis/report-table';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import type { Paginated, TableState } from '@/types';
 
 type Filters = {
     search: string;
@@ -21,19 +29,16 @@ type Filters = {
     per_page: number;
 };
 
-type SelectKey =
-    | 'cluster'
-    | 'stage'
-    | 'fund_source'
-    | 'fund_source_group'
-    | 'mode'
-    | 'remark';
-
 type Props = {
     category: 'A' | 'B';
     columns: ReportColumn[];
-    rows: Page<ReportRow>;
+    rows: Paginated<ReportRow>;
+    table: TableState;
     filters: Filters;
+    /** The Procurements View Details modal, while the URL has ?pr=procID. */
+    details: ViewData | null;
+    /** Its stage history, loaded on demand (?history=lot|prItemID). */
+    stageHistory?: HistoryRow[];
     options: Record<
         | 'clusters'
         | 'stages'
@@ -41,145 +46,203 @@ type Props = {
         | 'fund_source_groups'
         | 'modes'
         | 'remarks',
-        SelectOption[]
+        FilterOption[]
     >;
 };
 
+const ONLY = ['rows', 'table', 'filters'];
+
 const DATE =
-    'w-36 rounded-lg border border-border bg-card px-2.5 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+    'h-10 w-36 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+
+/** The current query without the PR modal's params. */
+function queryWithout(...drop: string[]): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+
+    for (const key of drop) {
+        delete query[key];
+    }
+
+    return query;
+}
+
+/** Open a PR's View Details modal: ?pr=procID, fetching only its props. */
+function openPr(procID: string): void {
+    router.get(
+        window.location.pathname,
+        { ...queryWithout('pr', 'history'), pr: procID },
+        {
+            only: ['details', 'stageHistory'],
+            preserveState: true,
+            preserveScroll: true,
+        },
+    );
+}
+
+/** Close it: drop ?pr= and ?history= (replacing the history entry). */
+function closePr(): void {
+    router.get(window.location.pathname, queryWithout('pr', 'history'), {
+        only: ['details', 'stageHistory'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 /** v1 BacPrsReceivedPage / BacPrsReceivedBPage: PR's Received (Category A / B) Report. */
 export default function BacPrsReceived({
     category,
     columns,
     rows,
+    table,
     filters,
+    details,
+    stageHistory,
     options,
 }: Props) {
-    const url = `/reports/bac/prs-received${category === 'B' ? '-b' : ''}`;
-    const [exporting, setExporting] = useState(false);
+    const { exporting, start, dialog } = useReportExport(
+        `/reports/bac/prs-received${category === 'B' ? '-b' : ''}/export`,
+        `PR's Received (CAT ${category})`,
+    );
 
-    const visit = (changes: Partial<Filters> & { page?: number }) =>
-        router.get(url, clean({ ...filters, page: 1, ...changes }), {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
-
+    // The export takes the filters flat, as v1's did.
     const exportExcel = () =>
-        router.post(`${url}/export`, clean(filters), {
-            onStart: () => setExporting(true),
-            onFinish: () => setExporting(false),
-        });
+        start(
+            Object.fromEntries(
+                Object.entries(filters).filter(
+                    ([k, v]) =>
+                        k !== 'per_page' &&
+                        v !== null &&
+                        v !== undefined &&
+                        v !== '',
+                ),
+            ) as Record<string, string | number>,
+        );
 
-    const selects: [SelectKey, string, SelectOption[]][] = [
-        ['cluster', 'Unit / Cluster', options.clusters],
-        ['stage', 'PR Stage', options.stages],
-        ['fund_source', 'Fund Source', options.fund_sources],
-        ['fund_source_group', 'Fund Source Group', options.fund_source_groups],
-        ['mode', 'Current Mode', options.modes],
-        ['remark', 'Remarks', options.remarks],
+    const fields: FilterField[] = [
+        {
+            key: 'cluster',
+            label: 'Unit / Cluster',
+            type: 'select',
+            options: options.clusters,
+        },
+        {
+            key: 'stage',
+            label: 'PR Stage',
+            type: 'select',
+            options: options.stages,
+        },
+        {
+            key: 'fund_source',
+            label: 'Fund Source',
+            type: 'select',
+            options: options.fund_sources,
+        },
+        {
+            key: 'fund_source_group',
+            label: 'Fund Source Group',
+            type: 'select',
+            options: options.fund_source_groups,
+        },
+        {
+            key: 'mode',
+            label: 'Current Mode',
+            type: 'select',
+            options: options.modes,
+        },
+        {
+            key: 'remark',
+            label: 'Remarks',
+            type: 'select',
+            options: options.remarks,
+        },
     ];
-    const filtersActive = selects.some(([key]) => filters[key] !== null);
-    const id = (v: string | number | null) =>
-        v === null || v === '' ? null : Number(v);
 
     return (
         <>
             <Head title={`PR's Received (${category})`} />
-            <ReportFrame
-                title={`PR's Received (Category ${category}) Report`}
-                onExport={exportExcel}
-                exporting={exporting}
-                search={filters.search}
-                onSearch={(search) => visit({ search })}
-                searchPlaceholder="Search PR Number or Program/Project..."
-                toolbar={
-                    <div className="shrink-0">
-                        <span className="mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-                            Date Received
-                        </span>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            From
-                            <input
-                                type="date"
-                                aria-label="Date received from"
-                                value={filters.from ?? ''}
-                                onChange={(e) =>
-                                    visit({ from: e.target.value || null })
-                                }
-                                className={DATE}
-                            />
-                            To
-                            <input
-                                type="date"
-                                aria-label="Date received to"
-                                value={filters.to ?? ''}
-                                onChange={(e) =>
-                                    visit({ to: e.target.value || null })
-                                }
-                                className={DATE}
-                            />
-                        </div>
-                    </div>
-                }
-                filtersActive={filtersActive}
-                canClear={
-                    filtersActive ||
-                    filters.search !== '' ||
-                    !!filters.from ||
-                    !!filters.to
-                }
-                onClear={() =>
-                    visit({
-                        search: '',
-                        from: null,
-                        to: null,
-                        ...Object.fromEntries(
-                            selects.map(([key]) => [key, null]),
-                        ),
-                    })
-                }
-                filterPanel={
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                        {selects.map(([key, label, list]) => (
-                            <FilterField key={key} label={label}>
-                                <PmisSearchableSelect
-                                    value={filters[key]}
-                                    onChange={(v) => visit({ [key]: id(v) })}
-                                    options={list}
-                                    placeholder="All"
+            <PageHeader fullWidth />
+            <div className="space-y-5">
+                <DataTable
+                    columns={reportDataColumns(
+                        columns,
+                        category === 'B' ? 'blue' : 'emerald',
+                        openPr,
+                    )}
+                    rows={rows}
+                    state={table}
+                    only={ONLY}
+                    searchPlaceholder="Search PR Number or Program/Project..."
+                    getRowId={(row) => String(row.row_key)}
+                    hasTitleRow={false}
+                    stickyColumns={{ pr_number: '0' }}
+                    rightAlignedColumns={columns
+                        .filter((c) => c.kind === 'money')
+                        .map((c) => c.key)}
+                    toolbar={(api) => (
+                        <>
+                            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                                Date received
+                                <input
+                                    type="date"
+                                    aria-label="Date received from"
+                                    value={filters.from ?? ''}
+                                    onChange={(e) =>
+                                        api.setFilter(
+                                            'from',
+                                            e.target.value || null,
+                                        )
+                                    }
+                                    className={DATE}
                                 />
-                            </FilterField>
-                        ))}
-                    </div>
-                }
-            >
-                <ReportTable
-                    columns={columns}
-                    rows={rows.data}
-                    empty="No PRs received found"
+                                to
+                                <input
+                                    type="date"
+                                    aria-label="Date received to"
+                                    value={filters.to ?? ''}
+                                    onChange={(e) =>
+                                        api.setFilter(
+                                            'to',
+                                            e.target.value || null,
+                                        )
+                                    }
+                                    className={DATE}
+                                />
+                            </div>
+                            <FilterPanel
+                                api={api}
+                                fields={fields}
+                                trailing={
+                                    <Button
+                                        onClick={exportExcel}
+                                        disabled={exporting}
+                                        className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    >
+                                        {exporting ? (
+                                            <Spinner />
+                                        ) : (
+                                            <FileSpreadsheet />
+                                        )}
+                                        Export
+                                    </Button>
+                                }
+                            />
+                        </>
+                    )}
                 />
-                <ServerPager
-                    page={rows}
-                    perPage={filters.per_page}
-                    options={[10, 25, 50, 100]}
-                    noun="records"
-                    onPage={(page) => visit({ page })}
-                    onPerPage={(per_page) => visit({ per_page })}
+            </div>
+
+            {dialog}
+
+            {details && (
+                <ProcurementDetailsDialog
+                    details={details}
+                    stageHistory={stageHistory}
+                    onClose={closePr}
                 />
-            </ReportFrame>
+            )}
         </>
     );
-}
-
-/** Drop empty filters from the query string. */
-function clean(
-    values: Record<string, unknown>,
-): Record<string, string | number> {
-    return Object.fromEntries(
-        Object.entries(values).filter(
-            ([, v]) => v !== null && v !== undefined && v !== '',
-        ),
-    ) as Record<string, string | number>;
 }

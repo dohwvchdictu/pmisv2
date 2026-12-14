@@ -9,7 +9,6 @@ use App\Support\QueuedExports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Testing\AssertableInertia as Assert;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -73,20 +72,18 @@ class ExportsTest extends TestCase
         $this->assertCount(3, $rows);
     }
 
-    public function test_exports_page_lists_only_the_users_own_exports(): void
+    public function test_status_is_for_the_owner_and_gives_the_download_when_ready(): void
     {
-        $mine = $this->makeExport($this->admin, Export::COMPLETED);
-        $this->makeExport(User::factory()->create(), Export::COMPLETED);
+        $ready = $this->makeExport($this->admin, Export::COMPLETED);
+        $busy = $this->makeExport($this->admin, Export::PROCESSING);
 
-        $this->actingAs($this->admin)
-            ->get(route('exports.index'))
+        $this->actingAs($this->admin)->getJson(route('exports.status', $ready))
             ->assertOk()
-            ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('exports/index')
-                ->has('exports', 1)
-                ->where('exports.0.id', $mine->id)
-                ->where('exports.0.status', 'completed'),
-            );
+            ->assertExactJson(['status' => 'completed', 'rows' => $ready->row_count, 'download' => route('exports.download', $ready)]);
+        $this->actingAs($this->admin)->getJson(route('exports.status', $busy))
+            ->assertOk()
+            ->assertExactJson(['status' => 'processing', 'rows' => $busy->row_count, 'download' => null]);
+        $this->actingAs(User::factory()->create())->getJson(route('exports.status', $ready))->assertForbidden();
     }
 
     public function test_owner_can_download_a_completed_export(): void

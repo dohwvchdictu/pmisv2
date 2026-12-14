@@ -1,8 +1,20 @@
 import { Head, router } from '@inertiajs/react';
-import { BarChart3, FileSpreadsheet, Filter, Search } from 'lucide-react';
+import { BarChart3, FileSpreadsheet } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { DataTableApi } from '@/components/data-table';
+import { useReportExport } from '@/components/pmis/export-progress-dialog';
+import type { FilterField } from '@/components/pmis/filter-panel';
+import { FilterPanel } from '@/components/pmis/filter-panel';
+import { PageHeader } from '@/components/pmis/page-header';
+import type {
+    HistoryRow,
+    ViewData,
+} from '@/components/pmis/procurement/procurement-details';
+import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
+import SearchInput from '@/components/pmis/search-input';
 import type { Page } from '@/components/pmis/server-pager';
 import { ServerPager } from '@/components/pmis/server-pager';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
@@ -50,6 +62,10 @@ type Props = {
     ongoing: Page<Row>;
     totals?: Totals;
     filters: Filters;
+    /** The Procurements View Details modal, while the URL has ?pr=procID. */
+    details: ViewData | null;
+    /** Its stage history, loaded on demand (?history=lot|prItemID). */
+    stageHistory?: HistoryRow[];
     quarterName: string;
     years: number[];
     options: {
@@ -90,9 +106,43 @@ const DATE_LABELS = [
 ];
 
 const SELECT =
-    'rounded-lg border border-border bg-card px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
-const LABEL =
-    'mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase';
+    'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+
+/** The current query without the PR modal's params. */
+function queryWithout(...drop: string[]): Record<string, string> {
+    const query = Object.fromEntries(
+        new URLSearchParams(window.location.search),
+    );
+
+    for (const key of drop) {
+        delete query[key];
+    }
+
+    return query;
+}
+
+/** Open a PR's View Details modal: ?pr=procID, fetching only its props. */
+function openPr(procID: string): void {
+    router.get(
+        window.location.pathname,
+        { ...queryWithout('pr', 'history'), pr: procID },
+        {
+            only: ['details', 'stageHistory'],
+            preserveState: true,
+            preserveScroll: true,
+        },
+    );
+}
+
+/** Close it: drop ?pr= and ?history= (replacing the history entry). */
+function closePr(): void {
+    router.get(window.location.pathname, queryWithout('pr', 'history'), {
+        only: ['details', 'stageHistory'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 const money = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
@@ -106,13 +156,15 @@ export default function ProcurementStatus({
     ongoing,
     totals,
     filters,
+    details,
+    stageHistory,
     quarterName,
     years,
     options,
 }: Props) {
-    const [exporting, setExporting] = useState(false);
-    const [showFilters, setShowFilters] = useState(
-        !!(filters.end_user || filters.fund_source || filters.category),
+    const { exporting, start, dialog } = useReportExport(
+        '/reports/bac/procurement-status/export',
+        'Procurement Status',
     );
     const [search, setSearch] = useState(filters.search);
     const sent = useRef(filters.search);
@@ -140,165 +192,123 @@ export default function ProcurementStatus({
         return () => window.clearTimeout(timer);
     }, [search]);
 
-    const exportExcel = () =>
-        router.post('/reports/bac/procurement-status/export', clean(filters), {
-            onStart: () => setExporting(true),
-            onFinish: () => setExporting(false),
-        });
+    const exportExcel = () => start(clean(filters));
+
+    // FilterPanel is written for DataTable's toolbar; this page has its own
+    // two tables, so it gets the same API over its flat query.
+    const filterApi: DataTableApi = {
+        state: {
+            filter: Object.fromEntries(
+                (['end_user', 'fund_source', 'category'] as const)
+                    .filter((k) => filters[k] !== '')
+                    .map((k) => [k, filters[k]]),
+            ),
+            sort: null,
+            per_page: filters.per_page,
+            per_page_options: [],
+        },
+        setFilter: (name, value) => visit({ [name]: value ?? '' }),
+        setFilters: (changes) =>
+            visit(
+                Object.fromEntries(
+                    Object.entries(changes).map(([k, v]) => [k, v ?? '']),
+                ),
+            ),
+        loading: false,
+    };
+    const asOptions = (list: string[]) =>
+        list.map((o) => ({ value: o, label: o }));
+    const fields: FilterField[] = [
+        {
+            key: 'end_user',
+            label: 'PMO/End-User',
+            type: 'select',
+            options: asOptions(options.end_users),
+        },
+        {
+            key: 'fund_source',
+            label: 'Source of Funds',
+            type: 'select',
+            options: asOptions(options.fund_sources),
+        },
+        {
+            key: 'category',
+            label: 'Category',
+            type: 'select',
+            options: asOptions(options.categories),
+        },
+    ];
 
     return (
         <>
             <Head title="Procurement Status Report" />
-            <div className="space-y-6">
-                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-sm dark:border-emerald-800">
-                    <div className="flex items-center justify-between gap-2 border-b border-border px-6 py-3">
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <BarChart3 className="size-6 text-emerald-600 dark:text-emerald-400" />
-                                <h1 className="text-lg font-bold text-foreground">
-                                    Procurement Status Report
-                                </h1>
-                            </div>
-                            <p className="mt-0.5 pl-8 text-xs text-muted-foreground">
-                                As of {quarterName} Quarter {filters.year} —
-                                DEPARTMENT OF HEALTH –WESTERN VISAYAS CENTER FOR
-                                HEALTH DEVELOPMENT
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={exportExcel}
-                            disabled={exporting}
-                            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {exporting ? (
-                                <Spinner className="size-4" />
-                            ) : (
-                                <FileSpreadsheet className="size-4" />
-                            )}
-                            Export
-                        </button>
+            <PageHeader fullWidth />
+            <div className="space-y-5">
+                <div>
+                    <div className="flex items-center gap-2">
+                        <BarChart3 className="size-6 text-emerald-600 dark:text-emerald-400" />
+                        <h1 className="text-lg font-bold text-foreground">
+                            Procurement Status Report
+                        </h1>
                     </div>
+                    <p className="mt-0.5 pl-8 text-xs text-muted-foreground">
+                        As of {quarterName} Quarter {filters.year} — DEPARTMENT
+                        OF HEALTH –WESTERN VISAYAS CENTER FOR HEALTH DEVELOPMENT
+                    </p>
+                </div>
 
-                    <div className="border-b border-border bg-muted/40 px-4 py-3">
-                        <div className="flex flex-wrap items-end gap-2">
-                            <label className="relative min-w-[180px] flex-1">
-                                <span className={LABEL}>Search</span>
-                                <Search className="pointer-events-none absolute bottom-2.5 left-3 size-4 text-muted-foreground" />
-                                <input
-                                    type="search"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="PR Number or Program/Project..."
-                                    className={cn(SELECT, 'w-full pl-9')}
-                                />
-                            </label>
-                            <label className="shrink-0">
-                                <span className={LABEL}>Year</span>
-                                <select
-                                    value={filters.year}
-                                    onChange={(e) =>
-                                        visit({ year: Number(e.target.value) })
-                                    }
-                                    className={SELECT}
-                                >
-                                    {years.map((y) => (
-                                        <option key={y} value={y}>
-                                            {y}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="shrink-0">
-                                <span className={LABEL}>Quarter</span>
-                                <select
-                                    value={filters.quarter}
-                                    onChange={(e) =>
-                                        visit({
-                                            quarter: Number(e.target.value),
-                                        })
-                                    }
-                                    className={SELECT}
-                                >
-                                    <option value={1}>
-                                        1st Quarter (Jan – Mar)
-                                    </option>
-                                    <option value={2}>
-                                        2nd Quarter (Apr – Jun)
-                                    </option>
-                                    <option value={3}>
-                                        3rd Quarter (Jul – Sep)
-                                    </option>
-                                    <option value={4}>
-                                        4th Quarter (Oct – Dec)
-                                    </option>
-                                </select>
-                            </label>
-                            <button
-                                type="button"
-                                onClick={() => setShowFilters((s) => !s)}
-                                aria-expanded={showFilters}
-                                aria-label={
-                                    showFilters
-                                        ? 'Hide filters'
-                                        : 'Show filters'
-                                }
-                                title={
-                                    showFilters
-                                        ? 'Hide Filters'
-                                        : 'Show Filters'
-                                }
-                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-emerald-300 bg-card text-emerald-600 hover:bg-emerald-50 dark:border-emerald-600 dark:text-emerald-400"
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2.5 shadow-xs">
+                    <SearchInput
+                        value={search}
+                        onChange={setSearch}
+                        placeholder="PR Number or Program/Project..."
+                        label="Search"
+                        className="w-full flex-1 sm:max-w-md"
+                    />
+                    <select
+                        aria-label="Year"
+                        value={filters.year}
+                        onChange={(e) =>
+                            visit({ year: Number(e.target.value) })
+                        }
+                        className={SELECT}
+                    >
+                        {years.map((y) => (
+                            <option key={y} value={y}>
+                                {y}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        aria-label="Quarter"
+                        value={filters.quarter}
+                        onChange={(e) =>
+                            visit({ quarter: Number(e.target.value) })
+                        }
+                        className={SELECT}
+                    >
+                        <option value={1}>1st Quarter (Jan – Mar)</option>
+                        <option value={2}>2nd Quarter (Apr – Jun)</option>
+                        <option value={3}>3rd Quarter (Jul – Sep)</option>
+                        <option value={4}>4th Quarter (Oct – Dec)</option>
+                    </select>
+                    <FilterPanel
+                        api={filterApi}
+                        fields={fields}
+                        trailing={
+                            <Button
+                                onClick={exportExcel}
+                                disabled={exporting}
+                                className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
-                                <Filter className="size-5" />
-                            </button>
-                        </div>
-                        {showFilters && (
-                            <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
-                                {(
-                                    [
-                                        [
-                                            'end_user',
-                                            'PMO/End-User',
-                                            'All PMO/End-Users',
-                                            options.end_users,
-                                        ],
-                                        [
-                                            'fund_source',
-                                            'Source of Funds',
-                                            'All Sources',
-                                            options.fund_sources,
-                                        ],
-                                        [
-                                            'category',
-                                            'Category',
-                                            'All Categories',
-                                            options.categories,
-                                        ],
-                                    ] as const
-                                ).map(([key, label, all, list]) => (
-                                    <label key={key} className="shrink-0">
-                                        <span className={LABEL}>{label}</span>
-                                        <select
-                                            value={filters[key]}
-                                            onChange={(e) =>
-                                                visit({ [key]: e.target.value })
-                                            }
-                                            className={cn(SELECT, 'max-w-72')}
-                                        >
-                                            <option value="">{all}</option>
-                                            {list.map((o) => (
-                                                <option key={o} value={o}>
-                                                    {o}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                                {exporting ? <Spinner /> : <FileSpreadsheet />}
+                                Export
+                            </Button>
+                        }
+                    />
+                </div>
 
+                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-sm dark:border-emerald-800">
                     <StatusTable
                         rows={completed.data}
                         title="COMPLETED PROCUREMENT ACTIVITIES"
@@ -391,6 +401,14 @@ export default function ProcurementStatus({
 
                 <Summary totals={totals} />
             </div>
+            {dialog}
+            {details && (
+                <ProcurementDetailsDialog
+                    details={details}
+                    stageHistory={stageHistory}
+                    onClose={closePr}
+                />
+            )}
         </>
     );
 }
@@ -432,7 +450,10 @@ function StatusTable({
                             rowSpan={2}
                             className={cn(
                                 head,
-                                'min-w-[90px] whitespace-nowrap',
+                                'sticky left-0 z-20 min-w-[90px] whitespace-nowrap',
+                                tone === 'emerald'
+                                    ? 'bg-emerald-600'
+                                    : 'bg-amber-600',
                             )}
                         >
                             Code (PAP)
@@ -517,7 +538,7 @@ function StatusTable({
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center whitespace-nowrap',
+                                        'sticky left-0 z-10 bg-card text-center whitespace-nowrap',
                                     )}
                                 >
                                     {can('view_procurement') ? (
@@ -525,6 +546,22 @@ function StatusTable({
                                             href={`/procurements/${r.proc_id}/view`}
                                             target="_blank"
                                             rel="noreferrer"
+                                            title="View the PR's details"
+                                            onClick={(e) => {
+                                                // Ctrl / Cmd / middle-click still open a new tab.
+                                                if (
+                                                    e.button !== 0 ||
+                                                    e.ctrlKey ||
+                                                    e.metaKey ||
+                                                    e.shiftKey ||
+                                                    e.altKey
+                                                ) {
+                                                    return;
+                                                }
+
+                                                e.preventDefault();
+                                                openPr(r.proc_id);
+                                            }}
                                             className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
                                         >
                                             {r.code_pap}

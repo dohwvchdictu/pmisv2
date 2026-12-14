@@ -125,6 +125,25 @@ class ProcurementStatusTest extends TestCase
                     ->where('totals.ongoing_rows', 2)));
     }
 
+    public function test_the_code_pap_opens_the_procurements_view_details_modal(): void
+    {
+        $id = $this->completedLot('2026-0001', 100000, 90000)->procID;
+        $url = '/reports/bac/procurement-status?'.$this->filters();
+
+        $this->actingAs($this->user)->get($url)
+            ->assertInertia(fn (Assert $page): Assert => $page->where('details', null)->missing('stageHistory'));
+
+        // Same permission as the Procurements view (view_procurement).
+        $this->actingAs($this->user)->get($url."&pr={$id}")->assertForbidden();
+
+        $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->actingAs($this->user)->get($url."&pr={$id}")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('details.pr_number', '2026-0001')
+                ->where('completed.total', 1));
+        $this->actingAs($this->user)->get($url.'&pr=NOPE')->assertNotFound();
+    }
+
     public function test_export_is_built_in_the_background_with_v1s_layout(): void
     {
         $this->completedLot('2026-0001', 100000, 90000);
@@ -132,7 +151,7 @@ class ProcurementStatusTest extends TestCase
 
         $this->actingAs($this->user)
             ->post('/reports/bac/procurement-status/export?'.$this->filters())
-            ->assertRedirect('/exports?new='.Export::query()->value('id'));
+            ->assertExactJson(['id' => Export::query()->value('id')]);
 
         $export = Export::query()->sole();
         $this->assertSame(Export::COMPLETED, $export->status);

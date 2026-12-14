@@ -100,7 +100,7 @@ class BacPrsReceivedTest extends TestCase
                 ->component('reports/bac-prs-received')
                 ->has('columns', 27)
                 ->where('columns.17.empty', 'No Stage')
-                ->where('rows.total', 2)
+                ->where('rows.meta.total', 2)
                 ->where('rows.data.0.pr_number', '2026-0002')
                 ->where('rows.data.0.ib_no', 'IB-2026-0002')
                 ->where('rows.data.0.mode', 'Public Bidding')
@@ -113,7 +113,33 @@ class BacPrsReceivedTest extends TestCase
 
         $this->actingAs($this->user)
             ->get('/reports/bac/prs-received?from=2026-02-15&to=2026-12-31')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('rows.total', 1));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('rows.meta.total', 1));
+    }
+
+    public function test_filters_arrive_as_filter_params_and_the_pr_number_opens_the_view_details_modal(): void
+    {
+        $first = $this->biddingPr('2026-0001', $this->catA, '2026-02-01');
+        $this->biddingPr('2026-0002', $this->catA, '2026-03-01');
+
+        $this->actingAs($this->user)
+            ->get('/reports/bac/prs-received?filter[from]=2026-02-15&filter[to]=2026-12-31')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('rows.meta.total', 1)
+                ->where('rows.data.0.pr_number', '2026-0002')
+                ->where('table.filter', ['from' => '2026-02-15', 'to' => '2026-12-31'])
+                ->where('details', null)
+                ->missing('stageHistory'));
+
+        // Same permission as the Procurements view (view_procurement).
+        $id = $first->procID;
+        $this->actingAs($this->user)->get("/reports/bac/prs-received?pr={$id}")->assertForbidden();
+        $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->actingAs($this->user)
+            ->get("/reports/bac/prs-received?pr={$id}")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('details.pr_number', '2026-0001')
+                ->where('rows.meta.total', 2));
+        $this->actingAs($this->user)->get('/reports/bac/prs-received?pr=NOPE')->assertNotFound();
     }
 
     public function test_cat_b_page_lists_items_and_counts_rows(): void
@@ -125,9 +151,9 @@ class BacPrsReceivedTest extends TestCase
             ->get('/reports/bac/prs-received-b')
             ->assertInertia(fn (Assert $page): Assert => $page
                 // 2 PRs, 3 rows (the Per Item PR is a row per item).
-                ->where('rows.total', 3)
-                ->where('rows.from', 1)
-                ->where('rows.to', 3)
+                ->where('rows.meta.total', 3)
+                ->where('rows.meta.from', 1)
+                ->where('rows.meta.to', 3)
                 ->has('rows.data', 3)
                 ->where('rows.data.0.project', 'Gloves')
                 ->where('rows.data.0.ib_no', 'IB-ITEM')
@@ -140,7 +166,7 @@ class BacPrsReceivedTest extends TestCase
         // Page 2 of one PR per page starts after the first PR's 2 rows.
         $this->actingAs($this->user)
             ->get('/reports/bac/prs-received-b?per_page=10&page=1&search=2026-0010')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('rows.total', 1));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('rows.meta.total', 1));
     }
 
     public function test_exports_follow_v1s_column_order(): void
