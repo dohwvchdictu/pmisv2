@@ -9,8 +9,11 @@ use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -31,6 +34,9 @@ class PmuTest extends TestCase
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
         Date::setTestNow('2026-12-07 02:00:00'); // 10:00 in Manila
+        Cache::flush();
+        config(['dmas.user' => 'svc', 'dmas.password' => 'pw', 'dmas.base_url' => 'http://dmas.test']);
+        Http::preventStrayRequests();
         $this->user = User::factory()->create();
         foreach (['view_any_pmu', 'view_pmu', 'update_pmu'] as $name) {
             $this->user->givePermissionTo(Permission::findOrCreate($name, 'web'));
@@ -193,6 +199,113 @@ class PmuTest extends TestCase
         $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'po_contract_number' => 'PO-9', 'contract_amount' => 5000, 'po_date' => '2026-12-04', 'manual_status' => 'for_end_user_compliance']);
     }
 
+    /** DMAS answering sign-in and uploads (bodies mirror the live service's); records the upload paths. */
+    private function fakeDmas(array &$paths, string $upload = '<response success="true" error="" xmlns="" />'): void
+    {
+        $soap = fn (string $op, string $r): string => '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+            ."<{$op}Response xmlns=\"http://tempuri.org/\"><{$op}Result>{$r}</{$op}Result></{$op}Response></soap:Body></soap:Envelope>";
+
+        Http::fake(['dmas.test/srv.asmx' => function ($request) use (&$paths, $soap, $upload) {
+            $body = $request->body();
+            if (str_contains($body, '<AuthenticateUser')) {
+                return Http::response($soap('AuthenticateUser', '<response success="true" error="" ticket="T-1" xmlns="" />'));
+            }
+            preg_match('#<Path>(.*?)</Path>#', $body, $m);
+            $paths[] = $m[1] ?? '';
+
+            return Http::response($soap('UploadDocument3', $upload));
+        }]);
+    }
+
+    private function pdf(string $name = 'signed.pdf'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, '%PDF-1.4 test');
+    }
+
+    public function test_bulk_po_edit_uploads_the_po_and_ntp_pdfs_to_dmas_by_year(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $b = $this->forwardedLot('NOA-1', '2026-0002', 5000, '2026-12-02 03:00:00');
+        $paths = [];
+        $this->fakeDmas($paths);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', [
+                'rows' => [$a->procID, $b->procID],
+                'po_contract_number' => 'FA 2026-02-007',
+                'po_contract_number_file' => $this->pdf(),
+                'ntp_file' => $this->pdf('ntp.pdf'),
+            ])
+            ->assertSessionHasNoErrors();
+
+        // One file per picker, shared by both selected rows.
+        $this->assertSame([
+            '/Bids and Awards Committee/PMU/2026/FA 2026-02-007.pdf',
+            '/Bids and Awards Committee/PMU/2026/FA 2026-02-007 - NTP.pdf',
+        ], $paths);
+        foreach ([$a, $b] as $row) {
+            $this->assertDatabaseHas('pmu_po', [
+                'ref_id' => $row->procID,
+                'po_contract_number_link' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/PMU/2026/FA%202026-02-007.pdf',
+                'ntp_link' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/PMU/2026/FA%202026-02-007%20-%20NTP.pdf',
+            ]);
+        }
+    }
+
+    public function test_the_dmas_year_falls_back_to_the_po_date_and_the_name_is_sanitised(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $paths = [];
+        $this->fakeDmas($paths);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO/9', 'po_date' => '2025-12-04', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['/Bids and Awards Committee/PMU/2025/PO-9.pdf'], $paths);
+    }
+
+    public function test_a_po_number_with_no_year_and_no_po_date_saves_nothing(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $paths = [];
+        $this->fakeDmas($paths);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasErrors('po_contract_number_file');
+
+        $this->assertSame([], $paths);
+        $this->assertDatabaseMissing('pmu_po', ['ref_id' => $a->procID]);
+    }
+
+    public function test_without_a_file_the_current_links_are_kept_and_only_pdfs_are_accepted(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+
+        // No file: DMAS is not called (stray requests are blocked) and the carried link is saved.
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'po_contract_number_link' => 'http://192.168.100.8/docs/old.pdf'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'po_contract_number_link' => 'http://192.168.100.8/docs/old.pdf']);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'ntp_file' => UploadedFile::fake()->create('a.docx', 10)])
+            ->assertSessionHasErrors(['ntp_file' => 'The NTP document must be a PDF.']);
+    }
+
+    public function test_a_dmas_failure_keeps_the_po_details_unsaved(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $paths = [];
+        $this->fakeDmas($paths, '<response success="false" error="[901]Session expired or Invalid ticket" xmlns="" />');
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => '2026-03-0052', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasErrors(['po_contract_number_file' => 'DMAS: Session expired or Invalid ticket']);
+
+        $this->assertDatabaseMissing('pmu_po', ['ref_id' => $a->procID]);
+    }
     public function test_forward_to_supply_writes_stage_14_and_the_supply_row(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');

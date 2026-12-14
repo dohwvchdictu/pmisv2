@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { ClipboardCheck, PencilLine, Send } from 'lucide-react';
+import { ClipboardCheck, ExternalLink, PencilLine, Send } from 'lucide-react';
 import { useState } from 'react';
+import { PmisFile } from '@/components/pmis/forms/pmis-fields';
 import { EMPTY, TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
 import { LockNote } from '@/components/pmis/mop/round-form';
 import {
@@ -724,13 +725,21 @@ function BulkEditDialog({
     onClose: () => void;
     onSaved: () => void;
 }) {
-    const form = useForm<Record<string, string>>(initial);
+    // The PO / NTP PDFs are uploaded to DMAS on Save; the link fields still carry the current links.
+    const form = useForm<Record<string, string | File | null>>({
+        ...initial,
+        po_contract_number_file: null,
+        ntp_file: null,
+    });
     const { data, setData, errors } = form;
     const [amountFocused, setAmountFocused] = useState(false);
 
     const save = () => {
-        form.transform((d) => ({ ...d, rows }));
-        form.put(`/pmu/${encodeURIComponent(noa)}/po`, {
+        // A file needs multipart, which PHP only reads on POST: Laravel treats this
+        // POST as PUT via _method.
+        form.transform((d) => ({ ...d, rows, _method: 'put' }));
+        form.post(`/pmu/${encodeURIComponent(noa)}/po`, {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: (page) => {
                 const alert = (
@@ -744,6 +753,37 @@ function BulkEditDialog({
             onError: toast,
         });
     };
+
+    // A PDF picker for a DMAS-uploaded document, with the current one's link.
+    const fileField = (key: string, label: string, currentLink: string) => (
+        <div>
+            <PmisFile
+                id={key}
+                label={label}
+                file={data[key] as File | null}
+                onChange={(f) => setData(key, f)}
+                accept="application/pdf,.pdf"
+                error={errors[key]}
+                selectedText="selected. It is uploaded to DMAS when you save."
+                helpText={
+                    currentLink
+                        ? 'Leave empty to keep the current document, or choose a PDF to replace it.'
+                        : 'PDF, uploaded to DMAS when you save.'
+                }
+            />
+            {currentLink && (
+                <a
+                    href={currentLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                    <ExternalLink className="size-4" />
+                    Current document
+                </a>
+            )}
+        </div>
+    );
 
     const field = (
         key: string,
@@ -760,7 +800,7 @@ function BulkEditDialog({
             </span>
             <input
                 type={type}
-                value={data[key] ?? ''}
+                value={(data[key] as string | null) ?? ''}
                 placeholder={placeholder}
                 onChange={(e) => setData(key, e.target.value)}
                 className={INPUT}
@@ -820,8 +860,8 @@ function BulkEditDialog({
                             // sent); shown as 1,234.50 once the field is left.
                             value={
                                 amountFocused
-                                    ? (data.contract_amount ?? '')
-                                    : formatAmount(data.contract_amount ?? '')
+                                    ? ((data.contract_amount as string) ?? '')
+                                    : formatAmount((data.contract_amount as string) ?? '')
                             }
                             onFocus={() => setAmountFocused(true)}
                             onBlur={() => setAmountFocused(false)}
@@ -844,13 +884,16 @@ function BulkEditDialog({
                 </label>
                 {field('contract_signing_date', 'Contract Signing Date')}
                 {field('notice_to_proceed_date', 'Notice to Proceed Date')}
-                {field(
-                    'po_contract_number_link',
-                    'PO / Contract Number Link',
-                    'url',
-                    'https://...',
+                {fileField(
+                    'po_contract_number_file',
+                    'PO / Contract Document (PDF)',
+                    (data.po_contract_number_link as string) ?? '',
                 )}
-                {field('ntp_link', 'NTP Link', 'url', 'https://...')}
+                {fileField(
+                    'ntp_file',
+                    'NTP Document (PDF)',
+                    (data.ntp_link as string) ?? '',
+                )}
                 {field(
                     'date_po_receipt_by_supplier',
                     'Date Receipt of PO / NTP from Supplier',
@@ -859,7 +902,7 @@ function BulkEditDialog({
                 <label className="block">
                     <span className="text-sm font-medium">PO Status</span>
                     <select
-                        value={data.manual_status ?? ''}
+                        value={(data.manual_status as string) ?? ''}
                         onChange={(e) =>
                             setData('manual_status', e.target.value)
                         }
@@ -892,7 +935,7 @@ function BulkEditDialog({
                     <span className="text-sm font-medium">Remarks</span>
                     <textarea
                         rows={2}
-                        value={data.remarks ?? ''}
+                        value={(data.remarks as string) ?? ''}
                         placeholder="Enter any remarks..."
                         onChange={(e) => setData('remarks', e.target.value)}
                         className={INPUT}

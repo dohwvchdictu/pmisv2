@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Dmas;
+namespace App\Exceptions;
 
 use RuntimeException;
 

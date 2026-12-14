@@ -2,6 +2,7 @@
 
 namespace App\Services\Dmas;
 
+use App\Exceptions\DmasException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -64,6 +65,41 @@ class DmasClient
         $file = preg_replace('/[^A-Za-z0-9._-]/', '-', $prNumber);
 
         return trim((string) config('dmas.approved_pr_root'), '/')."/Approved PRs {$m[1]}/{$file}.pdf";
+    }
+
+    /**
+     * A PMU PO / Contract PDF: "<root>/<year>/<PO number>.pdf". The year is the
+     * 20xx in the PO number ("2026-03-0052", "FA 2026-02-007"), else $poDate's.
+     */
+    public function pmuPoPath(string $poNumber, ?string $poDate = null): string
+    {
+        return $this->pmuPath($poNumber, $poDate, '');
+    }
+
+    /** A PMU NTP PDF: "<root>/<year>/<PO number> - NTP.pdf" (the PO's own file shares the folder). */
+    public function pmuNtpPath(string $poNumber, ?string $poDate = null): string
+    {
+        return $this->pmuPath($poNumber, $poDate, ' - NTP');
+    }
+
+    private function pmuPath(string $poNumber, ?string $poDate, string $suffix): string
+    {
+        $poNumber = trim($poNumber);
+        if ($poNumber === '') {
+            throw new DmasException('A PO / Contract Number is needed to name the uploaded file.');
+        }
+
+        if (preg_match('/(?<!\d)(20\d{2})(?!\d)/', $poNumber, $m) === 1) {
+            $year = $m[1];
+        } elseif ($poDate !== null && preg_match('/^(20\d{2})-\d{2}-\d{2}/', $poDate, $m) === 1) {
+            $year = $m[1];
+        } else {
+            throw new DmasException("PO number \"{$poNumber}\" has no year (e.g. 2026-03-0052); add the PO Date so the DMAS folder can be chosen.");
+        }
+
+        $file = trim((string) preg_replace('/[^A-Za-z0-9._ -]+/', '-', $poNumber));
+
+        return trim((string) config('dmas.pmu_root'), '/')."/{$year}/{$file}{$suffix}.pdf";
     }
 
     /** The link users open: {base}/docs/ + each path segment URL-encoded (as v1's links). */

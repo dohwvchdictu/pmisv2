@@ -10,10 +10,9 @@ use App\Queries\ProcurementIndexQuery;
 use App\Support\Alert;
 use App\Support\DataTable;
 use App\Services\Dmas\DmasClient;
-use App\Services\Dmas\DmasException;
+use App\Services\Dmas\UploadsToDmas;
 use App\Support\ProcurementViewData;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -29,6 +28,8 @@ use Inertia\Response;
  */
 class BacApprovedPrController extends Controller
 {
+    use UploadsToDmas;
+
     private const array ATTRIBUTES = [
         'pr_number' => 'PR Number',
         'document' => 'Approved PR Document',
@@ -159,21 +160,6 @@ class BacApprovedPrController extends Controller
         return to_route('bac-approved-pr.index', [...$request->query(), 'create' => 1]);
     }
 
-    /**
-     * Upload the chosen PDF to DMAS under the PR's number and return its link.
-     * A DMAS failure saves nothing and shows DMAS's message on the file field.
-     */
-    private function uploadToDmas(DmasClient $dmas, UploadedFile $file, string $prNumber): string
-    {
-        try {
-            return $dmas->upload($dmas->approvedPrPath($prNumber), (string) $file->get());
-        } catch (DmasException $e) {
-            Alert::error('Upload failed!', $e->getMessage());
-
-            throw ValidationException::withMessages(['document' => $e->getMessage()]);
-        }
-    }
-
     public function store(Request $request, DmasClient $dmas): RedirectResponse
     {
         // The PR picker's value is the procID (v1).
@@ -193,7 +179,7 @@ class BacApprovedPrController extends Controller
 
         BACApprovedPR::query()->create([
             'procID' => $data['pr_number'],
-            'filepath' => $this->uploadToDmas($dmas, $request->file('document'), $prNumber),
+            'filepath' => $this->uploadToDmas($dmas, $request->file('document'), 'document', fn (): string => $dmas->approvedPrPath($prNumber)),
             'remarks' => $data['remarks'] ?? null,
         ]);
 
@@ -224,7 +210,8 @@ class BacApprovedPrController extends Controller
             $bacapprovedpr->filepath = $this->uploadToDmas(
                 $dmas,
                 $request->file('document'),
-                (string) $bacapprovedpr->procurement?->pr_number,
+                'document',
+                fn (): string => $dmas->approvedPrPath((string) $bacapprovedpr->procurement?->pr_number),
             );
         }
 

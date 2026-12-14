@@ -6,6 +6,8 @@ use App\Actions\Pmu\SavePmuPo;
 use App\Http\Controllers\Controller;
 use App\Models\Pmu;
 use App\Queries\PmuIndexQuery;
+use App\Services\Dmas\DmasClient;
+use App\Services\Dmas\UploadsToDmas;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,9 @@ use Illuminate\Validation\Rule;
  */
 class PmuPoController extends Controller
 {
-    public function update(Request $request, string $id, SavePmuPo $save): RedirectResponse
+    use UploadsToDmas;
+
+    public function update(Request $request, string $id, SavePmuPo $save, DmasClient $dmas): RedirectResponse
     {
         $pmu = Pmu::query()->where('notice_of_award_number', $id)->firstOrFail();
 
@@ -30,6 +34,9 @@ class PmuPoController extends Controller
             'po_contract_number' => ['required', 'string', 'max:255'],
             'po_contract_number_link' => ['nullable', 'url', 'max:2048'],
             'ntp_link' => ['nullable', 'url', 'max:2048'],
+            // A chosen PDF is uploaded to DMAS and replaces the link above (which carries the current one).
+            'po_contract_number_file' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('dmas.max_upload_kb')],
+            'ntp_file' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('dmas.max_upload_kb')],
             'contract_signing_date' => ['nullable', 'date'],
             'notice_to_proceed_date' => ['nullable', 'date'],
             'remarks' => ['nullable', 'string'],
@@ -42,6 +49,10 @@ class PmuPoController extends Controller
             'contract_amount.numeric' => 'Contract amount must be a valid number.',
             'contract_amount.min' => 'Contract amount must be 0 or greater.',
             'po_contract_number.required' => 'PO / Contract number is required.',
+            'po_contract_number_file.mimes' => 'The PO / Contract document must be a PDF.',
+            'po_contract_number_file.max' => 'The PO / Contract document may not be greater than :max kilobytes.',
+            'ntp_file.mimes' => 'The NTP document must be a PDF.',
+            'ntp_file.max' => 'The NTP document may not be greater than :max kilobytes.',
             'contract_signing_date.date' => 'Contract signing date must be a valid date.',
             'notice_to_proceed_date.date' => 'Notice to proceed date must be a valid date.',
         ]);
@@ -59,6 +70,16 @@ class PmuPoController extends Controller
                     return back();
                 }
             }
+        }
+
+        // One upload per picked PDF, shared by every selected row (as the pasted links were).
+        $poNumber = (string) $data['po_contract_number'];
+        $poDate = $data['po_date'] ?? null;
+        if ($request->hasFile('po_contract_number_file')) {
+            $data['po_contract_number_link'] = $this->uploadToDmas($dmas, $request->file('po_contract_number_file'), 'po_contract_number_file', fn (): string => $dmas->pmuPoPath($poNumber, $poDate));
+        }
+        if ($request->hasFile('ntp_file')) {
+            $data['ntp_link'] = $this->uploadToDmas($dmas, $request->file('ntp_file'), 'ntp_file', fn (): string => $dmas->pmuNtpPath($poNumber, $poDate));
         }
 
         $count = $save->handle($pmu, $rowKeys, $data);
