@@ -10,6 +10,9 @@ use App\Models\Division;
 use App\Models\Procurement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -31,10 +34,37 @@ class BacApprovedPrTest extends TestCase
         parent::setUp();
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+        Cache::flush();
+        config(['dmas.user' => 'svc', 'dmas.password' => 'pw', 'dmas.base_url' => 'http://dmas.test']);
+        Http::preventStrayRequests();
         $this->user = User::factory()->create();
         foreach (['view_any', 'view', 'create', 'edit'] as $ability) {
             $this->user->givePermissionTo(Permission::findOrCreate("{$ability}_".self::PERM, 'web'));
         }
+    }
+
+    private function soap(string $operation, string $response): string
+    {
+        return '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+            ."<{$operation}Response xmlns=\"http://tempuri.org/\"><{$operation}Result>{$response}</{$operation}Result></{$operation}Response>"
+            .'</soap:Body></soap:Envelope>';
+    }
+
+    /** DMAS answering sign-in and upload; the bodies mirror the live service's. */
+    private function fakeDmas(string $upload = '<response success="true" error="" xmlns="" />'): void
+    {
+        Http::fake(['dmas.test/srv.asmx' => function ($request) use ($upload) {
+            if (str_contains($request->body(), '<AuthenticateUser')) {
+                return Http::response($this->soap('AuthenticateUser', '<response success="true" error="" ticket="T-1" xmlns="" />'));
+            }
+
+            return Http::response($this->soap('UploadDocument3', $upload));
+        }]);
+    }
+
+    private function pdf(string $name = 'signed.pdf'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, '%PDF-1.4 test');
     }
 
     public function test_pages_need_the_shield_permissions(): void
@@ -156,26 +186,96 @@ class BacApprovedPrTest extends TestCase
                 ->where('form.mode', 'create')
                 ->where('form.procurements', [['value' => $pending->procID, 'label' => '2026-0002', 'project' => 'Gloves']]));
 
-        // Errors keep the modal open.
+        // Errors keep the modal open: only a PDF is accepted.
         $this->actingAs($this->user)
             ->from('/bac-approved-pr?create=1')
-            ->post('/bac-approved-pr?create=1', ['pr_number' => $pending->procID, 'filepath' => 'not a url'])
+            ->post('/bac-approved-pr?create=1', ['pr_number' => $pending->procID, 'document' => UploadedFile::fake()->create('a.docx', 10)])
             ->assertRedirect('/bac-approved-pr?create=1')
-            ->assertSessionHasErrors(['filepath' => 'The Approved PR Document URL field must be a valid URL.']);
+            ->assertSessionHasErrors('document');
 
         $this->actingAs($this->user)
-            ->post('/bac-approved-pr', ['pr_number' => $approved->procID, 'filepath' => 'http://docs/b.pdf'])
+            ->post('/bac-approved-pr', ['pr_number' => $approved->procID, 'document' => $this->pdf()])
             ->assertSessionHasErrors(['pr_number' => 'This PR has already been recorded.']);
 
-        // Saved: back to the list's page, modal closed.
+        // Saved: uploaded to DMAS, the /docs/ link stored, back to the list's page.
+        $this->fakeDmas();
         $this->actingAs($this->user)
-            ->post('/bac-approved-pr?page=2&create=1', ['pr_number' => $pending->procID, 'filepath' => 'http://docs/c.pdf', 'remarks' => 'Signed'])
+            ->post('/bac-approved-pr?page=2&create=1', ['pr_number' => $pending->procID, 'document' => $this->pdf(), 'remarks' => 'Signed'])
             ->assertRedirect('/bac-approved-pr?page=2');
 
-        $this->assertDatabaseHas('bac_approved_prs', ['procID' => $pending->procID, 'filepath' => 'http://docs/c.pdf', 'remarks' => 'Signed']);
+        $this->assertDatabaseHas('bac_approved_prs', [
+            'procID' => $pending->procID,
+            'filepath' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/Approved%20Purchase%20Request/Approved%20PRs%202026/2026-0002.pdf',
+            'remarks' => 'Signed',
+        ]);
+        Http::assertSent(fn ($r): bool => str_contains($r->body(), '<Path>/Bids and Awards Committee/Approved Purchase Request/Approved PRs 2026/2026-0002.pdf</Path>')
+            && str_contains($r->body(), '<FileContent>'.base64_encode('%PDF-1.4 test').'</FileContent>')
+            && str_contains($r->body(), '<AuthenticationTicket>T-1</AuthenticationTicket>'));
     }
 
-    public function test_edit_changes_only_the_url_and_remarks(): void
+    public function test_a_dmas_failure_saves_nothing_and_shows_its_message(): void
+    {
+        $pending = Procurement::factory()->create(['pr_number' => '2026-0002']);
+        $this->fakeDmas('<response success="false" error="[901]Session expired or Invalid ticket" xmlns="" />');
+
+        $this->actingAs($this->user)
+            ->from('/bac-approved-pr?create=1')
+            ->post('/bac-approved-pr?create=1', ['pr_number' => $pending->procID, 'document' => $this->pdf()])
+            ->assertSessionHasErrors(['document' => 'DMAS: Session expired or Invalid ticket']);
+
+        $this->assertDatabaseMissing('bac_approved_prs', ['procID' => $pending->procID]);
+    }
+
+    public function test_a_missing_year_folder_is_created_and_the_upload_retried(): void
+    {
+        $pending = Procurement::factory()->create(['pr_number' => '2027-0001']);
+        $uploads = 0;
+        Http::fake(['dmas.test/srv.asmx' => function ($request) use (&$uploads) {
+            $body = $request->body();
+            if (str_contains($body, '<AuthenticateUser')) {
+                return Http::response($this->soap('AuthenticateUser', '<response success="true" error="" ticket="T-1" xmlns="" />'));
+            }
+            if (str_contains($body, '<CreateFolder1')) {
+                return Http::response($this->soap('CreateFolder1', '<response success="true" error="" xmlns="" />'));
+            }
+
+            return Http::response($this->soap('UploadDocument3', ++$uploads === 1
+                ? '<response success="false" error="[100]Path not found" xmlns="" />'
+                : '<response success="true" error="" xmlns="" />'));
+        }]);
+
+        $this->actingAs($this->user)
+            ->post('/bac-approved-pr', ['pr_number' => $pending->procID, 'document' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $uploads);
+        Http::assertSent(fn ($r): bool => str_contains($r->body(), '<NewFolderName>Approved PRs 2027</NewFolderName>')
+            && str_contains($r->body(), '<ParentFolderPath>/Bids and Awards Committee/Approved Purchase Request</ParentFolderPath>'));
+        $this->assertDatabaseHas('bac_approved_prs', ['procID' => $pending->procID]);
+    }
+
+    public function test_an_expired_ticket_signs_in_again_once(): void
+    {
+        Cache::put('dmas.ticket', 'STALE', 600);
+        $pending = Procurement::factory()->create(['pr_number' => '2026-0005']);
+        Http::fake(['dmas.test/srv.asmx' => function ($request) {
+            $body = $request->body();
+            if (str_contains($body, '<AuthenticateUser')) {
+                return Http::response($this->soap('AuthenticateUser', '<response success="true" error="" ticket="FRESH" xmlns="" />'));
+            }
+
+            return Http::response($this->soap('UploadDocument3', str_contains($body, '>STALE<')
+                ? '<response success="false" error="[901]Session expired or Invalid ticket" xmlns="" />'
+                : '<response success="true" error="" xmlns="" />'));
+        }]);
+
+        $this->actingAs($this->user)
+            ->post('/bac-approved-pr', ['pr_number' => $pending->procID, 'document' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('FRESH', Cache::get('dmas.ticket'));
+    }
+    public function test_edit_changes_only_the_document_and_remarks(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0007']);
         BACApprovedPR::query()->create(['procID' => $procurement->procID, 'filepath' => 'http://docs/a.pdf']);
@@ -202,18 +302,28 @@ class BacApprovedPrTest extends TestCase
         // A validation error keeps the modal open.
         $this->actingAs($this->user)
             ->from("/bac-approved-pr?page=2&edit={$id}")
-            ->put("/bac-approved-pr/{$id}?page=2&edit={$id}", ['filepath' => 'not a url'])
+            ->put("/bac-approved-pr/{$id}?page=2&edit={$id}", ['document' => UploadedFile::fake()->create('a.png', 10)])
             ->assertRedirect("/bac-approved-pr?page=2&edit={$id}")
-            ->assertSessionHasErrors('filepath');
+            ->assertSessionHasErrors('document');
 
-        // Saved: back to the list's page, modal closed.
+        // No new PDF: the current link stays (and DMAS is not called).
         $this->actingAs($this->user)
-            ->put("/bac-approved-pr/{$id}?page=2&edit={$id}", ['filepath' => 'http://docs/new.pdf', 'remarks' => 'Re-signed', 'procID' => 'other'])
+            ->put("/bac-approved-pr/{$id}?page=2&edit={$id}", ['remarks' => 'Noted'])
+            ->assertRedirect('/bac-approved-pr?page=2');
+        $this->assertDatabaseHas('bac_approved_prs', ['procID' => $id, 'filepath' => 'http://docs/a.pdf', 'remarks' => 'Noted']);
+
+        // A new PDF replaces the link (a new version of the same DMAS document).
+        $this->fakeDmas();
+        $this->actingAs($this->user)
+            ->put("/bac-approved-pr/{$id}?page=2&edit={$id}", ['document' => $this->pdf(), 'remarks' => 'Re-signed', 'procID' => 'other'])
             ->assertRedirect('/bac-approved-pr?page=2');
 
-        $this->assertDatabaseHas('bac_approved_prs', ['procID' => $id, 'filepath' => 'http://docs/new.pdf', 'remarks' => 'Re-signed']);
+        $this->assertDatabaseHas('bac_approved_prs', [
+            'procID' => $id,
+            'filepath' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/Approved%20Purchase%20Request/Approved%20PRs%202026/2026-0007.pdf',
+            'remarks' => 'Re-signed',
+        ]);
     }
-
     public function test_view_opens_the_read_only_modal(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0009', 'procurement_program_project' => 'Masks']);

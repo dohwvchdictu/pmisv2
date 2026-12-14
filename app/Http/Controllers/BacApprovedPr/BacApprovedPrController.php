@@ -9,8 +9,11 @@ use App\Queries\BacApprovedPrIndexQuery;
 use App\Queries\ProcurementIndexQuery;
 use App\Support\Alert;
 use App\Support\DataTable;
+use App\Services\Dmas\DmasClient;
+use App\Services\Dmas\DmasException;
 use App\Support\ProcurementViewData;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -28,8 +31,19 @@ class BacApprovedPrController extends Controller
 {
     private const array ATTRIBUTES = [
         'pr_number' => 'PR Number',
-        'filepath' => 'Approved PR Document URL',
+        'document' => 'Approved PR Document',
     ];
+
+    /** @return list<string> */
+    private function documentRules(bool $required): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'file',
+            'mimes:pdf',
+            'max:'.config('dmas.max_upload_kb'),
+        ];
+    }
 
     public function index(Request $request): Response
     {
@@ -86,6 +100,7 @@ class BacApprovedPrController extends Controller
             return [
                 'mode' => 'create',
                 'record' => ['pr_number' => null, 'procurement_program_project' => '', 'filepath' => '', 'remarks' => ''],
+                'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
                 'procurements' => array_values(Procurement::query()
                     ->whereDoesntHave('bacApprovedPr')
                     ->orderByDesc('pr_number')
@@ -130,6 +145,7 @@ class BacApprovedPrController extends Controller
                 'filepath' => $approved->filepath,
                 'remarks' => $approved->remarks ?? '',
             ],
+            'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
             'procurements' => [],
         ];
     }
@@ -143,12 +159,27 @@ class BacApprovedPrController extends Controller
         return to_route('bac-approved-pr.index', [...$request->query(), 'create' => 1]);
     }
 
-    public function store(Request $request): RedirectResponse
+    /**
+     * Upload the chosen PDF to DMAS under the PR's number and return its link.
+     * A DMAS failure saves nothing and shows DMAS's message on the file field.
+     */
+    private function uploadToDmas(DmasClient $dmas, UploadedFile $file, string $prNumber): string
+    {
+        try {
+            return $dmas->upload($dmas->approvedPrPath($prNumber), (string) $file->get());
+        } catch (DmasException $e) {
+            Alert::error('Upload failed!', $e->getMessage());
+
+            throw ValidationException::withMessages(['document' => $e->getMessage()]);
+        }
+    }
+
+    public function store(Request $request, DmasClient $dmas): RedirectResponse
     {
         // The PR picker's value is the procID (v1).
         $data = $request->validate([
             'pr_number' => ['required', 'exists:procurements,procID'],
-            'filepath' => ['required', 'url', 'max:255'],
+            'document' => $this->documentRules(true),
             'remarks' => ['nullable', 'string'],
         ], [], self::ATTRIBUTES);
 
@@ -158,9 +189,11 @@ class BacApprovedPrController extends Controller
             throw ValidationException::withMessages(['pr_number' => 'This PR has already been recorded.']);
         }
 
+        $prNumber = (string) Procurement::query()->whereKey($data['pr_number'])->value('pr_number');
+
         BACApprovedPR::query()->create([
             'procID' => $data['pr_number'],
-            'filepath' => $data['filepath'],
+            'filepath' => $this->uploadToDmas($dmas, $request->file('document'), $prNumber),
             'remarks' => $data['remarks'] ?? null,
         ]);
 
@@ -179,14 +212,22 @@ class BacApprovedPrController extends Controller
         return to_route('bac-approved-pr.index', [...$request->query(), 'edit' => $bacapprovedpr->procID]);
     }
 
-    public function update(Request $request, BACApprovedPR $bacapprovedpr): RedirectResponse
+    public function update(Request $request, BACApprovedPR $bacapprovedpr, DmasClient $dmas): RedirectResponse
     {
+        // A new PDF is optional here: without one the current link stays.
         $data = $request->validate([
-            'filepath' => ['required', 'url', 'max:255'],
+            'document' => $this->documentRules(false),
             'remarks' => ['nullable', 'string'],
         ], [], self::ATTRIBUTES);
 
-        $bacapprovedpr->filepath = $data['filepath'];
+        if ($request->hasFile('document')) {
+            $bacapprovedpr->filepath = $this->uploadToDmas(
+                $dmas,
+                $request->file('document'),
+                (string) $bacapprovedpr->procurement?->pr_number,
+            );
+        }
+
         $bacapprovedpr->remarks = $data['remarks'] ?? null;
         $bacapprovedpr->save();
 

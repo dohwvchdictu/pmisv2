@@ -3,7 +3,7 @@ import { Check, ExternalLink, Eye, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import {
-    PmisInput,
+    PmisFile,
     PmisReadonlyInput,
     PmisTextarea,
 } from '@/components/pmis/forms/pmis-fields';
@@ -30,6 +30,8 @@ export type ApprovedPrFormData = {
         filepath: string;
         remarks: string;
     };
+    /** Largest PDF DMAS accepts, in MB (config dmas.max_upload_kb). */
+    maxUploadMb: number;
     /** Create only: the PRs without an approved PR yet. */
     procurements: { value: string; label: string; project: string | null }[];
 };
@@ -49,7 +51,7 @@ const ICONS = { create: Plus, edit: Pencil, view: Eye } as const;
  * so saving returns to the same page.
  */
 export function ApprovedPrDialog({
-    data: { mode, record, procurements },
+    data: { mode, record, procurements, maxUploadMb },
     submitUrl,
     onClose,
 }: {
@@ -63,7 +65,8 @@ export function ApprovedPrDialog({
     const form = useForm({
         // On create this is the picked PR's procID (v1's select value).
         pr_number: isCreate ? null : record.pr_number,
-        filepath: record.filepath,
+        // The PDF to upload to DMAS (Edit: only when replacing the current one).
+        document: null as File | null,
         remarks: record.remarks,
     });
     const { data, setData, errors } = form;
@@ -86,10 +89,13 @@ export function ApprovedPrDialog({
                 }),
         };
 
+        // A file needs multipart, which PHP only reads on POST: Edit is a POST
+        // that Laravel treats as PUT via _method.
         if (isCreate) {
-            form.post(submitUrl, options);
+            form.post(submitUrl, { ...options, forceFormData: true });
         } else {
-            form.put(submitUrl, options);
+            form.transform((d) => ({ ...d, _method: 'put' }));
+            form.post(submitUrl, { ...options, forceFormData: true });
         }
     };
 
@@ -117,7 +123,7 @@ export function ApprovedPrDialog({
                 onOpenAutoFocus={(e) => {
                     e.preventDefault();
                     if (mode === 'edit') {
-                        document.getElementById('document_url')?.focus();
+                        document.getElementById('document')?.focus();
                     }
                 }}
             >
@@ -194,16 +200,22 @@ export function ApprovedPrDialog({
 
                     <div className="rounded-xl border border-border bg-card p-4 shadow">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
-                            <PmisInput
-                                id="document_url"
-                                label="Approved PR Document URL"
-                                value={data.filepath}
-                                onChange={(v) => setData('filepath', v)}
-                                placeholder="http://example.com/path/to/document.pdf"
-                                required={!viewOnly}
+                            <PmisFile
+                                id="document"
+                                label="Approved PR Document (PDF)"
+                                file={viewOnly ? record.filepath : data.document}
+                                onChange={(f) => setData('document', f)}
+                                accept="application/pdf,.pdf"
+                                required={isCreate}
                                 viewOnly={viewOnly}
                                 colspan="md:col-span-4"
-                                error={errors.filepath}
+                                error={errors.document}
+                                selectedText="selected. It is uploaded to DMAS when you save."
+                                helpText={
+                                    isCreate
+                                        ? `PDF, up to ${maxUploadMb} MB.`
+                                        : `Leave empty to keep the current document, or choose a PDF (up to ${maxUploadMb} MB) to replace it.`
+                                }
                             />
                             <PmisTextarea
                                 id="remarks"

@@ -586,6 +586,7 @@ export function PmisFile({
     helpText,
     accept,
     uploading = false,
+    selectedText = 'uploaded successfully.',
 }: Common & {
     /** The chosen File, or the stored path/name of an existing one. */
     file: File | string | null | undefined;
@@ -593,6 +594,8 @@ export function PmisFile({
     helpText?: string | null;
     accept?: string;
     uploading?: boolean;
+    /** Shown after the file name once one is chosen (default suits instant uploads). */
+    selectedText?: string;
 }) {
     const displayName =
         file instanceof File
@@ -657,7 +660,9 @@ export function PmisFile({
                                     d="M5 13l4 4L19 7"
                                 />
                             </svg>
-                            <span>{displayName} uploaded successfully.</span>
+                            <span>
+                                {displayName} {selectedText}
+                            </span>
                         </div>
                     )}
                     <FieldError message={error} />

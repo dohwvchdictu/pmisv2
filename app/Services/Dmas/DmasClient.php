@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Services\Dmas;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use SimpleXMLElement;
+
+/**
+ * DMAS (infoRouter 8.x) SOAP 1.1 client, over Laravel's Http (no ext-soap needed).
+ * Every operation answers `<response success="true|false" error="[code]text" .../>`.
+ *
+ * One service account is shared by everyone; its ticket is cached because DMAS
+ * limits concurrent sessions. Credentials and tickets are never logged.
+ */
+class DmasClient
+{
+    private const string NAMESPACE = 'http://tempuri.org/';
+
+    private const string TICKET_KEY = 'dmas.ticket';
+
+    /**
+     * Upload $contents to the infoRouter $path (a new document, or a new version
+     * of the existing one), creating the folder when it is missing; returns the
+     * public /docs/ link.
+     */
+    public function upload(string $path, string $contents): string
+    {
+        $path = '/'.ltrim($path, '/');
+
+        try {
+            $this->send('UploadDocument3', $path, $contents);
+        } catch (DmasException $uploadError) {
+            // Most likely the year folder doesn't exist yet: create it and retry once.
+            // If creating it fails too (e.g. it exists and the real problem is rights),
+            // the upload's own error is the useful one.
+            try {
+                $this->call('CreateFolder1', [
+                    'ParentFolderPath' => $this->parentOf($path, 2),
+                    'NewFolderName' => basename($this->parentOf($path, 1)),
+                    'Description' => '',
+                ], withTicket: true);
+            } catch (DmasException) {
+                throw $uploadError;
+            }
+
+            $this->send('UploadDocument3', $path, $contents);
+        }
+
+        return $this->url($path);
+    }
+
+    /**
+     * Where a PR's signed copy lives: "<root>/Approved PRs <year>/<pr_number>.pdf",
+     * the year being the PR number's prefix ("2027-0428" → 2027), as in v1's links.
+     */
+    public function approvedPrPath(string $prNumber): string
+    {
+        if (preg_match('/^(\d{4})-/', $prNumber, $m) !== 1) {
+            throw new DmasException("PR number \"{$prNumber}\" has no year prefix, so its DMAS folder cannot be chosen.");
+        }
+
+        $file = preg_replace('/[^A-Za-z0-9._-]/', '-', $prNumber);
+
+        return trim((string) config('dmas.approved_pr_root'), '/')."/Approved PRs {$m[1]}/{$file}.pdf";
+    }
+
+    /** The link users open: {base}/docs/ + each path segment URL-encoded (as v1's links). */
+    public function url(string $path): string
+    {
+        $segments = array_map(rawurlencode(...), explode('/', trim($path, '/')));
+
+        return config('dmas.base_url').'/docs/'.implode('/', $segments);
+    }
+
+    private function send(string $operation, string $path, string $contents): void
+    {
+        $this->call($operation, [
+            'Path' => $path,
+            'FileContent' => base64_encode($contents),
+            'VersionComment' => 'Uploaded from PMISv2',
+            'Checkout' => 'false',
+        ], withTicket: true);
+    }
+
+    /** @return string the path $levels folders up (1 = the file's folder). */
+    private function parentOf(string $path, int $levels): string
+    {
+        for ($i = 0; $i < $levels; $i++) {
+            $path = dirname($path);
+        }
+
+        return $path === '.' || $path === '\\' ? '/' : str_replace('\\', '/', $path);
+    }
+
+    /**
+     * @param  array<string, string>  $params
+     */
+    private function call(string $operation, array $params, bool $withTicket = false, bool $retried = false): SimpleXMLElement
+    {
+        if ($withTicket) {
+            $params = ['AuthenticationTicket' => $this->ticket(), ...$params];
+        }
+
+        try {
+            $result = $this->request($operation, $params);
+        } catch (DmasException $e) {
+            // The cached ticket expired or was dropped: sign in again, once.
+            if ($withTicket && ! $retried && $e->dmasCode === DmasException::INVALID_TICKET) {
+                Cache::forget(self::TICKET_KEY);
+
+                return $this->call($operation, array_slice($params, 1), true, true);
+            }
+
+            throw $e;
+        }
+
+        return $result;
+    }
+
+    private function ticket(): string
+    {
+        $cached = Cache::get(self::TICKET_KEY);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $user = config('dmas.user');
+        $password = config('dmas.password');
+        if (! is_string($user) || $user === '' || ! is_string($password) || $password === '') {
+            throw new DmasException('DMAS is not configured (set DMAS_USER and DMAS_PASSWORD).');
+        }
+
+        $response = $this->request('AuthenticateUser', ['UID' => $user, 'PWD' => $password]);
+        $ticket = null;
+        foreach ($response->attributes() ?? [] as $name => $value) {
+            if (in_array(strtolower((string) $name), ['ticket', 'authenticationticket'], true)) {
+                $ticket = (string) $value;
+            }
+        }
+
+        if ($ticket === null || $ticket === '') {
+            throw new DmasException('DMAS sign-in did not return a ticket.');
+        }
+
+        Cache::put(self::TICKET_KEY, $ticket, now()->addMinutes(max(1, (int) config('dmas.ticket_cache_minutes'))));
+
+        return $ticket;
+    }
+
+    /** @param array<string, string> $params */
+    private function request(string $operation, array $params): SimpleXMLElement
+    {
+        $body = '';
+        foreach ($params as $name => $value) {
+            $body .= "<{$name}>".htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8')."</{$name}>";
+        }
+
+        $envelope = '<?xml version="1.0" encoding="utf-8"?>'
+            .'<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+            ."<{$operation} xmlns=\"".self::NAMESPACE."\">{$body}</{$operation}>"
+            .'</soap:Body></soap:Envelope>';
+
+        try {
+            $http = Http::timeout((int) config('dmas.timeout', 30))
+                ->withHeaders(['SOAPAction' => '"'.self::NAMESPACE.$operation.'"'])
+                ->withBody($envelope, 'text/xml; charset=utf-8')
+                ->post(config('dmas.base_url').'/srv.asmx');
+        } catch (ConnectionException) {
+            throw new DmasException('Unable to reach DMAS. Please try again shortly.');
+        }
+
+        $xml = @simplexml_load_string($http->body());
+        // The result is a nested <response .../> element (namespace-free), wherever it sits.
+        $response = $xml === false ? [] : $xml->xpath('//*[local-name()="response"]');
+
+        if (! is_array($response) || $response === []) {
+            throw new DmasException('DMAS returned an unexpected answer (HTTP '.$http->status().').');
+        }
+
+        $node = $response[0];
+        if (strtolower((string) $node['success']) !== 'true') {
+            $error = (string) $node['error'];
+            $code = preg_match('/^\[(\d+)\]/', $error, $m) === 1 ? $m[1] : null;
+
+            throw new DmasException('DMAS: '.(trim((string) preg_replace('/^\[\d+\]/', '', $error)) ?: 'the request failed.'), $code);
+        }
+
+        return $node;
+    }
+}
