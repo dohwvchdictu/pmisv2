@@ -120,9 +120,15 @@ const money = (value: string) =>
 export function PmuEditDialog({
     data: { noa, noticeOfAward, dateForwarded, remarks, rows },
     onClose,
+    onOpenPr,
+    prModal,
 }: {
     data: PmuEditData;
     onClose: () => void;
+    /** A PR number opens the PR's View Details modal. */
+    onOpenPr: (procID: string) => void;
+    /** That modal, rendered inside this one's DialogContent while it is open. */
+    prModal?: React.ReactNode;
 }) {
     const [selected, setSelected] = useState<string[]>([]);
     const [editing, setEditing] = useState<Record<string, string> | null>(null);
@@ -374,6 +380,7 @@ export function PmuEditDialog({
                                                         <PrLink
                                                             procID={r.procID}
                                                             pr={r.pr_number}
+                                                            onOpen={onOpenPr}
                                                         />
                                                     </td>
                                                     <td
@@ -634,6 +641,7 @@ export function PmuEditDialog({
                         onClose={() => setEditingRemarks(false)}
                     />
                 )}
+                {prModal}
             </DialogContent>
         </Dialog>
     );

@@ -78,7 +78,7 @@ class SupplyTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/supply')->assertForbidden();
     }
 
-    public function test_pending_is_the_default_tab_and_received_is_one_filter_away(): void
+    public function test_received_is_the_default_tab_and_pending_is_one_filter_away(): void
     {
         $this->forwarded('PO-1', '2026-0001');
         $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
@@ -86,7 +86,7 @@ class SupplyTest extends TestCase
         $this->forwarded('PO-3', '2026-0003', stage14: false);
 
         $this->actingAs($this->user)
-            ->get('/supply')
+            ->get('/supply?filter[tab]=pending')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('supply/index')
                 ->where('tab', 'pending')
@@ -97,8 +97,9 @@ class SupplyTest extends TestCase
                 ->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
                 ->where('table.sort', '-forwarded_at'));
 
+        // No filter[tab]: Received (v1 opened on Pending; user, 2026-12-14).
         $this->actingAs($this->user)
-            ->get('/supply?filter[tab]=received')
+            ->get('/supply')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('tab', 'received')
                 ->where('supplies.meta.total', 1)
@@ -113,7 +114,7 @@ class SupplyTest extends TestCase
         $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
 
         $this->actingAs($this->user)
-            ->get('/supply?filter[search]=PO-2')
+            ->get('/supply?filter[tab]=pending&filter[search]=PO-2')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('counts', ['pending' => 0, 'received' => 1])
                 ->where('supplies.meta.total', 0));
@@ -125,16 +126,22 @@ class SupplyTest extends TestCase
         $this->forwarded('PO-2', '2026-0002');
 
         $this->actingAs($this->user)
-            ->get('/supply?sort=po_contract_number&per_page=7')
+            ->get('/supply?filter[tab]=pending&sort=po_contract_number&per_page=7')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('supplies.data.0.po_contract_number', 'PO-1')
                 ->where('table.per_page', 10));
 
         $this->actingAs($this->user)
-            ->get('/supply?sort=-po_contract_number&per_page=25')
+            ->get('/supply?filter[tab]=pending&sort=-po_contract_number&per_page=25')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('supplies.data.0.po_contract_number', 'PO-2')
                 ->where('table.per_page', 25));
+
+        // 5 per page is offered, as on the PMU list.
+        $this->actingAs($this->user)
+            ->get('/supply?per_page=5')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('table.per_page', 5));
 
         // An unknown sort is ignored, not passed to the database.
         $this->actingAs($this->user)
@@ -186,6 +193,34 @@ class SupplyTest extends TestCase
         $this->actingAs($viewer)->get("/supply/{$id}/edit")->assertForbidden();
         // The list alone does not open the Edit modal (v1's page needed update_supply).
         $this->actingAs($viewer)->get("/supply?edit={$id}")->assertForbidden();
+    }
+
+    public function test_the_pr_number_opens_the_procurements_view_details_modal(): void
+    {
+        $procurement = $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
+        $id = $procurement->procID;
+        $supplyId = Supply::query()->value('id');
+
+        $this->actingAs($this->user)
+            ->get('/supply')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('details', null)->missing('stageHistory'));
+
+        // Same permission as the Procurements view (view_procurement).
+        $this->actingAs($this->user)->get("/supply?pr={$id}")->assertForbidden();
+
+        $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->actingAs($this->user)
+            ->get("/supply?pr={$id}&edit={$supplyId}&history=lot")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('supply/index')
+                ->where('details.procID', $id)
+                ->where('details.pr_number', '2026-0001')
+                ->has('details.steps')
+                // The Edit modal stays open under it.
+                ->where('edit.supply.id', $supplyId)
+                ->reloadOnly('stageHistory', fn (Assert $reload): Assert => $reload->has('stageHistory')));
+
+        $this->actingAs($this->user)->get('/supply?pr=NOPE')->assertNotFound();
     }
 
     public function test_edit_opens_as_a_modal_over_the_list(): void

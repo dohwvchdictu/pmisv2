@@ -310,6 +310,57 @@ kept for the policies.
       pages opened or called them).
     - **Bulk receive**: the date is a plain date and overwrites the remarks of
       every selected record, as in v1.
+    - **Changed (user, 2026-12-14): list UI rework, step 1** (page body only;
+      same data, permissions, endpoint and messages as v1; the 15 s poll is
+      kept). A ticked Pending Receipt row is green. The inline "N selected /
+      Clear / Receive" block is a floating pill at the bottom of the page
+      (count, red Clear, green Receive (N); only with `update_supply`, on the
+      Pending tab, with 1+ ticked). Switching tabs clears the ticks (v1 kept
+      them). No amber tint: Supply has no overdue data.
+    - **Changed (user, 2026-12-14): list UI rework, step 2.** The pill's
+      count opens a "Selected PO / Contracts (N)" dialog: a card per PO /
+      Contract No. with its Date Forwarded and a red X to remove it, Clear
+      all / Close / Receive (N). Client-only; same endpoint as v1.
+    - **Changed (user, 2026-12-14): Bulk Mark as Received dialog, step 3**
+      (same fields, `POST /supply/receive`, messages and permission). Fixed
+      emerald header, scrolling body, fixed footer with the record count,
+      rounded corners. New review step: "Receive" opens a review (PO /
+      Contract Nos., Date Received, Remarks), then "Confirm Receive" or "Go
+      Back & Edit" (v1 saved straight away). A server error returns to the
+      form.
+    - **Changed (user, 2026-12-14): list UI rework, step 4.** The per-page
+      choices are 5, 10, 25, 50 (v1: 10, 25, 50; default still 10). The
+      Pending tab has a Status column: an amber "Awaiting receipt" pill and
+      "Forwarded today" / "N days since forwarded" (whole Manila calendar
+      days from Date Forwarded, computed in the browser). Display only.
+    - **Changed (user, 2026-12-14): list UI rework, step 5.** Pending
+      Receipt is amber and Received emerald: solid when selected, white with
+      a coloured border when not. **The list opens on Received** (v1 opened
+      on Pending Receipt): `SupplyController::index` treats a missing
+      `filter[tab]` as Received; Pending is `filter[tab]=pending`, which the
+      tab button sends. Test:
+      `SupplyTest::test_received_is_the_default_tab_and_pending_is_one_filter_away`.
+    - **Changed (user, 2026-12-14): Edit modal, step 6** (layout only; same
+      fields, conflict check, `PUT /supply/{id}/po`, messages and
+      permission). The inline "Ready for bulk editing" strip is a floating
+      pill inside the modal (count, red Clear, Edit); selected rows are
+      green. No summary chips or lock notes: `SaveSupplyPo` has no state
+      rule to show (it saves the same six fields on every selected row).
+    - **Changed (user, 2026-12-14): the PO / Contract No. opens a modal**
+      with its PRs / items (the chevron and expanded row are gone; v1
+      expanded the row). Same table, columns and pager as v1's expanded
+      table; Title / Description and Description / Item(s) clamp to two
+      lines (full text on hover). Same data and permission (list access).
+    - **Changed (user, 2026-12-14): a PR number opens the Procurements View
+      Details modal** over the list (`?pr=procID`, with its steps and stage
+      history; needs `view_procurement`), in the PO / Contract modal and in
+      the Edit modal (v1 opened the View page in a new tab; Ctrl / Cmd /
+      middle-click still do). `?edit=` is kept while it is open. Test:
+      `SupplyTest::test_the_pr_number_opens_the_procurements_view_details_modal`.
+    - **Changed (user, 2026-12-14): Edit modal dialogs layout, step 7**
+      (layout only). The Edit — Supply Details and Edit Remarks dialogs use
+      the fixed emerald header / scrolling body / fixed footer layout, with
+      rounded bottom corners (the old layout left them square).
 - **Reports (Phase 8)**:
     - **Exports run in the background**: v1 built the Excel file while the
       user waited. v2 queues it, opens the Exports page and downloads the
@@ -437,6 +488,21 @@ kept for the policies.
     - **Changed: Contract Amount** (Edit modal) shows as `1,234.50` once the
       field is left; the value sent stays a plain number (server rule
       `numeric` unchanged).
+- **Changed (user, 2026-12-14): the NOA row no longer expands.** v1 expanded
+  a NOA row (chevron) to show its PRs / items; now a click on the Notice of
+  Award Number opens them in the "Linked PRs / Items" modal (the one View
+  Details opens), on both tabs. The chevron, the expanded row and the
+  separate "PRs" column are gone. Same data and permission as v1's expand
+  (list access only). The server's `expanded` prop (and its `?noa=` load)
+  was removed; the modal's rows come from `noaDetails`.
+- **Changed (user, 2026-12-14): a PR number opens the Procurements View
+  Details modal** over the list (`?pr=procID`, with its steps and stage
+  history; needs `view_procurement`), in the "Linked PRs / Items" modal and
+  in the Update modal (v1 opened the View page in a new tab; Ctrl / Cmd /
+  middle-click still do). `?edit=` is kept while it is open. The NOA modal's
+  prop is now `noaDetails` (`details` is the PR modal, from
+  `ProcurementViewData::modalProps`). Tests:
+  `PmuTest::test_the_pr_number_opens_the_procurements_view_details_modal`.
 
 ## Mode of Procurement (Phase 9)
 

@@ -14,6 +14,11 @@ import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { FilterPanel } from '@/components/pmis/filter-panel';
 import { PageHeader } from '@/components/pmis/page-header';
+import type {
+    HistoryRow,
+    ViewData,
+} from '@/components/pmis/procurement/procurement-details';
+import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import type { PmuEditData } from '@/components/pmis/pmu/pmu-edit-dialog';
 import { PmuEditDialog } from '@/components/pmis/pmu/pmu-edit-dialog';
 import type { Badge, PmuRow } from '@/components/pmis/pmu-rows';
@@ -66,20 +71,56 @@ type Props = {
     table: TableState;
     tab: Tab;
     counts: Record<Tab, number>;
-    expanded?: PmuRow[];
-    details?: Details | null;
+    /** The NOA's PRs / items modal (loaded on demand with ?view=NOA). */
+    noaDetails?: Details | null;
+    /** The Procurements View Details modal, while the URL has ?pr=procID. */
+    details: ViewData | null;
+    /** Its stage history, loaded on demand (?history=lot|prItemID). */
+    stageHistory?: HistoryRow[];
     /** The Update modal, while the URL has ?edit=NOA number. */
     edit: PmuEditData | null;
 };
 
-/** The current query without the Update modal's param. */
-function listQuery(): Record<string, string> {
+/** The current query without the given modal params. */
+function queryWithout(...drop: string[]): Record<string, string> {
     const query = Object.fromEntries(
         new URLSearchParams(window.location.search),
     );
-    delete query.edit;
+
+    for (const key of drop) {
+        delete query[key];
+    }
 
     return query;
+}
+
+/** The list's query: no Update or PR modal params. */
+const listQuery = () => queryWithout('edit', 'pr', 'history');
+
+/**
+ * Open a PR's View Details modal over whatever is open: ?pr=procID is added
+ * and ?edit= is kept, so the Update modal survives a reload.
+ */
+function openPr(procID: string): void {
+    router.get(
+        window.location.pathname,
+        { ...queryWithout('pr', 'history'), pr: procID },
+        {
+            only: ['details', 'stageHistory'],
+            preserveState: true,
+            preserveScroll: true,
+        },
+    );
+}
+
+/** Close it: drop ?pr= and ?history= only (replacing the history entry). */
+function closePr(): void {
+    router.get(window.location.pathname, queryWithout('pr', 'history'), {
+        only: ['details', 'stageHistory'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
 }
 
 /** Open the NOA's Update modal: ?edit=NOA, fetching only that prop. */
@@ -94,7 +135,7 @@ function openEdit(noa: string): void {
 /** Close it: drop the param (replacing the history entry). */
 function closeEdit(): void {
     router.get(window.location.pathname, listQuery(), {
-        only: ['edit'],
+        only: ['edit', 'details', 'stageHistory'],
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -192,18 +233,18 @@ export default function PmuIndex({
     table,
     tab,
     counts,
-    expanded,
+    noaDetails,
     details,
+    stageHistory,
     edit,
 }: Props) {
     const can = useCan();
     const canReceive = can('update_pmu');
-    const [openNoa, setOpenNoa] = useState<string | null>(null);
-    const [loadingNoa, setLoadingNoa] = useState(false);
     // v1 keeps the selection across pages; Pending Receipt only.
     const [selected, setSelected] = useState<string[]>([]);
     const [receiving, setReceiving] = useState(false);
-    const [viewing, setViewing] = useState(false);
+    // The NOA whose PRs / items are open in the details modal.
+    const [viewing, setViewing] = useState<string | null>(null);
     // The selection holds NOA numbers; remember their rows (seen on any
     // page) so the review list can show details.
     const [seen, setSeen] = useState<Record<string, NoaRow>>({});
@@ -229,7 +270,6 @@ export default function PmuIndex({
             ? { search: table.filter.search }
             : {};
 
-        setOpenNoa(null);
         // Ticks belong to the Pending tab only; don't bring them back later.
         setSelected([]);
         router.get(
@@ -249,25 +289,9 @@ export default function PmuIndex({
         );
     };
 
-    const toggleNoa = (noa: string) => {
-        if (openNoa === noa) {
-            setOpenNoa(null);
-
-            return;
-        }
-
-        setOpenNoa(noa);
-        setLoadingNoa(true);
-        router.reload({
-            only: ['expanded'],
-            data: { noa },
-            onFinish: () => setLoadingNoa(false),
-        });
-    };
-
     const openDetails = (noa: string) => {
-        setViewing(true);
-        router.reload({ only: ['details'], data: { view: noa } });
+        setViewing(noa);
+        router.reload({ only: ['noaDetails'], data: { view: noa } });
     };
 
     // v1's /pmu/{id}/view URL lands here with ?view=.
@@ -278,6 +302,16 @@ export default function PmuIndex({
             openDetails(view);
         }
     }, []);
+
+    // The PR's View Details modal; rendered inside whichever modal is open
+    // (nested dialogs stay inside their parent's DialogContent).
+    const prModal = details ? (
+        <ProcurementDetailsDialog
+            details={details}
+            stageHistory={stageHistory}
+            onClose={closePr}
+        />
+    ) : null;
 
     const pageRows = noas.data;
     const allSelected =
@@ -367,59 +401,24 @@ export default function PmuIndex({
             accessorKey: 'noa',
             header: 'Notice of Award Number',
             enableSorting: true,
+            // A click opens the NOA's PRs / items in a modal (user,
+            // 2026-12-14; v1 expanded the row).
             cell: ({ row }) => {
                 const g = row.original;
-                const open = openNoa === g.noa;
-
-                return (
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-7 shrink-0"
-                            aria-expanded={open}
-                            aria-label={`${open ? 'Hide' : 'Show'} the PRs of ${g.noa}`}
-                            onClick={() => toggleNoa(g.noa)}
-                        >
-                            {open ? (
-                                <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
-                            ) : (
-                                <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
-                            )}
-                        </Button>
-                        <span
-                            className={cn(
-                                'inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap',
-                                tab === 'pending'
-                                    ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
-                            )}
-                        >
-                            {g.noa}
-                        </span>
-                    </div>
-                );
-            },
-        },
-        {
-            id: 'count',
-            header: 'PRs',
-            cell: ({ row }) => {
-                const g = row.original;
-                const open = openNoa === g.noa;
 
                 return (
                     <button
                         type="button"
-                        onClick={() => toggleNoa(g.noa)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                    >
-                        {g.count} {g.count === 1 ? 'PR' : 'PRs'}
-                        {open ? (
-                            <ChevronDown className="size-3.5" />
-                        ) : (
-                            <ChevronRight className="size-3.5" />
+                        onClick={() => openDetails(g.noa)}
+                        title="View the PRs / items of this NOA"
+                        className={cn(
+                            'inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap',
+                            tab === 'pending'
+                                ? 'border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-400 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
                         )}
+                    >
+                        {g.noa}
                     </button>
                 );
             },
@@ -616,19 +615,6 @@ export default function PmuIndex({
                             : // Actions cell is 2rem wide + 0.5rem padding each side = 3rem.
                               { actions: '0', notice_of_award_number: '3rem' }
                     }
-                    renderSubRow={(row) =>
-                        openNoa === row.noa ? (
-                            <div className="sticky left-0 w-[100cqw] bg-muted/40 p-4">
-                                {loadingNoa || !expanded ? (
-                                    <div className="flex justify-center py-6">
-                                        <Spinner />
-                                    </div>
-                                ) : (
-                                    <PmuRowsTable rows={expanded} />
-                                )}
-                            </div>
-                        ) : null
-                    }
                     toolbar={(api) => (
                         <>
                             <div
@@ -767,21 +753,18 @@ export default function PmuIndex({
                 />
             )}
 
-            {viewing && (
-                <Dialog
-                    open
-                    onOpenChange={(open) => !open && setViewing(false)}
-                >
+            {viewing !== null && (
+                <Dialog open onOpenChange={(open) => !open && setViewing(null)}>
                     <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-[96vw]">
                         <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                             <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                                Notice of Award No. {details?.noa ?? ''}
+                                Notice of Award No. {viewing}
                             </DialogTitle>
                             <DialogDescription>
                                 Linked PRs / Items
                             </DialogDescription>
                         </DialogHeader>
-                        {!details ? (
+                        {!noaDetails || noaDetails.noa !== viewing ? (
                             <div className="flex justify-center py-10">
                                 <Spinner />
                             </div>
@@ -790,30 +773,43 @@ export default function PmuIndex({
                                 <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-3">
                                     <Info
                                         label="Notice of Award No."
-                                        value={details.noa}
+                                        value={noaDetails.noa}
                                     />
                                     <Info
                                         label="Date Forwarded"
-                                        value={details.date_forwarded ?? '—'}
+                                        value={noaDetails.date_forwarded ?? '—'}
                                     />
                                     <Info
                                         label="Notice of Award Date"
-                                        value={details.notice_of_award ?? '—'}
+                                        value={
+                                            noaDetails.notice_of_award ?? '—'
+                                        }
                                     />
                                 </div>
                                 <PmuRowsTable
-                                    rows={details.rows}
+                                    rows={noaDetails.rows}
                                     showStatus={false}
+                                    onOpenPr={openPr}
                                 />
                             </div>
                         )}
+                        {!edit && prModal}
                     </DialogContent>
                 </Dialog>
             )}
 
             {edit && (
-                <PmuEditDialog key={edit.noa} data={edit} onClose={closeEdit} />
+                <PmuEditDialog
+                    key={edit.noa}
+                    data={edit}
+                    onClose={closeEdit}
+                    onOpenPr={openPr}
+                    prModal={prModal}
+                />
             )}
+
+            {/* ?pr= with no other modal open (a shared link). */}
+            {viewing === null && !edit && prModal}
         </>
     );
 }

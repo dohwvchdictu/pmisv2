@@ -85,8 +85,7 @@ class PmuTest extends TestCase
                 ->where('noas.data.0.noa', 'NOA-1')
                 // Stored in UTC, shown in Manila time.
                 ->where('noas.data.0.date_forwarded', 'Dec 01, 2026 09:30 AM')
-                ->where('table.sort', '-notice_of_award_number')
-                ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload->missing('expanded.0')));
+                ->where('table.sort', '-notice_of_award_number'));
 
         // No filter[tab]: Received (v1 opened on Pending; user, 2026-12-14).
         $this->actingAs($this->user)
@@ -102,11 +101,11 @@ class PmuTest extends TestCase
                 ->where('table.sort', '-date_received'));
 
         $this->actingAs($this->user)
-            ->get('/pmu?noa=NOA-2')
+            ->get('/pmu?view=NOA-2')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload
-                    ->has('expanded', 2)
-                    ->where('expanded.0.status', 'PO Preparation')));
+                ->reloadOnly('noaDetails', fn (Assert $reload): Assert => $reload
+                    ->has('noaDetails.rows', 2)
+                    ->where('noaDetails.rows.0.status', 'PO Preparation')));
     }
 
     public function test_po_filters(): void
@@ -233,6 +232,47 @@ class PmuTest extends TestCase
         $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'received_remarks' => 'Missing NTP']);
 
         $this->actingAs($this->user)->get('/pmu/NOA-1/view')->assertRedirect('/pmu?view=NOA-1');
+    }
+
+    public function test_the_noa_details_modal_loads_the_nois_prs_on_demand(): void
+    {
+        $this->forwardedLot('NOA-1', '2026-0001');
+
+        $this->actingAs($this->user)
+            ->get('/pmu?filter[tab]=pending&view=NOA-1')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('pmu/index')
+                ->reloadOnly('noaDetails', fn (Assert $reload): Assert => $reload
+                    ->where('noaDetails.noa', 'NOA-1')
+                    ->has('noaDetails.rows', 1)
+                    ->where('noaDetails.rows.0.pr_number', '2026-0001')));
+    }
+
+    public function test_the_pr_number_opens_the_procurements_view_details_modal(): void
+    {
+        $procurement = $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 03:00:00');
+        $id = $procurement->procID;
+
+        $this->actingAs($this->user)
+            ->get('/pmu')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('details', null)->missing('stageHistory'));
+
+        // Same permission as the Procurements view (view_procurement).
+        $this->actingAs($this->user)->get("/pmu?pr={$id}")->assertForbidden();
+
+        $this->user->givePermissionTo(Permission::findOrCreate('view_procurement', 'web'));
+        $this->actingAs($this->user)
+            ->get("/pmu?pr={$id}&edit=NOA-1&history=lot")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('pmu/index')
+                ->where('details.procID', $id)
+                ->where('details.pr_number', '2026-0001')
+                ->has('details.steps')
+                // The Update modal stays open under it.
+                ->where('edit.noa', 'NOA-1')
+                ->reloadOnly('stageHistory', fn (Assert $reload): Assert => $reload->has('stageHistory')));
+
+        $this->actingAs($this->user)->get('/pmu?pr=NOPE')->assertNotFound();
     }
 
     public function test_update_opens_as_a_modal_over_the_list(): void

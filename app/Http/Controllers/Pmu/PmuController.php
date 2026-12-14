@@ -9,6 +9,7 @@ use App\Queries\PmuIndexQuery;
 use App\Support\DataTable;
 use App\Support\PmuEditData;
 use App\Support\PmuPoStatus;
+use App\Support\ProcurementViewData;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,9 +90,11 @@ class PmuController extends Controller
                 'pending' => $received ? $other(false) : $page->total(),
                 'received' => $received ? $page->total() : $other(true),
             ],
-            // v1's expanded NOA rows and View Details modal, on demand.
-            'expanded' => Inertia::optional(fn (): array => $this->rows($request->string('noa')->toString())),
-            'details' => Inertia::optional(fn (): ?array => $this->details($request->string('view')->toString())),
+            // The NOA's View Details modal (its PRs / items), on demand.
+            'noaDetails' => Inertia::optional(fn (): ?array => $this->details($request->string('view')->toString())),
+            // A PR number opens the Procurements View Details modal over the
+            // list (?pr=procID, view_procurement): `details` + `stageHistory`.
+            ...ProcurementViewData::modalProps($request, 'pr'),
             // The row menu's Update opens over this list (?edit=NOA number).
             'edit' => fn (): ?array => $this->editDialog($request),
         ]);

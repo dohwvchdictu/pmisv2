@@ -84,7 +84,16 @@ export const ISSUANCE: Record<string, Badge> = {
 const Dash = () => <span className="text-muted-foreground">—</span>;
 
 /** v1's PR link (to the Procurement view, for view_procurement). */
-export function PrLink({ procID, pr }: { procID: string; pr: string | null }) {
+export function PrLink({
+    procID,
+    pr,
+    onOpen,
+}: {
+    procID: string;
+    pr: string | null;
+    /** Opens the PR's View Details modal over the page; without it the link opens a new tab. */
+    onOpen?: (procID: string) => void;
+}) {
     const can = useCan();
 
     return can('view_procurement') ? (
@@ -92,6 +101,22 @@ export function PrLink({ procID, pr }: { procID: string; pr: string | null }) {
             href={`/procurements/${procID}/view`}
             target="_blank"
             rel="noreferrer"
+            onClick={(e) => {
+                // Ctrl / Cmd / middle-click still open a new tab.
+                if (
+                    !onOpen ||
+                    e.button !== 0 ||
+                    e.ctrlKey ||
+                    e.metaKey ||
+                    e.shiftKey ||
+                    e.altKey
+                ) {
+                    return;
+                }
+
+                e.preventDefault();
+                onOpen(procID);
+            }}
             className="font-medium whitespace-nowrap text-emerald-700 hover:underline dark:text-emerald-400"
         >
             {pr}
@@ -213,9 +238,11 @@ export function Pager({
 export function PmuRowsTable({
     rows,
     showStatus = true,
+    onOpenPr,
 }: {
     rows: PmuRow[];
     showStatus?: boolean;
+    onOpenPr?: (procID: string) => void;
 }) {
     const pager = usePager(rows);
     const th = TH;
@@ -284,6 +311,7 @@ export function PmuRowsTable({
                                             <PrLink
                                                 procID={r.procID}
                                                 pr={r.pr_number}
+                                                onOpen={onOpenPr}
                                             />
                                         </td>
                                         <td

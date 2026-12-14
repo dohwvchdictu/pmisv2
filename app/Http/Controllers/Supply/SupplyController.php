@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Supply;
 use App\Queries\SupplyIndexQuery;
 use App\Support\DataTable;
+use App\Support\ProcurementViewData;
 use App\Support\SupplyEditData;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -28,13 +29,14 @@ class SupplyController extends Controller
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
-     * Two lists in one table: `filter[tab]` picks Pending Receipt (default) or
-     * Received; the search box narrows both, so both tab counts follow it.
+     * Two lists in one table: `filter[tab]` picks Received (default; user,
+     * 2026-12-14, v1 opened on Pending Receipt) or Pending Receipt
+     * (`filter[tab]=pending`); the search box narrows both, so both tab counts follow it.
      */
     public function index(Request $request): Response
     {
         $search = trim($request->string('filter.search')->toString());
-        $received = $request->string('filter.tab')->toString() === 'received';
+        $received = $request->string('filter.tab')->toString() !== 'pending';
         $sort = $request->string('sort')->toString() ?: null;
 
         $page = SupplyIndexQuery::make($search, $received, $sort)
@@ -62,6 +64,9 @@ class SupplyController extends Controller
             ],
             // v1's expanded PO rows, on demand.
             'expanded' => Inertia::optional(fn (): array => $this->expanded($request->string('po')->toString())),
+            // A PR number opens the Procurements View Details modal over the
+            // list (?pr=procID, view_procurement): `details` + `stageHistory`.
+            ...ProcurementViewData::modalProps($request, 'pr'),
             // The row menu's Edit opens over this list (?edit=supplies.id).
             'edit' => fn (): ?array => $this->editDialog($request),
         ]);

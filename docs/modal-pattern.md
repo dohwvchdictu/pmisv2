@@ -86,6 +86,13 @@ Any list can show the Procurements View Details modal over itself:
   PR-number chip an `<a href="/<list>?<param>=ID">` with the plain-click
   intercept (only when `can('view_procurement')`).
 - Never copy the modal or its data code: both live in one place for every list.
+- **PMU and Supply** (2026-12-14) also use it (`?pr=`), from their PO / NOA
+  modal and their Edit modal. Pitfalls found there: PMU's own `details` prop
+  clashed with `modalProps()`'s, so its NOA modal prop is `noaDetails`; opening
+  the PR modal must keep `?edit=` (use a query helper that drops only `pr` /
+  `history`, not the list's `listQuery()`); render the PR modal inside the
+  open modal's `DialogContent` (pass it down as a `prModal` node); `PrLink`
+  takes an optional `onOpen` and keeps the new-tab link without it.
 
 ## 2d. A choice before the modal, and a picker inside it (Schedule for Procurement)
 

@@ -34,28 +34,40 @@ export const th =
     'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground';
 
 /** The cells of one row, in SUPPLY_COLUMNS order. */
-export function SupplyCells({ r }: { r: SupplyRow }) {
+export function SupplyCells({
+    r,
+    onOpenPr,
+}: {
+    r: SupplyRow;
+    onOpenPr?: (procID: string) => void;
+}) {
     const td = 'px-3 py-2.5 text-sm whitespace-nowrap';
 
     return (
         <>
             <td className={td}>
-                <PrLink procID={r.procID} pr={r.pr_number} />
+                <PrLink procID={r.procID} pr={r.pr_number} onOpen={onOpenPr} />
             </td>
-            <td
-                className="max-w-56 truncate px-3 py-2.5 text-sm font-medium"
-                title={r.description ?? ''}
-            >
-                {r.description ?? <Dash />}
+            <td className="max-w-sm min-w-64 px-3 py-2.5 text-sm font-medium">
+                {r.description ? (
+                    <p className="line-clamp-2" title={r.description}>
+                        {r.description}
+                    </p>
+                ) : (
+                    <Dash />
+                )}
             </td>
             <td className="min-w-56 px-3 py-2.5 text-sm">
                 {r.supplier ?? <Dash />}
             </td>
-            <td
-                className="max-w-52 truncate px-3 py-2.5 text-sm"
-                title={r.items ?? ''}
-            >
-                {r.items || <Dash />}
+            <td className="max-w-xs min-w-48 px-3 py-2.5 text-sm">
+                {r.items ? (
+                    <p className="line-clamp-2" title={r.items}>
+                        {r.items}
+                    </p>
+                ) : (
+                    <Dash />
+                )}
             </td>
             <td className={cn(td, 'text-right font-medium')}>
                 {r.contract_amount ?? <Dash />}
@@ -69,13 +81,19 @@ export function SupplyCells({ r }: { r: SupplyRow }) {
 }
 
 /** v1 supply/partials/expanded-table: a PO's PRs / items, 5/10/25/50 per page. */
-export function SupplyRowsTable({ rows }: { rows: SupplyRow[] }) {
+export function SupplyRowsTable({
+    rows,
+    onOpenPr,
+}: {
+    rows: SupplyRow[];
+    onOpenPr?: (procID: string) => void;
+}) {
     const pager = usePager(rows);
 
     return (
         <div className="space-y-3">
             <TableFrame>
-                <thead className="sticky top-0 z-10 bg-muted/40">
+                <thead className="sticky top-0 z-10 bg-muted">
                     <tr>
                         {SUPPLY_COLUMNS.map((h) => (
                             <th
@@ -106,7 +124,7 @@ export function SupplyRowsTable({ rows }: { rows: SupplyRow[] }) {
                                 key={`${r.procID}-${pager.offset + i}`}
                                 className="hover:bg-muted/40"
                             >
-                                <SupplyCells r={r} />
+                                <SupplyCells r={r} onOpenPr={onOpenPr} />
                             </tr>
                         ))
                     )}

@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { PencilLine, X } from 'lucide-react';
+import { ClipboardCheck, PencilLine } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pager, usePager } from '@/components/pmis/pmu-rows';
@@ -74,9 +74,15 @@ const toast = (errs: Record<string, string>) =>
 export function SupplyEditDialog({
     data: { supply, rows },
     onClose,
+    onOpenPr,
+    prModal,
 }: {
     data: SupplyEditData;
     onClose: () => void;
+    /** A PR number opens the PR's View Details modal. */
+    onOpenPr: (procID: string) => void;
+    /** That modal, rendered inside this one's DialogContent while it is open. */
+    prModal?: ReactNode;
 }) {
     const can = useCan();
     const [selected, setSelected] = useState<string[]>([]);
@@ -181,35 +187,6 @@ export function SupplyEditDialog({
                         </div>
                     </div>
 
-                    {selected.length > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 dark:border-emerald-800 dark:bg-emerald-900/20">
-                            <div>
-                                <p className="font-semibold text-emerald-800 dark:text-emerald-200">
-                                    {selected.length} item(s) selected
-                                </p>
-                                <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                                    Ready for bulk editing
-                                </p>
-                            </div>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => setSelected([])}
-                                >
-                                    <X />
-                                    Clear Selection
-                                </Button>
-                                <Button
-                                    onClick={openEdit}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
-                                >
-                                    <PencilLine />
-                                    Edit
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-
                     <section className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
                         <div>
                             <h3 className="font-semibold text-foreground">
@@ -223,7 +200,7 @@ export function SupplyEditDialog({
                             </p>
                         </div>
                         <TableFrame>
-                            <thead className="sticky top-0 z-10 bg-muted/40">
+                            <thead className="sticky top-0 z-10 bg-muted">
                                 <tr>
                                     <th className={cn(th, 'w-10')}>
                                         <input
@@ -280,7 +257,7 @@ export function SupplyEditDialog({
                                             key={r.key}
                                             className={cn(
                                                 selected.includes(r.key)
-                                                    ? 'bg-emerald-50/60 dark:bg-emerald-500/5'
+                                                    ? 'bg-emerald-50 dark:bg-emerald-500/10'
                                                     : 'hover:bg-muted/40',
                                             )}
                                         >
@@ -297,7 +274,10 @@ export function SupplyEditDialog({
                                                     className="size-4 accent-emerald-600"
                                                 />
                                             </td>
-                                            <SupplyCells r={r} />
+                                            <SupplyCells
+                                                r={r}
+                                                onOpenPr={onOpenPr}
+                                            />
                                         </tr>
                                     ))
                                 )}
@@ -305,6 +285,32 @@ export function SupplyEditDialog({
                         </TableFrame>
                         <Pager pager={pager} />
                     </section>
+
+                    {/* Floating bar (as the lists'): stays in view while the table scrolls. */}
+                    {selected.length > 0 && (
+                        <div className="sticky bottom-0 z-20 flex justify-center">
+                            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
+                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                                    <ClipboardCheck className="size-5 text-emerald-600" />
+                                    {selected.length} item(s) selected
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelected([])}
+                                    className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+                                >
+                                    Clear
+                                </button>
+                                <Button
+                                    onClick={openEdit}
+                                    className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                >
+                                    <PencilLine />
+                                    Edit
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <DialogFooter className="shrink-0 border-t border-border p-3">
@@ -331,6 +337,7 @@ export function SupplyEditDialog({
                         onClose={() => setEditingRemarks(false)}
                     />
                 )}
+                {prModal}
             </DialogContent>
         </Dialog>
     );
@@ -366,18 +373,20 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600',
+                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0',
                     wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
                     </DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                {children}
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                    {children}
+                </div>
+                <DialogFooter className="shrink-0 border-t border-border p-3">
                     {footer}
                 </DialogFooter>
             </DialogContent>
