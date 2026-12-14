@@ -2,6 +2,7 @@ import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronRight,
+    ClipboardCheck,
     Eye,
     Inbox,
     MoreVertical,
@@ -17,7 +18,6 @@ import type { PmuEditData } from '@/components/pmis/pmu/pmu-edit-dialog';
 import { PmuEditDialog } from '@/components/pmis/pmu/pmu-edit-dialog';
 import type { Badge, PmuRow } from '@/components/pmis/pmu-rows';
 import { Pill, PmuRowsTable } from '@/components/pmis/pmu-rows';
-import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -35,7 +35,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
-import { manilaNow } from '@/lib/manila';
+import { manilaNow, manilaToday } from '@/lib/manila';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
@@ -124,6 +124,68 @@ const ONLY = ['noas', 'table', 'tab', 'counts'];
 
 const dash = <span className="text-muted-foreground">—</span>;
 
+const MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+];
+
+/**
+ * "Forwarded to Supply" progress from the PO Status badges, which the server
+ * sends as "{n}/{total} {label}" (PmuController::statusBadges). Null when
+ * there is no count ("Not Started", "Pending Entry").
+ */
+function forwardProgress(
+    badges: Badge[],
+): { forwarded: number; total: number } | null {
+    let total = 0;
+    let forwarded = 0;
+
+    for (const b of badges) {
+        const m = b.label.match(/^(\d+)\/(\d+) (.+)$/);
+
+        if (!m) {
+            continue;
+        }
+
+        total = Number(m[2]);
+
+        if (m[3] === 'Forwarded to Supply') {
+            forwarded = Number(m[1]);
+        }
+    }
+
+    return total > 0 ? { forwarded, total } : null;
+}
+
+/**
+ * Whole days (Manila calendar) since a "M d, Y h:i A" date the server sent;
+ * null when it can't be read.
+ */
+function daysSince(value: string | null): number | null {
+    const m = value?.match(/^([A-Za-z]{3}) (\d{1,2}), (\d{4})/);
+    const month = m ? MONTHS.indexOf(m[1] ?? '') : -1;
+
+    if (!m || month < 0) {
+        return null;
+    }
+
+    const [y = 0, mo = 1, d = 1] = manilaToday().split('-').map(Number);
+    const diff =
+        Date.UTC(y, mo - 1, d) - Date.UTC(Number(m[3]), month, Number(m[2]));
+
+    return Math.max(0, Math.round(diff / 86_400_000));
+}
+
 /** v1 PmuIndexPage: Pending Receipt and Received, as two tabs of one table. */
 export default function PmuIndex({
     noas,
@@ -142,6 +204,17 @@ export default function PmuIndex({
     const [selected, setSelected] = useState<string[]>([]);
     const [receiving, setReceiving] = useState(false);
     const [viewing, setViewing] = useState(false);
+    // The selection holds NOA numbers; remember their rows (seen on any
+    // page) so the review list can show details.
+    const [seen, setSeen] = useState<Record<string, NoaRow>>({});
+    const [reviewingSelection, setReviewingSelection] = useState(false);
+
+    useEffect(() => {
+        setSeen((s) => ({
+            ...s,
+            ...Object.fromEntries(noas.data.map((g) => [g.noa, g])),
+        }));
+    }, [noas.data]);
 
     // v1 refreshed the list every 10 seconds (wire:poll.10s).
     usePoll(10_000, { only: ['noas', 'counts'] });
@@ -157,10 +230,13 @@ export default function PmuIndex({
             : {};
 
         setOpenNoa(null);
+        // Ticks belong to the Pending tab only; don't bring them back later.
+        setSelected([]);
         router.get(
             window.location.pathname,
             {
-                filter: next === 'received' ? { ...filter, tab: next } : filter,
+                // Received is the default, but Pending must say so.
+                filter: next === 'pending' ? { ...filter, tab: next } : filter,
                 per_page: table.per_page,
                 page: 1,
             },
@@ -385,33 +461,101 @@ export default function PmuIndex({
                 </span>
             ),
         },
+        ...(tab === 'pending'
+            ? [
+                  {
+                      id: 'status',
+                      header: 'Status',
+                      cell: ({ row }) => {
+                          const days = daysSince(row.original.date_forwarded);
+
+                          return (
+                              <div className="flex flex-col items-start gap-1">
+                                  <Pill tone="amber">Awaiting receipt</Pill>
+                                  {days !== null && (
+                                      <span className="text-xs text-muted-foreground">
+                                          {days === 0
+                                              ? 'Forwarded today'
+                                              : `${days} ${days === 1 ? 'day' : 'days'} since forwarded`}
+                                      </span>
+                                  )}
+                              </div>
+                          );
+                      },
+                  } satisfies DataTableColumn<NoaRow>,
+              ]
+            : []),
         ...(tab === 'received'
             ? [
                   {
                       id: 'po_status',
                       header: 'PO Status',
-                      cell: ({ row }) => (
-                          <div className="flex flex-col items-start gap-1">
-                              {(row.original.po_status ?? []).map((b) => (
-                                  <Pill key={b.label} tone={b.tone}>
-                                      {b.label}
-                                  </Pill>
-                              ))}
-                          </div>
-                      ),
+                      cell: ({ row }) => {
+                          const badges = row.original.po_status ?? [];
+                          const progress = forwardProgress(badges);
+
+                          return (
+                              <div className="flex min-w-44 flex-col items-start gap-1.5">
+                                  {/* Only while partly forwarded: with none or all forwarded the pill says it. */}
+                                  {progress &&
+                                      progress.forwarded > 0 &&
+                                      progress.forwarded < progress.total && (
+                                          <div
+                                              className="w-full"
+                                              title={`${progress.forwarded} of ${progress.total} PRs / items forwarded to Supply`}
+                                          >
+                                              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                                                  <div
+                                                      className="h-full rounded-full bg-teal-500"
+                                                      style={{
+                                                          width: `${(progress.forwarded / progress.total) * 100}%`,
+                                                      }}
+                                                  />
+                                              </div>
+                                              <span className="text-[11px] text-muted-foreground tabular-nums">
+                                                  {progress.forwarded}/
+                                                  {progress.total} forwarded
+                                              </span>
+                                          </div>
+                                      )}
+                                  <div className="flex flex-col items-start gap-1">
+                                      {badges.map((b) => (
+                                          <Pill key={b.label} tone={b.tone}>
+                                              {b.label}
+                                          </Pill>
+                                      ))}
+                                  </div>
+                              </div>
+                          );
+                      },
                   } satisfies DataTableColumn<NoaRow>,
                   {
                       id: 'po_issuance',
                       header: 'PO Issuance',
-                      cell: ({ row }) => (
-                          <div className="flex flex-col items-start gap-1">
-                              {(row.original.po_issuance ?? []).map((b) => (
-                                  <Pill key={b.label} tone={b.tone}>
-                                      {b.label}
-                                  </Pill>
-                              ))}
-                          </div>
-                      ),
+                      // The most urgent label (the server lists Exceeded,
+                      // then Overdue, then Due Soon); the rest sit behind "+N".
+                      cell: ({ row }) => {
+                          const [worst, ...rest] =
+                              row.original.po_issuance ?? [];
+
+                          return worst ? (
+                              <div
+                                  className="flex items-center gap-1.5"
+                                  title={[worst, ...rest]
+                                      .map((b) => b.label)
+                                      .join(', ')}
+                              >
+                                  <Pill tone={worst.tone}>{worst.label}</Pill>
+                                  {rest.length > 0 && (
+                                      <span className="text-xs font-medium text-muted-foreground">
+                                          +{rest.length}
+                                      </span>
+                                  )}
+                              </div>
+                          ) : (
+                              dash
+                          );
+                      },
                   } satisfies DataTableColumn<NoaRow>,
                   {
                       id: 'remarks',
@@ -445,6 +589,17 @@ export default function PmuIndex({
                     only={ONLY}
                     searchPlaceholder="Search NOA, PR, PO / Contract numbers..."
                     getRowId={(row) => row.noa}
+                    // Ticked Pending rows are green; a Received NOA with an
+                    // overdue / exceeded PO is amber (as on the MOP list).
+                    rowTone={(row) =>
+                        selected.includes(row.noa)
+                            ? 'selected'
+                            : (row.po_issuance ?? []).some((b) =>
+                                    ['red', 'orange'].includes(b.tone),
+                                )
+                              ? 'warning'
+                              : undefined
+                    }
                     hasTitleRow={false}
                     emptyAction={
                         tab === 'received' ? (
@@ -488,10 +643,16 @@ export default function PmuIndex({
                                         aria-selected={tab === t.key}
                                         onClick={() => changeTab(t.key)}
                                         className={cn(
-                                            'inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                                            tab === t.key
-                                                ? 'bg-emerald-600 text-white'
-                                                : 'text-muted-foreground hover:bg-muted',
+                                            'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
+                                            // Pending is amber, Received emerald: solid when
+                                            // selected, white with a coloured border otherwise.
+                                            t.key === 'pending'
+                                                ? tab === t.key
+                                                    ? 'border-amber-500 bg-amber-500 text-white'
+                                                    : 'border-amber-400 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10'
+                                                : tab === t.key
+                                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                  : 'border-emerald-500 bg-card text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10',
                                         )}
                                     >
                                         {t.key === 'pending' && (
@@ -503,7 +664,9 @@ export default function PmuIndex({
                                                 'rounded-full px-1.5 text-xs tabular-nums',
                                                 tab === t.key
                                                     ? 'bg-white/20'
-                                                    : 'bg-muted text-muted-foreground',
+                                                    : t.key === 'pending'
+                                                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
+                                                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
                                             )}
                                         >
                                             {counts[t.key].toLocaleString()}
@@ -530,33 +693,65 @@ export default function PmuIndex({
                                     ]}
                                 />
                             )}
-                            {canReceive &&
-                                tab === 'pending' &&
-                                selected.length > 0 && (
-                                    <div className="ml-auto flex items-center gap-2 text-sm">
-                                        <StatusBadge tone="emerald">
-                                            {selected.length} selected
-                                        </StatusBadge>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => setSelected([])}
-                                        >
-                                            Clear
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            onClick={() => setReceiving(true)}
-                                            className="bg-emerald-600 text-white hover:bg-emerald-700"
-                                        >
-                                            Receive
-                                        </Button>
-                                    </div>
-                                )}
                         </>
                     )}
                 />
+
+                {canReceive && tab === 'pending' && selected.length > 0 && (
+                    <div className="sticky bottom-4 z-30 flex justify-center">
+                        <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
+                            <button
+                                type="button"
+                                onClick={() => setReviewingSelection(true)}
+                                title="Review the selected NOAs"
+                                className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                            >
+                                <ClipboardCheck className="size-5 text-emerald-600" />
+                                {selected.length} NOA
+                                {selected.length === 1 ? '' : 's'} selected
+                                <ChevronDown className="size-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setSelected([])}
+                                className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+                            >
+                                Clear
+                            </button>
+                            <Button
+                                onClick={() => setReceiving(true)}
+                                className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                <Inbox />
+                                Receive ({selected.length})
+                            </Button>
+                        </div>
+                    </div>
+                )}
             </div>
+
+            {reviewingSelection && selected.length > 0 && (
+                <SelectedNoasDialog
+                    noas={selected.map((n) => seen[n] ?? { noa: n })}
+                    onRemove={(noa) => {
+                        if (selected.length === 1) {
+                            setReviewingSelection(false);
+                        }
+
+                        setSelected((s) => s.filter((n) => n !== noa));
+                    }}
+                    onViewPrs={openDetails}
+                    onClear={() => {
+                        setReviewingSelection(false);
+                        setSelected([]);
+                    }}
+                    onReceive={() => {
+                        setReviewingSelection(false);
+                        setReceiving(true);
+                    }}
+                    onClose={() => setReviewingSelection(false)}
+                />
+            )}
 
             {receiving && (
                 <ReceiveDialog
@@ -577,8 +772,8 @@ export default function PmuIndex({
                     open
                     onOpenChange={(open) => !open && setViewing(false)}
                 >
-                    <DialogContent className="max-h-[92dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-[96vw]">
-                        <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-[96vw]">
+                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                             <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                                 Notice of Award No. {details?.noa ?? ''}
                             </DialogTitle>
@@ -591,7 +786,7 @@ export default function PmuIndex({
                                 <Spinner />
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
                                 <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-3">
                                     <Info
                                         label="Notice of Award No."
@@ -632,6 +827,96 @@ function Info({ label, value }: { label: string; value: string }) {
     );
 }
 
+/** The selected NOAs as a list; each can be removed from the selection. */
+function SelectedNoasDialog({
+    noas,
+    onRemove,
+    onViewPrs,
+    onClear,
+    onReceive,
+    onClose,
+}: {
+    noas: (Partial<NoaRow> & { noa: string })[];
+    onRemove: (noa: string) => void;
+    /** Opens the NOA's PR details over this dialog. */
+    onViewPrs: (noa: string) => void;
+    onClear: () => void;
+    onReceive: () => void;
+    onClose: () => void;
+}) {
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-2xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
+                        Selected NOAs ({noas.length})
+                    </DialogTitle>
+                    <DialogDescription>
+                        Remove a NOA to take it out of the selection.
+                    </DialogDescription>
+                </DialogHeader>
+                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-5">
+                    {noas.map((g) => (
+                        <li
+                            key={g.noa}
+                            className="relative space-y-1.5 rounded-lg border bg-card p-3 pr-10 shadow-xs"
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-sm font-bold text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                    {g.noa}
+                                </span>
+                                {g.count !== undefined && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onViewPrs(g.noa)}
+                                        title="View the PRs of this NOA"
+                                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                                    >
+                                        {g.count} {g.count === 1 ? 'PR' : 'PRs'}
+                                        <ChevronRight className="size-3.5" />
+                                    </button>
+                                )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                Forwarded: {g.date_forwarded ?? '—'} · NOA Date:{' '}
+                                {g.notice_of_award ?? '—'}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => onRemove(g.noa)}
+                                aria-label={`Remove ${g.noa}`}
+                                title="Remove from selection"
+                                className="absolute top-2 right-2 rounded p-1 text-red-500 hover:bg-red-50 hover:text-red-700"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+                <DialogFooter className="shrink-0 border-t border-border p-3">
+                    <Button
+                        variant="outline"
+                        onClick={onClear}
+                        className="mr-auto text-red-600 hover:bg-red-50"
+                    >
+                        Clear all
+                    </Button>
+                    <Button variant="secondary" onClick={onClose}>
+                        Close
+                    </Button>
+                    <Button
+                        onClick={onReceive}
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        <Inbox />
+                        Receive ({noas.length})
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 /** v1's bulk "Mark as Received" modal. */
 function ReceiveDialog({
     noas,
@@ -645,27 +930,32 @@ function ReceiveDialog({
     onDone: () => void;
 }) {
     const form = useForm({ date_received: manilaNow(), remarks: '' });
+    // Review step: check the date and remarks before saving.
+    const [reviewing, setReviewing] = useState(false);
 
     const submit = () => {
         form.transform((d) => ({ ...d, noas }));
         form.post('/pmu/receive', {
             preserveScroll: true,
             onSuccess: onDone,
-            onError: (errs) =>
+            onError: (errs) => {
+                // Back to the form, where the field error shows.
+                setReviewing(false);
                 showAlert({
                     title: 'Error',
                     text: Object.values(errs).join('\n'),
                     icon: 'error',
                     toast: true,
                     position: 'top-end',
-                }),
+                });
+            },
         });
     };
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="border-t-4 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-lg">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Mark as Received
                     </DialogTitle>
@@ -673,85 +963,157 @@ function ReceiveDialog({
                         {noas.length} NOA(s) selected for receipt.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div>
-                        <p className="mb-2 text-xs font-semibold text-muted-foreground">
-                            Selected NOA Numbers
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {noas.map((noa) => (
-                                <span
-                                    key={noa}
-                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                >
-                                    {noa}
-                                    <button
-                                        type="button"
-                                        onClick={() => onRemove(noa)}
-                                        aria-label={`Remove ${noa}`}
-                                    >
-                                        <X className="size-3" />
-                                    </button>
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                    <label className="block">
-                        <span className="text-sm font-medium">
-                            Date Received{' '}
-                            <span className="text-red-500">*</span>
-                        </span>
-                        <input
-                            type="datetime-local"
-                            value={form.data.date_received}
-                            onChange={(e) =>
-                                form.setData('date_received', e.target.value)
-                            }
-                            className={cn(SELECT, 'mt-1')}
-                        />
-                        {form.errors.date_received && (
-                            <p className="mt-1 text-sm text-red-600">
-                                {form.errors.date_received}
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-6">
+                    {reviewing && (
+                        <div className="space-y-4">
+                            <p className="text-sm font-medium">
+                                Please review before confirming.
                             </p>
-                        )}
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            This date will be applied to all selected NOA
-                            numbers.
-                        </p>
-                    </label>
-                    <label className="block">
-                        <span className="text-sm font-medium">
-                            Remarks{' '}
-                            <span className="text-muted-foreground">
-                                (optional)
+                            <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                                <div>
+                                    <dt className="text-xs font-medium text-muted-foreground">
+                                        NOA Numbers ({noas.length})
+                                    </dt>
+                                    <dd className="mt-1 flex flex-wrap gap-2">
+                                        {noas.map((noa) => (
+                                            <span
+                                                key={noa}
+                                                className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                            >
+                                                {noa}
+                                            </span>
+                                        ))}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs font-medium text-muted-foreground">
+                                        Date Received
+                                    </dt>
+                                    <dd className="font-semibold">
+                                        {form.data.date_received.replace(
+                                            'T',
+                                            ' ',
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs font-medium text-muted-foreground">
+                                        Remarks
+                                    </dt>
+                                    <dd className="whitespace-pre-wrap">
+                                        {form.data.remarks.trim() || dash}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    )}
+                    <div className={cn('space-y-4', reviewing && 'hidden')}>
+                        <div>
+                            <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                                Selected NOA Numbers
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                {noas.map((noa) => (
+                                    <span
+                                        key={noa}
+                                        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                    >
+                                        {noa}
+                                        <button
+                                            type="button"
+                                            onClick={() => onRemove(noa)}
+                                            aria-label={`Remove ${noa}`}
+                                        >
+                                            <X className="size-3" />
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                        <label className="block">
+                            <span className="text-sm font-medium">
+                                Date Received{' '}
+                                <span className="text-red-500">*</span>
                             </span>
-                        </span>
-                        <textarea
-                            rows={3}
-                            value={form.data.remarks}
-                            onChange={(e) =>
-                                form.setData('remarks', e.target.value)
-                            }
-                            placeholder="Add notes about document receipt..."
-                            className={cn(SELECT, 'mt-1')}
-                        />
-                    </label>
+                            <input
+                                type="datetime-local"
+                                value={form.data.date_received}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'date_received',
+                                        e.target.value,
+                                    )
+                                }
+                                className={cn(SELECT, 'mt-1')}
+                            />
+                            {form.errors.date_received && (
+                                <p className="mt-1 text-sm text-red-600">
+                                    {form.errors.date_received}
+                                </p>
+                            )}
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                This date will be applied to all selected NOA
+                                numbers.
+                            </p>
+                        </label>
+                        <label className="block">
+                            <span className="text-sm font-medium">
+                                Remarks{' '}
+                                <span className="text-muted-foreground">
+                                    (optional)
+                                </span>
+                            </span>
+                            <textarea
+                                rows={3}
+                                value={form.data.remarks}
+                                onChange={(e) =>
+                                    form.setData('remarks', e.target.value)
+                                }
+                                placeholder="Add notes about document receipt..."
+                                className={cn(SELECT, 'mt-1')}
+                            />
+                        </label>
+                    </div>
                 </div>
-                <DialogFooter>
+                <DialogFooter className="shrink-0 border-t border-border p-3">
                     <span className="mr-auto self-center text-xs text-muted-foreground">
                         {noas.length} record(s) will be updated
                     </span>
-                    <Button variant="outline" onClick={onClose}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={submit}
-                        disabled={form.processing || noas.length === 0}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
-                    >
-                        {form.processing && <Spinner />}
-                        Confirm Receive
-                    </Button>
+                    {reviewing ? (
+                        <>
+                            <Button
+                                variant="outline"
+                                onClick={() => setReviewing(false)}
+                                disabled={form.processing}
+                            >
+                                Go Back &amp; Edit
+                            </Button>
+                            <Button
+                                onClick={submit}
+                                disabled={form.processing || noas.length === 0}
+                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                {form.processing && <Spinner />}
+                                Confirm Receive
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <Button variant="outline" onClick={onClose}>
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={() => setReviewing(true)}
+                                disabled={
+                                    noas.length === 0 ||
+                                    !form.data.date_received
+                                }
+                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                Receive
+                            </Button>
+                        </>
+                    )}
                 </DialogFooter>
             </DialogContent>
         </Dialog>

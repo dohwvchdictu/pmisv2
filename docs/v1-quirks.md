@@ -358,6 +358,85 @@ kept for the policies.
   after an action, as v1's page did. v1's `/pmu/{NOA}/edit` URL redirects to
   the list's Received tab with the modal open (the list's query is kept).
   Same permission (`update_pmu`); an unknown NOA is a 404.
+- **Changed (user, 2026-12-14): list UI rework, steps 1 and 2** (page body
+  only; same data, permissions, endpoint and messages as v1; the 10 s poll is
+  kept).
+    - **Row tints:** a ticked Pending Receipt row is green; a Received NOA
+      with any PO whose issuance badge tone is red or orange (Exceeded /
+      Overdue) is amber (matched on `tone`, since labels carry counts, e.g.
+      "2 Overdue").
+    - **Floating selection bar** (as on the MOP list) replaces v1's inline
+      "N selected / Clear / Receive" block: shown only with `update_pmu`, on
+      the Pending Receipt tab, with at least one NOA ticked.
+    - **Selected NOAs dialog** (opens from the bar's "N NOAs selected", as
+      MOP's Selected PRs): a card per NOA with remove (X), Clear all, Close
+      and Receive (N); its "N PRs" opens the existing View Details modal.
+    - **Mark as Received** (`POST /pmu/receive`, unchanged) gained a review
+      step: the "Receive" button shows the NOAs, Date Received and Remarks,
+      then "Confirm Receive" saves ("Go Back & Edit" returns). v1 saved
+      straight away.
+    - **Tabs:** switching tab clears the ticked NOAs (v1 kept the selection
+      across pages only, which is still the case).
+    - **Pagination:** added 5 per page (options 5 / 10 / 25 / 50, default 10) in `PmuIndexQuery::PER_PAGE_OPTIONS`; it was 10 / 25 / 50 before.
+    - **View Details modal:** fixed header with a scrolling body and rounded
+      corners (layout only).
+- **Changed (user, 2026-12-14): status labels per NOA row on the list**
+  (display only; no server change, same data as v1).
+    - **Pending Receipt** has a Status column: an amber "Awaiting receipt"
+      pill and "Forwarded today" / "N days since forwarded" (whole Manila
+      calendar days from Date Forwarded).
+    - **Received, PO Status:** the labels stay ("2/5 Ready to Forward", ...).
+      A thin progress bar with "N/total forwarded" is added, shown only
+      while a NOA is partly forwarded (not with none or all forwarded). The
+      counts are read from the server's "{n}/{total} {label}" badge labels.
+    - **Received, PO Issuance:** shows the most urgent label only (the
+      server lists Exceeded, Overdue, Due Soon in that order) with "+N" for
+      the others; hovering lists them all. v1 listed every label.
+- **Changed (user, 2026-12-14): expanded PO table** (`pmu-rows.tsx`, used
+  by the expanded NOA row and View Details; display only, same columns and
+  data). A row with an Exceeded / Overdue PO is tinted amber. In the
+  expanded row the issuance pill is no longer repeated under PO Date
+  Deadline (the PO Issuance column shows it); View Details has no status
+  columns, so it keeps the pill there. Long titles are cut to two lines
+  (full text on hover).
+- **Changed (user, 2026-12-14): Mark as Received dialog layout** (layout
+  only; same fields, `POST /pmu/receive`, messages and permission). Fixed
+  emerald header, scrolling body, fixed footer with the record count,
+  rounded corners (as the Update modal's dialogs). Its review step is
+  recorded under the selection bar entry above.
+- **Changed (user, 2026-12-14): list tabs.** Pending Receipt is amber and
+  Received emerald: solid when selected, white with a coloured border when
+  not.
+- **Changed (user, 2026-12-14): the list opens on Received** (v1 opened on
+  Pending Receipt). `PmuController::index` treats a missing `filter[tab]` as
+  Received; the Pending tab is `filter[tab]=pending`, which the tab button
+  sends. Test: `PmuTest::test_received_is_the_default_tab_and_pending_is_one_filter_away`.
+- **Changed (user, 2026-12-14): Update modal UI rework, steps 3a and 3c**
+  (`pmu-edit-dialog.tsx`; layout only: same fields, checks, endpoints and
+  messages as v1; Edit, Forward to Supply and Remarks rules unchanged).
+    - **3a:** v1's inline "N item(s) selected / Clear Selection / Edit /
+      Forward to Supply" strip is a floating bar at the bottom of the modal
+      (sticky in its scrolling body). Rows are green when ticked and amber
+      when the PO is Exceeded / Overdue (`issuance`). Forward to Supply still
+      shows only when every chosen row is complete and at least one is not
+      forwarded.
+    - **3c:** the Edit PO / Contract Details, Forward to Supply and Edit NOA
+      Remarks modals share one layout: fixed emerald header, scrolling body,
+      fixed footer, rounded corners.
+    - **3b:** "Linked PRs / Items" header shows summary chips (Ready to
+      Forward, Forwarded, Overdue / Exceeded counts). An amber lock note on
+      the floating bar says why Forward to Supply is hidden (an item's PO
+      details are incomplete, or all selected are already forwarded). The
+      Edit modal hints that items already Forwarded to Supply keep that
+      status when PO Status is set to Auto (what `SavePmuPo` already does).
+    - **Changed: Forward to Supply has a review step.** The "Forward to
+      Supply" button after the date shows the NOA, date and items (and the
+      "already forwarded" note), then "Confirm Forward" posts the same
+      `POST /pmu/{noa}/forward` with the same payload and messages ("Go Back
+      & Edit" returns). v1 confirmed straight from the date.
+    - **Changed: Contract Amount** (Edit modal) shows as `1,234.50` once the
+      field is left; the value sent stays a plain number (server rule
+      `numeric` unchanged).
 
 ## Mode of Procurement (Phase 9)
 
@@ -367,9 +446,9 @@ kept for the policies.
 - **Update per Lot, Add Mode below the card (user, 2026-12-11)**: as in the
   Per Item Edit modal, Add Mode of Procurement sits on its own row under the
   mode card (was inside it). For BAC decision (mode 1) shows only the
-  + Add Mode of Procurement button, with no card, as v1; the same in the Per
-  Item Edit modal and the single-item modal (user, 2026-12-11). Same rules for
-  when Add shows. UI only.
+    - Add Mode of Procurement button, with no card, as v1; the same in the Per
+      Item Edit modal and the single-item modal (user, 2026-12-11). Same rules for
+      when Add shows. UI only.
 - **Update per Lot history (user, 2026-12-11)**: the "History (N)" toggle
   and inline list are replaced by the amber History icon (count badge) in
   the mode card's header (next to Add for For BAC decision), which opens the
@@ -399,6 +478,10 @@ kept for the policies.
   `/bulk`, so a field can be cleared again. Several items together still use
   Bulk Edit (filled fields only, "Cannot Clear Existing Data"). Add Mode of
   Procurement still uses `/bulk` with `add_mode`.
+- **Update per Item, Bulk Edit "No Changes" (user, 2026-12-14)**: when the
+  save finds nothing to change, Bulk Edit says "No Changes" (v1 always said
+  "Bulk Edit Applied"). A rejected save still says "Bulk Edit Applied" (kept,
+  user 2026-12-07).
 - **Update per Item, per-card Edit (user, 2026-12-11)**: each item card has
   an Edit button that opens Bulk Edit for that item only (For BAC decision
   items show Add Mode of Procurement, which opens Bulk Edit's add form), and

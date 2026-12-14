@@ -22,19 +22,6 @@ use Symfony\Component\HttpFoundation\Response;
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        // Telescope is a dev dependency: load it only locally, and only when installed.
-        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
-            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
-            $this->app->register(TelescopeServiceProvider::class);
-            $this->loadMigrationsFrom(database_path('migrations/telescope'));
-        }
-    }
-
-    /**
      * Bootstrap any application services.
      */
     public function boot(): void
@@ -66,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
 
         if ($slowQueryMs > 0) {
             DB::listen(function (QueryExecuted $query) use ($slowQueryMs): void {
-                if ($query->time >= $slowQueryMs && $query->connectionName !== 'telescope') {
+                if ($query->time >= $slowQueryMs) {
                     Log::channel('performance')->warning('Slow query', [
                         'ms' => $query->time,
                         'sql' => $query->sql,

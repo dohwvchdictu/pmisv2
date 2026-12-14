@@ -436,5 +436,8 @@ The Phase 1–6 audit predates the 2026-12-11 UI rework (commits 8df1868, 5b7ec7
   `/modes` ("Updates Saved!" / "No Changes"); several items ticked together still use
   Bulk Edit. Add Mode is unchanged. Test: `test_a_single_item_edit_can_clear_a_field`
   (49 MOP tests).
+- **Changed 2026-12-14 (user):** Bulk Edit says "No Changes" when nothing changes
+  (v1: always "Bulk Edit Applied"); a rejected save still says "Bulk Edit Applied".
+  Test: `test_bulk_edit_with_nothing_to_change_says_no_changes` (50 MOP tests).
 - **Note:** with `edit_mode::of::procurement`, the server has no `canAddRebid` guard on
   `add_mode` (only the UI hides the button).

@@ -29,14 +29,15 @@ class PmuController extends Controller
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
-     * Two lists in one table: `filter[tab]` picks Pending Receipt (default) or
-     * Received (with the PO Status / PO Issuance filters). The search box
-     * narrows both, so both tab counts follow it.
+     * Two lists in one table: `filter[tab]` picks Received (default; user,
+     * 2026-12-14, v1 opened on Pending) with the PO Status / PO Issuance
+     * filters, or `pending` for Pending Receipt. The search box narrows both,
+     * so both tab counts follow it.
      */
     public function index(Request $request): Response
     {
         $search = trim($request->string('filter.search')->toString());
-        $received = $request->string('filter.tab')->toString() === 'received';
+        $received = $request->string('filter.tab')->toString() !== 'pending';
         $filters = [
             'po_status' => $request->string('filter.po_status')->toString(),
             'po_issuance' => $request->string('filter.po_issuance')->toString(),

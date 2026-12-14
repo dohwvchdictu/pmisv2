@@ -68,7 +68,7 @@ class PmuTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/pmu')->assertForbidden();
     }
 
-    public function test_pending_is_the_default_tab_and_received_is_one_filter_away(): void
+    public function test_received_is_the_default_tab_and_pending_is_one_filter_away(): void
     {
         $this->forwardedLot('NOA-1', '2026-0001');
         $received = $this->forwardedLot('NOA-2', '2026-0002', received: '2026-12-02 03:00:00');
@@ -76,7 +76,7 @@ class PmuTest extends TestCase
         $this->po('NOA-2', $received->procID, ['po_date' => '2026-12-03', 'po_contract_number' => 'PO-1', 'po_date_deadline' => '2026-12-05']);
 
         $this->actingAs($this->user)
-            ->get('/pmu')
+            ->get('/pmu?filter[tab]=pending')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('pmu/index')
                 ->where('tab', 'pending')
@@ -88,8 +88,9 @@ class PmuTest extends TestCase
                 ->where('table.sort', '-notice_of_award_number')
                 ->reloadOnly('expanded', fn (Assert $reload): Assert => $reload->missing('expanded.0')));
 
+        // No filter[tab]: Received (v1 opened on Pending; user, 2026-12-14).
         $this->actingAs($this->user)
-            ->get('/pmu?filter[tab]=received')
+            ->get('/pmu')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('tab', 'received')
                 ->where('counts', ['pending' => 1, 'received' => 1])

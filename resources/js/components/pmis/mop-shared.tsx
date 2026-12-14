@@ -394,7 +394,7 @@ export function Stepper({
         );
     }
 
-    const step =(n: 1 | 2, label: string, enabled: boolean) => (
+    const step = (n: 1 | 2, label: string, enabled: boolean) => (
         <div className="flex items-center">
             <button
                 type="button"

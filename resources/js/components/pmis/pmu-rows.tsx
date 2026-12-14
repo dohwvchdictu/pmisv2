@@ -272,7 +272,13 @@ export function PmuRowsTable({
                                 return (
                                     <tr
                                         key={`${r.procID}-${pager.offset + i}`}
-                                        className={TROW}
+                                        className={cn(
+                                            TROW,
+                                            // Exceeded / Overdue POs stand out (as on the list).
+                                            (r.issuance === 'exceeded' ||
+                                                r.issuance === 'overdue') &&
+                                                'bg-amber-50/60 hover:bg-amber-50 dark:bg-amber-500/5 dark:hover:bg-amber-500/10',
+                                        )}
                                     >
                                         <td className={td}>
                                             <PrLink
@@ -286,7 +292,12 @@ export function PmuRowsTable({
                                                 'max-w-sm min-w-64',
                                             )}
                                         >
-                                            {r.description}
+                                            <p
+                                                className="line-clamp-2"
+                                                title={r.description ?? ''}
+                                            >
+                                                {r.description}
+                                            </p>
                                         </td>
                                         <td className={cn(td, 'text-right')}>
                                             {r.abc}
@@ -305,7 +316,8 @@ export function PmuRowsTable({
                                         <td className={td}>
                                             <div className="flex flex-col items-start gap-1">
                                                 {r.po_date_deadline ?? <Dash />}
-                                                {warning && (
+                                                {/* With the PO Issuance column the pill would repeat. */}
+                                                {warning && !showStatus && (
                                                     <Pill tone={warning.tone}>
                                                         {warning.label}
                                                     </Pill>

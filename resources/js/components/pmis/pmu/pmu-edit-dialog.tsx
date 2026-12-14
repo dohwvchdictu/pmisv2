@@ -1,7 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { PencilLine, Send, X } from 'lucide-react';
+import { ClipboardCheck, PencilLine, Send } from 'lucide-react';
 import { useState } from 'react';
 import { EMPTY, TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
+import { LockNote } from '@/components/pmis/mop/round-form';
 import {
     ISSUANCE,
     Pill,
@@ -95,6 +96,15 @@ const fmtDate = (value: string | null) =>
           })
         : null;
 
+/** 1234.5 -> "1,234.50" for display; '' and non-numbers are left as typed. */
+const formatAmount = (value: string) =>
+    value === '' || Number.isNaN(Number(value))
+        ? value
+        : new Intl.NumberFormat('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+          }).format(Number(value));
+
 const money = (value: string) =>
     value === ''
         ? null
@@ -123,6 +133,13 @@ export function PmuEditDialog({
     const chosen = rows.filter((r) => selected.includes(r.key));
     const allComplete = chosen.length > 0 && chosen.every((r) => r.complete);
     const anyNotForwarded = chosen.some((r) => !r.forwarded);
+    const counts = {
+        ready: rows.filter((r) => r.status === 'Ready to Forward').length,
+        forwarded: rows.filter((r) => r.forwarded).length,
+        late: rows.filter(
+            (r) => r.issuance === 'exceeded' || r.issuance === 'overdue',
+        ).length,
+    };
     const pageKeys = pager.shown.map((r) => r.key);
     const pageAllSelected =
         pageKeys.length > 0 && pageKeys.every((k) => selected.includes(k));
@@ -224,52 +241,31 @@ export function PmuEditDialog({
                         </div>
                     </Card>
 
-                    {selected.length > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-                            <div>
-                                <p className="font-semibold text-emerald-800 dark:text-emerald-200">
-                                    {selected.length} item(s) selected
-                                </p>
-                                <p className="text-xs text-emerald-700 dark:text-emerald-300">
-                                    Ready for bulk editing
-                                </p>
-                            </div>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => setSelected([])}
-                                >
-                                    <X />
-                                    Clear Selection
-                                </Button>
-                                <Button
-                                    onClick={openEdit}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
-                                >
-                                    <PencilLine />
-                                    Edit
-                                </Button>
-                                {allComplete && anyNotForwarded && (
-                                    <Button
-                                        onClick={() => setForwarding(true)}
-                                        className="bg-teal-600 text-white hover:bg-teal-700"
-                                    >
-                                        <Send />
-                                        Forward to Supply
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
                     <Card className="gap-0 overflow-hidden p-0">
                         <div className="p-4">
-                            <h2 className="text-sm font-semibold">
-                                Linked PRs / Items{' '}
-                                <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 tabular-nums dark:bg-emerald-500/20 dark:text-emerald-300">
-                                    {rows.length}
-                                </span>
-                            </h2>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="text-sm font-semibold">
+                                    Linked PRs / Items{' '}
+                                    <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 tabular-nums dark:bg-emerald-500/20 dark:text-emerald-300">
+                                        {rows.length}
+                                    </span>
+                                </h2>
+                                {counts.ready > 0 && (
+                                    <Pill tone="emerald">
+                                        {counts.ready} Ready to Forward
+                                    </Pill>
+                                )}
+                                {counts.forwarded > 0 && (
+                                    <Pill tone="teal">
+                                        {counts.forwarded} Forwarded
+                                    </Pill>
+                                )}
+                                {counts.late > 0 && (
+                                    <Pill tone="red">
+                                        {counts.late} Overdue / Exceeded
+                                    </Pill>
+                                )}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                                 Select items to bulk-edit PMU contract details
                             </p>
@@ -347,10 +343,11 @@ export function PmuEditDialog({
                                                     key={r.key}
                                                     className={cn(
                                                         TROW,
-                                                        selected.includes(
-                                                            r.key,
-                                                        ) &&
-                                                            'bg-emerald-50/60 dark:bg-emerald-500/5',
+                                                        // Green when ticked; amber when the PO is Exceeded / Overdue.
+                                                        selected.includes(r.key)
+                                                            ? 'bg-emerald-50 dark:bg-emerald-500/10'
+                                                            : warning &&
+                                                                  'bg-amber-50/60 dark:bg-amber-500/5',
                                                     )}
                                                 >
                                                     <td className={td}>
@@ -553,6 +550,50 @@ export function PmuEditDialog({
                             <Pager pager={pager} />
                         </div>
                     </Card>
+
+                    {/* Floating bar (as the lists'): stays in view while the table scrolls. */}
+                    {selected.length > 0 && (
+                        <div className="sticky bottom-0 z-20 flex flex-col items-center gap-2">
+                            {!(allComplete && anyNotForwarded) && (
+                                <div className="max-w-2xl">
+                                    <LockNote>
+                                        {allComplete
+                                            ? 'Every selected item is already forwarded to Supply.'
+                                            : 'Forward to Supply is available once every selected item has its PO / contract details filled in (PO Status: Ready to Forward).'}
+                                    </LockNote>
+                                </div>
+                            )}
+                            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
+                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                                    <ClipboardCheck className="size-5 text-emerald-600" />
+                                    {selected.length} item(s) selected
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelected([])}
+                                    className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+                                >
+                                    Clear
+                                </button>
+                                <Button
+                                    onClick={openEdit}
+                                    className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                >
+                                    <PencilLine />
+                                    Edit
+                                </Button>
+                                {allComplete && anyNotForwarded && (
+                                    <Button
+                                        onClick={() => setForwarding(true)}
+                                        className="h-9 bg-teal-600 text-white hover:bg-teal-700"
+                                    >
+                                        <Send />
+                                        Forward to Supply
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <DialogFooter className="shrink-0 border-t border-border p-3">
@@ -567,6 +608,7 @@ export function PmuEditDialog({
                         rows={selected}
                         initial={editing}
                         deadline={deadline}
+                        anyForwarded={chosen.some((r) => r.forwarded)}
                         onClose={() => setEditing(null)}
                         onSaved={() => {
                             setEditing(null);
@@ -625,16 +667,20 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'max-h-[90dvh] overflow-y-auto',
+                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0',
                     wide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader>
-                    <DialogTitle>{title}</DialogTitle>
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
+                        {title}
+                    </DialogTitle>
                     <DialogDescription>{description ?? ' '}</DialogDescription>
                 </DialogHeader>
-                {children}
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t bg-background px-6 py-4">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                    {children}
+                </div>
+                <DialogFooter className="shrink-0 border-t border-border p-3">
                     {footer}
                 </DialogFooter>
             </DialogContent>
@@ -657,6 +703,7 @@ function BulkEditDialog({
     rows,
     initial,
     deadline,
+    anyForwarded,
     onClose,
     onSaved,
 }: {
@@ -664,11 +711,14 @@ function BulkEditDialog({
     rows: string[];
     initial: Record<string, string>;
     deadline: string | null;
+    /** A selected item is already Forwarded to Supply. */
+    anyForwarded: boolean;
     onClose: () => void;
     onSaved: () => void;
 }) {
     const form = useForm<Record<string, string>>(initial);
     const { data, setData, errors } = form;
+    const [amountFocused, setAmountFocused] = useState(false);
 
     const save = () => {
         form.transform((d) => ({ ...d, rows }));
@@ -758,11 +808,21 @@ function BulkEditDialog({
                             type="text"
                             inputMode="decimal"
                             placeholder="0.00"
-                            value={data.contract_amount ?? ''}
+                            // Typed raw (digits and one dot, which is what is
+                            // sent); shown as 1,234.50 once the field is left.
+                            value={
+                                amountFocused
+                                    ? (data.contract_amount ?? '')
+                                    : formatAmount(data.contract_amount ?? '')
+                            }
+                            onFocus={() => setAmountFocused(true)}
+                            onBlur={() => setAmountFocused(false)}
                             onChange={(e) =>
                                 setData(
                                     'contract_amount',
-                                    e.target.value.replace(/[^0-9.]/g, ''),
+                                    e.target.value
+                                        .replace(/[^0-9.]/g, '')
+                                        .replace(/^(\d*\.\d*)\./, '$1'),
                                 )
                             }
                             className={cn(INPUT, 'pl-7 text-right')}
@@ -814,6 +874,11 @@ function BulkEditDialog({
                                 all selected items.
                             </span>
                         )}
+                    {anyForwarded && data.manual_status === 'auto' && (
+                        <span className="mt-1 block text-xs text-amber-700">
+                            Items already Forwarded to Supply keep that status.
+                        </span>
+                    )}
                 </label>
                 <label className="block md:col-span-2">
                     <span className="text-sm font-medium">Remarks</span>
@@ -845,13 +910,19 @@ function ForwardDialog({
     const form = useForm({ actual_date_forwarded: manilaNow() });
     const already = rows.filter((r) => r.forwarded_at).length;
     const pending = rows.length - already;
+    // Review step: check the items and the date before forwarding.
+    const [reviewing, setReviewing] = useState(false);
 
     const submit = () => {
         form.transform((d) => ({ ...d, rows: rows.map((r) => r.key) }));
         form.post(`/pmu/${encodeURIComponent(noa)}/forward`, {
             preserveScroll: true,
             onSuccess: onDone,
-            onError: toast,
+            onError: (errs) => {
+                // Back to the form, where the field error shows.
+                setReviewing(false);
+                toast(errs);
+            },
         });
     };
 
@@ -861,22 +932,88 @@ function ForwardDialog({
             description={`${rows.length} item(s) selected`}
             onClose={onClose}
             footer={
-                <>
-                    <Button variant="outline" onClick={onClose}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={submit}
-                        disabled={form.processing}
-                        className="bg-teal-600 text-white hover:bg-teal-700"
-                    >
-                        {form.processing && <Spinner />}
-                        Confirm Forward
-                    </Button>
-                </>
+                reviewing ? (
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={() => setReviewing(false)}
+                            disabled={form.processing}
+                        >
+                            Go Back &amp; Edit
+                        </Button>
+                        <Button
+                            onClick={submit}
+                            disabled={form.processing}
+                            className="bg-teal-600 text-white hover:bg-teal-700"
+                        >
+                            {form.processing && <Spinner />}
+                            Confirm Forward
+                        </Button>
+                    </>
+                ) : (
+                    <>
+                        <Button variant="outline" onClick={onClose}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={() => setReviewing(true)}
+                            disabled={!form.data.actual_date_forwarded}
+                            className="bg-teal-600 text-white hover:bg-teal-700"
+                        >
+                            Forward to Supply
+                        </Button>
+                    </>
+                )
             }
         >
-            <div className="space-y-4">
+            {reviewing && (
+                <div className="space-y-4">
+                    <p className="text-sm font-medium">
+                        Please review before confirming.
+                    </p>
+                    <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                        <div>
+                            <dt className="text-xs font-medium text-muted-foreground">
+                                Notice of Award No.
+                            </dt>
+                            <dd className="font-semibold">{noa}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs font-medium text-muted-foreground">
+                                Actual Date &amp; Time Forwarded
+                            </dt>
+                            <dd className="font-semibold">
+                                {form.data.actual_date_forwarded.replace(
+                                    'T',
+                                    ' ',
+                                )}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs font-medium text-muted-foreground">
+                                Items ({rows.length})
+                            </dt>
+                            <dd className="mt-1 space-y-1">
+                                {rows.map((r) => (
+                                    <p key={r.key} className="text-xs">
+                                        <span className="font-semibold">
+                                            {r.pr_number}
+                                        </span>{' '}
+                                        {r.description}
+                                    </p>
+                                ))}
+                            </dd>
+                        </div>
+                    </dl>
+                    {already > 0 && (
+                        <p className="rounded-lg bg-amber-50/70 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                            <strong>Note:</strong> {already} item(s) already
+                            forwarded will have their date updated.
+                        </p>
+                    )}
+                </div>
+            )}
+            <div className={cn('space-y-4', reviewing && 'hidden')}>
                 <div className="flex gap-2">
                     {already > 0 && (
                         <Pill tone="teal">{already} already forwarded</Pill>
