@@ -394,6 +394,11 @@ kept for the policies.
   layout) instead of the multi-item list. UI only: it saves through the same
   Per Item endpoints and rules (mop_item, award per item, item stages). PRs
   with 2+ items keep `ItemUpdateDialog` (selection, Bulk Edit, paging).
+- **Update per Item, one item's Edit saves like v1 (user, 2026-12-14)**: the
+  per-card Edit of one item saves through `/modes` (v1's row save), not
+  `/bulk`, so a field can be cleared again. Several items together still use
+  Bulk Edit (filled fields only, "Cannot Clear Existing Data"). Add Mode of
+  Procurement still uses `/bulk` with `add_mode`.
 - **Update per Item, per-card Edit (user, 2026-12-11)**: each item card has
   an Edit button that opens Bulk Edit for that item only (For BAC decision
   items show Add Mode of Procurement, which opens Bulk Edit's add form), and

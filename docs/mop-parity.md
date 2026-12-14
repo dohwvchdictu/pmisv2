@@ -413,3 +413,28 @@ No gaps. The audit of v1's processes, functions and validation is complete
       missed this, because these are `onclick` JavaScript in v1's blade, not
       `wire:` actions. Added as v1.
     - The other section 7 rules already held.
+
+---
+
+## Phase 7: re-check after the UI rework (2026-12-14)
+
+The Phase 1–6 audit predates the 2026-12-11 UI rework (commits 8df1868, 5b7ec7c,
+71e6160). Server changes since the audit: only `BulkEditItems` / `ItemBulkEditController`
+(`add_mode`) and `SaveLotModes` ("Saved!" on a first save), both logged in `v1-quirks.md`.
+
+- MOP tests: 48 pass (542 assertions), Pint clean. New tests: `add_mode` appends a
+  round (`MOP-{mode}-{order}`, history kept), `add_mode` still needs a mode, and
+  `add_mode` after a SUCCESSFUL item with award details is refused without
+  `edit_mode::of::procurement`.
+- Every action still reaches its v1 endpoint (`/modes`, `/post`, `/bulk`, `/post/bulk`,
+  `/forward`, bulk-edit `/post/check`); the history-row pencil still opens the Edit
+  History Record form (`/modes` with `editing_uid`).
+- **Fixed 2026-12-14 (user chose v1): clearing one field on a Per Item PR with 2+
+  items.** v1 edited rows inline and saved through `/modes`, so a field could be
+  blanked. The reworked modal sent every edit to `/bulk`, which copies filled fields
+  only, so a cleared field came back. Now one item's per-card Edit saves through
+  `/modes` ("Updates Saved!" / "No Changes"); several items ticked together still use
+  Bulk Edit. Add Mode is unchanged. Test: `test_a_single_item_edit_can_clear_a_field`
+  (49 MOP tests).
+- **Note:** with `edit_mode::of::procurement`, the server has no `canAddRebid` guard on
+  `add_mode` (only the UI hides the button).

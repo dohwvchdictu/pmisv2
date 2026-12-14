@@ -457,6 +457,54 @@ export function ItemUpdateDialog({
             return;
         }
         const ids = bulk.items;
+        const reopen = (p: Props) => {
+            const rows = p.items
+                .filter((i) => ids.includes(i.prItemID))
+                .map(current);
+            const mode = rows[0]?.mode_of_procurement_id ?? bulk.mode;
+            setBulk({
+                items: ids,
+                mode,
+                values: bulkValues(rows, mode, procurement.abc),
+                addForm: false,
+            });
+        };
+
+        // One item's Edit saves like v1's row save (/modes), so a field
+        // can be cleared; only several items together use Bulk Edit, which
+        // copies filled fields only (user, 2026-12-14).
+        if (ids.length === 1 && !bulk.addForm) {
+            const target = items.find((i) => i.prItemID === ids[0]);
+            if (target) {
+                send(
+                    'put',
+                    `${base}/modes`,
+                    {
+                        items: items.map((i) => ({
+                            prItemID: i.prItemID,
+                            modes:
+                                i.prItemID === target.prItemID
+                                    ? i.modes.map((m, n) =>
+                                          n === i.modes.length - 1
+                                              ? {
+                                                    ...m,
+                                                    mode_of_procurement_id:
+                                                        bulk.mode,
+                                                    ...bulk.values,
+                                                }
+                                              : m,
+                                      )
+                                    : i.modes,
+                        })),
+                        editing_uid: null,
+                    },
+                    reopen,
+                );
+
+                return;
+            }
+        }
+
         send(
             'put',
             `${base}/bulk`,
@@ -466,18 +514,7 @@ export function ItemUpdateDialog({
                 add_mode: bulk.addForm,
                 ...bulk.values,
             },
-            (p) => {
-                const rows = p.items
-                    .filter((i) => ids.includes(i.prItemID))
-                    .map(current);
-                const mode = rows[0]?.mode_of_procurement_id ?? bulk.mode;
-                setBulk({
-                    items: ids,
-                    mode,
-                    values: bulkValues(rows, mode, procurement.abc),
-                    addForm: false,
-                });
-            },
+            reopen,
         );
     };
 

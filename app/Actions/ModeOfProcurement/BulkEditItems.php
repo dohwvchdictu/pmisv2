@@ -31,6 +31,7 @@ use Illuminate\Validation\ValidationException;
  * With add_mode (the modal's Add Mode of Procurement; user, 2026-12-10) a new
  * round is appended after the current one instead (v1 changed it in place). If the save then rejects the rows (e.g. another item has
  * no mode), nothing is saved but "Bulk Edit Applied" is still shown, as in v1.
+ * When the save finds nothing to change it says "No Changes" instead.
  */
 final readonly class BulkEditItems
 {
@@ -99,7 +100,11 @@ final readonly class BulkEditItems
         }
 
         try {
-            $this->save->handle($procurement, $payload, null);
+            $result = $this->save->handle($procurement, $payload, null);
+            // Nothing changed: say so (user, 2026-12-14; v1 always said "Bulk Edit Applied").
+            if ($result['title'] === 'No Changes') {
+                return $result;
+            }
         } catch (ValidationException) {
             // v1: when saveTab1() rejects the rows nothing is saved, yet its
             // error toast is replaced by "Bulk Edit Applied" (kept, user 2026-12-07).

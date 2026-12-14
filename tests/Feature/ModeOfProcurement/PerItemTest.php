@@ -257,6 +257,60 @@ class PerItemTest extends TestCase
         $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id('B'), 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-9']);
     }
 
+    public function test_bulk_edit_with_nothing_to_change_says_no_changes(): void
+    {
+        $this->mop('A', 'MOP-2-2', 2, 2);
+        DB::table('bid_schedules')->insert(['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'bidding_number' => '1', 'ib_number' => 'IB-SAME']);
+        $this->mop('B', 'MOP-2-2', 2, 2);
+        DB::table('bid_schedules')->insert(['ref_id' => $this->id('B'), 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'bidding_number' => '1', 'ib_number' => 'IB-SAME']);
+
+        $this->actingAs($this->user)->put($this->url('/bulk'), [
+            'items' => [$this->id('A'), $this->id('B')], 'mode_of_procurement_id' => 2, 'bidding_number' => '1', 'ib_number' => 'IB-SAME',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('No Changes', $this->flash());
+    }
+
+    public function test_a_single_item_edit_can_clear_a_field(): void
+    {
+        // One item's Edit saves through /modes (v1's row save), so a blanked field is cleared.
+        $this->mop('A', 'MOP-2-2', 2, 2);
+        DB::table('bid_schedules')->insert(['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'bidding_number' => '1', 'ib_number' => 'IB-OLD', 'pre_proc_conference' => '2026-02-01']);
+
+        $items = $this->items();
+        $items['A']['modes'][1]['ib_number'] = '';
+        $this->actingAs($this->user)->put($this->url('/modes'), [...$this->payload($items), 'editing_uid' => null])->assertSessionHasNoErrors();
+
+        $this->assertSame('Updates Saved!', $this->flash());
+        $this->assertDatabaseMissing('bid_schedules', ['ref_id' => $this->id('A'), 'ib_number' => 'IB-OLD']);
+        $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'pre_proc_conference' => '2026-02-01']);
+    }
+
+    public function test_bulk_edit_add_mode_appends_a_new_round_after_the_current_one(): void
+    {
+        // Both items are Pending (MOP-1-1). Add Mode of Procurement adds a round (user, 2026-12-10; v1 changed the row in place).
+        $this->actingAs($this->user)->put($this->url('/bulk'), [
+            'items' => [$this->id('A'), $this->id('B')], 'mode_of_procurement_id' => 2, 'add_mode' => true,
+            'bidding_number' => '1', 'ib_number' => 'IB-ADD', 'pre_proc_conference' => '2026-02-01',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Bulk Edit Applied', $this->flash());
+        foreach (['A', 'B'] as $suffix) {
+            // The Pending round stays as history; the new round is order 2 with uid MOP-{mode}-{order}.
+            $this->assertDatabaseHas('mop_item', ['prItemID' => $this->id($suffix), 'uid' => 'MOP-1-1', 'mode_order' => 1]);
+            $this->assertDatabaseHas('mop_item', ['prItemID' => $this->id($suffix), 'uid' => 'MOP-2-2', 'mode_of_procurement_id' => 2, 'mode_order' => 2]);
+            $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id($suffix), 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-ADD']);
+        }
+    }
+
+    public function test_bulk_edit_add_mode_still_requires_a_mode(): void
+    {
+        $this->actingAs($this->user)->put($this->url('/bulk'), [
+            'items' => [$this->id('A')], 'add_mode' => true, 'ib_number' => 'IB-ADD',
+        ])->assertSessionHasErrors(['bulk' => 'Mode of Procurement is required.']);
+        $this->assertDatabaseMissing('mop_item', ['uid' => 'MOP-2-2']);
+    }
+
     public function test_award_details_and_forward_to_pmu(): void
     {
         $this->mop('B', 'MOP-8-2', 8, 2);
@@ -344,5 +398,19 @@ class PerItemTest extends TestCase
 
         $this->assertSame('Bulk Edit Applied', $this->flash());
         $this->assertDatabaseMissing('bid_schedules', ['ib_number' => 'IB-9']);
+    }
+
+    public function test_bulk_edit_add_mode_is_blocked_after_a_successful_item_with_award_details(): void
+    {
+        // Without edit_mode::of::procurement the v1 permission check still applies to Add Mode.
+        // With that permission the server has no canAddRebid guard on add_mode: only the UI hides the button.
+        $this->mop('A', 'MOP-2-2', 2, 2);
+        DB::table('bid_schedules')->insert(['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'uid' => 'MOP-2-2-1', 'bidding_result' => 'SUCCESSFUL', 'bidding_number' => '1']);
+        DB::table('post_procurements')->insert(['ref_id' => $this->id('A'), 'resolution_award_number' => 'RA-1']);
+        $this->actingAs($this->user)->put($this->url('/bulk'), [
+            'items' => [$this->id('A')], 'mode_of_procurement_id' => 2, 'add_mode' => true, 'bidding_number' => '2', 'ib_number' => 'IB-X',
+        ])->assertSessionHasErrors('permission');
+
+        $this->assertDatabaseMissing('mop_item', ['prItemID' => $this->id('A'), 'mode_order' => 3]);
     }
 }
