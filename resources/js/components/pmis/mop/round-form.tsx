@@ -158,9 +158,15 @@ export function RoundFields({
     lockResult,
     hideSelect = false,
     requiredKeys,
+    savedMode,
     onChange,
 }: {
     row: MopRow;
+    /**
+     * The mode this row was last saved with. A mode picked but not yet saved
+     * shows no schedule fields: Save first, then fill them in.
+     */
+    savedMode?: number | null;
     /** Fields needed to unlock Post Procurement (marked *; not needed to save). */
     requiredKeys?: ScheduleField[];
     abc: number | null;
@@ -173,7 +179,9 @@ export function RoundFields({
     onChange: (field: string, value: string | number | null) => void;
 }) {
     const mode = row.mode_of_procurement_id;
-    const saved = row.id !== null;
+    const saved =
+        row.id !== null &&
+        (savedMode === undefined || row.mode_of_procurement_id === savedMode);
     const sections = GROUPS.map((g) => ({
         title: g.title,
         fields: g.keys

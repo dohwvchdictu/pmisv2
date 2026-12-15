@@ -383,7 +383,9 @@ export function SingleItemUpdateDialog({
                                     </div>
                                     <div className="space-y-5 p-4">
                                         {required.length > 0 &&
-                                            current.id !== null && (
+                                            current.id !== null &&
+                                            current.mode_of_procurement_id ===
+                                                savedCurrent?.mode_of_procurement_id && (
                                                 <p className="text-xs text-muted-foreground">
                                                     <span className="font-semibold text-red-500">
                                                         *
@@ -397,6 +399,10 @@ export function SingleItemUpdateDialog({
                                         <RoundFields
                                             hideSelect
                                             requiredKeys={required}
+                                            savedMode={
+                                                savedCurrent?.mode_of_procurement_id ??
+                                                null
+                                            }
                                             row={current}
                                             abc={procurement.abc}
                                             modes={modes}

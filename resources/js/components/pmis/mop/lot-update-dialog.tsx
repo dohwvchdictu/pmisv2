@@ -351,7 +351,9 @@ export function LotUpdateDialog({
                                             current.mode_of_procurement_id,
                                             procurement.abc,
                                         ).length > 0 &&
-                                            current.id !== null && (
+                                            current.id !== null &&
+                                            current.mode_of_procurement_id ===
+                                                savedCurrent?.mode_of_procurement_id && (
                                                 <p className="text-xs text-muted-foreground">
                                                     <span className="font-semibold text-red-500">
                                                         *
@@ -364,6 +366,10 @@ export function LotUpdateDialog({
                                             )}
                                         <RoundFields
                                             hideSelect
+                                            savedMode={
+                                                savedCurrent?.mode_of_procurement_id ??
+                                                null
+                                            }
                                             requiredKeys={postRequiredFields(
                                                 current.mode_of_procurement_id,
                                                 procurement.abc,
