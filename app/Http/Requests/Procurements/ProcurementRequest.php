@@ -106,6 +106,8 @@ class ProcurementRequest extends FormRequest
             'venue_specific_id' => ['nullable', 'integer'],
             'venue_province_huc_id' => ['nullable', 'integer'],
             'expense_class' => ['nullable', 'string', 'max:255'],
+            // The approved PR's PDF: uploaded to DMAS and saved as the PR's BAC Approved PR link.
+            'document' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('dmas.max_upload_kb')],
         ];
     }
 
@@ -119,6 +121,8 @@ class ProcurementRequest extends FormRequest
             'items.*.item_no.required' => 'Item No. is Empty',
             'items.*.description.required' => 'Item Description is Empty',
             'items.*.amount.required' => 'Item Amount is required',
+            'document.mimes' => 'The Approved PR Document must be a PDF.',
+            'document.max' => 'The Approved PR Document may not be greater than :max kilobytes.',
         ];
     }
 
@@ -130,6 +134,7 @@ class ProcurementRequest extends FormRequest
     {
         return [
             'pr_number' => 'PR Number',
+            'document' => 'Approved PR Document',
             'procurement_type' => 'Procurement Type',
             'procurement_program_project' => 'Procurement Project',
             'divisions_id' => 'Division',

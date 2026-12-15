@@ -1,9 +1,9 @@
 import { useForm } from '@inertiajs/react';
-import { Check, ExternalLink, Eye, Pencil, Plus } from 'lucide-react';
+import { Check, Eye, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
+import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import {
-    PmisFile,
     PmisReadonlyInput,
     PmisTextarea,
 } from '@/components/pmis/forms/pmis-fields';
@@ -200,22 +200,18 @@ export function ApprovedPrDialog({
 
                     <div className="rounded-xl border border-border bg-card p-4 shadow">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
-                            <PmisFile
+                            <PmisDocument
                                 id="document"
                                 label="Approved PR Document (PDF)"
-                                file={viewOnly ? record.filepath : data.document}
+                                currentUrl={record.filepath}
+                                file={data.document}
                                 onChange={(f) => setData('document', f)}
-                                accept="application/pdf,.pdf"
-                                required={isCreate}
+                                // Always needed: Edit can replace the PDF, never remove it.
+                                required
                                 viewOnly={viewOnly}
+                                maxMb={maxUploadMb}
                                 colspan="md:col-span-4"
                                 error={errors.document}
-                                selectedText="selected. It is uploaded to DMAS when you save."
-                                helpText={
-                                    isCreate
-                                        ? `PDF, up to ${maxUploadMb} MB.`
-                                        : `Leave empty to keep the current document, or choose a PDF (up to ${maxUploadMb} MB) to replace it.`
-                                }
                             />
                             <PmisTextarea
                                 id="remarks"
@@ -229,21 +225,6 @@ export function ApprovedPrDialog({
                                 error={errors.remarks}
                             />
                         </div>
-                        {!isCreate && record.filepath && (
-                            <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-                                <span>Current Document:</span>
-                                <a
-                                    href={record.filepath}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title="View Document"
-                                    className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                                >
-                                    <ExternalLink className="size-4" />
-                                    View Document
-                                </a>
-                            </div>
-                        )}
                     </div>
                 </div>
 
@@ -264,7 +245,9 @@ export function ApprovedPrDialog({
                             className="bg-emerald-600 text-white hover:bg-emerald-700"
                         >
                             {form.processing ? <Spinner /> : <Check />}
-                            Save
+                            {form.processing && data.document
+                                ? 'Uploading to DMAS…'
+                                : 'Save'}
                         </Button>
                     )}
                 </DialogFooter>

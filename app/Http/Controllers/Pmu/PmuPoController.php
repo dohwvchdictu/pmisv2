@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Pmu;
 
 use App\Actions\Pmu\SavePmuPo;
 use App\Http\Controllers\Controller;
+use App\Exceptions\DmasException;
 use App\Models\Pmu;
+use App\Models\PmuPo;
 use App\Queries\PmuIndexQuery;
 use App\Services\Dmas\DmasClient;
 use App\Services\Dmas\UploadsToDmas;
@@ -37,6 +39,10 @@ class PmuPoController extends Controller
             // A chosen PDF is uploaded to DMAS and replaces the link above (which carries the current one).
             'po_contract_number_file' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('dmas.max_upload_kb')],
             'ntp_file' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('dmas.max_upload_kb')],
+            // A link can be dropped (the PDF stays in DMAS); a chosen file wins. The PO / Contract
+            // document is locked (replace only) once an item is forwarded to Supply.
+            'remove_po_contract_number_file' => ['boolean'],
+            'remove_ntp_file' => ['boolean'],
             'contract_signing_date' => ['nullable', 'date'],
             'notice_to_proceed_date' => ['nullable', 'date'],
             'remarks' => ['nullable', 'string'],
@@ -76,15 +82,56 @@ class PmuPoController extends Controller
         $poNumber = (string) $data['po_contract_number'];
         $poDate = $data['po_date'] ?? null;
         if ($request->hasFile('po_contract_number_file')) {
-            $data['po_contract_number_link'] = $this->uploadToDmas($dmas, $request->file('po_contract_number_file'), 'po_contract_number_file', fn (): string => $dmas->pmuPoPath($poNumber, $poDate));
+            $data['po_contract_number_link'] = $this->uploadToDmas($dmas, $request->file('po_contract_number_file'), 'po_contract_number_file', fn (): string => $dmas->pmuPoPath($poNumber, $poDate, $this->supplierOf($id, $rowKeys), $data['contract_amount'] ?? null));
+        } elseif ($request->boolean('remove_po_contract_number_file') && ! $this->anyForwardedToSupply($pmu, $rowKeys)) {
+            $data['po_contract_number_link'] = null;
         }
+
         if ($request->hasFile('ntp_file')) {
-            $data['ntp_link'] = $this->uploadToDmas($dmas, $request->file('ntp_file'), 'ntp_file', fn (): string => $dmas->pmuNtpPath($poNumber, $poDate));
+            $data['ntp_link'] = $this->uploadToDmas($dmas, $request->file('ntp_file'), 'ntp_file', fn (): string => $dmas->pmuNtpPath($poNumber, $data['notice_to_proceed_date'] ?? null, $this->supplierOf($id, $rowKeys), $poDate));
+        } elseif ($request->boolean('remove_ntp_file')) {
+            $data['ntp_link'] = null;
         }
 
         $count = $save->handle($pmu, $rowKeys, $data);
         Alert::success('Saved!', "PO / Contract details saved for {$count} item(s).");
 
         return back();
+    }
+
+    /**
+     * The one supplier of the selected items, for the uploaded file's name; several are refused,
+     * as one PDF can be named after only one.
+     *
+     * @param  list<string>  $rowKeys
+     */
+    private function supplierOf(string $noa, array $rowKeys): ?string
+    {
+        $suppliers = PmuIndexQuery::rows($noa)
+            ->whereIn('row_key', $rowKeys)
+            ->pluck('supplier_name')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($suppliers->count() > 1) {
+            throw new DmasException('The selected items have different suppliers ('.$suppliers->implode(', ').'). Select the items of one supplier before uploading the document.');
+        }
+
+        return $suppliers->first();
+    }
+    /**
+     * Any of the selected items already Forwarded to Supply (the PO document is then
+     * locked: replace only). Same test as the edit dialog's `forwarded` flag.
+     *
+     * @param  list<string>  $rowKeys
+     */
+    private function anyForwardedToSupply(Pmu $pmu, array $rowKeys): bool
+    {
+        return PmuPo::query()
+            ->where('pmu_id', $pmu->getKey())
+            ->whereIn('ref_id', $rowKeys)
+            ->where('manual_status', 'forwarded_to_supply')
+            ->exists();
     }
 }

@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers\Procurements;
 
-use App\Actions\Procurements\CreateProcurement;
-use App\Actions\Procurements\UpdateProcurement;
+use App\Actions\Procurements\SaveProcurementWithDocument;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Procurements\ProcurementRequest;
 use App\Models\Category;
@@ -111,13 +110,14 @@ class ProcurementController extends Controller
      * "Confirm & Save") and the modal stays open. Saved: back to the list's
      * page, modal closed.
      */
-    public function store(ProcurementRequest $request, CreateProcurement $create): RedirectResponse
+    public function store(ProcurementRequest $request, SaveProcurementWithDocument $save): RedirectResponse
     {
         if ($request->boolean('review')) {
             return back();
         }
 
-        $create->handle($request->validated());
+        // The PR and its PDF save together: a DMAS failure rolls the new PR back.
+        $save->create($request->validated(), $request->file('document'));
         // v1 said "Your Mode of Procurement has been created" (a copy-paste slip).
         Alert::success('Saved!', 'Your Procurement has been created successfully.');
 
@@ -171,6 +171,8 @@ class ProcurementController extends Controller
                 ],
                 'options' => $this->formOptions(),
                 'canConvertType' => true,
+                'approvedPrUrl' => null,
+                'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
             ];
         }
 
@@ -238,6 +240,8 @@ class ProcurementController extends Controller
             ],
             'options' => $this->formOptions(),
             'canConvertType' => $procurement->canConvertToPerItem(),
+            'approvedPrUrl' => $procurement->bacApprovedPr?->filepath ?: null,
+            'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
         ];
     }
 
@@ -245,13 +249,13 @@ class ProcurementController extends Controller
      * With review=1 it only validates (v1's "Save", before "Confirm & Save"),
      * and the modal stays open. Saved: back to the list's page, modal closed.
      */
-    public function update(ProcurementRequest $request, Procurement $procurement, UpdateProcurement $update): RedirectResponse
+    public function update(ProcurementRequest $request, Procurement $procurement, SaveProcurementWithDocument $save): RedirectResponse
     {
         if ($request->boolean('review')) {
             return back();
         }
 
-        $update->handle($procurement, $request->validated());
+        $save->update($procurement, $request->validated(), $request->file('document'));
         Alert::success('Saved!', 'Your Procurement has been updated successfully.');
 
         return to_route('procurements.index', Arr::except($request->query(), ['edit']));

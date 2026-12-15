@@ -7,6 +7,7 @@ use App\Models\PmuPo;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -226,6 +227,8 @@ class PmuTest extends TestCase
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
         $b = $this->forwardedLot('NOA-1', '2026-0002', 5000, '2026-12-02 03:00:00');
+        $supplier = Supplier::factory()->create(['name' => 'ACME HOTEL, INC.']);
+        PostProcurement::query()->whereIn('ref_id', [$a->procID, $b->procID])->update(['supplier_id' => $supplier->id]);
         $paths = [];
         $this->fakeDmas($paths);
 
@@ -233,38 +236,95 @@ class PmuTest extends TestCase
             ->put('/pmu/NOA-1/po', [
                 'rows' => [$a->procID, $b->procID],
                 'po_contract_number' => 'FA 2026-02-007',
+                'po_date' => '2026-02-10',
+                'contract_amount' => '5000',
+                'notice_to_proceed_date' => '2026-02-12',
                 'po_contract_number_file' => $this->pdf(),
                 'ntp_file' => $this->pdf('ntp.pdf'),
             ])
             ->assertSessionHasNoErrors();
 
-        // One file per picker, shared by both selected rows.
+        // One file per picker, shared by both selected rows: PO in <year>/PO, NTP in <year>/NTP.
         $this->assertSame([
-            '/Bids and Awards Committee/PMU/2026/FA 2026-02-007.pdf',
-            '/Bids and Awards Committee/PMU/2026/FA 2026-02-007 - NTP.pdf',
+            '/Bids and Awards Committee/PMU/2026/PO/PO FA 2026-02-007 2026-02-10 ACME HOTEL, INC. 5,000.00.pdf',
+            '/Bids and Awards Committee/PMU/2026/NTP/NTP FA 2026-02-007 2026-02-12 ACME HOTEL, INC.pdf',
         ], $paths);
         foreach ([$a, $b] as $row) {
             $this->assertDatabaseHas('pmu_po', [
                 'ref_id' => $row->procID,
-                'po_contract_number_link' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/PMU/2026/FA%202026-02-007.pdf',
-                'ntp_link' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/PMU/2026/FA%202026-02-007%20-%20NTP.pdf',
+                'po_contract_number_link' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/PMU/2026/PO/PO%20FA%202026-02-007%202026-02-10%20ACME%20HOTEL%2C%20INC.%205%2C000.00.pdf',
+                'ntp_link' => 'http://dmas.test/docs/Bids%20and%20Awards%20Committee/PMU/2026/NTP/NTP%20FA%202026-02-007%202026-02-12%20ACME%20HOTEL%2C%20INC.pdf',
             ]);
         }
     }
 
-    public function test_the_dmas_year_falls_back_to_the_po_date_and_the_name_is_sanitised(): void
+    public function test_selected_items_of_different_suppliers_are_refused_for_an_upload(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $b = $this->forwardedLot('NOA-1', '2026-0002', 5000, '2026-12-02 03:00:00');
+        PostProcurement::query()->where('ref_id', $a->procID)->update(['supplier_id' => Supplier::factory()->create(['name' => 'SUPPLIER A'])->id]);
+        PostProcurement::query()->where('ref_id', $b->procID)->update(['supplier_id' => Supplier::factory()->create(['name' => 'SUPPLIER B'])->id]);
+        $paths = [];
+        $this->fakeDmas($paths);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID, $b->procID], 'po_contract_number' => '2026-03-0052', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasErrors(['po_contract_number_file' => 'The selected items have different suppliers (SUPPLIER A, SUPPLIER B). Select the items of one supplier before uploading the document.']);
+
+        $this->assertSame([], $paths);
+        $this->assertDatabaseMissing('pmu_po', ['ref_id' => $a->procID]);
+
+        // Without a file, a mixed selection saves as before.
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID, $b->procID], 'po_contract_number' => 'PO-9'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_the_dmas_year_falls_back_to_the_dates_and_the_names_are_sanitised(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
         $paths = [];
         $this->fakeDmas($paths);
 
+        // No year in the PO number: the PO date's / the NTP date's year; no supplier or amount: parts left out.
         $this->actingAs($this->user)
-            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO/9', 'po_date' => '2025-12-04', 'po_contract_number_file' => $this->pdf()])
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO/9', 'po_date' => '2025-12-04', 'notice_to_proceed_date' => '2025-12-09', 'po_contract_number_file' => $this->pdf(), 'ntp_file' => $this->pdf()])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(['/Bids and Awards Committee/PMU/2025/PO-9.pdf'], $paths);
+        $this->assertSame([
+            '/Bids and Awards Committee/PMU/2025/PO/PO PO-9 2025-12-04.pdf',
+            '/Bids and Awards Committee/PMU/2025/NTP/NTP PO-9 2025-12-09.pdf',
+        ], $paths);
     }
+    public function test_a_new_year_creates_the_year_and_type_folders_then_uploads(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2027-0001', 5000, '2026-12-02 03:00:00');
+        $uploads = 0;
+        Http::fake(['dmas.test/srv.asmx' => function ($request) use (&$uploads) {
+            $body = $request->body();
+            $soap = fn (string $op, string $r): string => '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+                ."<{$op}Response xmlns=\"http://tempuri.org/\"><{$op}Result>{$r}</{$op}Result></{$op}Response></soap:Body></soap:Envelope>";
+            if (str_contains($body, '<AuthenticateUser')) {
+                return Http::response($soap('AuthenticateUser', '<response success="true" error="" ticket="T-1" xmlns="" />'));
+            }
+            if (str_contains($body, '<CreateFolder1')) {
+                return Http::response($soap('CreateFolder1', '<response success="true" error="" xmlns="" />'));
+            }
 
+            return Http::response($soap('UploadDocument3', ++$uploads === 1
+                ? '<response success="false" error="[100]Path not found" xmlns="" />'
+                : '<response success="true" error="" xmlns="" />'));
+        }]);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => '2027-01-0001', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $uploads);
+        // The year folder first, then the PO folder inside it.
+        Http::assertSent(fn ($r): bool => str_contains($r->body(), '<ParentFolderPath>/Bids and Awards Committee/PMU</ParentFolderPath>') && str_contains($r->body(), '<NewFolderName>2027</NewFolderName>'));
+        Http::assertSent(fn ($r): bool => str_contains($r->body(), '<ParentFolderPath>/Bids and Awards Committee/PMU/2027</ParentFolderPath>') && str_contains($r->body(), '<NewFolderName>PO</NewFolderName>'));
+    }
     public function test_a_po_number_with_no_year_and_no_po_date_saves_nothing(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
@@ -294,6 +354,28 @@ class PmuTest extends TestCase
             ->assertSessionHasErrors(['ntp_file' => 'The NTP document must be a PDF.']);
     }
 
+    public function test_the_po_document_can_be_removed_until_it_is_forwarded_to_supply(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $base = ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'po_contract_number_link' => 'http://docs/po.pdf', 'ntp_link' => 'http://docs/ntp.pdf'];
+
+        // Not forwarded: either link can be removed (DMAS not called).
+        $this->actingAs($this->user)->put('/pmu/NOA-1/po', [...$base, 'remove_ntp_file' => '1', 'remove_po_contract_number_file' => '1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'po_contract_number_link' => null, 'ntp_link' => null]);
+
+        // Forwarded to Supply: the PO document is locked (a remove request is ignored), the NTP still removable.
+        PmuPo::query()->where('ref_id', $a->procID)->update(['manual_status' => 'forwarded_to_supply', 'po_contract_number_link' => 'http://docs/po.pdf', 'ntp_link' => 'http://docs/ntp.pdf']);
+        $this->actingAs($this->user)->put('/pmu/NOA-1/po', [...$base, 'remove_ntp_file' => '1', 'remove_po_contract_number_file' => '1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'po_contract_number_link' => 'http://docs/po.pdf', 'ntp_link' => null]);
+
+        // Replacing is still allowed, and wins over a remove request.
+        $paths = [];
+        $this->fakeDmas($paths);
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', [...$base, 'po_contract_number' => '2026-03-0052', 'remove_po_contract_number_file' => '1', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['/Bids and Awards Committee/PMU/2026/PO/PO 2026-03-0052.pdf'], $paths);
+    }
     public function test_a_dmas_failure_keeps_the_po_details_unsaved(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');

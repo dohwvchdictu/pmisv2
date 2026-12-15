@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { ClipboardCheck, ExternalLink, PencilLine, Send } from 'lucide-react';
+import { ClipboardCheck, PencilLine, Send } from 'lucide-react';
 import { useState } from 'react';
-import { PmisFile } from '@/components/pmis/forms/pmis-fields';
+import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import { EMPTY, TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
 import { LockNote } from '@/components/pmis/mop/round-form';
 import {
@@ -69,6 +69,7 @@ export type PmuEditData = {
     noticeOfAward: string | null;
     dateForwarded: string | null;
     remarks: string | null;
+    maxUploadMb: number;
     rows: Row[];
 };
 
@@ -119,7 +120,7 @@ const money = (value: string) =>
  * Forward / Remarks modals), so closing never asks.
  */
 export function PmuEditDialog({
-    data: { noa, noticeOfAward, dateForwarded, remarks, rows },
+    data: { noa, noticeOfAward, dateForwarded, remarks, maxUploadMb, rows },
     onClose,
     onOpenPr,
     prModal,
@@ -616,6 +617,7 @@ export function PmuEditDialog({
                         rows={selected}
                         initial={editing}
                         deadline={deadline}
+                        maxUploadMb={maxUploadMb}
                         anyForwarded={chosen.some((r) => r.forwarded)}
                         onClose={() => setEditing(null)}
                         onSaved={() => {
@@ -712,6 +714,7 @@ function BulkEditDialog({
     rows,
     initial,
     deadline,
+    maxUploadMb,
     anyForwarded,
     onClose,
     onSaved,
@@ -720,16 +723,20 @@ function BulkEditDialog({
     rows: string[];
     initial: Record<string, string>;
     deadline: string | null;
+    maxUploadMb: number;
     /** A selected item is already Forwarded to Supply. */
     anyForwarded: boolean;
     onClose: () => void;
     onSaved: () => void;
 }) {
     // The PO / NTP PDFs are uploaded to DMAS on Save; the link fields still carry the current links.
-    const form = useForm<Record<string, string | File | null>>({
+    const form = useForm<Record<string, string | File | boolean | null>>({
         ...initial,
         po_contract_number_file: null,
         ntp_file: null,
+        // Drop the current document's link on save (the PDF stays in DMAS).
+        remove_po_contract_number_file: false,
+        remove_ntp_file: false,
     });
     const { data, setData, errors } = form;
     const [amountFocused, setAmountFocused] = useState(false);
@@ -754,35 +761,27 @@ function BulkEditDialog({
         });
     };
 
-    // A PDF picker for a DMAS-uploaded document, with the current one's link.
-    const fileField = (key: string, label: string, currentLink: string) => (
-        <div>
-            <PmisFile
-                id={key}
-                label={label}
-                file={data[key] as File | null}
-                onChange={(f) => setData(key, f)}
-                accept="application/pdf,.pdf"
-                error={errors[key]}
-                selectedText="selected. It is uploaded to DMAS when you save."
-                helpText={
-                    currentLink
-                        ? 'Leave empty to keep the current document, or choose a PDF to replace it.'
-                        : 'PDF, uploaded to DMAS when you save.'
-                }
-            />
-            {currentLink && (
-                <a
-                    href={currentLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                >
-                    <ExternalLink className="size-4" />
-                    Current document
-                </a>
-            )}
-        </div>
+    // A PDF uploaded to DMAS on Save, showing the current document if any.
+    // `removable` is for optional documents; a required one can only be replaced.
+    const fileField = (
+        key: string,
+        label: string,
+        currentLink: string,
+        removable: boolean,
+    ) => (
+        <PmisDocument
+            id={key}
+            label={label}
+            currentUrl={currentLink || null}
+            file={data[key] as File | null}
+            onChange={(f) => setData(key, f)}
+            removed={data[`remove_${key}`] === true}
+            onRemovedChange={
+                removable ? (v) => setData(`remove_${key}`, v) : undefined
+            }
+            maxMb={maxUploadMb}
+            error={errors[key]}
+        />
     );
 
     const field = (
@@ -828,7 +827,10 @@ function BulkEditDialog({
                         className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
                         {form.processing && <Spinner />}
-                        Save
+                        {form.processing &&
+                        (data.po_contract_number_file || data.ntp_file)
+                            ? 'Uploading to DMAS…'
+                            : 'Save'}
                     </Button>
                 </>
             }
@@ -861,7 +863,10 @@ function BulkEditDialog({
                             value={
                                 amountFocused
                                     ? ((data.contract_amount as string) ?? '')
-                                    : formatAmount((data.contract_amount as string) ?? '')
+                                    : formatAmount(
+                                          (data.contract_amount as string) ??
+                                              '',
+                                      )
                             }
                             onFocus={() => setAmountFocused(true)}
                             onBlur={() => setAmountFocused(false)}
@@ -888,11 +893,14 @@ function BulkEditDialog({
                     'po_contract_number_file',
                     'PO / Contract Document (PDF)',
                     (data.po_contract_number_link as string) ?? '',
+                    // Locked (replace only) once an item is forwarded to Supply.
+                    !anyForwarded,
                 )}
                 {fileField(
                     'ntp_file',
                     'NTP Document (PDF)',
                     (data.ntp_link as string) ?? '',
+                    true,
                 )}
                 {field(
                     'date_po_receipt_by_supplier',

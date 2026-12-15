@@ -324,6 +324,18 @@ class BacApprovedPrTest extends TestCase
             'remarks' => 'Re-signed',
         ]);
     }
+    public function test_the_document_cannot_be_removed_only_replaced(): void
+    {
+        $procurement = Procurement::factory()->create(['pr_number' => '2026-0008']);
+        BACApprovedPR::query()->create(['procID' => $procurement->procID, 'filepath' => 'http://docs/a.pdf']);
+        $id = $procurement->procID;
+
+        // A remove request is ignored: the link stays (DMAS is not called).
+        $this->actingAs($this->user)
+            ->put("/bac-approved-pr/{$id}", ['remove_document' => '1', 'remarks' => 'Kept'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('bac_approved_prs', ['procID' => $id, 'filepath' => 'http://docs/a.pdf', 'remarks' => 'Kept']);
+    }
     public function test_view_opens_the_read_only_modal(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0009', 'procurement_program_project' => 'Masks']);

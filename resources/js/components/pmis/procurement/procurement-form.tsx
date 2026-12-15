@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import { FieldLabel } from '@/components/pmis/forms/field-label';
+import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import {
     PmisCurrencyInput,
     PmisDate,
@@ -68,6 +69,9 @@ type ProcurementForm = {
     items: Item[];
 };
 
+/** The form's state: the PR's values plus the approved PR's PDF, when one is picked. */
+type FormState = ProcurementForm & { document: File | null };
+
 type Option = { value: number; label: string };
 type CategoryOption = Option & {
     category_type: string | null;
@@ -89,6 +93,10 @@ export type ProcurementFormData = {
         fund_sources: Option[];
     };
     canConvertType: boolean;
+    /** The PR's BAC Approved PR link, if it has one. */
+    approvedPrUrl: string | null;
+    /** Largest PDF DMAS accepts, in MB. */
+    maxUploadMb: number;
 };
 
 const PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
@@ -146,7 +154,14 @@ const Box = ({
  * `submitUrl` carries the list's query so saving returns to the same page.
  */
 export function ProcurementFormBody({
-    data: { mode, procurement, options, canConvertType },
+    data: {
+        mode,
+        procurement,
+        options,
+        canConvertType,
+        approvedPrUrl,
+        maxUploadMb,
+    },
     submitUrl,
     inModal = false,
     onCancel,
@@ -158,7 +173,7 @@ export function ProcurementFormBody({
 }) {
     const isEdit = mode === 'edit';
     const storedType = procurement.procurement_type;
-    const form = useForm<ProcurementForm>(procurement);
+    const form = useForm<FormState>({ ...procurement, document: null });
     const { data, setData, errors } = form;
     const [reviewing, setReviewing] = useState(false);
     const [confirmingClose, setConfirmingClose] = useState(false);
@@ -242,10 +257,15 @@ export function ProcurementFormBody({
         );
 
     const submit = (review: boolean) => {
+        // A PDF makes the request multipart, which PHP only reads on POST: Edit then posts
+        // with _method=put. Without one it is the same JSON request as before.
+        const hasFile = data.document !== null;
+
         form.transform((d) => ({
             ...d,
             abc,
             ...(review ? { review: true } : {}),
+            ...(isEdit && hasFile ? { _method: 'put' } : {}),
         }));
 
         const options = {
@@ -265,7 +285,7 @@ export function ProcurementFormBody({
             onSuccess: () => review && setReviewing(true),
         };
 
-        if (isEdit) {
+        if (isEdit && !hasFile) {
             form.put(submitUrl, options);
         } else {
             form.post(submitUrl, options);
@@ -696,59 +716,71 @@ export function ProcurementFormBody({
                 </div>
             </Box>
 
-            {/* Box 5: Source of Funds / Expense Class / ABC / 50k */}
-            <div className="flex justify-center">
-                <Box className="w-full max-w-5xl">
-                    <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-                        {/* Wider: fund source names are long. */}
-                        <PmisSelect
-                            id="fund_source_id"
-                            label="Source of Funds"
-                            value={data.fund_source_id}
-                            onChange={(v) =>
-                                setData(
-                                    'fund_source_id',
-                                    v === null ? null : Number(v),
-                                )
-                            }
-                            options={options.fund_sources}
-                            required
-                            colspan="col-span-2"
-                            error={errors.fund_source_id}
-                        />
-                        <PmisInput
-                            id="expense_class"
-                            label="Expense Class"
-                            value={data.expense_class}
-                            onChange={(v) => setData('expense_class', v)}
-                            textAlign="right"
-                            error={errors.expense_class}
-                        />
-                        {isPerItem ? (
-                            <PmisReadonlyInput
-                                id="abc"
-                                label="ABC Amount"
-                                value={`₱ ${peso(itemsTotal)}`}
-                                textAlign="right"
-                            />
-                        ) : (
-                            <PmisCurrencyInput
-                                id="abc"
-                                label="ABC Amount"
-                                value={data.abc}
-                                onChange={(v) => setData('abc', v ?? 0)}
-                                required
-                                error={errors.abc}
-                            />
-                        )}
+            {/* Box 5: Source of Funds / Expense Class / ABC / 50k / Approved PR Document, one row */}
+            <Box>
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-25">
+                    {/* Wider: fund source names are long. */}
+                    <PmisSelect
+                        id="fund_source_id"
+                        label="Source of Funds"
+                        value={data.fund_source_id}
+                        onChange={(v) =>
+                            setData(
+                                'fund_source_id',
+                                v === null ? null : Number(v),
+                            )
+                        }
+                        options={options.fund_sources}
+                        required
+                        colspan="col-span-2 md:col-span-8"
+                        error={errors.fund_source_id}
+                    />
+                    <PmisInput
+                        id="expense_class"
+                        label="Expense Class"
+                        value={data.expense_class}
+                        onChange={(v) => setData('expense_class', v)}
+                        textAlign="right"
+                        colspan="col-span-1 md:col-span-4"
+                        error={errors.expense_class}
+                    />
+                    {isPerItem ? (
                         <PmisReadonlyInput
-                            id="abc_50k"
-                            label="ABC ⇔ 50k"
-                            value={abc50k(abc)}
+                            id="abc"
+                            label="ABC Amount"
+                            value={`₱ ${peso(itemsTotal)}`}
+                            textAlign="right"
+                            colspan="col-span-1 md:col-span-4"
                         />
-                    </div>
-                </Box>
-            </div>
+                    ) : (
+                        <PmisCurrencyInput
+                            id="abc"
+                            label="ABC Amount"
+                            value={data.abc}
+                            onChange={(v) => setData('abc', v ?? 0)}
+                            required
+                            colspan="col-span-1 md:col-span-4"
+                            error={errors.abc}
+                        />
+                    )}
+                    <PmisReadonlyInput
+                        id="abc_50k"
+                        label="ABC ⇔ 50k"
+                        value={abc50k(abc)}
+                        colspan="col-span-1 md:col-span-3"
+                    />
+                    <PmisDocument
+                        id="document"
+                        label="Approved PR Document (PDF)"
+                        currentUrl={approvedPrUrl}
+                        file={data.document}
+                        onChange={(f) => setData('document', f)}
+                        maxMb={maxUploadMb}
+                        error={errors.document}
+                        colspan="col-span-2 md:col-span-6"
+                    />
+                </div>
+            </Box>
         </div>
     );
 

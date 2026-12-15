@@ -32,24 +32,33 @@ class DmasClient
 
         try {
             $this->send('UploadDocument3', $path, $contents);
-        } catch (DmasException $uploadError) {
-            // Most likely the year folder doesn't exist yet: create it and retry once.
-            // If creating it fails too (e.g. it exists and the real problem is rights),
-            // the upload's own error is the useful one.
-            try {
-                $this->call('CreateFolder1', [
-                    'ParentFolderPath' => $this->parentOf($path, 2),
-                    'NewFolderName' => basename($this->parentOf($path, 1)),
-                    'Description' => '',
-                ], withTicket: true);
-            } catch (DmasException) {
-                throw $uploadError;
-            }
-
+        } catch (DmasException) {
+            // Most likely a folder (e.g. a new year) doesn't exist yet: create the missing ones
+            // from the top, then retry once. Folders that already exist are skipped over (DMAS
+            // refuses them, which is ignored); if the retry fails, its error is the useful one.
+            $this->createFolders(dirname($path));
             $this->send('UploadDocument3', $path, $contents);
         }
 
         return $this->url($path);
+    }
+
+    /** Create $folder and its parents below the library (the library itself must exist). */
+    private function createFolders(string $folder): void
+    {
+        $segments = explode('/', trim(str_replace('\\', '/', $folder), '/'));
+
+        for ($depth = 2; $depth <= count($segments); $depth++) {
+            try {
+                $this->call('CreateFolder1', [
+                    'ParentFolderPath' => '/'.implode('/', array_slice($segments, 0, $depth - 1)),
+                    'NewFolderName' => $segments[$depth - 1],
+                    'Description' => '',
+                ], withTicket: true);
+            } catch (DmasException) {
+                // Already there, or not allowed: the upload retry tells which.
+            }
+        }
     }
 
     /**
@@ -68,40 +77,67 @@ class DmasClient
     }
 
     /**
-     * A PMU PO / Contract PDF: "<root>/<year>/<PO number>.pdf". The year is the
-     * 20xx in the PO number ("2026-03-0052", "FA 2026-02-007"), else $poDate's.
+     * A PMU PO / Contract PDF: "<root>/<year>/PO/PO <PO number> <PO date> <supplier> <amount>.pdf".
+     * Missing parts are left out; the year is the 20xx in the PO number, else the PO date's.
      */
-    public function pmuPoPath(string $poNumber, ?string $poDate = null): string
+    public function pmuPoPath(string $poNumber, ?string $poDate, ?string $supplier, string|int|float|null $amount): string
     {
-        return $this->pmuPath($poNumber, $poDate, '');
+        $date = $this->isoDate($poDate);
+        $amount = $amount === null || $amount === '' || ! is_numeric($amount) ? null : number_format((float) $amount, 2);
+
+        return $this->pmuPath('PO', $poNumber, [$poNumber, $date, $supplier, $amount], $date);
     }
 
-    /** A PMU NTP PDF: "<root>/<year>/<PO number> - NTP.pdf" (the PO's own file shares the folder). */
-    public function pmuNtpPath(string $poNumber, ?string $poDate = null): string
+    /**
+     * A PMU NTP PDF: "<root>/<year>/NTP/NTP <PO number> <NTP date> <supplier>.pdf" (the PO number
+     * keeps two NTPs of one supplier on one date apart). Year: the PO number's, else the NTP date's,
+     * else the PO date's.
+     */
+    public function pmuNtpPath(string $poNumber, ?string $ntpDate, ?string $supplier, ?string $poDate = null): string
     {
-        return $this->pmuPath($poNumber, $poDate, ' - NTP');
+        $date = $this->isoDate($ntpDate);
+
+        return $this->pmuPath('NTP', $poNumber, [$poNumber, $date, $supplier], $date ?? $this->isoDate($poDate));
     }
 
-    private function pmuPath(string $poNumber, ?string $poDate, string $suffix): string
+    /**
+     * @param  list<string|null>  $parts  after the prefix, in file-name order
+     */
+    private function pmuPath(string $kind, string $poNumber, array $parts, ?string $fallbackDate): string
     {
-        $poNumber = trim($poNumber);
-        if ($poNumber === '') {
+        if (trim($poNumber) === '') {
             throw new DmasException('A PO / Contract Number is needed to name the uploaded file.');
         }
 
         if (preg_match('/(?<!\d)(20\d{2})(?!\d)/', $poNumber, $m) === 1) {
             $year = $m[1];
-        } elseif ($poDate !== null && preg_match('/^(20\d{2})-\d{2}-\d{2}/', $poDate, $m) === 1) {
-            $year = $m[1];
+        } elseif ($fallbackDate !== null) {
+            $year = substr($fallbackDate, 0, 4);
         } else {
-            throw new DmasException("PO number \"{$poNumber}\" has no year (e.g. 2026-03-0052); add the PO Date so the DMAS folder can be chosen.");
+            throw new DmasException("PO number \"{$poNumber}\" has no year (e.g. 2026-03-0052); fill in the date so the DMAS folder can be chosen.");
         }
 
-        $file = trim((string) preg_replace('/[^A-Za-z0-9._ -]+/', '-', $poNumber));
+        $name = implode(' ', array_filter(
+            [$kind, ...array_map($this->fileNamePart(...), $parts)],
+            fn (string $p): bool => $p !== '',
+        ));
 
-        return trim((string) config('dmas.pmu_root'), '/')."/{$year}/{$file}{$suffix}.pdf";
+        return trim((string) config('dmas.pmu_root'), '/')."/{$year}/{$kind}/".rtrim($name, '. ').".pdf";
     }
 
+    /** "2026-03-15" (or a longer date-time) as 2026-03-15; null when it isn't a date. */
+    private function isoDate(?string $date): ?string
+    {
+        return $date !== null && preg_match('/^(\d{4}-\d{2}-\d{2})/', $date, $m) === 1 ? $m[1] : null;
+    }
+
+    /** One piece of a file name: only characters DMAS paths take, one space between words, bounded length. */
+    private function fileNamePart(?string $part): string
+    {
+        $clean = (string) preg_replace('/[^A-Za-z0-9 .,&()\'_-]+/u', '-', (string) $part);
+
+        return mb_substr(trim((string) preg_replace('/\s+/', ' ', $clean)), 0, 80);
+    }
     /** The link users open: {base}/docs/ + each path segment URL-encoded (as v1's links). */
     public function url(string $path): string
     {

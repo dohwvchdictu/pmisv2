@@ -72,6 +72,8 @@ final class PmuEditData
             // v1 reads it through the model's date cast (no time).
             'dateForwarded' => self::castDate($pmu->date_forwarded)?->format('M d, Y'),
             'remarks' => $pmu->received_remarks,
+            // Largest PO / NTP PDF DMAS accepts, in MB (the document pickers check it).
+            'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
             'rows' => array_values($rows->all()),
         ];
     }
