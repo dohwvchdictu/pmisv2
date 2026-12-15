@@ -84,7 +84,8 @@ class ProcurementStatusController extends Controller
         }
         Alert::success('Saved!', implode(' and ', $messages).' successfully.');
 
-        return $this->toList($request);
+        // Bulk Edit inside the modal: it stays open on the list.
+        return $request->boolean('keep_open') ? back() : $this->toList($request);
     }
 
     /** Back to the list with its filters and page, and the modal closed. */

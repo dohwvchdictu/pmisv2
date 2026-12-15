@@ -1,9 +1,22 @@
 import { useForm } from '@inertiajs/react';
-import { Check, CircleCheck } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleCheck } from 'lucide-react';
 import { useState } from 'react';
+import {
+    Muted,
+    NoRemark,
+    RemarkBadge,
+    StageBadge,
+} from '@/components/pmis/cells';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import { PmisTextarea } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
+import {
+    BulkEditModal,
+    BulkReviewDialog,
+    EMPTY_BULK,
+    ItemSelectionBar,
+} from '@/components/pmis/procurement/item-status-dialogs';
+import type { BulkValues } from '@/components/pmis/procurement/item-status-dialogs';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -52,8 +65,8 @@ type ItemValue = {
     notes: string;
 };
 
-const SELECT =
-    'block w-full rounded-lg border border-input bg-background text-foreground px-2 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
+/** Items per page in the Per Item table (as in the list's items panel). */
+const ITEMS_PER_PAGE = 10;
 
 /**
  * v1 PRUpdateStatus as a modal over the procurement list: the PR (read-only)
@@ -81,13 +94,115 @@ export function StatusDialog({
     });
     const { data, setData, errors } = form;
 
-    const setItem = (index: number, changes: Partial<ItemValue>) =>
-        setData(
-            'items',
-            data.items.map((item, i) =>
-                i === index ? { ...item, ...changes } : item,
-            ),
+    // Per Item bulk edit: tick items (across pages), Bulk Edit (N) opens the
+    // fields, Review shows what will be filled in, Apply fills the rows (a
+    // blank field keeps each item's value). Save then has its own review.
+    const [picked, setPicked] = useState<Set<string>>(new Set());
+    const [bulk, setBulk] = useState<BulkValues>(EMPTY_BULK);
+    const [bulkStep, setBulkStep] = useState<'closed' | 'edit' | 'review'>(
+        'closed',
+    );
+    const [page, setPage] = useState(1);
+    const pages = Math.max(1, Math.ceil(procurement.items.length / ITEMS_PER_PAGE));
+    const offset = (Math.min(page, pages) - 1) * ITEMS_PER_PAGE;
+    // The header checkbox ticks only the items on this page.
+    const pageIds = procurement.items
+        .slice(offset, offset + ITEMS_PER_PAGE)
+        .map((i) => i.prItemID);
+    const pagePicked =
+        pageIds.length > 0 && pageIds.every((id) => picked.has(id));
+    const togglePage = () =>
+        setPicked((prev) => {
+            const next = new Set(prev);
+
+            for (const id of pageIds) {
+                if (pagePicked) {
+                    next.delete(id);
+                } else {
+                    next.add(id);
+                }
+            }
+
+            return next;
+        });
+    const togglePicked = (prItemID: string) =>
+        setPicked((prev) => {
+            const next = new Set(prev);
+
+            if (!next.delete(prItemID)) {
+                next.add(prItemID);
+            }
+
+            return next;
+        });
+    const pickedItems = procurement.items.filter((i) => picked.has(i.prItemID));
+    const closeBulk = () => {
+        setBulkStep('closed');
+        setBulk(EMPTY_BULK);
+    };
+    // Apply saves right away: only the ticked items are sent, with just the
+    // bulk values (blank = null/empty, so nothing is written for that part).
+    const applyBulk = () => {
+        const applied = bulk;
+        const ids = new Set(picked);
+        form.transform((d) => ({
+            ...d,
+            // Stay on the Update Status modal after saving.
+            keep_open: true,
+            items: d.items
+                .filter((item) => picked.has(item.prItemID))
+                .map((item) => ({
+                    ...item,
+                    stage_id: bulk.stage_id,
+                    remarks_id: bulk.remarks_id,
+                    notes: bulk.notes.trim(),
+                })),
+        }));
+        form.put(
+            `/procurements/${procurement.procID}/update_status${window.location.search}`,
+            {
+                preserveScroll: true,
+                preserveState: true,
+                // Saved: the Review and Bulk Edit modals close; Update Status
+                // stays open, its rows showing the saved values.
+                onSuccess: () => {
+                    setData(
+                        'items',
+                        form.data.items.map((item) =>
+                            ids.has(item.prItemID)
+                                ? {
+                                      ...item,
+                                      stage_id:
+                                          applied.stage_id ?? item.stage_id,
+                                      remarks_id:
+                                          applied.remarks_id ??
+                                          item.remarks_id,
+                                      notes:
+                                          applied.notes.trim() !== ''
+                                              ? applied.notes
+                                              : item.notes,
+                                  }
+                                : item,
+                        ),
+                    );
+                    setPicked(new Set());
+                    closeBulk();
+                },
+                onError: (errs) => {
+                    closeBulk();
+                    showAlert({
+                        title: 'ERROR!',
+                        text: Object.values(errs).join('\n'),
+                        icon: 'error',
+                        toast: true,
+                        position: 'top-end',
+                    });
+                },
+                // The plain Save sends every item again.
+                onFinish: () => form.transform((d) => d),
+            },
         );
+    };
 
     // The list's query rides along, so saving returns to the same page and filters.
     const save = () =>
@@ -96,14 +211,15 @@ export function StatusDialog({
             {
                 preserveScroll: true,
                 preserveState: true,
-                onError: (errs) =>
+                onError: (errs) => {
                     showAlert({
                         title: 'ERROR!',
                         text: Object.values(errs).join('\n'),
                         icon: 'error',
                         toast: true,
                         position: 'top-end',
-                    }),
+                    });
+                },
             },
         );
 
@@ -113,7 +229,8 @@ export function StatusDialog({
             return;
         }
 
-        if (form.isDirty) {
+        // Per Item rows are read-only (Bulk Edit saves at once): nothing to discard.
+        if (form.isDirty && !isPerItem) {
             setConfirmingClose(true);
         } else {
             onClose();
@@ -163,6 +280,15 @@ export function StatusDialog({
                                 <table className="min-w-full divide-y divide-border">
                                     <thead className="bg-muted">
                                         <tr className="text-xs font-semibold text-muted-foreground">
+                                            <th className="w-10 px-3 py-2 text-center">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label="Select the items on this page"
+                                                    checked={pagePicked}
+                                                    onChange={togglePage}
+                                                    className="size-4 accent-emerald-600"
+                                                />
+                                            </th>
                                             <th className="w-12 px-3 py-2 text-center">
                                                 No.
                                             </th>
@@ -187,15 +313,20 @@ export function StatusDialog({
                                         {procurement.items.length === 0 ? (
                                             <tr>
                                                 <td
-                                                    colSpan={6}
+                                                    colSpan={7}
                                                     className="px-3 py-4 text-center text-muted-foreground"
                                                 >
                                                     No items found
                                                 </td>
                                             </tr>
                                         ) : (
-                                            procurement.items.map(
-                                                (item, index) => {
+                                            procurement.items
+                                                .slice(
+                                                    offset,
+                                                    offset + ITEMS_PER_PAGE,
+                                                )
+                                                .map((item, i) => {
+                                                    const index = offset + i;
                                                     const value =
                                                         data.items[index];
 
@@ -204,24 +335,81 @@ export function StatusDialog({
                                                             key={item.prItemID}
                                                             item={item}
                                                             value={value}
-                                                            stages={stages}
-                                                            remarks={remarks}
-                                                            onChange={(
-                                                                changes,
-                                                            ) =>
-                                                                setItem(
-                                                                    index,
-                                                                    changes,
+                                                            checked={picked.has(
+                                                                item.prItemID,
+                                                            )}
+                                                            onToggle={() =>
+                                                                togglePicked(
+                                                                    item.prItemID,
                                                                 )
+                                                            }
+                                                            stage={
+                                                                stages.find(
+                                                                    (s) =>
+                                                                        s.value ===
+                                                                        value.stage_id,
+                                                                )?.label
+                                                            }
+                                                            remark={
+                                                                remarks.find(
+                                                                    (r) =>
+                                                                        r.value ===
+                                                                        value.remarks_id,
+                                                                )?.label
                                                             }
                                                         />
                                                     ) : null;
-                                                },
-                                            )
+                                                })
                                         )}
                                     </tbody>
                                 </table>
                             </div>
+                            {procurement.items.length > ITEMS_PER_PAGE && (
+                                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                                    <span>
+                                        Showing {offset + 1} to{' '}
+                                        {Math.min(
+                                            offset + ITEMS_PER_PAGE,
+                                            procurement.items.length,
+                                        )}{' '}
+                                        of {procurement.items.length} items
+                                    </span>
+                                    <div className="flex items-center gap-1">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-7"
+                                            disabled={page <= 1}
+                                            onClick={() => setPage(page - 1)}
+                                            aria-label="Previous items"
+                                        >
+                                            <ChevronLeft />
+                                        </Button>
+                                        <span className="px-2">
+                                            {Math.min(page, pages)} / {pages}
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="size-7"
+                                            disabled={page >= pages}
+                                            onClick={() => setPage(page + 1)}
+                                            aria-label="Next items"
+                                        >
+                                            <ChevronRight />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                            {picked.size > 0 && (
+                                <ItemSelectionBar
+                                    count={picked.size}
+                                    onClear={() => setPicked(new Set())}
+                                    onBulkEdit={() => setBulkStep('edit')}
+                                />
+                            )}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
@@ -281,19 +469,44 @@ export function StatusDialog({
                         onClick={requestClose}
                         disabled={form.processing}
                     >
-                        Cancel
+                        {isPerItem ? 'Close' : 'Cancel'}
                     </Button>
-                    <Button
-                        type="button"
-                        onClick={save}
-                        disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
-                    >
-                        {form.processing ? <Spinner /> : <Check />}
-                        Save
-                    </Button>
+                    {/* Per Item saves through Bulk Edit, so it has no Save here. */}
+                    {!isPerItem && (
+                        <Button
+                            type="button"
+                            onClick={save}
+                            disabled={form.processing}
+                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                            {form.processing ? <Spinner /> : <Check />}
+                            Save
+                        </Button>
+                    )}
                 </DialogFooter>
 
+                {bulkStep === 'edit' && (
+                    <BulkEditModal
+                        count={picked.size}
+                        values={bulk}
+                        onChange={setBulk}
+                        stages={stages}
+                        remarks={remarks}
+                        onCancel={closeBulk}
+                        onReview={() => setBulkStep('review')}
+                    />
+                )}
+                {bulkStep === 'review' && (
+                    <BulkReviewDialog
+                        items={pickedItems}
+                        values={bulk}
+                        stages={stages}
+                        remarks={remarks}
+                        onBack={() => setBulkStep('edit')}
+                        processing={form.processing}
+                        onApply={applyBulk}
+                    />
+                )}
                 <DiscardChangesDialog
                     open={confirmingClose}
                     onKeepEditing={() => setConfirmingClose(false)}
@@ -304,73 +517,49 @@ export function StatusDialog({
     );
 }
 
-const toId = (value: string) => (value === '' ? null : Number(value));
-
-/** One item: its new stage, remark and notes (v1 pre-selects the current ones). */
+/**
+ * One item: its stage, remark and notes, read-only. They change through
+ * Bulk Edit (tick the item).
+ */
 function ItemRow({
     item,
     value,
-    stages,
-    remarks,
-    onChange,
+    checked,
+    onToggle,
+    stage,
+    remark,
 }: {
     item: Item;
     value: ItemValue;
-    stages: Option[];
-    remarks: Option[];
-    onChange: (changes: Partial<ItemValue>) => void;
+    checked: boolean;
+    onToggle: () => void;
+    stage: string | undefined;
+    remark: string | undefined;
 }) {
     return (
-        <tr>
+        <tr className={checked ? 'bg-emerald-50/60 dark:bg-emerald-500/5' : undefined}>
+            <td className="px-3 py-2 text-center">
+                <input
+                    type="checkbox"
+                    aria-label={`Select item ${item.item_no}`}
+                    checked={checked}
+                    onChange={onToggle}
+                    className="size-4 accent-emerald-600"
+                />
+            </td>
             <td className="px-3 py-2 text-center text-sm">{item.item_no}</td>
             <td className="px-3 py-2 text-sm">{item.description}</td>
             <td className="px-3 py-2 text-right text-sm whitespace-nowrap">
                 {item.amount}
             </td>
             <td className="px-3 py-2">
-                <select
-                    aria-label={`Item ${item.item_no} stage`}
-                    className={SELECT}
-                    value={value.stage_id ?? ''}
-                    onChange={(e) =>
-                        onChange({ stage_id: toId(e.target.value) })
-                    }
-                >
-                    <option value="">Select Stage</option>
-                    {stages.map((s) => (
-                        <option key={s.value} value={s.value}>
-                            {s.label}
-                        </option>
-                    ))}
-                </select>
+                {stage ? <StageBadge stage={stage} /> : <Muted>No Stage</Muted>}
             </td>
             <td className="px-3 py-2">
-                <select
-                    aria-label={`Item ${item.item_no} remark`}
-                    className={SELECT}
-                    value={value.remarks_id ?? ''}
-                    onChange={(e) =>
-                        onChange({ remarks_id: toId(e.target.value) })
-                    }
-                >
-                    <option value="">Select</option>
-                    {remarks.map((r) => (
-                        <option key={r.value} value={r.value}>
-                            {r.label}
-                        </option>
-                    ))}
-                </select>
+                {remark ? <RemarkBadge remark={remark} /> : <NoRemark />}
             </td>
-            <td className="px-3 py-2">
-                <textarea
-                    aria-label={`Item ${item.item_no} notes`}
-                    rows={1}
-                    maxLength={5000}
-                    placeholder="Add notes..."
-                    value={value.notes}
-                    onChange={(e) => onChange({ notes: e.target.value })}
-                    className="block field-sizing-content w-full resize-none rounded-lg border border-input bg-background px-2 py-1 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
-                />
+            <td className="px-3 py-2 text-sm whitespace-pre-wrap">
+                {value.notes || <Muted>—</Muted>}
             </td>
         </tr>
     );

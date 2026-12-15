@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Procurements\BulkStatusController;
 use App\Http\Controllers\Procurements\ProcurementController;
 use App\Http\Controllers\Procurements\ProcurementStatusController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,11 @@ Route::middleware(['auth'])->prefix('procurements')->name('procurements.')->grou
     Route::post('/', [ProcurementController::class, 'store'])
         ->name('store')
         ->middleware('can:create_procurement');
+
+    // Bulk Update Status for the Per Lot PRs picked on the list (before /{procurement}).
+    Route::put('/bulk-status', BulkStatusController::class)
+        ->name('bulk-status')
+        ->middleware('can:update_procurement');
 
     Route::get('/{procurement}/edit', [ProcurementController::class, 'edit'])
         ->name('edit')

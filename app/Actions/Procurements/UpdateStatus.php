@@ -26,29 +26,73 @@ final class UpdateStatus
      */
     public function lot(Procurement $procurement, int $stageId, ?int $remarksId, ?string $notes): void
     {
-        DB::transaction(function () use ($procurement, $stageId, $remarksId, $notes): void {
+        DB::transaction(fn () => $this->writeLot($procurement->procID, $stageId, $remarksId, $notes));
+    }
+
+    /**
+     * Bulk Update Status: the same stage / remark / notes for many Per Lot PRs.
+     * Each value is optional (null = leave every PR as it is for that part);
+     * Per Item PRs are skipped.
+     *
+     * @param  list<string>  $procIDs
+     * @return array{stages: int, remarks: int, skipped: int} rows written, PRs skipped
+     */
+    public function lots(array $procIDs, ?int $stageId, ?int $remarksId, ?string $notes): array
+    {
+        return DB::transaction(function () use ($procIDs, $stageId, $remarksId, $notes): array {
+            $written = ['stages' => 0, 'remarks' => 0, 'skipped' => 0];
+
+            foreach (Procurement::query()->whereIn('procID', $procIDs)->get(['procID', 'procurement_type']) as $procurement) {
+                if ($procurement->procurement_type !== 'perLot') {
+                    $written['skipped']++;
+
+                    continue;
+                }
+
+                $result = $this->writeLot($procurement->procID, $stageId, $remarksId, $notes);
+                $written['stages'] += (int) $result['stage'];
+                $written['remarks'] += (int) $result['remark'];
+            }
+
+            return $written;
+        });
+    }
+
+    /**
+     * @return array{stage: bool, remark: bool} what was written
+     */
+    private function writeLot(string $procID, ?int $stageId, ?int $remarksId, ?string $notes): array
+    {
+        $stage = false;
+        $remark = false;
+
+        if ($stageId !== null) {
             $current = PrLotPrstage::query()
-                ->where('procID', $procurement->procID)->latest()
+                ->where('procID', $procID)->latest()
                 ->orderByDesc('id')
                 ->value('pr_stage_id');
 
             if ($current === null || $stageId !== (int) $current) {
                 PrLotPrstage::query()->create([
-                    'procID' => $procurement->procID,
+                    'procID' => $procID,
                     'pr_stage_id' => $stageId,
                     'stage_history' => $current !== null ? (string) $current : null,
                 ]);
+                $stage = true;
             }
+        }
 
-            if ($remarksId !== null || ($notes !== null && $notes !== '')) {
-                PrLotRemark::query()->create([
-                    'procID' => $procurement->procID,
-                    'remarks_id' => $remarksId,
-                    'notes' => $notes,
-                    'remark_history' => Date::now(),
-                ]);
-            }
-        });
+        if ($remarksId !== null || ($notes !== null && $notes !== '')) {
+            PrLotRemark::query()->create([
+                'procID' => $procID,
+                'remarks_id' => $remarksId,
+                'notes' => $notes,
+                'remark_history' => Date::now(),
+            ]);
+            $remark = true;
+        }
+
+        return ['stage' => $stage, 'remark' => $remark];
     }
 
     /**
@@ -66,38 +110,52 @@ final class UpdateStatus
             foreach ($procurement->pr_items()->get() as $item) {
                 /** @var PrItem $item */
                 $value = $values[$item->prItemID] ?? ['stage_id' => null, 'remarks_id' => null, 'notes' => null];
-
-                if ($value['stage_id'] !== null) {
-                    $current = PrItemPrstage::query()
-                        ->where('procID', $procurement->procID)
-                        ->where('prItemID', $item->prItemID)->latest()
-                        ->orderByDesc('id')
-                        ->value('pr_stage_id');
-
-                    if ($current === null || $value['stage_id'] !== (int) $current) {
-                        PrItemPrstage::query()->create([
-                            'procID' => $procurement->procID,
-                            'prItemID' => $item->prItemID,
-                            'pr_stage_id' => $value['stage_id'],
-                            'stage_history' => $current !== null ? (string) $current : null,
-                        ]);
-                        $stages++;
-                    }
-                }
-
-                if ($value['remarks_id'] !== null || ($value['notes'] !== null && $value['notes'] !== '')) {
-                    PrItemRemark::query()->create([
-                        'procID' => $procurement->procID,
-                        'prItemID' => $item->prItemID,
-                        'remarks_id' => $value['remarks_id'],
-                        'notes' => $value['notes'],
-                        'remark_history' => Date::now(),
-                    ]);
-                    $remarks++;
-                }
+                $result = $this->writeItem($procurement->procID, $item->prItemID, $value['stage_id'], $value['remarks_id'], $value['notes']);
+                $stages += (int) $result['stage'];
+                $remarks += (int) $result['remark'];
             }
 
             return ['stages' => $stages, 'remarks' => $remarks];
         });
+    }
+
+    /**
+     * @return array{stage: bool, remark: bool} what was written
+     */
+    private function writeItem(string $procID, string $prItemID, ?int $stageId, ?int $remarksId, ?string $notes): array
+    {
+        $stage = false;
+        $remark = false;
+
+        if ($stageId !== null) {
+            $current = PrItemPrstage::query()
+                ->where('procID', $procID)
+                ->where('prItemID', $prItemID)->latest()
+                ->orderByDesc('id')
+                ->value('pr_stage_id');
+
+            if ($current === null || $stageId !== (int) $current) {
+                PrItemPrstage::query()->create([
+                    'procID' => $procID,
+                    'prItemID' => $prItemID,
+                    'pr_stage_id' => $stageId,
+                    'stage_history' => $current !== null ? (string) $current : null,
+                ]);
+                $stage = true;
+            }
+        }
+
+        if ($remarksId !== null || ($notes !== null && $notes !== '')) {
+            PrItemRemark::query()->create([
+                'procID' => $procID,
+                'prItemID' => $prItemID,
+                'remarks_id' => $remarksId,
+                'notes' => $notes,
+                'remark_history' => Date::now(),
+            ]);
+            $remark = true;
+        }
+
+        return ['stage' => $stage, 'remark' => $remark];
     }
 }

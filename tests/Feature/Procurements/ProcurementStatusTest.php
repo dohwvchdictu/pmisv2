@@ -164,4 +164,29 @@ class ProcurementStatusTest extends TestCase
             ->assertRedirect("/procurements?status={$id}");
         $this->assertSame('No Changes', session('inertia.flash_data')['alert']['title'] ?? null);
     }
+
+    public function test_keep_open_stays_on_the_modal_after_saving_items(): void
+    {
+        $procurement = Procurement::factory()->create(['procurement_type' => 'perItem']);
+        $id = $procurement->procID;
+        PrItem::factory()->create(['procID' => $id, 'prItemID' => "{$id}-1"]);
+
+        // Bulk Edit inside the modal: back to the open modal, not the closed list.
+        $this->actingAs($this->user)
+            ->from("/procurements?status={$id}")
+            ->put("/procurements/{$id}/update_status?status={$id}", [
+                'keep_open' => true,
+                'items' => [['prItemID' => "{$id}-1", 'stage_id' => 2, 'remarks_id' => null, 'notes' => '']],
+            ])
+            ->assertRedirect("/procurements?status={$id}");
+        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => "{$id}-1", 'pr_stage_id' => 2]);
+
+        // The modal's own Save still returns to the list.
+        $this->actingAs($this->user)
+            ->from("/procurements?status={$id}")
+            ->put("/procurements/{$id}/update_status?status={$id}", [
+                'items' => [['prItemID' => "{$id}-1", 'stage_id' => 3, 'remarks_id' => null, 'notes' => '']],
+            ])
+            ->assertRedirect('/procurements');
+    }
 }

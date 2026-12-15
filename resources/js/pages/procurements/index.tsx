@@ -23,6 +23,9 @@ import type {
 import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import type { ProcurementFormData } from '@/components/pmis/procurement/procurement-form';
 import { ProcurementFormBody } from '@/components/pmis/procurement/procurement-form';
+import type { BulkStatusDialogData } from '@/components/pmis/procurement/bulk-status-dialog';
+import { BulkStatusDialog } from '@/components/pmis/procurement/bulk-status-dialog';
+import { SelectionBar } from '@/components/pmis/procurement/selection-bar';
 import type { StatusDialogData } from '@/components/pmis/procurement/status-dialog';
 import { StatusDialog } from '@/components/pmis/procurement/status-dialog';
 import {
@@ -86,6 +89,8 @@ type Props = {
     options: ProcurementFilterOptions;
     /** The Update Status modal, while the URL has ?status=procID. */
     status: StatusDialogData | null;
+    /** The bulk Update Status modal, while the URL has ?bulkStatus[]=procID. */
+    bulkStatus: BulkStatusDialogData | null;
     /** The Edit modal, while the URL has ?edit=procID. */
     form: ProcurementFormData | null;
     /** The View modal, while the URL has ?view=procID. */
@@ -97,26 +102,29 @@ type Props = {
 /** URL param that opens a modal or panel over the list, and the prop it fills. */
 const DIALOGS = {
     status: 'status',
+    // "Update Status (N)": bulk Update Status per Lot for the picked PRs (?bulkStatus[]=procID…).
+    bulkStatus: 'bulkStatus',
     view: 'details',
     edit: 'form',
     create: 'form',
 } as const;
 type DialogParam = keyof typeof DIALOGS;
 
-/** The current query without any modal params. */
+/** The current query without any modal params (array params like bulkStatus[] included). */
 function listQuery(): Record<string, string> {
-    const query = Object.fromEntries(
-        new URLSearchParams(window.location.search),
-    );
-    for (const param of [...Object.keys(DIALOGS), 'history', 'early']) {
-        delete query[param];
+    const modal = [...Object.keys(DIALOGS), 'history', 'early'];
+    const query: Record<string, string> = {};
+    for (const [key, value] of new URLSearchParams(window.location.search)) {
+        if (!modal.includes(key.replace(/\[.*$/, ''))) {
+            query[key] = value;
+        }
     }
 
     return query;
 }
 
-/** Open a modal: the URL gets ?{param}=id and only its prop is fetched. */
-function openDialog(param: DialogParam, id: string): void {
+/** Open a modal: the URL gets ?{param}=id (or ?{param}[]=…) and only its prop is fetched. */
+function openDialog(param: DialogParam, id: string | string[]): void {
     router.get(
         window.location.pathname,
         { ...listQuery(), [param]: id },
@@ -192,11 +200,46 @@ export default function ProcurementsIndex({
     options,
     expanded: loadedItems,
     status,
+    bulkStatus,
     details,
     stageHistory,
     form,
 }: Props) {
     const can = useCan();
+    const canBulk = can('update_procurement');
+    // Selection for bulk Update Status: Per Lot PRs only, kept across pages.
+    // (Per Item PRs bulk edit their items inside their own Update Status modal.)
+    const [selected, setSelected] = useState<ProcurementRow[]>([]);
+    const isSelected = (procID: string) =>
+        selected.some((r) => r.procID === procID);
+    const toggle = (row: ProcurementRow) =>
+        setSelected((s) =>
+            s.some((r) => r.procID === row.procID)
+                ? s.filter((r) => r.procID !== row.procID)
+                : [...s, row],
+        );
+    const pageRows = procurements.data.filter(
+        (r) => r.procurement_type === 'perLot',
+    );
+    // Ticking selects this page's Per Lot PRs; unticking clears the whole
+    // selection; the box resets whenever the page, filters or search change.
+    const [selectAll, setSelectAll] = useState(false);
+    useEffect(() => setSelectAll(false), [procurements]);
+    // A selected PR that shows up in fresh results replaces its saved copy.
+    useEffect(() => {
+        setSelected((s) => {
+            const next = s.map(
+                (r) =>
+                    procurements.data.find((x) => x.procID === r.procID) ?? r,
+            );
+
+            return next.some((r, i) => r !== s[i]) ? next : s;
+        });
+    }, [procurements]);
+    const clearSelection = () => {
+        setSelected([]);
+        setSelectAll(false);
+    };
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     // Items fetched so far, by procID, so re-opening a row costs nothing.
     const [itemsCache, setItemsCache] = useState<Record<string, Item[]>>({});
@@ -235,6 +278,42 @@ export default function ProcurementsIndex({
     };
 
     const columns: DataTableColumn<ProcurementRow>[] = [
+        ...(canBulk
+            ? [
+                  {
+                      id: 'select',
+                      header: () => (
+                          <div className="w-8">
+                              <input
+                                  type="checkbox"
+                                  aria-label="Select the Per Lot PRs on this page"
+                                  checked={selectAll}
+                                  onChange={() => {
+                                      setSelected(selectAll ? [] : pageRows);
+                                      setSelectAll(!selectAll);
+                                  }}
+                                  className="size-4 accent-emerald-600"
+                              />
+                          </div>
+                      ),
+                      cell: ({ row }) => (
+                          <div className="w-8">
+                              <input
+                                  type="checkbox"
+                                  aria-label={`Select ${row.original.pr_number ?? ''}`}
+                                  checked={isSelected(row.original.procID)}
+                                  disabled={
+                                      row.original.procurement_type ===
+                                      'perItem'
+                                  }
+                                  onChange={() => toggle(row.original)}
+                                  className="size-4 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              />
+                          </div>
+                      ),
+                  } satisfies DataTableColumn<ProcurementRow>,
+              ]
+            : []),
         {
             id: 'actions',
             header: () => <span className="sr-only">Actions</span>,
@@ -463,13 +542,15 @@ export default function ProcurementsIndex({
             <div className="space-y-5">
                 <DataTable
                     columns={columns}
+                    pinnedRows={selected}
+                    rowTone={(r) => (isSelected(r.procID) ? 'selected' : undefined)}
+                    pinnedLabel={`Selected (${selected.length}): pinned here while you search or filter`}
                     rows={procurements}
                     state={table}
                     only={['procurements', 'table', 'options']}
                     searchPlaceholder="Search PR number or program / project…"
                     getRowId={(row) => row.procID}
                     hasTitleRow={false}
-                    // Actions cell is 2rem wide + 0.5rem padding each side = 3rem.
                     rightAlignedColumns={['abc']}
                     emptyAction={
                         can('create_procurement') ? (
@@ -483,7 +564,12 @@ export default function ProcurementsIndex({
                             </Button>
                         ) : undefined
                     }
-                    stickyColumns={{ actions: '0', pr_number: '3rem' }}
+                    // Each pinned cell is 2rem wide + 0.5rem padding each side = 3rem.
+                    stickyColumns={
+                        canBulk
+                            ? { select: '0', actions: '3rem', pr_number: '6rem' }
+                            : { actions: '0', pr_number: '3rem' }
+                    }
                     renderSubRow={(row) => {
                         if (
                             row.procurement_type !== 'perItem' ||
@@ -523,7 +609,30 @@ export default function ProcurementsIndex({
                         />
                     )}
                 />
+
+                {canBulk && selected.length > 0 && (
+                    <SelectionBar
+                        count={selected.length}
+                        total={selected.reduce((sum, r) => sum + (r.abc ?? 0), 0)}
+                        onClear={clearSelection}
+                        onUpdateStatus={() =>
+                            openDialog(
+                                'bulkStatus',
+                                selected.map((r) => r.procID),
+                            )
+                        }
+                    />
+                )}
             </div>
+
+            {bulkStatus && (
+                <BulkStatusDialog
+                    key={bulkStatus.procurements.map((p) => p.procID).join(',')}
+                    data={bulkStatus}
+                    onClose={() => closeDialog('bulkStatus')}
+                    onSaved={clearSelection}
+                />
+            )}
 
             {status && (
                 <StatusDialog

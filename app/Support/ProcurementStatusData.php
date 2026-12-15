@@ -6,6 +6,7 @@ use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\Remarks;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The Update Status modal's data (v1 PRUpdateStatus): the PR, its current lot
@@ -25,10 +26,6 @@ final class ProcurementStatusData
             'currentPrStage',
             'currentLotRemark',
         ]);
-
-        $option = fn (iterable $rows, string $label): array => array_values(collect($rows)
-            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label)])
-            ->all());
 
         return [
             'procurement' => [
@@ -51,8 +48,59 @@ final class ProcurementStatusData
                     ])->all())
                     : [],
             ],
-            'stages' => $option(ProcurementStage::query()->where('is_active', true)->orderBy('procurementstage')->get(['id', 'procurementstage']), 'procurementstage'),
-            'remarks' => $option(Remarks::query()->where('is_active', true)->orderBy('remarks')->get(['id', 'remarks']), 'remarks'),
+            ...self::options(),
         ];
+    }
+
+    /**
+     * The bulk Update Status modal's data: the Per Lot PRs among the picked
+     * ones (in the picked order) and the active stages and remarks.
+     *
+     * @param  list<string>  $ids
+     * @return array{procurements: list<array<string, mixed>>, stages: list<array{value: int, label: string}>, remarks: list<array{value: int, label: string}>}
+     */
+    public static function forMany(array $ids): array
+    {
+        $rows = Procurement::query()
+            ->whereIn('procID', $ids)
+            ->where('procurement_type', 'perLot')
+            ->with('currentPrStage.procurementStage')
+            ->get()
+            ->keyBy('procID');
+
+        return [
+            'procurements' => array_values(collect($ids)
+                ->filter(fn (string $id): bool => $rows->has($id))
+                ->map(fn (string $id): array => [
+                    'procID' => $id,
+                    'pr_number' => $rows[$id]->pr_number,
+                    'procurement_program_project' => $rows[$id]->procurement_program_project,
+                    'stage' => $rows[$id]->currentPrStage?->procurementStage?->procurementstage,
+                ])
+                ->all()),
+            ...self::options(),
+        ];
+    }
+
+    /**
+     * @return array{stages: list<array{value: int, label: string}>, remarks: list<array{value: int, label: string}>}
+     */
+    private static function options(): array
+    {
+        return [
+            'stages' => self::option(ProcurementStage::query()->where('is_active', true)->orderBy('procurementstage')->get(['id', 'procurementstage']), 'procurementstage'),
+            'remarks' => self::option(Remarks::query()->where('is_active', true)->orderBy('remarks')->get(['id', 'remarks']), 'remarks'),
+        ];
+    }
+
+    /**
+     * @param  iterable<Model>  $rows
+     * @return list<array{value: int, label: string}>
+     */
+    private static function option(iterable $rows, string $label): array
+    {
+        return array_values(collect($rows)
+            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label)])
+            ->all());
     }
 }

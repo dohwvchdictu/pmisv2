@@ -1,0 +1,280 @@
+import { Check, ClipboardCheck, Pencil } from 'lucide-react';
+import { PmisTextarea } from '@/components/pmis/forms/pmis-fields';
+import { PmisSelect } from '@/components/pmis/forms/pmis-select';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+
+type Option = { value: number; label: string };
+
+/** What a bulk edit applies; a blank field keeps each item's current value. */
+export type BulkValues = {
+    stage_id: number | null;
+    remarks_id: number | null;
+    notes: string;
+};
+
+export const EMPTY_BULK: BulkValues = {
+    stage_id: null,
+    remarks_id: null,
+    notes: '',
+};
+
+/** The item as the review shows it. */
+type ReviewItem = {
+    item_no: string | null;
+    description: string | null;
+};
+
+const labelOf = (options: Option[], id: number | null) =>
+    options.find((o) => o.value === id)?.label;
+
+/** The floating bar over the items table while items are ticked. */
+export function ItemSelectionBar({
+    count,
+    onClear,
+    onBulkEdit,
+}: {
+    count: number;
+    onClear: () => void;
+    onBulkEdit: () => void;
+}) {
+    return (
+        <div className="sticky bottom-20 z-20 mt-3 flex justify-center">
+            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2 shadow-lg">
+                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                    <ClipboardCheck className="size-5 text-emerald-600" />
+                    {count} item{count === 1 ? '' : 's'} selected
+                </span>
+                <button
+                    type="button"
+                    onClick={onClear}
+                    className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+                >
+                    Clear
+                </button>
+                <Button
+                    type="button"
+                    onClick={onBulkEdit}
+                    className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                >
+                    <Pencil />
+                    Bulk Edit ({count})
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+/** Step 1: the Update Status fields to apply to the ticked items. */
+export function BulkEditModal({
+    count,
+    values,
+    onChange,
+    stages,
+    remarks,
+    onCancel,
+    onReview,
+}: {
+    count: number;
+    values: BulkValues;
+    onChange: (values: BulkValues) => void;
+    stages: Option[];
+    remarks: Option[];
+    onCancel: () => void;
+    onReview: () => void;
+}) {
+    const canReview =
+        values.stage_id !== null ||
+        values.remarks_id !== null ||
+        values.notes.trim() !== '';
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onCancel()}>
+            <DialogContent
+                // The Stage select opens its list on focus: keep it closed.
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                className="sm:max-w-2xl"
+            >
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <Pencil className="size-5 text-emerald-600" />
+                        Bulk Edit
+                    </DialogTitle>
+                    <DialogDescription>
+                        Set the status of {count} selected item
+                        {count === 1 ? '' : 's'}. A blank field keeps each
+                        item's current value.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+                    <PmisSelect
+                        id="bulkStage"
+                        label="Procurement Stage"
+                        value={values.stage_id}
+                        onChange={(v) =>
+                            onChange({
+                                ...values,
+                                stage_id: v === null ? null : Number(v),
+                            })
+                        }
+                        options={stages}
+                        colspan="md:col-span-3"
+                    />
+                    <PmisSelect
+                        id="bulkRemark"
+                        label="Remark"
+                        value={values.remarks_id}
+                        onChange={(v) =>
+                            onChange({
+                                ...values,
+                                remarks_id: v === null ? null : Number(v),
+                            })
+                        }
+                        options={remarks}
+                        colspan="md:col-span-2"
+                    />
+                    <PmisTextarea
+                        id="bulkNotes"
+                        label="Notes"
+                        value={values.notes}
+                        onChange={(v) => onChange({ ...values, notes: v })}
+                        maxLength={5000}
+                        rows={1}
+                        placeholder="Notes here"
+                        autoResize
+                        colspan="md:col-span-5"
+                    />
+                </div>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={onCancel}>
+                        Cancel
+                    </Button>
+                    <Button
+                        type="button"
+                        onClick={onReview}
+                        disabled={!canReview}
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        Update
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Step 2: what the bulk edit will fill in, and for which items. */
+export function BulkReviewDialog({
+    items,
+    values,
+    stages,
+    remarks,
+    processing,
+    onBack,
+    onApply,
+}: {
+    items: ReviewItem[];
+    values: BulkValues;
+    stages: Option[];
+    remarks: Option[];
+    processing: boolean;
+    onBack: () => void;
+    onApply: () => void;
+}) {
+    return (
+        <Dialog
+            open
+            onOpenChange={(open) => !open && !processing && onBack()}
+        >
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Review bulk edit</DialogTitle>
+                    <DialogDescription>
+                        This updates and saves {items.length} item
+                        {items.length === 1 ? '' : 's'}.
+                    </DialogDescription>
+                </DialogHeader>
+                <ValueList
+                    rows={[
+                        ['Stage', labelOf(stages, values.stage_id)],
+                        ['Remark', labelOf(remarks, values.remarks_id)],
+                        ['Notes', values.notes.trim() || undefined],
+                    ]}
+                />
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
+                    <table className="min-w-full divide-y divide-border text-sm">
+                        <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
+                            <tr>
+                                <th className="w-14 px-3 py-2 text-center">No.</th>
+                                <th className="px-3 py-2 text-left">
+                                    Description
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                            {items.map((item, i) => (
+                                <tr key={i}>
+                                    <td className="px-3 py-2 text-center">
+                                        {item.item_no}
+                                    </td>
+                                    <td className="px-3 py-2">
+                                        {item.description}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onBack}
+                        disabled={processing}
+                    >
+                        Back
+                    </Button>
+                    <Button
+                        type="button"
+                        onClick={onApply}
+                        disabled={processing}
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    >
+                        {processing ? <Spinner /> : <Check />}
+                        Apply to {items.length} item
+                        {items.length === 1 ? '' : 's'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function ValueList({ rows }: { rows: [string, string | undefined][] }) {
+    return (
+        <dl className="space-y-2 text-sm">
+            {rows.map(([label, value]) => (
+                <div key={label} className="flex gap-3">
+                    <dt className="w-20 shrink-0 font-medium text-muted-foreground">
+                        {label}
+                    </dt>
+                    <dd className="min-w-0 wrap-break-word whitespace-pre-wrap">
+                        {value ?? (
+                            <span className="text-muted-foreground italic">
+                                unchanged
+                            </span>
+                        )}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}

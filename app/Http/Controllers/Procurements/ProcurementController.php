@@ -69,6 +69,8 @@ class ProcurementController extends Controller
             'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
             // The Update Status modal, open while the URL has ?status=procID.
             'status' => fn (): ?array => $this->statusDialog($request),
+            // Bulk Update Status for the picked Per Lot PRs (?bulkStatus[]=procID).
+            'bulkStatus' => fn (): ?array => $this->bulkStatusDialog($request),
             // The New / Edit modal, open while the URL has ?create=1 or ?edit=procID.
             'form' => fn (): ?array => $this->formDialog($request),
             // The View modal, open while the URL has ?view=procID; its
@@ -395,5 +397,23 @@ class ProcurementController extends Controller
         abort_unless(Gate::allows('update_procurement'), 403);
 
         return ProcurementStatusData::for(Procurement::query()->findOrFail($procID));
+    }
+
+    /**
+     * The bulk Update Status modal's data for ?bulkStatus[]=procID…, or null when closed.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function bulkStatusDialog(Request $request): ?array
+    {
+        /** @var list<string> $ids */
+        $ids = array_values(array_filter(Arr::wrap($request->query('bulkStatus', [])), is_string(...)));
+        if ($ids === []) {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_procurement'), 403);
+
+        return ProcurementStatusData::forMany($ids);
     }
 }
