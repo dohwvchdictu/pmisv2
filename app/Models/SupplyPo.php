@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SerializesLocalDates;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Table(name: 'supply_po')]
 class SupplyPo extends Model
 {
+    use SerializesLocalDates;
+
     /**
      * @return BelongsTo<Supply, $this>
      */

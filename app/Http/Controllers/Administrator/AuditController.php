@@ -24,7 +24,7 @@ use Inertia\Response;
  *   filters  Action, Model Type, User (multiple), From / Until date; search
  *   view     ?view=ID: Audit Information, Field Changes, Raw Data
  *
- * Timestamps are stored in UTC (as v1 writes them) and shown in Manila time,
+ * Timestamps are stored in Manila time, as shown,
  * as v1's Audit Trail did.
  */
 class AuditController extends Controller
@@ -80,12 +80,15 @@ class AuditController extends Controller
      */
     private function applyTab(Builder $query, string $tab): void
     {
+        // created_at is stored in Manila time, like the days, weeks and months.
+        $now = Date::now(self::DISPLAY_TIMEZONE);
+
         match ($tab) {
-            'today' => $query->whereDate('created_at', Date::today()),
-            'this_week' => $query->whereBetween('created_at', [Date::now()->startOfWeek(), Date::now()->endOfWeek()]),
+            'today' => $query->whereBetween('created_at', [$now->copy()->startOfDay(), $now->copy()->endOfDay()]),
+            'this_week' => $query->whereBetween('created_at', [$now->copy()->startOfWeek(), $now->copy()->endOfWeek()]),
             // v1 used whereMonth() only, which also matched the same month of
             // earlier years; v2 limits it to the current month of this year.
-            'this_month' => $query->whereBetween('created_at', [Date::now()->startOfMonth(), Date::now()->endOfMonth()]),
+            'this_month' => $query->whereBetween('created_at', [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()]),
             'created', 'updated', 'deleted' => $query->where('event', $tab),
             default => null,
         };
@@ -114,11 +117,13 @@ class AuditController extends Controller
             $query->whereIn('user_id', array_map(intval(...), $users));
         }
 
+        // The From / Until days are Manila days, as created_at is stored.
         foreach (['from' => '>=', 'until' => '<='] as $key => $operator) {
             $date = $request->string("filter.{$key}")->toString();
 
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
-                $query->whereDate('created_at', $operator, $date);
+                $day = Date::parse($date, self::DISPLAY_TIMEZONE);
+                $query->where('created_at', $operator, $key === 'from' ? $day->startOfDay() : $day->endOfDay());
             }
         }
 

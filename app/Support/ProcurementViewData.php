@@ -460,6 +460,15 @@ final class ProcurementViewData
         return is_string($date) && $date !== '' ? Date::parse($date)->format('M d, Y') : null;
     }
 
+    /**
+     * A stored timestamp as its Manila day ("M j, Y"), so the Last Updated
+     * column doesn't show the previous day for work done before 08:00 Manila.
+     */
+    public static function manilaDay(string $stored): string
+    {
+        return Date::parse($stored)->setTimezone('Asia/Manila')->format('M j, Y');
+    }
+
     /** v1 computeLastUpdatedAt(). */
     private static function lastUpdated(Procurement $procurement): ?string
     {
@@ -472,7 +481,7 @@ final class ProcurementViewData
             PostProcurement::query()->where('ref_id', $procurement->procID)->max('updated_at'),
         ], fn (mixed $date): bool => is_string($date) && $date !== '');
 
-        return $dates === [] ? null : Date::parse(max($dates))->format('M j, Y');
+        return $dates === [] ? null : self::manilaDay(max($dates));
     }
 
     /**
@@ -498,7 +507,7 @@ final class ProcurementViewData
         foreach ($ids as $id) {
             $dates = array_filter([$stages[$id] ?? null, $remarks[$id] ?? null, $posts[$id] ?? null]);
             if ($dates !== []) {
-                $out[$id] = Date::parse(max($dates))->format('M j, Y');
+                $out[$id] = self::manilaDay(max($dates));
             }
         }
 

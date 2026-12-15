@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Date;
  */
 final class SupplyEditData
 {
-    /** v1 shows the PMU forwarding time in Manila time; the database is UTC. */
+    /** v1 shows the PMU forwarding time in Manila time; the database stores Manila time. */
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
@@ -52,7 +52,7 @@ final class SupplyEditData
                             'date_of_delivery' => self::castDate($spo?->date_of_delivery)?->format('Y-m-d') ?? '',
                             'date_of_acceptance' => self::castDate($spo?->date_of_acceptance)?->format('Y-m-d') ?? '',
                             'delivery_completion' => self::castDate($spo?->delivery_completion)?->format('Y-m-d') ?? '',
-                            'date_received_from_end_user' => self::castDate($spo?->date_received_from_end_user)?->format('Y-m-d\TH:i') ?? '',
+                            'date_received_from_end_user' => self::castDate($spo?->date_received_from_end_user)?->setTimezone(self::TIMEZONE)->format('Y-m-d\TH:i') ?? '',
                         ],
                     ];
                 })->all()),
@@ -102,7 +102,7 @@ final class SupplyEditData
 
     private static function manilaDate(?string $value): ?string
     {
-        return $value !== null ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y') : null;
+        return $value !== null ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y') : null;
     }
 
     private static function date(mixed $value): ?string

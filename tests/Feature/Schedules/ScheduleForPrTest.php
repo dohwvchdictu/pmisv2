@@ -125,6 +125,19 @@ class ScheduleForPrTest extends TestCase
                 ->where('schedules.data.0.abc', 150000.5));
     }
 
+    public function test_last_updated_is_the_manila_day(): void
+    {
+        // 02:00 on Mar 5, stored as is.
+        ScheduleForProcurement::query()->forceCreate([
+            'ib_number' => 'IB-A', 'project_name' => 'A', 'opening_of_bids' => '2026-12-20', 'ABC' => 500,
+            'created_at' => '2026-01-01', 'updated_at' => '2026-03-05 02:00:00',
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/schedule-for-procurement')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('schedules.data.0.last_updated', 'Mar 5, 2026'));
+    }
+
     public function test_list_sorts_and_carries_last_updated(): void
     {
         ScheduleForProcurement::query()->forceCreate([

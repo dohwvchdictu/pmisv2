@@ -160,7 +160,7 @@ final class BulkLotData
             if (isset($forwarded[$key])) {
                 continue;
             }
-            $at = Date::parse((string) $stage->actual_date_forwarded, 'UTC')->setTimezone(self::TIMEZONE);
+            $at = Date::parse((string) $stage->actual_date_forwarded)->setTimezone(self::TIMEZONE);
             $forwarded[$key] = ['at' => $at->format('F d, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
         }
 

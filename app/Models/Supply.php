@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SerializesLocalDates;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Supply extends Model
 {
+    use SerializesLocalDates;
+
     /**
      * @return HasMany<SupplyDetail, $this>
      */

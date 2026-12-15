@@ -27,8 +27,8 @@ class AuditsTest extends TestCase
         parent::setUp();
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
-        // A Thursday, 09:30 UTC (17:30 in Manila).
-        Date::setTestNow('2026-12-03 09:30:00');
+        // A Thursday, 17:30 in Manila.
+        Date::setTestNow('2026-12-03 17:30:00');
 
         $this->admin = User::factory()->create(['name' => 'Ana Admin']);
         $this->admin->assignRole(Role::findOrCreate('super_admin', 'web'));
@@ -84,7 +84,7 @@ class AuditsTest extends TestCase
 
     public function test_rows_use_v1_formats_and_manila_time(): void
     {
-        $this->audit('updated', '2026-12-03 02:57:21', ['user_id' => null]);
+        $this->audit('updated', '2026-12-03 10:57:21', ['user_id' => null]);
 
         $this->actingAs($this->admin)
             ->get('/administrator/audits')
@@ -94,17 +94,17 @@ class AuditsTest extends TestCase
                 ->where('audits.data.0.model', 'Division')
                 ->where('audits.data.0.auditable_id', '7')
                 ->where('audits.data.0.browser', 'Chrome')
-                // Stored in UTC (as v1 writes it), shown in Manila time.
+                // Stored and shown in Manila time.
                 ->where('audits.data.0.created_at', 'Dec 03, 2026 10:57 AM'));
     }
 
     public function test_tabs_and_their_counts(): void
     {
-        $this->audit('created', '2026-12-03 01:00:00'); // today
-        $this->audit('updated', '2026-12-01 01:00:00'); // this week (Monday)
-        $this->audit('deleted', '2026-12-30 01:00:00'); // later this month
-        $this->audit('created', '2026-11-20 01:00:00'); // last month
-        $this->audit('updated', '2025-12-10 01:00:00'); // same month, last year
+        $this->audit('created', '2026-12-03 09:00:00'); // today
+        $this->audit('updated', '2026-12-01 09:00:00'); // this week (Monday)
+        $this->audit('deleted', '2026-12-30 09:00:00'); // later this month
+        $this->audit('created', '2026-11-20 09:00:00'); // last month
+        $this->audit('updated', '2025-12-10 09:00:00'); // same month, last year
 
         $this->actingAs($this->admin)
             ->get('/administrator/audits?filter[tab]=this_month')
@@ -123,12 +123,28 @@ class AuditsTest extends TestCase
                 ]));
     }
 
+    public function test_today_and_the_date_filters_follow_the_manila_day(): void
+    {
+        // 04:00 on Dec 04 in Manila.
+        Date::setTestNow('2026-12-04 04:00:00');
+        $this->audit('created', '2026-12-04 01:00:00'); // Dec 04 01:00: today
+        $this->audit('updated', '2026-12-03 18:00:00'); // Dec 03 18:00: yesterday
+
+        $this->actingAs($this->admin)
+            ->get('/administrator/audits?filter[tab]=today')
+            ->assertInertia(fn (Assert $page): Assert => $page->has('audits.data', 1)->where('audits.data.0.event', 'created'));
+
+        $this->actingAs($this->admin)
+            ->get('/administrator/audits?filter[from]=2026-12-04&filter[until]=2026-12-04')
+            ->assertInertia(fn (Assert $page): Assert => $page->has('audits.data', 1)->where('audits.data.0.event', 'created'));
+    }
+
     public function test_filters_and_search(): void
     {
         $other = User::factory()->create(['name' => 'Ben Encoder']);
-        $this->audit('created', '2026-12-01 01:00:00');
-        $this->audit('updated', '2026-11-15 01:00:00', ['user_id' => $other->id, 'auditable_type' => PmuPo::class, 'auditable_id' => '753']);
-        $this->audit('deleted', '2026-10-01 01:00:00');
+        $this->audit('created', '2026-12-01 09:00:00');
+        $this->audit('updated', '2026-11-15 09:00:00', ['user_id' => $other->id, 'auditable_type' => PmuPo::class, 'auditable_id' => '753']);
+        $this->audit('deleted', '2026-10-01 09:00:00');
 
         $get = fn (string $query) => $this->actingAs($this->admin)->get('/administrator/audits?'.$query);
 
@@ -154,7 +170,7 @@ class AuditsTest extends TestCase
 
     public function test_details_show_the_field_changes(): void
     {
-        $audit = $this->audit('updated', '2026-12-03 02:57:21', [
+        $audit = $this->audit('updated', '2026-12-03 10:57:21', [
             'old_values' => ['divisions' => 'Records Unit', 'is_active' => 1],
             'new_values' => ['divisions' => 'Records Section', 'abbreviation' => 'RS'],
         ]);

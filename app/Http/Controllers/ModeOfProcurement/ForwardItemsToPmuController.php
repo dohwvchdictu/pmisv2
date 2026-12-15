@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Update per Item, tab 2: v1 forwardToPmu() for the selected items. The
- * date is entered in Manila time and stored in UTC.
+ * date is entered in Manila time.
  */
 class ForwardItemsToPmuController extends Controller
 {
@@ -55,7 +55,7 @@ class ForwardItemsToPmuController extends Controller
 
         // v1 shows the re-forward pencil only to edit_mode::of::procurement but
         // does not check it on the server; kept (user, 2026-12-07).
-        $at = Date::parse($data['actual_date_forwarded'], ItemData::TIMEZONE)->utc();
+        $at = Date::parse($data['actual_date_forwarded'], ItemData::TIMEZONE);
         Alert::show($forward->handle($procID, $ids, $at));
 
         return back();

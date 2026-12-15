@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Update per Lot, tab 2: v1 forwardToPmu(). The date is entered in Manila
- * time and stored in UTC.
+ * time.
  */
 class ForwardLotToPmuController extends Controller
 {
@@ -39,7 +39,7 @@ class ForwardLotToPmuController extends Controller
 
         // v1 shows the re-forward pencil only to edit_mode::of::procurement but
         // does not check it on the server; kept, as for Per Item (user, 2026-12-07).
-        $at = Date::parse($data['actual_date_forwarded'], LotController::TIMEZONE)->utc();
+        $at = Date::parse($data['actual_date_forwarded'], LotController::TIMEZONE);
         $result = $forward->handle($procurement, $at);
         Alert::success($result['title'], $result['text']);
 

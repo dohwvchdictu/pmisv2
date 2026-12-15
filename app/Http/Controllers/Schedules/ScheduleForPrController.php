@@ -91,7 +91,8 @@ class ScheduleForPrController extends Controller
                 'action_taken' => $s->action_taken,
                 'next_bidding_schedule' => $this->date($s->next_bidding_schedule, 'M d, Y'),
                 'google_drive_link' => $s->google_drive_link,
-                'last_updated' => $this->date($s->updated_at, 'M j, Y'),
+                // updated_at is stored in Manila time.
+                'last_updated' => $s->updated_at?->copy()->setTimezone('Asia/Manila')->format('M j, Y'),
             ]);
 
         return Inertia::render('schedule-for-pr/index', [

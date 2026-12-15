@@ -16,7 +16,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -68,7 +67,7 @@ class BacApprovedPrController extends Controller
                     'filepath' => $pr->filepath,
                     'date_receipt' => $pr->procurement?->getRawOriginal('date_receipt'),
                     'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
-                        ? Date::parse($lastUpdated)->format('M j, Y')
+                        ? ProcurementViewData::manilaDay($lastUpdated)
                         : null,
                 ];
             });

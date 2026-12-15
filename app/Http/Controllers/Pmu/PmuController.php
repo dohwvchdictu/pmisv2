@@ -10,7 +10,6 @@ use App\Support\DataTable;
 use App\Support\PmuEditData;
 use App\Support\PmuPoStatus;
 use App\Support\ProcurementViewData;
-use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,7 +25,7 @@ use Inertia\Response;
  */
 class PmuController extends Controller
 {
-    /** v1 shows and takes these dates in Manila time; the database is UTC. */
+    /** v1 shows and takes these dates in Manila time; the database stores Manila time. */
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
@@ -158,24 +157,11 @@ class PmuController extends Controller
         ];
     }
 
-    /**
-     * pmus.date_forwarded as v1 read it: the model casts it to a date, so
-     * the time of day is dropped (midnight UTC, 08:00 AM in Manila).
-     */
-    private function castDate(mixed $value): ?CarbonInterface
-    {
-        if ($value instanceof CarbonInterface) {
-            return $value->copy();
-        }
-
-        return is_string($value) && $value !== '' ? Date::parse($value, 'UTC')->startOfDay() : null;
-    }
-
     /** v1: "M d, Y h:i A" in Manila time. */
     private function manila(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y h:i A')
+            ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y h:i A')
             : null;
     }
 
@@ -293,7 +279,8 @@ class PmuController extends Controller
 
         return [
             'noa' => $noa,
-            'date_forwarded' => $this->castDate($pmu?->date_forwarded)?->setTimezone(self::TIMEZONE)->format('M d, Y h:i A'),
+            // The raw datetime, as the list shows it (the model's date cast would drop the time).
+            'date_forwarded' => $this->manila($pmu?->getRawOriginal('date_forwarded')),
             'notice_of_award' => $this->date($post?->notice_of_award),
             'rows' => $this->rows($noa),
         ];

@@ -167,7 +167,7 @@ final class ItemData
         $stages = PrItemPrstage::query()->where('procID', $procID)->whereIn('prItemID', $prItemIDs)
             ->where('pr_stage_id', 7)->whereNotNull('actual_date_forwarded')->orderBy('id')->get();
         foreach ($stages as $stage) {
-            $at = Date::parse((string) $stage->getRawOriginal('actual_date_forwarded'), 'UTC')->setTimezone(self::TIMEZONE);
+            $at = Date::parse((string) $stage->getRawOriginal('actual_date_forwarded'))->setTimezone(self::TIMEZONE);
             // The latest stage 7 wins (v1 orders by id desc).
             $out[(string) $stage->prItemID] = ['at' => $at->format('F d, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
         }

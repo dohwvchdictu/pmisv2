@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SerializesLocalDates;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class PmuPo extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use SerializesLocalDates;
     use SoftDeletes;
 
     /** @var list<string> */

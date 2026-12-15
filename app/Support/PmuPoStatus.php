@@ -81,7 +81,9 @@ final class PmuPoStatus
             return 'exceeded';
         }
 
-        $days = (int) Date::today()->diffInDays($deadlineDate, false);
+        // Today in Manila, as a plain date like the deadline.
+        $today = Date::parse(Date::now(PmuEditData::TIMEZONE)->toDateString())->startOfDay();
+        $days = (int) $today->diffInDays($deadlineDate, false);
 
         if (empty($poDate) && $days < 0) {
             return 'overdue';

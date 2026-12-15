@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Date;
 
 /**
  * PMU edit page: v1's "Forward to Supply" (PmuEditPage::forwardToSupply()).
- * The date is entered in Manila time and stored in UTC.
+ * The date is entered in Manila time.
  */
 class ForwardToSupplyController extends Controller
 {
@@ -41,7 +41,7 @@ class ForwardToSupplyController extends Controller
             return back();
         }
 
-        $at = Date::parse($data['actual_date_forwarded'], PmuController::TIMEZONE)->utc();
+        $at = Date::parse($data['actual_date_forwarded'], PmuController::TIMEZONE);
         $types = $rows->mapWithKeys(fn (\stdClass $row): array => [(string) $row->row_key => (string) $row->row_type])->all();
 
         $count = $forward->handle($pmu, $types, $at);

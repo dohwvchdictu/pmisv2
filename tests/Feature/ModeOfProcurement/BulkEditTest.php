@@ -234,15 +234,15 @@ class BulkEditTest extends TestCase
 
         $this->actingAs($this->user)->post(self::URL.'/forward', ['items' => $this->ids(), 'actual_date_forwarded' => '2026-03-10T10:00'])->assertSessionHasNoErrors();
 
-        // Entered in Manila time, stored in UTC.
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7, 'stage_history' => '1', 'actual_date_forwarded' => '2026-03-10 02:00:00']);
+        // Entered and stored in Manila time.
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7, 'stage_history' => '1', 'actual_date_forwarded' => '2026-03-10 10:00:00']);
         $this->assertDatabaseMissing('pr_lot_prstage', ['procID' => $this->b->procID, 'pr_stage_id' => 7]);
         $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1']);
         $this->assertSame('Forwarded to PMU!', $this->alertTitle());
 
         // Forwarding again only updates the date.
         $this->actingAs($this->user)->post(self::URL.'/forward', ['items' => $this->ids(), 'actual_date_forwarded' => '2026-03-11T10:00'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-03-11 02:00:00']);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-03-11 10:00:00']);
         $this->assertSame(1, DB::table('pr_lot_prstage')->where('procID', $this->a->procID)->where('pr_stage_id', 7)->count());
     }
 

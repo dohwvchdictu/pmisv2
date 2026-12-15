@@ -24,7 +24,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -345,7 +344,7 @@ class ProcurementController extends Controller
             'fund_source' => $procurement->fundSource->fundsources ?? 'N/A',
             'abc' => (float) ($procurement->abc ?? 0),
             'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
-                ? Date::parse($lastUpdated)->format('M j, Y')
+                ? ProcurementViewData::manilaDay($lastUpdated)
                 : null,
             'items_count' => $perItem ? $procurement->pr_items->count() : 0,
             // [{remark, count}] — remark is null for items without one.

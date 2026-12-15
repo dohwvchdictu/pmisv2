@@ -20,6 +20,7 @@
     <php>
         <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_TIMEZONE" value="Asia/Manila"/>
         <!-- Never load bootstrap/cache/config.php (from `php artisan optimize`):
              it holds the dev DB, and RefreshDatabase would wipe it. This file
              doesn't exist, so tests always read the settings below. -->

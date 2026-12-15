@@ -7,6 +7,12 @@ YYYY-MM-DD)_ if one is ever changed.
 
 ## Timezone (applies everywhere)
 
+> **Superseded (2026-12-15):** once PMIS v1 is switched off for good, PMISv2 runs on
+> `APP_TIMEZONE=Asia/Manila` and stores Manila time; the migration
+> `shift_stored_times_to_manila` converts v1's UTC data (+8 hours). The rule below, "v2 must run on UTC",
+> holds only while v1 and v2 share the database and v1 is still being used. Reasons and the
+> cutover steps: `deploy/STAGING-REHEARSAL.md`. Do not run the shift while v1 can still write.
+
 - **The shared database stores UTC.** v1 doesn't set `APP_TIMEZONE`, so it
   runs on Laravel's default, UTC (activity in the data peaks between 23:00 and
   10:00, which is 07:00–18:00 in Manila). v2 must run on UTC too

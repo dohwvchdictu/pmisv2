@@ -80,7 +80,7 @@ final class SupplyIndexQuery
     }
 
     /**
-     * The latest PMU "forwarded to supply" time (UTC) of a PO / Contract No.,
+     * The latest PMU "forwarded to supply" time of a PO / Contract No.,
      * the value the list shows as Date Forwarded from PMU.
      */
     public static function forwardedAt(string $poNumber): ?string

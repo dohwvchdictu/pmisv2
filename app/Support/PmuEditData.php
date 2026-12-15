@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Models\Pmu;
 use App\Models\PostProcurement;
 use App\Queries\PmuIndexQuery;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\Date;
  */
 final class PmuEditData
 {
-    /** v1 shows these dates in Manila time; the database is UTC. */
+    /** v1 shows these dates in Manila time; the database stores Manila time. */
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
@@ -45,7 +44,7 @@ final class PmuEditData
                 'complete' => PmuPoStatus::editComplete($r),
                 'forwarded' => $r->manual_status === 'forwarded_to_supply',
                 'forwarded_at' => is_string($r->forwarded_to_supply_at) && $r->forwarded_to_supply_at !== ''
-                    ? Date::parse($r->forwarded_to_supply_at, 'UTC')->setTimezone(self::TIMEZONE)->format('F d, Y g:i A')
+                    ? Date::parse($r->forwarded_to_supply_at)->setTimezone(self::TIMEZONE)->format('F d, Y g:i A')
                     : null,
                 // Raw values for the bulk edit form (v1 compares them across the selection).
                 'po' => [
@@ -69,8 +68,8 @@ final class PmuEditData
         return [
             'noa' => $id,
             'noticeOfAward' => self::date($noticeOfAward),
-            // v1 reads it through the model's date cast (no time).
-            'dateForwarded' => self::castDate($pmu->date_forwarded)?->format('M d, Y'),
+            // The Manila date, matching the list (the model's date cast would drop the time).
+            'dateForwarded' => self::manilaDate($pmu->getRawOriginal('date_forwarded')),
             'remarks' => $pmu->received_remarks,
             // Largest PO / NTP PDF DMAS accepts, in MB (the document pickers check it).
             'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
@@ -78,17 +77,11 @@ final class PmuEditData
         ];
     }
 
-    /**
-     * pmus.date_forwarded as v1 read it: the model casts it to a date, so
-     * the time of day is dropped.
-     */
-    private static function castDate(mixed $value): ?CarbonInterface
+    private static function manilaDate(mixed $value): ?string
     {
-        if ($value instanceof CarbonInterface) {
-            return $value->copy();
-        }
-
-        return is_string($value) && $value !== '' ? Date::parse($value, 'UTC')->startOfDay() : null;
+        return is_string($value) && $value !== ''
+            ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y')
+            : null;
     }
 
     private static function date(mixed $value): ?string

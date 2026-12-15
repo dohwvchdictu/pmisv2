@@ -25,7 +25,7 @@ use Inertia\Response;
  */
 class SupplyController extends Controller
 {
-    /** v1 shows the PMU forwarding time in Manila time; the database is UTC. */
+    /** v1 shows the PMU forwarding time in Manila time; the database stores Manila time. */
     public const string TIMEZONE = 'Asia/Manila';
 
     /**
@@ -141,7 +141,7 @@ class SupplyController extends Controller
     private function manila(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y g:i A')
+            ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y g:i A')
             : null;
     }
 }

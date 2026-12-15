@@ -58,7 +58,7 @@ final class LotData
 
     private static function manila(mixed $utc, string $format): ?string
     {
-        return is_string($utc) && $utc !== '' ? Date::parse($utc, 'UTC')->setTimezone(self::TIMEZONE)->format($format) : null;
+        return is_string($utc) && $utc !== '' ? Date::parse($utc)->setTimezone(self::TIMEZONE)->format($format) : null;
     }
 
     /**

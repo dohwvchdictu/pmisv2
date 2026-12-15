@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SerializesLocalDates;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Table(name: 'schedule_for_pr')]
 class ScheduleForProcurement extends Model
 {
+    use SerializesLocalDates;
+
     #[\Override]
     protected $guarded = [];
 

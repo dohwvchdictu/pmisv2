@@ -693,7 +693,7 @@ export function ProcurementFormBody({
                                 setData('immediate_date_needed', v)
                             }
                             required
-                            maxLength={500}
+                            maxLength={255}
                             rows={4}
                             autoResize
                             colspan="flex-1"
@@ -705,7 +705,7 @@ export function ProcurementFormBody({
                             value={data.date_needed}
                             onChange={(v) => setData('date_needed', v)}
                             required
-                            maxLength={500}
+                            maxLength={255}
                             rows={4}
                             autoResize
                             colspan="flex-1"

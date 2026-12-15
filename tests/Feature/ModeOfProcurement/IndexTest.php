@@ -160,6 +160,15 @@ class IndexTest extends TestCase
         $this->assertSame('Apr 2, 2026', $row['last_updated']);
     }
 
+    public function test_last_updated_is_the_manila_day(): void
+    {
+        // 02:00 on Apr 2, stored as is.
+        Procurement::factory()->create(['pr_number' => '2026-0001', 'updated_at' => '2026-04-02 02:00:00']);
+
+        $row = collect($this->actingAs($this->user)->get('/mode-of-procurement')->viewData('page')['props']['procurements']['data'])->firstWhere('pr_number', '2026-0001');
+        $this->assertSame('Apr 2, 2026', $row['last_updated']);
+    }
+
     public function test_filters_use_the_current_mode(): void
     {
         $this->lot('2026-0001', '2026-01-01 00:00:00');

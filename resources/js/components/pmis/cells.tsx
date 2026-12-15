@@ -1,5 +1,6 @@
 import { CircleCheck, Clock, XCircle } from 'lucide-react';
 import { StatusBadge } from '@/components/pmis/status-badge';
+import { manilaToday } from '@/lib/manila';
 import { cn } from '@/lib/utils';
 
 /** v1 remark colours: Ongoing yellow, Awarded green, Cancelled red. */
@@ -83,18 +84,55 @@ const AMOUNT_FORMAT = new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 2,
 });
 
-/** "Dec 9, 2026" → "Today", "3 days ago", "2 months ago" (dates carry no time). */
-export function relativeDay(value: string): string | null {
-    const then = new Date(value);
+const MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+];
 
-    if (Number.isNaN(then.getTime())) {
+/** "Dec 9, 2026" or "2026-12-09" → [year, month (1-12), day]; null when it is neither. */
+function dayParts(value: string): [number, number, number] | null {
+    const text = /^([A-Za-z]{3}) (\d{1,2}), (\d{4})$/.exec(value.trim());
+
+    if (text) {
+        const month = MONTHS.indexOf(text[1] ?? '') + 1;
+
+        return month ? [Number(text[3]), month, Number(text[2])] : null;
+    }
+
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+
+    return iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] : null;
+}
+
+/** Whole days since 1970-01-01 for a calendar day, in no timezone at all. */
+function dayNumber([y, m, d]: [number, number, number]): number {
+    return Date.UTC(y, m - 1, d) / 86_400_000;
+}
+
+/**
+ * "Dec 9, 2026" → "Today", "3 days ago", "2 months ago" (dates carry no time).
+ * Both days are plain calendar dates, and "today" is Manila's, as the server's
+ * dates are, whatever the browser's timezone.
+ */
+export function relativeDay(value: string): string | null {
+    const then = dayParts(value);
+    const today = dayParts(manilaToday());
+
+    if (!then || !today) {
         return null;
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    then.setHours(0, 0, 0, 0);
-    const days = Math.round((today.getTime() - then.getTime()) / 86_400_000);
+    const days = dayNumber(today) - dayNumber(then);
 
     if (days <= 0) {
         return 'Today';

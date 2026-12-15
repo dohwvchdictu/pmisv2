@@ -32,7 +32,7 @@ class SupplyTest extends TestCase
         parent::setUp();
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
-        Date::setTestNow('2026-12-07 02:00:00'); // 10:00 in Manila
+        Date::setTestNow('2026-12-07 10:00:00'); // 10:00 in Manila
         $this->user = User::factory()->create();
         foreach (['view_any_supply', 'update_supply'] as $name) {
             $this->user->givePermissionTo(Permission::findOrCreate($name, 'web'));
@@ -60,13 +60,13 @@ class SupplyTest extends TestCase
         $noa = "NOA-{$pr}";
 
         if ($stage14) {
-            DB::table('pr_lot_prstage')->insert(['procID' => $procID, 'pr_stage_id' => 14, 'stage_history' => '1', 'created_at' => '2026-12-05 00:00:00']);
+            DB::table('pr_lot_prstage')->insert(['procID' => $procID, 'pr_stage_id' => 14, 'stage_history' => '1', 'created_at' => '2026-12-05 08:00:00']);
         }
         PostProcurement::query()->create(['ref_id' => $procID, 'notice_of_award_number' => $noa, 'notice_of_award' => '2026-11-20']);
-        $pmu = Pmu::query()->create(['notice_of_award_number' => $noa, 'date_forwarded' => '2026-12-01 01:30:00', 'date_received' => '2026-12-02 01:30:00']);
+        $pmu = Pmu::query()->create(['notice_of_award_number' => $noa, 'date_forwarded' => '2026-12-01 09:30:00', 'date_received' => '2026-12-02 09:30:00']);
         PmuPo::query()->create([
             'pmu_id' => $pmu->id, 'ref_id' => $procID, 'po_contract_number' => $po, 'contract_amount' => 1234.5,
-            'date_po_receipt_by_supplier' => '2026-12-03', 'forwarded_to_supply_at' => '2026-12-05 06:15:00',
+            'date_po_receipt_by_supplier' => '2026-12-03', 'forwarded_to_supply_at' => '2026-12-05 14:15:00',
         ]);
         Supply::query()->firstOrCreate(['po_contract_number' => $po], ['date_forwarded' => '2026-12-05', 'date_received' => $received]);
 
@@ -93,7 +93,7 @@ class SupplyTest extends TestCase
                 ->where('counts', ['pending' => 1, 'received' => 1])
                 ->where('supplies.meta.total', 1)
                 ->where('supplies.data.0.po_contract_number', 'PO-1')
-                // Stored in UTC, shown in Manila time.
+                // Stored and shown in Manila time.
                 ->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
                 ->where('table.sort', '-forwarded_at'));
 
@@ -249,7 +249,7 @@ class SupplyTest extends TestCase
         $other = $this->forwarded('PO-2', '2026-0002', received: '2026-12-06');
         $otherID = $other->procID;
         $supply = Supply::query()->where('po_contract_number', 'PO-1')->firstOrFail();
-        SupplyPo::query()->create(['supply_id' => $supply->id, 'ref_id' => $aID, 'date_forwarded_to_budget' => '2026-12-01 08:00:00']);
+        SupplyPo::query()->create(['supply_id' => $supply->id, 'ref_id' => $aID, 'date_forwarded_to_budget' => '2026-12-01 16:00:00']);
 
         $this->actingAs($this->user)
             ->from("/supply?edit={$supply->id}")
@@ -266,9 +266,10 @@ class SupplyTest extends TestCase
         $this->assertDatabaseHas('supply_po', [
             'supply_id' => $supply->id, 'ref_id' => $aID, 'description' => 'Delivered in full',
             'deadline' => '2026-12-20', 'date_of_acceptance' => '2026-12-21', 'date_of_delivery' => null,
+            // Entered and stored in Manila time.
             'date_received_from_end_user' => '2026-12-22 09:30:00',
             // Not on v1's form, so kept.
-            'date_forwarded_to_budget' => '2026-12-01 08:00:00',
+            'date_forwarded_to_budget' => '2026-12-01 16:00:00',
         ]);
         $this->assertDatabaseMissing('supply_po', ['ref_id' => $otherID]);
 
@@ -287,8 +288,8 @@ class SupplyTest extends TestCase
     public function test_edit_header_date_matches_the_list(): void
     {
         $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
-        // Forwarded at 07:30 on Dec 05 in Manila: Dec 04 in UTC.
-        PmuPo::query()->update(['forwarded_to_supply_at' => '2026-12-04 23:30:00']);
+        // Forwarded at 07:30 on Dec 05 in Manila.
+        PmuPo::query()->update(['forwarded_to_supply_at' => '2026-12-05 07:30:00']);
         Supply::query()->update(['date_forwarded' => '2026-12-04']);
         $id = Supply::query()->value('id');
 
