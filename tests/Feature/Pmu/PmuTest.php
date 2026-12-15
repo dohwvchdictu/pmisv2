@@ -307,6 +307,7 @@ class PmuTest extends TestCase
             '/Bids and Awards Committee/PMU/2025/NTP/NTP PO-9 2025-12-09.pdf',
         ], $paths);
     }
+
     public function test_a_new_year_creates_the_year_and_type_folders_then_uploads(): void
     {
         $a = $this->forwardedLot('NOA-1', '2027-0001', 5000, '2026-12-02 11:00:00');
@@ -336,6 +337,7 @@ class PmuTest extends TestCase
         Http::assertSent(fn ($r): bool => str_contains($r->body(), '<ParentFolderPath>/Bids and Awards Committee/PMU</ParentFolderPath>') && str_contains($r->body(), '<NewFolderName>2027</NewFolderName>'));
         Http::assertSent(fn ($r): bool => str_contains($r->body(), '<ParentFolderPath>/Bids and Awards Committee/PMU/2027</ParentFolderPath>') && str_contains($r->body(), '<NewFolderName>PO</NewFolderName>'));
     }
+
     public function test_a_po_number_with_no_year_and_no_po_date_saves_nothing(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 11:00:00');
@@ -387,6 +389,7 @@ class PmuTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(['/Bids and Awards Committee/PMU/2026/PO/PO 2026-03-0052.pdf'], $paths);
     }
+
     public function test_a_dmas_failure_keeps_the_po_details_unsaved(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 11:00:00');
@@ -399,6 +402,7 @@ class PmuTest extends TestCase
 
         $this->assertDatabaseMissing('pmu_po', ['ref_id' => $a->procID]);
     }
+
     public function test_forward_to_supply_writes_stage_14_and_the_supply_row(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 11:00:00');

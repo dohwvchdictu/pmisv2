@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Pmu;
 
 use App\Actions\Pmu\SavePmuPo;
-use App\Http\Controllers\Controller;
 use App\Exceptions\DmasException;
+use App\Http\Controllers\Controller;
 use App\Models\Pmu;
 use App\Models\PmuPo;
 use App\Queries\PmuIndexQuery;
@@ -120,6 +120,7 @@ class PmuPoController extends Controller
 
         return $suppliers->first();
     }
+
     /**
      * Any of the selected items already Forwarded to Supply (the PO document is then
      * locked: replace only). Same test as the edit dialog's `forwarded` flag.
