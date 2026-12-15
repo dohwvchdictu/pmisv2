@@ -547,7 +547,7 @@ function PickerDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-5xl">
+            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-4 border-t-emerald-600 sm:max-w-5xl">
                 <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Select
@@ -559,120 +559,128 @@ function PickerDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="relative">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search..."
-                        aria-label="Search"
-                        className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
-                    />
-                </div>
+                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6 grid gap-4">
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search..."
+                            aria-label="Search"
+                            className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                        />
+                    </div>
 
-                <div className={loading ? 'opacity-60' : ''}>
-                    <div className="overflow-x-auto rounded-lg border border-border">
-                        <table className="min-w-full divide-y divide-border text-sm">
-                            <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
-                                <tr>
-                                    <th className="w-10 px-3 py-2.5" />
-                                    <th className="px-3 py-2.5 text-left">
-                                        PR No.
-                                    </th>
-                                    <th className="px-3 py-2.5 text-left">
-                                        {isLot
-                                            ? 'Procurement Program / Project'
-                                            : 'Item Description'}
-                                    </th>
-                                    <th className="px-3 py-2.5 text-right">
-                                        {isLot ? 'ABC Amount' : 'Amount'}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {!picker && loading ? (
+                    <div className={loading ? 'opacity-60' : ''}>
+                        <div className="overflow-x-auto rounded-lg border border-border">
+                            <table className="min-w-full divide-y divide-border text-sm">
+                                <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                                     <tr>
-                                        <td
-                                            colSpan={4}
-                                            className="py-8 text-center"
-                                        >
-                                            <Spinner className="mx-auto" />
-                                        </td>
-                                    </tr>
-                                ) : (picker?.rows.length ?? 0) === 0 ? (
-                                    <tr>
-                                        <td
-                                            colSpan={4}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <th className="w-10 px-3 py-2.5" />
+                                        <th className="px-3 py-2.5 text-left">
+                                            PR No.
+                                        </th>
+                                        <th className="px-3 py-2.5 text-left">
                                             {isLot
-                                                ? 'No available procurements found.'
-                                                : 'No available items found.'}
-                                        </td>
+                                                ? 'Procurement Program / Project'
+                                                : 'Item Description'}
+                                        </th>
+                                        <th className="px-3 py-2.5 text-right">
+                                            {isLot ? 'ABC Amount' : 'Amount'}
+                                        </th>
                                     </tr>
-                                ) : (
-                                    picker?.rows.map((row) => (
-                                        <tr
-                                            key={row.id}
-                                            onClick={() => toggle(row)}
-                                            className="cursor-pointer hover:bg-emerald-50"
-                                        >
-                                            <td className="px-3 py-2.5">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isChosen(row.id)}
-                                                    onChange={() => toggle(row)}
-                                                    onClick={(e) =>
-                                                        e.stopPropagation()
-                                                    }
-                                                    aria-label={`Select ${row.pr_number ?? ''} ${row.description ?? ''}`}
-                                                    className="size-4 accent-emerald-600"
-                                                />
-                                            </td>
-                                            <td className="px-3 py-2.5 font-medium whitespace-nowrap">
-                                                {row.pr_number}
-                                            </td>
-                                            <td className="px-3 py-2.5">
-                                                {row.description}
-                                            </td>
-                                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                                                {peso(row.amount)}
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                    {!picker && loading ? (
+                                        <tr>
+                                            <td
+                                                colSpan={4}
+                                                className="py-8 text-center"
+                                            >
+                                                <Spinner className="mx-auto" />
                                             </td>
                                         </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
+                                    ) : (picker?.rows.length ?? 0) === 0 ? (
+                                        <tr>
+                                            <td
+                                                colSpan={4}
+                                                className="py-8 text-center text-muted-foreground"
+                                            >
+                                                {isLot
+                                                    ? 'No available procurements found.'
+                                                    : 'No available items found.'}
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        picker?.rows.map((row) => (
+                                            <tr
+                                                key={row.id}
+                                                onClick={() => toggle(row)}
+                                                className="cursor-pointer hover:bg-emerald-50"
+                                            >
+                                                <td className="px-3 py-2.5">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={isChosen(
+                                                            row.id,
+                                                        )}
+                                                        onChange={() =>
+                                                            toggle(row)
+                                                        }
+                                                        onClick={(e) =>
+                                                            e.stopPropagation()
+                                                        }
+                                                        aria-label={`Select ${row.pr_number ?? ''} ${row.description ?? ''}`}
+                                                        className="size-4 accent-emerald-600"
+                                                    />
+                                                </td>
+                                                <td className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                                    {row.pr_number}
+                                                </td>
+                                                <td className="px-3 py-2.5">
+                                                    {row.description}
+                                                </td>
+                                                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                                    {peso(row.amount)}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                        {picker && picker.last_page > 1 && (
+                            <div className="mt-3">
+                                <Pager
+                                    from={picker.from ?? 0}
+                                    to={picker.to ?? 0}
+                                    total={picker.total}
+                                    page={picker.page}
+                                    lastPage={picker.last_page}
+                                    onPage={(p) => load(search, p)}
+                                />
+                            </div>
+                        )}
                     </div>
-                    {picker && picker.last_page > 1 && (
-                        <div className="mt-3">
-                            <Pager
-                                from={picker.from ?? 0}
-                                to={picker.to ?? 0}
-                                total={picker.total}
-                                page={picker.page}
-                                lastPage={picker.last_page}
-                                onPage={(p) => load(search, p)}
+
+                    {chosen.length > 0 && (
+                        <div className="space-y-2">
+                            <h3 className="text-sm font-semibold text-foreground/80">
+                                Selected ({chosen.length})
+                            </h3>
+                            <PickTable
+                                rows={chosen}
+                                isLot={isLot}
+                                onRemove={(id) =>
+                                    setChosen((c) =>
+                                        c.filter((r) => r.id !== id),
+                                    )
+                                }
                             />
                         </div>
                     )}
                 </div>
-
-                {chosen.length > 0 && (
-                    <div className="space-y-2">
-                        <h3 className="text-sm font-semibold text-foreground/80">
-                            Selected ({chosen.length})
-                        </h3>
-                        <PickTable
-                            rows={chosen}
-                            isLot={isLot}
-                            onRemove={(id) =>
-                                setChosen((c) => c.filter((r) => r.id !== id))
-                            }
-                        />
-                    </div>
-                )}
 
                 <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
                     <Button type="button" variant="outline" onClick={onClose}>

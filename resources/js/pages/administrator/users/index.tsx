@@ -3,6 +3,12 @@ import { Eye, Pencil, Plus } from 'lucide-react';
 import { useEffect } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
+import { headline } from '@/components/admin/headline';
+import {
+    ROW_ACTION,
+    visitDialog,
+    wantsCreate,
+} from '@/components/admin/dialog-routing';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { PmisInput } from '@/components/pmis/forms/pmis-fields';
@@ -47,32 +53,6 @@ type Props = {
 
 const ALL_ROLES = '__all__';
 const SUPER_ADMIN = 'super_admin';
-const ROW_ACTION =
-    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
-
-function currentQuery(): Record<string, string> {
-    return Object.fromEntries(new URLSearchParams(window.location.search));
-}
-
-function withoutDialog(query: Record<string, string>): Record<string, string> {
-    const { edit: _edit, view: _view, create: _create, ...rest } = query;
-
-    return rest;
-}
-
-function visitDialog(changes: Record<string, string | number>): void {
-    router.get(
-        window.location.pathname,
-        { ...withoutDialog(currentQuery()), ...changes },
-        {
-            only: ['dialog'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        },
-    );
-}
-
 /**
  * Settings > Users (v1 Filament UserResource): HRIS ID, Name and Roles;
  * create / edit / view in a modal with v1's three fields.
@@ -89,9 +69,7 @@ export default function UsersIndex({
 }: Props) {
     // ?create=1 (also v1's /users/create URL, which redirects here).
     const { url } = usePage();
-    const creating =
-        abilities.create &&
-        new URLSearchParams(url.split('?')[1] ?? '').has('create');
+    const creating = abilities.create && wantsCreate(url);
 
     // A super admin's account can only be changed by a super admin (as in v1,
     // where the super_admin role was hidden from everyone else).
@@ -122,7 +100,7 @@ export default function UsersIndex({
                 <div className="flex flex-wrap gap-1">
                     {row.original.roles.map((role) => (
                         <StatusBadge key={role} tone="emerald">
-                            {role}
+                            {headline(role)}
                         </StatusBadge>
                     ))}
                 </div>
@@ -166,7 +144,7 @@ export default function UsersIndex({
         },
     ];
 
-    const close = () => visitDialog({});
+    const close = () => visitDialog();
 
     return (
         <AdminPage
@@ -180,44 +158,48 @@ export default function UsersIndex({
                 )
             }
         >
-            <div>
-                <DataTable
-                    columns={columns}
-                    rows={users}
-                    state={table}
-                    only={['users', 'table']}
-                    searchPlaceholder="Search name or email..."
-                    getRowId={(row) => String(row.id)}
-                    toolbar={({ state, setFilter }) => (
-                        <Select
-                            value={state.filter.role ?? ALL_ROLES}
-                            onValueChange={(value) =>
-                                setFilter(
-                                    'role',
-                                    value === ALL_ROLES ? null : value,
-                                )
-                            }
+            <DataTable
+                columns={columns}
+                rows={users}
+                state={table}
+                only={['users', 'table']}
+                searchPlaceholder="Search name..."
+                getRowId={(row) => String(row.id)}
+                emptyAction={
+                    abilities.create ? (
+                        <Button onClick={() => visitDialog({ create: 1 })}>
+                            <Plus className="size-4" />
+                            New User
+                        </Button>
+                    ) : undefined
+                }
+                toolbar={({ state, setFilter }) => (
+                    <Select
+                        value={state.filter.role ?? ALL_ROLES}
+                        onValueChange={(value) =>
+                            setFilter(
+                                'role',
+                                value === ALL_ROLES ? null : value,
+                            )
+                        }
+                    >
+                        <SelectTrigger
+                            className="w-[200px]"
+                            aria-label="Role filter"
                         >
-                            <SelectTrigger
-                                className="w-[200px]"
-                                aria-label="Role filter"
-                            >
-                                <SelectValue placeholder="All roles" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={ALL_ROLES}>
-                                    All roles
+                            <SelectValue placeholder="All roles" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={ALL_ROLES}>All roles</SelectItem>
+                            {roles.map((role) => (
+                                <SelectItem key={role} value={role}>
+                                    {headline(role)}
                                 </SelectItem>
-                                {roles.map((role) => (
-                                    <SelectItem key={role} value={role}>
-                                        {role}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    )}
-                />
-            </div>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+            />
 
             {creating && !dialog && (
                 <UserDialog
@@ -296,7 +278,7 @@ function UserDialog({
             ...assignableRoles,
             ...(readOnly && initial.role ? [initial.role] : []),
         ]),
-    ].map((role) => ({ value: role, label: role }));
+    ].map((role) => ({ value: role, label: headline(role) }));
 
     const submit = () => {
         const options = { preserveScroll: true, onSuccess: () => onClose() };

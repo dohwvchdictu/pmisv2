@@ -32,7 +32,10 @@ export function AdminDialog({
     mode: 'create' | 'edit' | 'view';
     formId: string;
     processing?: boolean;
-    /** Long forms scroll; short ones stay open so dropdown lists are not clipped. */
+    /**
+     * Long forms scroll in the body only (title and footer stay put); short
+     * ones stay open so dropdown lists are not clipped.
+     */
     scroll?: boolean;
     /** Focus the first field on open; off when it is a select that opens on focus. */
     autoFocus?: boolean;
@@ -52,7 +55,8 @@ export function AdminDialog({
                 className={cn(
                     'border-t-4 border-t-emerald-600',
                     wide ? 'sm:max-w-5xl' : 'sm:max-w-2xl',
-                    scroll && 'max-h-[90dvh] overflow-y-auto',
+                    scroll &&
+                        'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
                 )}
             >
                 <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
@@ -67,9 +71,15 @@ export function AdminDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                {children}
+                {scroll ? (
+                    <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6">
+                        {children}
+                    </div>
+                ) : (
+                    children
+                )}
 
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-gray-100 bg-background px-6 py-4 dark:border-neutral-700">
+                <DialogFooter className="-mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
                     <Button variant="outline" type="button" onClick={onClose}>
                         {readOnly ? 'Close' : 'Cancel'}
                     </Button>

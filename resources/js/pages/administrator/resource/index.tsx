@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import {
     CheckCircle2,
     Columns3,
@@ -10,6 +10,11 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
+import {
+    ROW_ACTION,
+    visitDialog,
+    wantsCreate,
+} from '@/components/admin/dialog-routing';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -28,13 +33,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 
 type FieldDef = {
@@ -120,17 +119,9 @@ export default function ResourceIndex({
     options,
     dialog,
 }: Props) {
-    const [creating, setCreating] = useState(false);
-
-    // v1's /{slug}/create URL redirects here with ?create=1.
-    useEffect(() => {
-        if (
-            resource.abilities.create &&
-            new URLSearchParams(window.location.search).has('create')
-        ) {
-            setCreating(true);
-        }
-    }, [resource.abilities.create]);
+    // ?create=1 (also v1's /{slug}/create URL, which redirects here).
+    const { url } = usePage();
+    const creating = resource.abilities.create && wantsCreate(url);
     const [visible, setVisible] = useState<string[]>(() =>
         resource.columns.filter((c) => !c.hiddenByDefault).map((c) => c.key),
     );
@@ -217,7 +208,7 @@ export default function ResourceIndex({
                                 size="icon"
                                 className={ROW_ACTION}
                                 onClick={() =>
-                                    openDialog('view', row.original.id)
+                                    visitDialog({ view: row.original.id })
                                 }
                                 aria-label="View"
                                 title="View"
@@ -231,7 +222,7 @@ export default function ResourceIndex({
                                 size="icon"
                                 className={ROW_ACTION}
                                 onClick={() =>
-                                    openDialog('edit', row.original.id)
+                                    visitDialog({ edit: row.original.id })
                                 }
                                 aria-label="Edit"
                                 title="Edit"
@@ -281,7 +272,7 @@ export default function ResourceIndex({
                         </DropdownMenu>
                     )}
                     {resource.abilities.create && (
-                        <Button onClick={() => setCreating(true)}>
+                        <Button onClick={() => visitDialog({ create: 1 })}>
                             <Plus className="size-4" />
                             New {resource.singular}
                         </Button>
@@ -289,58 +280,72 @@ export default function ResourceIndex({
                 </>
             }
         >
-            <div>
-                <DataTable
-                    columns={columns}
-                    rows={records}
-                    state={table}
-                    only={['records', 'table']}
-                    searchPlaceholder={`Search ${resource.plural.toLowerCase()}...`}
-                    getRowId={(row) => String(row.id)}
-                    toolbar={
-                        activeFilter
-                            ? ({ state, setFilter }) => (
-                                  <Select
-                                      value={state.filter.is_active ?? ALL}
-                                      onValueChange={(value) =>
-                                          setFilter(
-                                              'is_active',
-                                              value === ALL ? null : value,
-                                          )
-                                      }
-                                  >
-                                      <SelectTrigger
-                                          className="w-[150px]"
-                                          aria-label="Active filter"
-                                      >
-                                          <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                          <SelectItem value={ALL}>
-                                              All records
-                                          </SelectItem>
-                                          <SelectItem value="1">
-                                              Active only
-                                          </SelectItem>
-                                          <SelectItem value="0">
-                                              Inactive only
-                                          </SelectItem>
-                                      </SelectContent>
-                                  </Select>
-                              )
-                            : undefined
-                    }
-                />
-            </div>
+            <DataTable
+                columns={columns}
+                rows={records}
+                state={table}
+                only={['records', 'table']}
+                searchPlaceholder={`Search ${resource.plural.toLowerCase()}...`}
+                getRowId={(row) => String(row.id)}
+                emptyAction={
+                    resource.abilities.create ? (
+                        <Button onClick={() => visitDialog({ create: 1 })}>
+                            <Plus className="size-4" />
+                            New {resource.singular}
+                        </Button>
+                    ) : undefined
+                }
+                toolbar={
+                    activeFilter
+                        ? ({ state, setFilter }) => (
+                              <div
+                                  role="group"
+                                  aria-label="Active filter"
+                                  className="inline-flex rounded-lg border bg-card p-0.5"
+                              >
+                                  {ACTIVE_FILTERS.map((option) => {
+                                      const on =
+                                          (state.filter.is_active ?? ALL) ===
+                                          option.value;
 
-            {creating && (
+                                      return (
+                                          <button
+                                              key={option.value}
+                                              type="button"
+                                              aria-pressed={on}
+                                              onClick={() =>
+                                                  setFilter(
+                                                      'is_active',
+                                                      option.value === ALL
+                                                          ? null
+                                                          : option.value,
+                                                  )
+                                              }
+                                              className={cn(
+                                                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                                                  on
+                                                      ? 'bg-emerald-600 text-white'
+                                                      : 'text-muted-foreground hover:bg-muted',
+                                              )}
+                                          >
+                                              {option.label}
+                                          </button>
+                                      );
+                                  })}
+                              </div>
+                          )
+                        : undefined
+                }
+            />
+
+            {creating && !dialog && (
                 <RecordDialog
                     resource={resource}
                     options={options}
                     mode="create"
                     title={`New ${resource.singular}`}
                     initial={defaults}
-                    onClose={() => setCreating(false)}
+                    onClose={() => visitDialog()}
                 />
             )}
 
@@ -353,18 +358,7 @@ export default function ResourceIndex({
                     id={dialog.id}
                     title={dialog.title}
                     initial={dialog.values}
-                    onClose={() =>
-                        router.get(
-                            window.location.pathname,
-                            withoutDialog(currentQuery()),
-                            {
-                                only: ['dialog'],
-                                preserveState: true,
-                                preserveScroll: true,
-                                replace: true,
-                            },
-                        )
-                    }
+                    onClose={() => visitDialog()}
                 />
             )}
         </AdminPage>
@@ -373,26 +367,11 @@ export default function ResourceIndex({
 
 const ALL = 'all';
 
-const ROW_ACTION =
-    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
-
-function openDialog(mode: 'edit' | 'view', id: number | string): void {
-    router.get(
-        window.location.pathname,
-        { ...withoutDialog(currentQuery()), [mode]: id },
-        { only: ['dialog'], preserveState: true, preserveScroll: true },
-    );
-}
-
-function currentQuery(): Record<string, string> {
-    return Object.fromEntries(new URLSearchParams(window.location.search));
-}
-
-function withoutDialog(query: Record<string, string>): Record<string, string> {
-    const { edit: _edit, view: _view, create: _create, ...rest } = query;
-
-    return rest;
-}
+const ACTIVE_FILTERS = [
+    { value: ALL, label: 'All' },
+    { value: '1', label: 'Active' },
+    { value: '0', label: 'Inactive' },
+];
 
 function RecordDialog({
     resource,

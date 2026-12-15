@@ -5,6 +5,7 @@ import {
     Clock,
     Columns3,
     Eye,
+    FilterX,
     Pencil,
     PlusCircle,
     RefreshCw,
@@ -13,9 +14,10 @@ import {
     User,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
+import { visitDialog } from '@/components/admin/dialog-routing';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import type { StatusTone } from '@/components/pmis/status-badge';
@@ -96,6 +98,11 @@ const EVENTS: Record<string, { tone: StatusTone; icon: LucideIcon }> = {
     restored: { tone: 'blue', icon: RotateCw },
 };
 
+const COLUMNS_STORAGE_KEY = 'admin-columns:audits';
+
+/** The filters the toolbar's "Reset filters" clears (not search or the tab). */
+const TOOLBAR_FILTERS = ['event', 'model', 'user', 'from', 'until'];
+
 const OPTIONAL_COLUMNS = [
     { key: 'auditable_id', label: 'Record ID' },
     { key: 'browser', label: 'Browser' },
@@ -115,25 +122,6 @@ function EventBadge({ event }: { event: string }) {
     );
 }
 
-function currentQuery(): Record<string, string> {
-    return Object.fromEntries(new URLSearchParams(window.location.search));
-}
-
-function visitDialog(changes: Record<string, string | number>): void {
-    const { view: _view, ...rest } = currentQuery();
-
-    router.get(
-        window.location.pathname,
-        { ...rest, ...changes },
-        {
-            only: ['dialog'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        },
-    );
-}
-
 /**
  * Settings > Audit Trail (v1 Filament AuditResource): read-only list of every
  * recorded change with v1's tabs, filters and details view.
@@ -149,6 +137,24 @@ export default function AuditsIndex({
     const [hidden, setHidden] = useState<string[]>(
         OPTIONAL_COLUMNS.map((c) => c.key),
     );
+
+    // Remember the chosen columns, as the other admin tables do.
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(COLUMNS_STORAGE_KEY);
+
+            if (saved) {
+                setHidden(JSON.parse(saved) as string[]);
+            }
+        } catch {
+            // Ignore unreadable preferences.
+        }
+    }, []);
+
+    const updateHidden = (next: string[]) => {
+        setHidden(next);
+        localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(next));
+    };
 
     // v1 refreshed the list every 30 seconds.
     usePoll(30_000, { only: ['audits', 'tabs'] });
@@ -288,12 +294,12 @@ export default function AuditsIndex({
                                     key={column.key}
                                     checked={!hidden.includes(column.key)}
                                     onCheckedChange={(on) =>
-                                        setHidden((current) =>
+                                        updateHidden(
                                             on
-                                                ? current.filter(
+                                                ? hidden.filter(
                                                       (k) => k !== column.key,
                                                   )
-                                                : [...current, column.key],
+                                                : [...hidden, column.key],
                                         )
                                     }
                                     onSelect={(e) => e.preventDefault()}
@@ -349,67 +355,80 @@ export default function AuditsIndex({
                 ))}
             </div>
 
-            <div>
-                <DataTable
-                    columns={columns}
-                    rows={audits}
-                    state={table}
-                    only={['audits', 'table', 'tab', 'tabs']}
-                    searchPlaceholder="Search ID, user, model..."
-                    getRowId={(row) => String(row.id)}
-                    toolbar={({ state, setFilter }) => (
-                        <>
-                            <MultiFilter
-                                label="Action"
-                                options={options.events}
-                                value={state.filter.event}
-                                onChange={(v) => setFilter('event', v)}
-                            />
-                            <MultiFilter
-                                label="Model Type"
-                                options={options.models}
-                                value={state.filter.model}
-                                onChange={(v) => setFilter('model', v)}
-                            />
-                            <MultiFilter
-                                label="User"
-                                options={options.users}
-                                value={state.filter.user}
-                                onChange={(v) => setFilter('user', v)}
-                            />
+            <DataTable
+                columns={columns}
+                rows={audits}
+                state={table}
+                only={['audits', 'table', 'tab', 'tabs']}
+                searchPlaceholder="Search ID, user, model..."
+                getRowId={(row) => String(row.id)}
+                toolbar={({ state, setFilter, setFilters }) => (
+                    <>
+                        <MultiFilter
+                            label="Action"
+                            options={options.events}
+                            value={state.filter.event}
+                            onChange={(v) => setFilter('event', v)}
+                        />
+                        <MultiFilter
+                            label="Model Type"
+                            options={options.models}
+                            value={state.filter.model}
+                            onChange={(v) => setFilter('model', v)}
+                        />
+                        <MultiFilter
+                            label="User"
+                            options={options.users}
+                            value={state.filter.user}
+                            onChange={(v) => setFilter('user', v)}
+                        />
+                        <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card px-3 py-1">
                             <DateFilter
-                                label="From Date"
+                                label="From"
                                 value={state.filter.from}
                                 onChange={(v) => setFilter('from', v)}
                             />
+                            <span
+                                className="text-muted-foreground"
+                                aria-hidden="true"
+                            >
+                                –
+                            </span>
                             <DateFilter
-                                label="Until Date"
+                                label="Until"
                                 value={state.filter.until}
                                 onChange={(v) => setFilter('until', v)}
                             />
-                        </>
-                    )}
-                />
-            </div>
+                        </div>
+                        {TOOLBAR_FILTERS.some((k) => state.filter[k]) && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-muted-foreground"
+                                onClick={() =>
+                                    setFilters(
+                                        Object.fromEntries(
+                                            TOOLBAR_FILTERS.map((k) => [
+                                                k,
+                                                null,
+                                            ]),
+                                        ),
+                                    )
+                                }
+                            >
+                                <FilterX className="size-4" />
+                                Reset filters
+                            </Button>
+                        )}
+                    </>
+                )}
+            />
 
             {dialog && (
                 <AuditDialog
                     key={dialog.id}
                     details={dialog}
-                    onClose={() =>
-                        router.get(
-                            window.location.pathname,
-                            (({ view: _view, ...rest }) => rest)(
-                                currentQuery(),
-                            ),
-                            {
-                                only: ['dialog'],
-                                preserveState: true,
-                                preserveScroll: true,
-                                replace: true,
-                            },
-                        )
-                    }
+                    onClose={() => visitDialog()}
                 />
             )}
         </AdminPage>

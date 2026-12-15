@@ -1,14 +1,21 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
+import { headline } from '@/components/admin/headline';
+import {
+    ROW_ACTION,
+    visitDialog,
+    wantsCreate,
+} from '@/components/admin/dialog-routing';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { PmisInput, PmisToggle } from '@/components/pmis/forms/pmis-fields';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { confirmAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
@@ -40,38 +47,6 @@ type Props = {
 };
 
 const SUPER_ADMIN = 'super_admin';
-const ROW_ACTION =
-    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
-
-/** Shield's role names in the list: Str::headline (super_admin -> Super Admin). */
-function headline(value: string): string {
-    return value
-        .replace(/[_-]+/g, ' ')
-        .replace(/([a-z])([A-Z])/g, '$1 $2')
-        .split(' ')
-        .filter(Boolean)
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
-}
-
-function currentQuery(): Record<string, string> {
-    return Object.fromEntries(new URLSearchParams(window.location.search));
-}
-
-function visitDialog(changes: Record<string, string | number>): void {
-    const { edit: _edit, create: _create, ...rest } = currentQuery();
-
-    router.get(
-        window.location.pathname,
-        { ...rest, ...changes },
-        {
-            only: ['dialog'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        },
-    );
-}
 
 /**
  * Settings > Roles (v1 Filament Shield RoleResource): the roles list and the
@@ -85,9 +60,7 @@ export default function RolesIndex({
     dialog,
 }: Props) {
     const { url } = usePage();
-    const creating =
-        abilities.create &&
-        new URLSearchParams(url.split('?')[1] ?? '').has('create');
+    const creating = abilities.create && wantsCreate(url);
 
     const remove = async (row: RoleRow) => {
         const confirmed = await confirmAlert({
@@ -179,7 +152,7 @@ export default function RolesIndex({
         },
     ];
 
-    const close = () => visitDialog({});
+    const close = () => visitDialog();
 
     return (
         <AdminPage
@@ -193,16 +166,22 @@ export default function RolesIndex({
                 )
             }
         >
-            <div>
-                <DataTable
-                    columns={columns}
-                    rows={roles}
-                    state={table}
-                    only={['roles', 'table']}
-                    searchPlaceholder="Search roles..."
-                    getRowId={(row) => String(row.id)}
-                />
-            </div>
+            <DataTable
+                columns={columns}
+                rows={roles}
+                state={table}
+                only={['roles', 'table']}
+                searchPlaceholder="Search roles..."
+                getRowId={(row) => String(row.id)}
+                emptyAction={
+                    abilities.create ? (
+                        <Button onClick={() => visitDialog({ create: 1 })}>
+                            <Plus className="size-4" />
+                            New Role
+                        </Button>
+                    ) : undefined
+                }
+            />
 
             {creating && !dialog && (
                 <RoleDialog
@@ -248,6 +227,19 @@ function RoleDialog({
 }) {
     const form = useForm<Values>(initial);
     const [tab, setTab] = useState<Tab>('resources');
+    const [search, setSearch] = useState('');
+    // Resource cards start collapsed so a permission is quick to find.
+    const [open, setOpen] = useState<Set<string>>(new Set());
+    const toggleOpen = (entity: string) =>
+        setOpen((current) => {
+            const next = new Set(current);
+
+            if (!next.delete(entity)) {
+                next.add(entity);
+            }
+
+            return next;
+        });
 
     const all = useMemo(
         () => [
@@ -300,6 +292,32 @@ function RoleDialog({
             ? names.length
             : names.filter((name) => selected.has(name)).length;
 
+    // The permission search: a section whose name matches shows all of it.
+    const term = search.trim().toLowerCase();
+    const matches = (p: Permission) =>
+        term === '' ||
+        p.label.toLowerCase().includes(term) ||
+        p.name.toLowerCase().includes(term);
+    const shown = {
+        resources: matrix.resources
+            .map((section) => ({
+                ...section,
+                all: section.permissions.map((p) => p.name),
+                permissions: section.label.toLowerCase().includes(term)
+                    ? section.permissions
+                    : section.permissions.filter(matches),
+            }))
+            .filter((section) => section.permissions.length > 0),
+        pages: matrix.pages.filter(matches),
+        custom: matrix.custom.filter(matches),
+    };
+    const shownCount =
+        tab === 'resources'
+            ? shown.resources.length
+            : tab === 'pages'
+              ? shown.pages.length
+              : shown.custom.length;
+
     const tabs: { key: Tab; label: string; names: string[] }[] = [
         {
             key: 'resources',
@@ -345,7 +363,6 @@ function RoleDialog({
             mode={mode}
             formId="role-form"
             processing={form.processing}
-            scroll
             wide
             onClose={onClose}
         >
@@ -396,91 +413,180 @@ function RoleDialog({
                 )}
 
                 <div>
-                    <div
-                        role="tablist"
-                        className="flex flex-wrap gap-1 border-b"
-                    >
-                        {tabs.map((t) => (
-                            <button
-                                key={t.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={tab === t.key}
-                                onClick={() => setTab(t.key)}
-                                className={cn(
-                                    '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-                                    tab === t.key
-                                        ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300'
-                                        : 'border-transparent text-muted-foreground hover:text-foreground',
-                                )}
-                            >
-                                {t.label}
-                                <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
-                                    {count(t.names)}
-                                </span>
-                            </button>
-                        ))}
+                    {/* Search and tabs are fixed; only the list below scrolls. */}
+                    <div className="space-y-3">
+                        <div className="relative max-w-sm">
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                type="search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                onKeyDown={(e) => {
+                                    // Enter must not submit the role form.
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                    }
+                                }}
+                                placeholder="Find a permission..."
+                                aria-label="Find a permission"
+                                className="pl-9"
+                            />
+                        </div>
+                        <div
+                            role="tablist"
+                            className="flex flex-wrap gap-1 border-b"
+                        >
+                            {tabs.map((t) => (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={tab === t.key}
+                                    onClick={() => setTab(t.key)}
+                                    className={cn(
+                                        '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+                                        tab === t.key
+                                            ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300'
+                                            : 'border-transparent text-muted-foreground hover:text-foreground',
+                                    )}
+                                >
+                                    {t.label}
+                                    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                                        {count(t.names)}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
-                    <div className="pt-4">
-                        {tab === 'resources' && (
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                {matrix.resources.map((section) => {
-                                    const names = section.permissions.map(
-                                        (p) => p.name,
-                                    );
-                                    const sectionAll =
-                                        isSuperAdmin ||
-                                        names.every((name) =>
-                                            selected.has(name),
-                                        );
+                    <div className="pmis-scrollbar mt-4 max-h-[calc(90dvh-27rem)] min-h-48 overflow-y-auto pr-1">
+                        {term !== '' && shownCount === 0 && (
+                            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                                No permissions match "{search.trim()}".
+                            </p>
+                        )}
 
-                                    return (
-                                        <fieldset
-                                            key={section.entity}
-                                            className="rounded-xl border p-3"
+                        {tab === 'resources' && (
+                            <>
+                                {term === '' && shown.resources.length > 0 && (
+                                    <div className="mb-3 flex justify-end gap-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                        <button
+                                            type="button"
+                                            className="hover:underline"
+                                            onClick={() =>
+                                                setOpen(
+                                                    new Set(
+                                                        matrix.resources.map(
+                                                            (s) => s.entity,
+                                                        ),
+                                                    ),
+                                                )
+                                            }
                                         >
-                                            <div className="mb-2 flex items-center justify-between gap-2">
-                                                <legend className="text-sm font-semibold text-foreground">
-                                                    {section.label}
-                                                </legend>
-                                                {!isSuperAdmin && (
+                                            Expand all
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="hover:underline"
+                                            onClick={() => setOpen(new Set())}
+                                        >
+                                            Collapse all
+                                        </button>
+                                    </div>
+                                )}
+                                <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+                                    {shown.resources.map((section) => {
+                                        const names = section.permissions.map(
+                                            (p) => p.name,
+                                        );
+                                        const sectionAll =
+                                            isSuperAdmin ||
+                                            names.every((name) =>
+                                                selected.has(name),
+                                            );
+                                        // Collapsed by default; a search opens what it finds.
+                                        const expanded =
+                                            term !== '' ||
+                                            open.has(section.entity);
+
+                                        return (
+                                            <div
+                                                key={section.entity}
+                                                role="group"
+                                                aria-label={section.label}
+                                                className="rounded-xl border p-3"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
                                                     <button
                                                         type="button"
+                                                        aria-expanded={expanded}
                                                         onClick={() =>
-                                                            toggleMany(
-                                                                names,
-                                                                !sectionAll,
+                                                            toggleOpen(
+                                                                section.entity,
                                                             )
                                                         }
-                                                        className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+                                                        className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold text-foreground"
                                                     >
-                                                        {sectionAll
-                                                            ? 'Deselect all'
-                                                            : 'Select all'}
+                                                        <ChevronRight
+                                                            className={cn(
+                                                                'size-4 shrink-0 text-muted-foreground transition-transform',
+                                                                expanded &&
+                                                                    'rotate-90',
+                                                            )}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span className="truncate">
+                                                            {section.label}
+                                                        </span>
+                                                        <span className="rounded-full bg-muted px-1.5 text-xs font-normal text-muted-foreground tabular-nums">
+                                                            {count(section.all)}
+                                                            /
+                                                            {section.all.length}
+                                                        </span>
                                                     </button>
+                                                    {!isSuperAdmin && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                toggleMany(
+                                                                    names,
+                                                                    !sectionAll,
+                                                                )
+                                                            }
+                                                            className="text-xs font-medium whitespace-nowrap text-emerald-700 hover:underline dark:text-emerald-300"
+                                                        >
+                                                            {sectionAll
+                                                                ? 'Deselect all'
+                                                                : 'Select all'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {expanded && (
+                                                    <div className="mt-3 grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2">
+                                                        {section.permissions.map(
+                                                            checkbox,
+                                                        )}
+                                                    </div>
                                                 )}
                                             </div>
-                                            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                                                {section.permissions.map(
-                                                    checkbox,
-                                                )}
-                                            </div>
-                                        </fieldset>
-                                    );
-                                })}
-                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </>
                         )}
 
                         {tab === 'pages' && (
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                {matrix.pages.map(checkbox)}
+                                {shown.pages.map(checkbox)}
                             </div>
                         )}
 
                         {tab === 'custom' && (
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                {matrix.custom.map(checkbox)}
+                                {shown.custom.map(checkbox)}
                             </div>
                         )}
                     </div>

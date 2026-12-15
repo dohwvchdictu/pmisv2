@@ -1622,7 +1622,7 @@ function StageHistoryDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[85dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-lg">
+            <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-t-4 border-t-emerald-600 sm:max-w-lg">
                 <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
@@ -1632,67 +1632,71 @@ function StageHistoryDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                {rows === null ? (
-                    <div className="flex justify-center py-10">
-                        <Spinner />
-                    </div>
-                ) : rows.length === 0 ? (
-                    <div className="py-8 text-center">
-                        <h3 className="font-semibold text-foreground">
-                            No Stage History
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                            No stage transitions have been recorded yet.
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        <ol className="relative space-y-4 border-s-2 border-emerald-200 ps-6 dark:border-emerald-900">
-                            {rows.map((row, i) => (
-                                <li
-                                    key={`${row.date}-${i}`}
-                                    className="relative"
-                                >
-                                    <span
-                                        className={cn(
-                                            'absolute -start-[1.95rem] top-1 size-3.5 rounded-full border-2 border-white',
-                                            i === 0
-                                                ? 'bg-emerald-600'
-                                                : 'bg-border',
-                                        )}
-                                    />
-                                    <div
-                                        className={cn(
-                                            'rounded-lg border p-3',
-                                            i === 0
-                                                ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20'
-                                                : 'border-border bg-card',
-                                        )}
+                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6">
+                    {rows === null ? (
+                        <div className="flex justify-center py-10">
+                            <Spinner />
+                        </div>
+                    ) : rows.length === 0 ? (
+                        <div className="py-8 text-center">
+                            <h3 className="font-semibold text-foreground">
+                                No Stage History
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                No stage transitions have been recorded yet.
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <ol className="relative space-y-4 border-s-2 border-emerald-200 ps-6 dark:border-emerald-900">
+                                {rows.map((row, i) => (
+                                    <li
+                                        key={`${row.date}-${i}`}
+                                        className="relative"
                                     >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-sm font-semibold text-foreground">
-                                                {row.stage}
-                                            </span>
-                                            {i === 0 && (
-                                                <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                                                    CURRENT
-                                                </span>
+                                        <span
+                                            className={cn(
+                                                'absolute -start-[1.95rem] top-1 size-3.5 rounded-full border-2 border-white',
+                                                i === 0
+                                                    ? 'bg-emerald-600'
+                                                    : 'bg-border',
                                             )}
+                                        />
+                                        <div
+                                            className={cn(
+                                                'rounded-lg border p-3',
+                                                i === 0
+                                                    ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20'
+                                                    : 'border-border bg-card',
+                                            )}
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-sm font-semibold text-foreground">
+                                                    {row.stage}
+                                                </span>
+                                                {i === 0 && (
+                                                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                                                        CURRENT
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {row.user} · {row.date}
+                                            </p>
                                         </div>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {row.user} · {row.date}
-                                        </p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
-                        <p className="text-center text-xs text-muted-foreground">
-                            Most recent first · {rows.length}{' '}
-                            {rows.length === 1 ? 'transition' : 'transitions'}{' '}
-                            recorded
-                        </p>
-                    </>
-                )}
+                                    </li>
+                                ))}
+                            </ol>
+                            <p className="text-center text-xs text-muted-foreground">
+                                Most recent first · {rows.length}{' '}
+                                {rows.length === 1
+                                    ? 'transition'
+                                    : 'transitions'}{' '}
+                                recorded
+                            </p>
+                        </>
+                    )}
+                </div>
             </DialogContent>
         </Dialog>
     );

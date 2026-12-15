@@ -191,7 +191,7 @@ export function BulkReviewDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && !processing && onBack()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Review bulk edit</DialogTitle>
                     <DialogDescription>
@@ -199,38 +199,40 @@ export function BulkReviewDialog({
                         {items.length === 1 ? '' : 's'}.
                     </DialogDescription>
                 </DialogHeader>
-                <ValueList
-                    rows={[
-                        ['Stage', labelOf(stages, values.stage_id)],
-                        ['Remark', labelOf(remarks, values.remarks_id)],
-                        ['Notes', values.notes.trim() || undefined],
-                    ]}
-                />
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-                    <table className="min-w-full divide-y divide-border text-sm">
-                        <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
-                            <tr>
-                                <th className="w-14 px-3 py-2 text-center">
-                                    No.
-                                </th>
-                                <th className="px-3 py-2 text-left">
-                                    Description
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {items.map((item, i) => (
-                                <tr key={i}>
-                                    <td className="px-3 py-2 text-center">
-                                        {item.item_no}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                        {item.description}
-                                    </td>
+                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6 grid gap-4">
+                    <ValueList
+                        rows={[
+                            ['Stage', labelOf(stages, values.stage_id)],
+                            ['Remark', labelOf(remarks, values.remarks_id)],
+                            ['Notes', values.notes.trim() || undefined],
+                        ]}
+                    />
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
+                        <table className="min-w-full divide-y divide-border text-sm">
+                            <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
+                                <tr>
+                                    <th className="w-14 px-3 py-2 text-center">
+                                        No.
+                                    </th>
+                                    <th className="px-3 py-2 text-left">
+                                        Description
+                                    </th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                                {items.map((item, i) => (
+                                    <tr key={i}>
+                                        <td className="px-3 py-2 text-center">
+                                            {item.item_no}
+                                        </td>
+                                        <td className="px-3 py-2">
+                                            {item.description}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button

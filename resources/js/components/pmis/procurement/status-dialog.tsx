@@ -248,7 +248,7 @@ export function StatusDialog({
                 className={cn(
                     'border-t-4 border-t-emerald-600',
                     isPerItem
-                        ? 'max-h-[90dvh] overflow-y-auto sm:max-w-6xl'
+                        ? 'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-6xl'
                         : 'sm:max-w-4xl',
                 )}
             >
@@ -266,7 +266,13 @@ export function StatusDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
+                <div
+                    className={cn(
+                        'space-y-4',
+                        isPerItem &&
+                            'pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6',
+                    )}
+                >
                     <div className="flex flex-col">
                         <span className="mb-1 text-sm font-medium text-muted-foreground">
                             Procurement Program / Project

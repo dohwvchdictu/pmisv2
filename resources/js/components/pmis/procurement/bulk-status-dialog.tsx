@@ -113,7 +113,7 @@ export function BulkStatusDialog({
                 // Radix focuses the first field on open, and the Stage select
                 // opens its list on focus: keep it closed until it is clicked.
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="max-h-[90dvh] overflow-y-auto border-t-4 border-t-emerald-600 sm:max-w-4xl"
+                className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-4 border-t-emerald-600 sm:max-w-4xl"
             >
                 <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
@@ -127,7 +127,7 @@ export function BulkStatusDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
+                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6 space-y-4">
                     <div>
                         <h3 className="mb-2 text-sm font-semibold text-foreground/80">
                             Selected PRs

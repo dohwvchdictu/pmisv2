@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/pmis/page-header';
 
 /**
- * Administrator page: a simple header (title, optional description, actions)
- * above the page content.
+ * Administrator page: the title and actions go to the shell's page header
+ * (breadcrumb, icon badge, actions slot) like every other PMIS module; an
+ * optional description sits above the page content.
  */
 export function AdminPage({
     title,
@@ -19,24 +21,13 @@ export function AdminPage({
     return (
         <>
             <Head title={`${title} - Administrator`} />
+            <PageHeader title={title} actions={actions} />
             <div className="space-y-5">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                        <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">
-                            {title}
-                        </h1>
-                        {description && (
-                            <p className="mt-0.5 text-sm text-muted-foreground">
-                                {description}
-                            </p>
-                        )}
-                    </div>
-                    {actions && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {actions}
-                        </div>
-                    )}
-                </header>
+                {description && (
+                    <p className="text-sm text-muted-foreground">
+                        {description}
+                    </p>
+                )}
                 {children}
             </div>
         </>
