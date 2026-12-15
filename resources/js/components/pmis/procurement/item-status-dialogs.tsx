@@ -199,7 +199,7 @@ export function BulkReviewDialog({
                         {items.length === 1 ? '' : 's'}.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6 grid gap-4">
+                <div className="pmis-scrollbar -mx-6 grid min-h-0 gap-4 overflow-y-auto px-6">
                     <ValueList
                         rows={[
                             ['Stage', labelOf(stages, values.stage_id)],

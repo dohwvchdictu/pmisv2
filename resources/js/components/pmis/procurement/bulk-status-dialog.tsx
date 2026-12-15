@@ -127,7 +127,7 @@ export function BulkStatusDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6 space-y-4">
+                <div className="pmis-scrollbar -mx-6 min-h-0 space-y-4 overflow-y-auto px-6">
                     <div>
                         <h3 className="mb-2 text-sm font-semibold text-foreground/80">
                             Selected PRs

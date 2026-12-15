@@ -12,14 +12,14 @@ touches PMIS v1's code (the old Laravel 10 app).
 
 ## What runs on the server
 
-| Piece          | How                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| Web            | Apache (Laragon) serving `public\` on **its own hostname** (`deploy/apache/pmisv2.conf`) |
+| Piece          | How                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Web            | Apache (Laragon) serving `public\` on **its own hostname** (`deploy/apache/pmisv2.conf`)                                      |
 | Database       | The **same MySQL database as PMIS v1**. Migrations are additive, except the one-time Manila time shift (v1 must be off first) |
-| Queue worker   | Windows service `pmisv2-queue` (exports run here)                                        |
-| Scheduler      | Windows service `pmisv2-scheduler` (`schedule:work`, daily export clean-up)              |
-| SSR (optional) | Windows service `pmisv2-ssr`; leave `INERTIA_SSR_ENABLED=false` without it               |
-| Backups        | `deploy/scripts/backup-db.ps1` from Task Scheduler                                       |
+| Queue worker   | Windows service `pmisv2-queue` (exports run here)                                                                             |
+| Scheduler      | Windows service `pmisv2-scheduler` (`schedule:work`, daily export clean-up)                                                   |
+| SSR (optional) | Windows service `pmisv2-ssr`; leave `INERTIA_SSR_ENABLED=false` without it                                                    |
+| Backups        | `deploy/scripts/backup-db.ps1` from Task Scheduler                                                                            |
 
 Windows has no pcntl: `queue:work --timeout` is ignored, and a worker that exits
 cleanly would stop a plain service. `deploy/scripts/run-worker.ps1` loops, so a

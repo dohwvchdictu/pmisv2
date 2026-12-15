@@ -26,7 +26,7 @@ final class UpdateStatus
      */
     public function lot(Procurement $procurement, int $stageId, ?int $remarksId, ?string $notes): void
     {
-        DB::transaction(fn () => $this->writeLot($procurement->procID, $stageId, $remarksId, $notes));
+        DB::transaction(fn (): array => $this->writeLot($procurement->procID, $stageId, $remarksId, $notes));
     }
 
     /**

@@ -50,7 +50,7 @@ class ManilaPreflightCommand extends Command
         if ($engines === []) {
             $this->components->info('Engines: every table is InnoDB (the shift is transactional).');
         } else {
-            $this->components->error('STOP: non-InnoDB tables cannot be rolled back: '.implode(', ', array_map(fn (object $r): string => "{$r->t} ({$r->e})", $engines)));
+            $this->components->error('STOP: non-InnoDB tables cannot be rolled back: '.implode(', ', array_map(fn (\stdClass $r): string => "{$r->t} ({$r->e})", $engines)));
             $stop = true;
         }
 
@@ -80,7 +80,11 @@ class ManilaPreflightCommand extends Command
                     if ($n === 0) {
                         continue;
                     }
-                    $hours = DB::table($table)->whereNotNull($column)->selectRaw("HOUR(`{$column}`) AS h, COUNT(*) AS n")->groupBy('h')->pluck('n', 'h')->all();
+                    // Hour of day counted here, not in SQL: a column name cannot go into a raw expression safely.
+                    $hours = array_count_values(array_map(
+                        fn (mixed $value): int => (int) substr((string) $value, 11, 2),
+                        DB::table($table)->whereNotNull($column)->pluck($column)->all(),
+                    ));
                     $utc = $manila = 0;
                     foreach ($hours as $h => $c) {
                         $h <= 9 ? $utc += $c : ($h <= 17 ? $manila += $c : null);

@@ -122,7 +122,7 @@ class DmasClient
             fn (string $p): bool => $p !== '',
         ));
 
-        return trim((string) config('dmas.pmu_root'), '/')."/{$year}/{$kind}/".rtrim($name, '. ').".pdf";
+        return trim((string) config('dmas.pmu_root'), '/')."/{$year}/{$kind}/".rtrim($name, '. ').'.pdf';
     }
 
     /** "2026-03-15" (or a longer date-time) as 2026-03-15; null when it isn't a date. */
@@ -138,6 +138,7 @@ class DmasClient
 
         return mb_substr(trim((string) preg_replace('/\s+/', ' ', $clean)), 0, 80);
     }
+
     /** The link users open: {base}/docs/ + each path segment URL-encoded (as v1's links). */
     public function url(string $path): string
     {
@@ -154,16 +155,6 @@ class DmasClient
             'VersionComment' => 'Uploaded from PMISv2',
             'Checkout' => 'false',
         ], withTicket: true);
-    }
-
-    /** @return string the path $levels folders up (1 = the file's folder). */
-    private function parentOf(string $path, int $levels): string
-    {
-        for ($i = 0; $i < $levels; $i++) {
-            $path = dirname($path);
-        }
-
-        return $path === '.' || $path === '\\' ? '/' : str_replace('\\', '/', $path);
     }
 
     /**
@@ -207,7 +198,7 @@ class DmasClient
         $response = $this->request('AuthenticateUser', ['UID' => $user, 'PWD' => $password]);
         $ticket = null;
         foreach ($response->attributes() ?? [] as $name => $value) {
-            if (in_array(strtolower((string) $name), ['ticket', 'authenticationticket'], true)) {
+            if (in_array(strtolower($name), ['ticket', 'authenticationticket'], true)) {
                 $ticket = (string) $value;
             }
         }

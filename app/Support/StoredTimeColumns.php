@@ -70,16 +70,15 @@ final class StoredTimeColumns
      */
     public static function underServerDefaultTimezone(callable $callback): mixed
     {
-        $pdo = DB::connection()->getPdo();
         $current = (string) DB::scalar('SELECT @@session.time_zone');
         $default = (string) DB::scalar('SELECT @@global.time_zone');
 
-        DB::unprepared('SET time_zone = '.$pdo->quote($default));
+        DB::statement('SET time_zone = ?', [$default]);
 
         try {
             return $callback();
         } finally {
-            DB::unprepared('SET time_zone = '.$pdo->quote($current));
+            DB::statement('SET time_zone = ?', [$current]);
         }
     }
 

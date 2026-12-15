@@ -19,12 +19,12 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    private const MARKER = 'manila_time_migration';
+    private const string MARKER = 'manila_time_migration';
 
-    private const HOURS = 8;
+    private const int HOURS = 8;
 
     /** Columns left alone: filled by MySQL itself (CURRENT_TIMESTAMP default), not by the app. */
-    private const SKIP = ['failed_jobs.failed_at'];
+    private const array SKIP = ['failed_jobs.failed_at'];
 
     public function up(): void
     {
@@ -67,7 +67,7 @@ return new class extends Migration
 
             DB::table(self::MARKER)->insert([
                 'hours' => self::HOURS,
-                'columns' => array_sum(array_map('count', $byTable)),
+                'columns' => array_sum(array_map(count(...), $byTable)),
                 'shifted_at' => now(),
             ]);
         });
@@ -140,13 +140,12 @@ return new class extends Migration
      */
     private function assertServerRanOnManilaTime(): void
     {
-        $pdo = DB::connection()->getPdo();
         $current = (string) DB::scalar('SELECT @@session.time_zone');
         $default = (string) DB::scalar('SELECT @@global.time_zone');
 
-        DB::unprepared('SET time_zone = '.$pdo->quote($default));
+        DB::statement('SET time_zone = ?', [$default]);
         $minutes = (int) DB::scalar('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW())');
-        DB::unprepared('SET time_zone = '.$pdo->quote($current));
+        DB::statement('SET time_zone = ?', [$current]);
 
         if ($minutes !== self::HOURS * 60) {
             throw new RuntimeException(

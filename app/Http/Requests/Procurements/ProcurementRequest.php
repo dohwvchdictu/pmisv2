@@ -177,7 +177,7 @@ class ProcurementRequest extends FormRequest
             }
 
             $perLotToItem = $original === 'perLot' && $requested === 'perItem';
-            if (! $perLotToItem || ! ($procurement->canConvertToPerItem() || $procurement->canConvertWithReset())) {
+            if (! $perLotToItem || ! $procurement->canConvertToPerItem() && ! $procurement->canConvertWithReset()) {
                 $validator->errors()->add('procurement_type', self::TYPE_LOCKED);
 
                 return;

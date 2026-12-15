@@ -3,10 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Support\StoredTimeColumns;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -54,13 +55,17 @@ class ManilaVerifyCommand extends Command
                     $now = $new?->{$column};
                     if ($value === null) {
                         $nulls++;
-                        $now === null || $this->problem($bad, "{$table}.{$column} (pk {$old[$sample['pk']]}) was NULL, now {$now}");
+                        if ($now !== null) {
+                            $this->problem($bad, "{$table}.{$column} (pk {$old[$sample['pk']]}) was NULL, now {$now}");
+                        }
 
                         continue;
                     }
                     $checked++;
-                    $expected = Carbon::parse($value)->addHours(StoredTimeColumns::SHIFT_HOURS)->format('Y-m-d H:i:s');
-                    $now === $expected || $this->problem($bad, "{$table}.{$column} (pk {$old[$sample['pk']]}): was {$value}, now ".($now ?? 'missing').", expected {$expected}");
+                    $expected = Date::parse($value)->addHours(StoredTimeColumns::SHIFT_HOURS)->format('Y-m-d H:i:s');
+                    if ($now !== $expected) {
+                        $this->problem($bad, "{$table}.{$column} (pk {$old[$sample['pk']]}): was {$value}, now ".($now ?? 'missing').", expected {$expected}");
+                    }
                 }
             }
         }
@@ -76,7 +81,9 @@ class ManilaVerifyCommand extends Command
                 continue;
             }
             $now = DB::table($table)->count();
-            $now === $count || $this->problem($diff, "{$table}: {$count} rows before, {$now} now");
+            if ($now !== $count) {
+                $this->problem($diff, "{$table}: {$count} rows before, {$now} now");
+            }
         }
         $diff === 0 ? $this->components->info('Row counts: unchanged in every table.') : $this->components->error("Row counts: {$diff} table(s) differ.");
         $failed += $diff > 0 ? 1 : 0;
@@ -108,8 +115,8 @@ class ManilaVerifyCommand extends Command
 
     private function canary(string $manilaTime): int
     {
-        $at = Carbon::parse($manilaTime);
-        $count = fn (Carbon $from, Carbon $to): int => DB::table('audits')->whereBetween('created_at', [$from->copy()->subMinutes(3)->format('Y-m-d H:i:s'), $to->copy()->addMinutes(3)->format('Y-m-d H:i:s')])->count();
+        $at = Date::parse($manilaTime);
+        $count = fn (CarbonInterface $from, CarbonInterface $to): int => DB::table('audits')->whereBetween('created_at', [$from->copy()->subMinutes(3)->format('Y-m-d H:i:s'), $to->copy()->addMinutes(3)->format('Y-m-d H:i:s')])->count();
 
         $here = $count($at, $at);
         $early = $count($at->copy()->subHours(8), $at->copy()->subHours(8));

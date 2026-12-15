@@ -92,9 +92,17 @@ class ManilaTimeMigrationTest extends TestCase
 
     public function test_dates_serialise_with_the_manila_offset_so_the_day_survives(): void
     {
-        $pmu = Pmu::query()->create(['notice_of_award_number' => 'NOA-M', 'date_forwarded' => '2026-12-07 00:30:00', 'date_received' => '2026-12-07 00:30:00']);
+        // Independent of the environment's APP_TIMEZONE (CI used to set UTC): this test is about Manila.
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('Asia/Manila');
 
-        $json = $pmu->fresh()->toArray();
+        try {
+            $pmu = Pmu::query()->create(['notice_of_award_number' => 'NOA-M', 'date_forwarded' => '2026-12-07 00:30:00', 'date_received' => '2026-12-07 00:30:00']);
+
+            $json = $pmu->fresh()->toArray();
+        } finally {
+            date_default_timezone_set($previous);
+        }
 
         // Not "2026-12-06T16:30:00Z": the front end slices the first 10 characters.
         $this->assertSame('2026-12-07T00:30:00+08:00', $json['date_received']);
