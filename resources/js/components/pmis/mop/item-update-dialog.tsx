@@ -57,6 +57,7 @@ import {
     hasSchedule,
     hasValue,
     isBidding,
+    isDirectContracting,
     isSvp,
     itemPostEligible,
     postRequiredFields,
@@ -211,19 +212,27 @@ export function ItemSearch({
 const BULK_BIDDING = FIELDS.filter((f) => f.show !== 'svp').map((f) => f.key);
 
 /** The SVP fields it edits; PhilGEPS and Ads/Post IB from ₱200,000. */
-const bulkSvp = (abc: number | null): ScheduleField[] => [
-    'rfq_no',
-    'canvass_date',
-    'date_returned_of_canvass',
-    'abstract_of_canvass_date',
-    'resolution_number_mop',
-    ...((abc ?? 0) >= ABC_THRESHOLD
-        ? (['philgeps_posting_ref_no', 'ads_post_ib'] as ScheduleField[])
-        : []),
-];
+const bulkSvp = (mode: number | null, abc: number | null): ScheduleField[] =>
+    isDirectContracting(mode)
+        ? [
+              'rfq_no',
+              'canvass_date',
+              'date_returned_of_canvass',
+              'abstract_of_canvass_date',
+          ]
+        : [
+              'rfq_no',
+              'canvass_date',
+              'date_returned_of_canvass',
+              'abstract_of_canvass_date',
+              'resolution_number_mop',
+              ...((abc ?? 0) >= ABC_THRESHOLD
+                  ? (['philgeps_posting_ref_no', 'ads_post_ib'] as ScheduleField[])
+                  : []),
+          ];
 
 const bulkFields = (mode: number | null, abc: number | null): ScheduleField[] =>
-    isBidding(mode) ? BULK_BIDDING : isSvp(mode) ? bulkSvp(abc) : [];
+    isBidding(mode) ? BULK_BIDDING : isSvp(mode) ? bulkSvp(mode, abc) : [];
 
 type Bulk = {
     /** The items the dialog edits: the selection, or one card's Edit. */
@@ -397,7 +406,7 @@ export function ItemUpdateDialog({
             const fields = isBidding(used[0])
                 ? BULK_BIDDING
                 : isSvp(used[0])
-                  ? bulkSvp(0)
+                  ? bulkSvp(used[0] ?? null, 0)
                   : [];
             const signatures = new Set(
                 selectedRows.map((r) =>

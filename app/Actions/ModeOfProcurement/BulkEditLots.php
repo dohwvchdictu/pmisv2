@@ -50,7 +50,7 @@ final readonly class BulkEditLots
             throw ValidationException::withMessages(['bulk_selection' => implode(' ', $errors)]);
         }
 
-        if ($commonMode !== null && MopRules::isSvp($commonMode)) {
+        if ($commonMode !== null && MopRules::isSvp($commonMode) && ! MopRules::isDirectContracting($commonMode)) {
             [$below, $above] = $this->sides($groups);
             if ($below !== [] && $above !== []) {
                 $list = fn (array $prs): string => implode(', ', array_slice($prs, 0, 5)).(count($prs) > 5 ? '...' : '');
@@ -76,7 +76,7 @@ final readonly class BulkEditLots
 
         $modeId = MopRules::hasValue($data['mode_of_procurement_id'] ?? null) ? (int) $data['mode_of_procurement_id'] : null;
 
-        if ($modeId !== null && MopRules::isSvp($modeId)) {
+        if ($modeId !== null && MopRules::isSvp($modeId) && ! MopRules::isDirectContracting($modeId)) {
             [$below, $above] = $this->sides($groups);
             if ($below !== [] && $above !== []) {
                 throw ValidationException::withMessages(['bulk_abc' => 'PRs have mixed ABC threshold categories. Below ₱200K: '.implode(', ', $below).'; ₱200K and above: '.implode(', ', $above).'. For SVP and Other modes, all PRs must be in the same threshold category.']);
@@ -185,7 +185,7 @@ final readonly class BulkEditLots
         }
 
         $common = count($modes) === 1 ? array_key_first($modes) : null;
-        if ($common !== null && MopRules::isSvp($common)) {
+        if ($common !== null && MopRules::isSvp($common) && ! MopRules::isDirectContracting($common)) {
             [$below, $above] = $this->sides($groups);
             if ($below !== [] && $above !== []) {
                 $errors[] = 'Mixed amount thresholds: Below ₱200,000: '.implode(', ', $below).'; ₱200,000 and above: '.implode(', ', $above).'. Bulk edit requires all PRs to have the same amount threshold for SVP modes.';
@@ -359,7 +359,7 @@ final readonly class BulkEditLots
             }
         }
 
-        if (MopRules::isSvp($modeId) && array_any($groups, fn (array $group): bool => (float) ($group['abc'] ?? 0) >= MopRules::ABC_THRESHOLD)) {
+        if (MopRules::isSvp($modeId) && ! MopRules::isDirectContracting($modeId) && array_any($groups, fn (array $group): bool => (float) ($group['abc'] ?? 0) >= MopRules::ABC_THRESHOLD)) {
             $hasPhilgeps = MopRules::hasValue($data['philgeps_posting_ref_no'] ?? null);
             $hasAds = MopRules::hasValue($data['ads_post_ib'] ?? null);
 

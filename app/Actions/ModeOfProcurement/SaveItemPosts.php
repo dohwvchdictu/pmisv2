@@ -190,7 +190,7 @@ final readonly class SaveItemPosts
         foreach ($current as $id => $row) {
             $modeId = (int) MopRules::modeId($row);
             $amount = MopRules::isBidding($modeId) ? (float) $items[$id]['amount'] : $abc;
-            if ($amount < MopRules::ABC_THRESHOLD || (! empty($row['philgeps_posting_ref_no']) && ! empty($row['ads_post_ib']))) {
+            if (MopRules::isDirectContracting($modeId) || $amount < MopRules::ABC_THRESHOLD || (! empty($row['philgeps_posting_ref_no']) && ! empty($row['ads_post_ib']))) {
                 continue;
             }
             $errors[] = sprintf(

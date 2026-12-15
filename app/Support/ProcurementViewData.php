@@ -265,7 +265,7 @@ final class ProcurementViewData
 
         $rows = [];
         foreach ($lots as $lot) {
-            if ($lot->uid === 'MOP-1-1') {
+            if ($lot->uid === 'MOP-1-1' && (int) $lot->mode_of_procurement_id === 1) {
                 continue;
             }
 
@@ -319,7 +319,7 @@ final class ProcurementViewData
             $added = false;
             foreach ($mops->get($item->prItemID, collect()) as $mop) {
                 /** @var MopItem $mop */
-                if ($mop->uid === 'MOP-1-1') {
+                if ($mop->uid === 'MOP-1-1' && (int) $mop->mode_of_procurement_id === 1) {
                     continue;
                 }
 

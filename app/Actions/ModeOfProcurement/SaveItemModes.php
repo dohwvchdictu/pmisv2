@@ -132,7 +132,7 @@ final readonly class SaveItemModes
         $label = sprintf('Item %s (%s)', $meta['item_no'] ?? '', mb_strlen($description) > 50 ? mb_substr($description, 0, 50).'...' : $description);
 
         $svpFields = ['rfq_no', 'canvass_date', 'date_returned_of_canvass', 'abstract_of_canvass_date'];
-        if (MopRules::isSvp($modeId) && $abc >= MopRules::ABC_THRESHOLD) {
+        if (MopRules::isSvp($modeId) && ! MopRules::isDirectContracting($modeId) && $abc >= MopRules::ABC_THRESHOLD) {
             $svpFields = [...$svpFields, 'philgeps_posting_ref_no', 'ads_post_ib'];
         }
         $hasBidding = MopRules::hasAny($row, MopRules::ITEM_BIDDING_FIELDS);

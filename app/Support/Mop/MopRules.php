@@ -89,6 +89,14 @@ final class MopRules
         return $modeId !== null && in_array($modeId, self::BIDDING, true);
     }
 
+    /** Direct Contracting (mode 7): no PhilGEPS Ref #, Ads/Post IB or Resolution # (MOP). */
+    public const int DIRECT_CONTRACTING = 7;
+
+    public static function isDirectContracting(?int $modeId): bool
+    {
+        return $modeId === self::DIRECT_CONTRACTING;
+    }
+
     public static function isSvp(?int $modeId): bool
     {
         return $modeId !== null && $modeId >= self::SVP_FROM && $modeId <= self::SVP_TO;
@@ -146,8 +154,8 @@ final class MopRules
             }
 
             if (self::isSvp($modeId)
-                && self::allFilled($row, ['resolution_number_mop', 'rfq_no', 'canvass_date', 'date_returned_of_canvass', 'abstract_of_canvass_date'])
-                && ((float) ($abc ?? 0) < self::ABC_THRESHOLD || self::allFilled($row, ['philgeps_posting_ref_no', 'ads_post_ib']))) {
+                && self::allFilled($row, self::svpCompleteFields($modeId))
+                && (self::isDirectContracting($modeId) || (float) ($abc ?? 0) < self::ABC_THRESHOLD || self::allFilled($row, ['philgeps_posting_ref_no', 'ads_post_ib']))) {
                 return true;
             }
         }
@@ -167,7 +175,19 @@ final class MopRules
         $modeId = self::modeId($row);
 
         return (self::isBidding($modeId) && ($row['bidding_result'] ?? null) === 'SUCCESSFUL')
-            || (self::isSvp($modeId) && self::allFilled($row, self::SVP_COMPLETE_FIELDS));
+            || (self::isSvp($modeId) && self::allFilled($row, self::svpCompleteFields($modeId)));
+    }
+
+    /**
+     * The fields that complete an SVP row; Direct Contracting has no Resolution # (MOP).
+     *
+     * @return list<string>
+     */
+    public static function svpCompleteFields(?int $modeId): array
+    {
+        return self::isDirectContracting($modeId)
+            ? array_values(array_diff(self::SVP_COMPLETE_FIELDS, ['resolution_number_mop']))
+            : self::SVP_COMPLETE_FIELDS;
     }
 
     /**

@@ -1018,12 +1018,10 @@ function ModeDetails({ row }: { row: ModeRow }) {
 }
 
 function ModeHeader({
-    order,
     name,
     result,
     children,
 }: {
-    order: number | null;
     name: string | null;
     result: string | null;
     children?: ReactNode;
@@ -1031,9 +1029,6 @@ function ModeHeader({
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-                <span className="flex size-8 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                    {order}
-                </span>
                 <h3 className="text-sm font-semibold text-foreground">
                     {name ?? 'N/A'}
                 </h3>
@@ -1048,46 +1043,121 @@ function ModeHeader({
     );
 }
 
+/** The amber icon-only History button, with the count of earlier modes. */
 function HistoryToggle({
-    open,
-    onToggle,
+    count,
+    onClick,
 }: {
-    open: boolean;
-    onToggle: () => void;
+    count: number;
+    onClick: () => void;
 }) {
+    const title = `History (${count} earlier mode${count === 1 ? '' : 's'})`;
+
     return (
         <Button
+            type="button"
             variant="outline"
-            size="sm"
-            onClick={onToggle}
-            title={open ? 'Hide History' : 'Show History'}
+            size="icon"
+            onClick={onClick}
+            title={title}
+            aria-label={title}
+            className="relative size-8 shrink-0 border-amber-300 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300"
         >
             <History />
-            {open ? 'Hide History' : 'Show History'}
+            <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 font-semibold text-white tabular-nums">
+                {count}
+            </span>
         </Button>
     );
 }
 
-function ModeHistory({ rows }: { rows: ModeRow[] }) {
+function ModeHistoryItem({ row }: { row: ModeRow }) {
+    const [open, setOpen] = useState(false);
+    const expandable = row.mode_of_procurement_id !== 1;
+
     return (
-        <div className="space-y-3 border-t border-border pt-4">
-            <h4 className="text-sm font-semibold text-foreground/80">
-                Mode History
-            </h4>
-            {rows.map((row) => (
-                <div
-                    key={row.uid ?? row.mode_order}
-                    className="space-y-3 rounded-lg border border-border bg-muted/40 p-4"
+        <li className="relative">
+            <span className="absolute top-4 -left-[1.62rem] size-3 rounded-full border-2 border-amber-400 bg-background" />
+            <div className="overflow-hidden rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/10">
+                <button
+                    type="button"
+                    disabled={!expandable}
+                    onClick={() => setOpen((o) => !o)}
+                    aria-expanded={expandable ? open : undefined}
+                    className="flex w-full min-w-0 items-center gap-2 px-3 py-2.5 text-left disabled:cursor-default"
                 >
-                    <ModeHeader
-                        order={row.mode_order}
-                        name={row.mode}
-                        result={row.bidding_result ?? null}
-                    />
-                    <ModeDetails row={row} />
+                    {expandable &&
+                        (open ? (
+                            <ChevronDown className="size-4 shrink-0" />
+                        ) : (
+                            <ChevronRight className="size-4 shrink-0" />
+                        ))}
+                    <span className="truncate text-sm font-medium">
+                        {row.mode ?? 'Unknown Mode'}
+                    </span>
+                    {row.bidding_number && (
+                        <span className="text-xs text-muted-foreground">
+                            Bidding #{row.bidding_number}
+                        </span>
+                    )}
+                    {row.bidding_result && (
+                        <span
+                            className={cn(
+                                'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                row.bidding_result === 'SUCCESSFUL'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : 'bg-red-100 text-red-700',
+                            )}
+                        >
+                            {row.bidding_result}
+                        </span>
+                    )}
+                </button>
+                {open && expandable && (
+                    <div className="border-t border-amber-200 bg-card p-4 dark:border-amber-800">
+                        <ModeDetails row={row} />
+                    </div>
+                )}
+            </div>
+        </li>
+    );
+}
+
+/** Earlier modes (newest first) in a modal, as in the Mode of Procurement module. */
+function ModeHistoryDialog({
+    title,
+    description,
+    rows,
+    onClose,
+}: {
+    title: string;
+    description: string;
+    rows: ModeRow[];
+    onClose: () => void;
+}) {
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-amber-400 p-0 sm:max-w-3xl">
+                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-6 py-4 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
+                    <DialogTitle className="text-amber-900 dark:text-amber-200">
+                        {title}
+                    </DialogTitle>
+                    <DialogDescription className="truncate">
+                        {description}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+                    <ol className="relative ml-2 space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
+                        {rows.map((row) => (
+                            <ModeHistoryItem
+                                key={row.uid ?? row.mode_order}
+                                row={row}
+                            />
+                        ))}
+                    </ol>
                 </div>
-            ))}
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -1102,19 +1172,25 @@ function LotModes({ p }: { p: ViewData }) {
     return (
         <Card className="space-y-5">
             <ModeHeader
-                order={current.mode_order}
                 name={current.mode}
                 result={current.bidding_result ?? null}
             >
                 {older.length > 0 && (
                     <HistoryToggle
-                        open={open}
-                        onToggle={() => setOpen(!open)}
+                        count={older.length}
+                        onClick={() => setOpen(true)}
                     />
                 )}
             </ModeHeader>
             <ModeDetails row={current} />
-            {open && older.length > 0 && <ModeHistory rows={older} />}
+            {open && older.length > 0 && (
+                <ModeHistoryDialog
+                    title="Mode of Procurement History"
+                    description={`PR Number: ${p.pr_number ?? 'N/A'}`}
+                    rows={older}
+                    onClose={() => setOpen(false)}
+                />
+            )}
         </Card>
     );
 }
@@ -1192,11 +1268,11 @@ function ItemModes({ p }: { p: ViewData }) {
                             </div>
                             {older.length > 0 && (
                                 <HistoryToggle
-                                    open={isOpen}
-                                    onToggle={() =>
+                                    count={older.length}
+                                    onClick={() =>
                                         setOpen((o) => ({
                                             ...o,
-                                            [current.prItemID]: !isOpen,
+                                            [current.prItemID]: true,
                                         }))
                                     }
                                 />
@@ -1204,7 +1280,17 @@ function ItemModes({ p }: { p: ViewData }) {
                         </div>
                         <ModeDetails row={current} />
                         {isOpen && older.length > 0 && (
-                            <ModeHistory rows={older} />
+                            <ModeHistoryDialog
+                                title="Mode of Procurement History"
+                                description={`Item ${current.item_no ?? ''}: ${current.description ?? ''}`}
+                                rows={older}
+                                onClose={() =>
+                                    setOpen((o) => ({
+                                        ...o,
+                                        [current.prItemID]: false,
+                                    }))
+                                }
+                            />
                         )}
                     </Card>
                 );

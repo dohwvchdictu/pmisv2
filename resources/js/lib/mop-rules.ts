@@ -45,6 +45,18 @@ export const isBidding = (mode: number | null | undefined) =>
 export const isSvp = (mode: number | null | undefined) =>
     mode !== null && mode !== undefined && mode >= 7 && mode <= 24;
 
+/** Direct Contracting (mode 7) has no PhilGEPS Ref #, Ads/Post IB or Resolution # (MOP). */
+export const DIRECT_CONTRACTING = 7;
+
+export const isDirectContracting = (mode: number | null | undefined) =>
+    mode === DIRECT_CONTRACTING;
+
+export const NO_POSTING_FIELDS: ScheduleField[] = [
+    'philgeps_posting_ref_no',
+    'ads_post_ib',
+    'resolution_number_mop',
+];
+
 export const hasValue = (value: string | number | null | undefined) =>
     value !== null && value !== undefined && String(value).trim() !== '';
 
@@ -103,6 +115,9 @@ export function postRequiredFields(
     if (isBidding(mode)) {
         return BID_POST_REQUIRED;
     }
+    if (isDirectContracting(mode)) {
+        return SVP_POST_REQUIRED.filter((f) => !NO_POSTING_FIELDS.includes(f));
+    }
     if (isSvp(mode)) {
         return (abc ?? 0) < ABC_THRESHOLD
             ? SVP_POST_REQUIRED
@@ -158,7 +173,10 @@ export function abcThresholdError(
         return null;
     }
     const mode = current.mode_of_procurement_id;
-    if ((isBidding(mode) || isSvp(mode)) && (abc ?? 0) >= ABC_THRESHOLD) {
+    if (
+        (isBidding(mode) || (isSvp(mode) && !isDirectContracting(mode))) &&
+        (abc ?? 0) >= ABC_THRESHOLD
+    ) {
         if (!hasValue(current.philgeps_posting_ref_no)) {
             return `PR ${prNumber}: PhilGEPS Posting Ref # is required when ABC is ₱200,000.00 or more.`;
         }
@@ -181,7 +199,9 @@ export function itemPostEligible(row: MopRow): boolean {
         (isBidding(mode) && row.bidding_result === 'SUCCESSFUL') ||
         (isSvp(mode) &&
             allFilled(row, [
-                'resolution_number_mop',
+                ...(isDirectContracting(mode)
+                    ? []
+                    : (['resolution_number_mop'] as ScheduleField[])),
                 'rfq_no',
                 'canvass_date',
                 'date_returned_of_canvass',

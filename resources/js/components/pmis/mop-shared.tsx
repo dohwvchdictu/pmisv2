@@ -18,7 +18,12 @@ import {
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import type { ScheduleField } from '@/lib/mop-rules';
-import { isBidding, isSvp } from '@/lib/mop-rules';
+import {
+    isBidding,
+    isDirectContracting,
+    isSvp,
+    NO_POSTING_FIELDS,
+} from '@/lib/mop-rules';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 
@@ -185,7 +190,9 @@ export const fieldShown = (
     mode: number | null,
     abc: number | null,
 ) =>
-    isBidding(mode)
+    isDirectContracting(mode) && NO_POSTING_FIELDS.includes(field.key)
+        ? false
+        : isBidding(mode)
         ? field.show !== 'svp'
         : isSvp(mode)
           ? field.show === 'svp' ||

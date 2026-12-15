@@ -194,7 +194,7 @@ final readonly class SaveLotModes
             if (MopRules::isSvp($modeId)) {
                 $existing = PrSvp::query()->where('ref_id', $procID)->where('mop_uid', $uid)->exists();
                 $fields = ['rfq_no', 'canvass_date', 'date_returned_of_canvass', 'abstract_of_canvass_date'];
-                if ((float) ($abc ?? 0) >= MopRules::ABC_THRESHOLD) {
+                if ((float) ($abc ?? 0) >= MopRules::ABC_THRESHOLD && ! MopRules::isDirectContracting($modeId)) {
                     $fields = [...$fields, 'philgeps_posting_ref_no', 'ads_post_ib'];
                 }
                 if ($existing && ! MopRules::hasAny($row, $fields)) {

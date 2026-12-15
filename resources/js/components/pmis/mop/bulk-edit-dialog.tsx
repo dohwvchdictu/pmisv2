@@ -48,6 +48,7 @@ import {
     canAddItemMode,
     hasValue,
     itemHasSchedule,
+    isDirectContracting,
     isSvp,
     postAvailable,
     postRequiredFields,
@@ -178,6 +179,7 @@ function bulkErrors(
         }
         if (
             isSvp(used[0]) &&
+            !isDirectContracting(used[0]) &&
             new Set(picked.map((g) => (g.abc ?? 0) >= ABC_THRESHOLD)).size > 1
         ) {
             errors.push(
