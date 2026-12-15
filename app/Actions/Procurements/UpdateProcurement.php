@@ -4,6 +4,9 @@ namespace App\Actions\Procurements;
 
 use App\Models\Procurement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
+use OwenIt\Auditing\Events\AuditCustom;
 
 /**
  * v1 ProcurementEditPage::confirmSave().
@@ -13,8 +16,10 @@ use Illuminate\Support\Facades\DB;
  *   - Per Item: items are renumbered 1..n in form order; each is matched by
  *     its prItemID (new ones get "{procID}-{item_no}"), new rows get the
  *     default Mode (1) and Stage (1), and items no longer in the form are
- *     deleted. This is also how a Per Lot PR is converted to Per Item; its
- *     lot rows (mop_lot, pr_lot_prstage, pr_lot_remark) stay as history.
+ *     deleted. This is also how a Per Lot PR is converted to Per Item. An
+ *     untouched PR keeps its lot rows (mop_lot, pr_lot_prstage, pr_lot_remark) as
+ *     history; one with Mode of Procurement data has them cleared first
+ *     (DeleteLotMopData), so it restarts as a fresh Per Item PR.
  *
  * v1 wrote these rows one by one; v2 writes them in one transaction.
  */
@@ -33,6 +38,20 @@ final class UpdateProcurement
             }
 
             $procID = $procurement->procID;
+
+            // Re-check under a row lock: the MOP page may have saved since the form was validated.
+            $stored = Procurement::query()->whereKey($procID)->lockForUpdate()->firstOrFail();
+            if ($stored->procurement_type === 'perLot' && $attributes['procurement_type'] === 'perItem') {
+                if (! $stored->canConvertToPerItem()) {
+                    if (! $stored->canConvertWithReset()) {
+                        throw ValidationException::withMessages(['procurement_type' => Procurement::TYPE_LOCKED]);
+                    }
+
+                    $deleted = resolve(DeleteLotMopData::class)->handle($stored);
+                    $this->auditReset($stored, $deleted);
+                }
+            }
+
             $procurement->update($attributes);
 
             if ($attributes['procurement_type'] === 'perItem') {
@@ -71,5 +90,24 @@ final class UpdateProcurement
 
             return $procurement;
         });
+    }
+
+    /**
+     * Query deletes aren't audited by themselves, so the reset gets its own audit row
+     * on the PR: what was removed, per table.
+     *
+     * @param  array<string, int>  $deleted
+     */
+    private function auditReset(Procurement $procurement, array $deleted): void
+    {
+        $procurement->auditEvent = 'mop_reset';
+        $procurement->isCustomEvent = true;
+        $procurement->auditCustomOld = ['deleted_rows' => array_filter($deleted)];
+        $procurement->auditCustomNew = ['procurement_type' => 'perItem'];
+
+        Event::dispatch(new AuditCustom($procurement));
+
+        $procurement->isCustomEvent = false;
+        $procurement->auditCustomOld = $procurement->auditCustomNew = null;
     }
 }

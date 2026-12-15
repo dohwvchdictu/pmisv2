@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Procurements;
 
+use App\Actions\Auth\ConfirmPassword;
 use App\Models\Procurement;
+use App\Models\User;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +19,7 @@ use Illuminate\Validation\Rule;
  */
 class ProcurementRequest extends FormRequest
 {
-    public const string TYPE_LOCKED = 'Procurement Type can only be changed from Per Lot to Per Item, and only while the PR is still at Stage 1 with no Mode of Procurement set.';
+    public const string TYPE_LOCKED = Procurement::TYPE_LOCKED;
 
     public function authorize(): bool
     {
@@ -99,6 +101,9 @@ class ProcurementRequest extends FormRequest
             // Fields v1 saved without rules (typed here so validated() carries them).
             'items' => ['array'],
             'items.*.prItemID' => ['nullable', 'string'],
+            // Per Lot -> Per Item on a PR with MOP data: checked in after(), never saved.
+            'confirm_conversion' => ['nullable', 'boolean'],
+            'current_password' => ['nullable', 'string'],
             'approved_ppmp' => ['boolean'],
             'app_updated' => ['boolean'],
             'early_procurement' => ['boolean'],
@@ -167,9 +172,35 @@ class ProcurementRequest extends FormRequest
             $requested = $this->input('procurement_type');
             $original = $procurement->procurement_type;
 
-            if ($requested !== $original
-                && ! ($original === 'perLot' && $requested === 'perItem' && $procurement->canConvertToPerItem())) {
+            if ($requested === $original) {
+                return;
+            }
+
+            $perLotToItem = $original === 'perLot' && $requested === 'perItem';
+            if (! $perLotToItem || ! ($procurement->canConvertToPerItem() || $procurement->canConvertWithReset())) {
                 $validator->errors()->add('procurement_type', self::TYPE_LOCKED);
+
+                return;
+            }
+
+            // Discarding the lot's MOP data needs the user's confirmation and password on the
+            // final save (the "Save" review step only validates). The password goes last, so
+            // the HRIS call is made only once everything else is valid.
+            if ($procurement->conversionNeedsConfirm() && ! $this->boolean('review') && $validator->errors()->isEmpty()) {
+                if (! $this->boolean('confirm_conversion')) {
+                    $validator->errors()->add('confirm_conversion', 'Please confirm that the Mode of Procurement data will be deleted.');
+
+                    return;
+                }
+
+                $user = $this->user();
+                $error = $user instanceof User
+                    ? resolve(ConfirmPassword::class)->handle($user, $this->string('current_password')->toString())
+                    : 'You must be signed in.';
+
+                if ($error !== null) {
+                    $validator->errors()->add('current_password', $error);
+                }
             }
         }];
     }

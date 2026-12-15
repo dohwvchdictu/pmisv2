@@ -241,7 +241,10 @@ class ProcurementController extends Controller
                 'items' => $items,
             ],
             'options' => $this->formOptions(),
-            'canConvertType' => $procurement->canConvertToPerItem(),
+            // Silent when untouched; otherwise convertible only by deleting the lot's MOP data.
+            'canConvertType' => $procurement->canConvertToPerItem() || $procurement->canConvertWithReset(),
+            'conversionNeedsConfirm' => $procurement->conversionNeedsConfirm(),
+            'lotMopSummary' => $procurement->conversionNeedsConfirm() ? $procurement->lotMopSummary() : [],
             'approvedPrUrl' => $procurement->bacApprovedPr?->filepath ?: null,
             'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
         ];

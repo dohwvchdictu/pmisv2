@@ -13,6 +13,8 @@ import {
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
+import type { LotMopSummary } from '@/components/pmis/procurement/convert-per-item-dialog';
+import { ConvertPerItemDialog } from '@/components/pmis/procurement/convert-per-item-dialog';
 import { FieldLabel } from '@/components/pmis/forms/field-label';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import {
@@ -93,6 +95,10 @@ export type ProcurementFormData = {
         fund_sources: Option[];
     };
     canConvertType: boolean;
+    /** Per Lot -> Per Item is allowed, but deletes the PR's Mode of Procurement data. */
+    conversionNeedsConfirm?: boolean;
+    /** What that conversion deletes (rows per kind). */
+    lotMopSummary?: LotMopSummary[];
     /** The PR's BAC Approved PR link, if it has one. */
     approvedPrUrl: string | null;
     /** Largest PDF DMAS accepts, in MB. */
@@ -159,6 +165,8 @@ export function ProcurementFormBody({
         procurement,
         options,
         canConvertType,
+        conversionNeedsConfirm = false,
+        lotMopSummary = [],
         approvedPrUrl,
         maxUploadMb,
     },
@@ -177,6 +185,7 @@ export function ProcurementFormBody({
     const { data, setData, errors } = form;
     const [reviewing, setReviewing] = useState(false);
     const [confirmingClose, setConfirmingClose] = useState(false);
+    const [confirmingConvert, setConfirmingConvert] = useState(false);
 
     // On the page, the review replaces the form: show it from the top.
     useEffect(() => {
@@ -256,7 +265,13 @@ export function ProcurementFormBody({
             ),
         );
 
-    const submit = (review: boolean) => {
+    // Deleting the lot's MOP data: the final save asks for a password first.
+    const deletesMopData = converting && conversionNeedsConfirm;
+
+    const submit = (
+        review: boolean,
+        extra: Record<string, unknown> = {},
+    ) => {
         // A PDF makes the request multipart, which PHP only reads on POST: Edit then posts
         // with _method=put. Without one it is the same JSON request as before.
         const hasFile = data.document !== null;
@@ -266,12 +281,19 @@ export function ProcurementFormBody({
             abc,
             ...(review ? { review: true } : {}),
             ...(isEdit && hasFile ? { _method: 'put' } : {}),
+            ...extra,
         }));
 
         const options = {
             preserveScroll: true,
             preserveState: true,
             onError: (errs: Record<string, string>) => {
+                // Password / confirmation problems show in the dialog, which stays open.
+                if ('current_password' in errs || 'confirm_conversion' in errs) {
+                    return;
+                }
+
+                setConfirmingConvert(false);
                 setReviewing(false);
                 // v1 showed every message in one error toast.
                 showAlert({
@@ -372,8 +394,15 @@ export function ProcurementFormBody({
                         )}
                         {isEdit && !canConvertType && (
                             <span className="text-xs text-muted-foreground">
-                                Type is locked once the PR advances past Stage 1
-                                or a Mode of Procurement is set.
+                                Type is locked: this PR has been forwarded from
+                                the Mode of Procurement stage or has a purchase
+                                order.
+                            </span>
+                        )}
+                        {isEdit && canConvertType && conversionNeedsConfirm && (
+                            <span className="text-xs text-amber-700 dark:text-amber-400">
+                                This PR already has Mode of Procurement data.
+                                Switching to Per Item deletes it.
                             </span>
                         )}
                         {errors.procurement_type && (
@@ -807,7 +836,9 @@ export function ProcurementFormBody({
             </Button>
             <Button
                 type="button"
-                onClick={() => submit(false)}
+                onClick={() =>
+                    deletesMopData ? setConfirmingConvert(true) : submit(false)
+                }
                 disabled={form.processing}
                 className="bg-emerald-600 text-white hover:bg-emerald-700"
             >
@@ -837,6 +868,27 @@ export function ProcurementFormBody({
                 {form.processing ? 'Checking…' : 'Save'}
             </Button>
         </>
+    );
+
+    // Not form fields (sent only with the conversion), so not in useForm's error type.
+    const extraErrors: Record<string, string | undefined> = errors;
+
+    const convertDialog = deletesMopData && (
+        <ConvertPerItemDialog
+            open={confirmingConvert}
+            summary={lotMopSummary}
+            itemCount={data.items.length}
+            processing={form.processing}
+            error={extraErrors.current_password}
+            confirmError={extraErrors.confirm_conversion}
+            onCancel={() => setConfirmingConvert(false)}
+            onConfirm={(password) =>
+                submit(false, {
+                    confirm_conversion: true,
+                    current_password: password,
+                })
+            }
+        />
     );
 
     const reviewIntro = (
@@ -897,6 +949,7 @@ export function ProcurementFormBody({
                         onKeepEditing={() => setConfirmingClose(false)}
                         onDiscard={() => onCancel?.()}
                     />
+                    {convertDialog}
                 </DialogContent>
             </Dialog>
         );
@@ -923,6 +976,7 @@ export function ProcurementFormBody({
             <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
                 {buttons}
             </div>
+            {convertDialog}
         </>
     );
 }

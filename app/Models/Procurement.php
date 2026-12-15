@@ -51,6 +51,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 #[WithoutIncrementing]
 class Procurement extends Model implements Auditable
 {
+    public const string TYPE_LOCKED = 'Procurement Type can only be changed from Per Lot to Per Item, and not once the PR has been forwarded from the Mode of Procurement stage or has a purchase order.';
+
     /** @use HasFactory<ProcurementFactory> */
     use HasFactory;
 
@@ -397,6 +399,63 @@ class Procurement extends Model implements Auditable
         }
 
         return ! $this->mopLots()->where('mode_of_procurement_id', '!=', 1)->exists();
+    }
+
+    /**
+     * A Per Lot PR that already has Mode of Procurement data may still become Per
+     * Item, but only by discarding that data (DeleteLotMopData) so it restarts as a
+     * fresh Per Item PR. It is refused once the lot moved on: forwarded from the MOP
+     * stage, or purchase-order records exist for it.
+     */
+    public function canConvertWithReset(): bool
+    {
+        if ($this->procurement_type !== 'perLot') {
+            return false;
+        }
+
+        $forwarded = $this->prLotPrstages()
+            ->where('pr_stage_id', 7)
+            ->whereNotNull('actual_date_forwarded')
+            ->exists();
+
+        return ! $forwarded
+            && ! PmuPo::query()->where('ref_id', $this->procID)->exists()
+            && ! SupplyPo::query()->where('ref_id', $this->procID)->exists();
+    }
+
+    /** Convertible, but not silently: lot MOP data exists and would be deleted. */
+    public function conversionNeedsConfirm(): bool
+    {
+        return $this->canConvertWithReset() && ! $this->canConvertToPerItem();
+    }
+
+    /**
+     * What a conversion would delete, for the confirm dialog (rows per kind, zeros omitted).
+     *
+     * @return list<array{label: string, count: int}>
+     */
+    public function lotMopSummary(): array
+    {
+        $id = $this->procID;
+
+        $counts = [
+            'Modes of Procurement' => MopLot::query()->where('procID', $id)->count(),
+            'Bidding schedules' => BidSchedule::query()->where('ref_id', $id)->count(),
+            'NTF schedules' => NtfBidSchedule::query()->where('ref_id', $id)->count(),
+            'SVP / canvass records' => PrSvp::query()->where('ref_id', $id)->count(),
+            'Post-procurement (award) records' => PostProcurement::query()->where('ref_id', $id)->count(),
+            'Stage history' => PrLotPrstage::query()->where('procID', $id)->count(),
+            'Remarks' => PrLotRemark::query()->where('procID', $id)->count(),
+        ];
+
+        $rows = [];
+        foreach ($counts as $label => $count) {
+            if ($count > 0) {
+                $rows[] = ['label' => $label, 'count' => $count];
+            }
+        }
+
+        return $rows;
     }
 
     /**
