@@ -268,10 +268,7 @@ export function ProcurementFormBody({
     // Deleting the lot's MOP data: the final save asks for a password first.
     const deletesMopData = converting && conversionNeedsConfirm;
 
-    const submit = (
-        review: boolean,
-        extra: Record<string, unknown> = {},
-    ) => {
+    const submit = (review: boolean, extra: Record<string, unknown> = {}) => {
         // A PDF makes the request multipart, which PHP only reads on POST: Edit then posts
         // with _method=put. Without one it is the same JSON request as before.
         const hasFile = data.document !== null;
@@ -289,7 +286,10 @@ export function ProcurementFormBody({
             preserveState: true,
             onError: (errs: Record<string, string>) => {
                 // Password / confirmation problems show in the dialog, which stays open.
-                if ('current_password' in errs || 'confirm_conversion' in errs) {
+                if (
+                    'current_password' in errs ||
+                    'confirm_conversion' in errs
+                ) {
                     return;
                 }
 

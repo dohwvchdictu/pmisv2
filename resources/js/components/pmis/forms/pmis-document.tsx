@@ -160,7 +160,7 @@ export function PmisDocument({
                     {file ? (
                         <div className={cn(ROW, 'border-emerald-500')}>
                             <FileText className="size-4 text-emerald-600" />
-                            <span className="break-all font-medium">
+                            <span className="font-medium break-all">
                                 {file.name}
                             </span>
                             <span className="text-muted-foreground">

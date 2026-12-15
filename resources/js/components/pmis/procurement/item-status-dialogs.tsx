@@ -190,10 +190,7 @@ export function BulkReviewDialog({
     onApply: () => void;
 }) {
     return (
-        <Dialog
-            open
-            onOpenChange={(open) => !open && !processing && onBack()}
-        >
+        <Dialog open onOpenChange={(open) => !open && !processing && onBack()}>
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Review bulk edit</DialogTitle>
@@ -213,7 +210,9 @@ export function BulkReviewDialog({
                     <table className="min-w-full divide-y divide-border text-sm">
                         <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
                             <tr>
-                                <th className="w-14 px-3 py-2 text-center">No.</th>
+                                <th className="w-14 px-3 py-2 text-center">
+                                    No.
+                                </th>
                                 <th className="px-3 py-2 text-left">
                                     Description
                                 </th>

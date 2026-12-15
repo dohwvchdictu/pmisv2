@@ -543,7 +543,9 @@ export default function ProcurementsIndex({
                 <DataTable
                     columns={columns}
                     pinnedRows={selected}
-                    rowTone={(r) => (isSelected(r.procID) ? 'selected' : undefined)}
+                    rowTone={(r) =>
+                        isSelected(r.procID) ? 'selected' : undefined
+                    }
                     pinnedLabel={`Selected (${selected.length}): pinned here while you search or filter`}
                     rows={procurements}
                     state={table}
@@ -567,7 +569,11 @@ export default function ProcurementsIndex({
                     // Each pinned cell is 2rem wide + 0.5rem padding each side = 3rem.
                     stickyColumns={
                         canBulk
-                            ? { select: '0', actions: '3rem', pr_number: '6rem' }
+                            ? {
+                                  select: '0',
+                                  actions: '3rem',
+                                  pr_number: '6rem',
+                              }
                             : { actions: '0', pr_number: '3rem' }
                     }
                     renderSubRow={(row) => {
@@ -613,7 +619,10 @@ export default function ProcurementsIndex({
                 {canBulk && selected.length > 0 && (
                     <SelectionBar
                         count={selected.length}
-                        total={selected.reduce((sum, r) => sum + (r.abc ?? 0), 0)}
+                        total={selected.reduce(
+                            (sum, r) => sum + (r.abc ?? 0),
+                            0,
+                        )}
                         onClear={clearSelection}
                         onUpdateStatus={() =>
                             openDialog(

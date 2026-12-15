@@ -227,7 +227,10 @@ const bulkSvp = (mode: number | null, abc: number | null): ScheduleField[] =>
               'abstract_of_canvass_date',
               'resolution_number_mop',
               ...((abc ?? 0) >= ABC_THRESHOLD
-                  ? (['philgeps_posting_ref_no', 'ads_post_ib'] as ScheduleField[])
+                  ? ([
+                        'philgeps_posting_ref_no',
+                        'ads_post_ib',
+                    ] as ScheduleField[])
                   : []),
           ];
 

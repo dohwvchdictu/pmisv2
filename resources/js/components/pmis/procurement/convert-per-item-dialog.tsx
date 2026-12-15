@@ -1,7 +1,7 @@
-import { Check, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Check, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -9,10 +9,10 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 
 export type LotMopSummary = { label: string; count: number };
 
@@ -41,19 +41,19 @@ export function ConvertPerItemDialog({
     onCancel: () => void;
     onConfirm: (password: string) => void;
 }) {
-    const [password, setPassword] = useState("");
+    const [password, setPassword] = useState('');
     const [understood, setUnderstood] = useState(false);
     const field = useRef<HTMLInputElement>(null);
 
     // Start empty every time it opens; never keep a password around.
     useEffect(() => {
         if (open) {
-            setPassword("");
+            setPassword('');
             setUnderstood(false);
         }
     }, [open]);
 
-    const ready = understood && password !== "" && !processing;
+    const ready = understood && password !== '' && !processing;
 
     return (
         <Dialog
@@ -126,7 +126,7 @@ export function ConvertPerItemDialog({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         onKeyDown={(e) => {
-                            if (e.key === "Enter" && ready) {
+                            if (e.key === 'Enter' && ready) {
                                 e.preventDefault();
                                 onConfirm(password);
                             }
@@ -152,7 +152,7 @@ export function ConvertPerItemDialog({
                         disabled={!ready}
                     >
                         {processing ? <Spinner /> : <Check />}
-                        {processing ? "Converting…" : "Delete data & convert"}
+                        {processing ? 'Converting…' : 'Delete data & convert'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

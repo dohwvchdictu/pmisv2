@@ -103,7 +103,10 @@ export function StatusDialog({
         'closed',
     );
     const [page, setPage] = useState(1);
-    const pages = Math.max(1, Math.ceil(procurement.items.length / ITEMS_PER_PAGE));
+    const pages = Math.max(
+        1,
+        Math.ceil(procurement.items.length / ITEMS_PER_PAGE),
+    );
     const offset = (Math.min(page, pages) - 1) * ITEMS_PER_PAGE;
     // The header checkbox ticks only the items on this page.
     const pageIds = procurement.items
@@ -175,8 +178,7 @@ export function StatusDialog({
                                       stage_id:
                                           applied.stage_id ?? item.stage_id,
                                       remarks_id:
-                                          applied.remarks_id ??
-                                          item.remarks_id,
+                                          applied.remarks_id ?? item.remarks_id,
                                       notes:
                                           applied.notes.trim() !== ''
                                               ? applied.notes
@@ -240,6 +242,9 @@ export function StatusDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && requestClose()}>
             <DialogContent
+                // Radix focuses the first field on open, and the Stage select
+                // opens its list on focus: keep it closed until it is clicked.
+                onOpenAutoFocus={(e) => e.preventDefault()}
                 className={cn(
                     'border-t-4 border-t-emerald-600',
                     isPerItem
@@ -537,7 +542,11 @@ function ItemRow({
     remark: string | undefined;
 }) {
     return (
-        <tr className={checked ? 'bg-emerald-50/60 dark:bg-emerald-500/5' : undefined}>
+        <tr
+            className={
+                checked ? 'bg-emerald-50/60 dark:bg-emerald-500/5' : undefined
+            }
+        >
             <td className="px-3 py-2 text-center">
                 <input
                     type="checkbox"

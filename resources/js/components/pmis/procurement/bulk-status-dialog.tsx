@@ -89,7 +89,9 @@ export function BulkStatusDialog({
             },
         });
 
-    const stageLabel = stages.find((s) => s.value === data.selectedStageId)?.label;
+    const stageLabel = stages.find(
+        (s) => s.value === data.selectedStageId,
+    )?.label;
     const remarkLabel = remarks.find((r) => r.value === data.remarksId)?.label;
 
     // Unsaved changes: ask first, in a confirm dialog over this one.
@@ -149,18 +151,20 @@ export function BulkStatusDialog({
                                     {procurements
                                         .slice(offset, offset + PRS_PER_PAGE)
                                         .map((p) => (
-                                        <tr key={p.procID}>
-                                            <td className="px-3 py-2 font-mono font-semibold whitespace-nowrap">
-                                                {p.pr_number}
-                                            </td>
-                                            <td className="px-3 py-2">
-                                                {p.procurement_program_project}
-                                            </td>
-                                            <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
-                                                {p.stage ?? 'No Stage'}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                            <tr key={p.procID}>
+                                                <td className="px-3 py-2 font-mono font-semibold whitespace-nowrap">
+                                                    {p.pr_number}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {
+                                                        p.procurement_program_project
+                                                    }
+                                                </td>
+                                                <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                                                    {p.stage ?? 'No Stage'}
+                                                </td>
+                                            </tr>
+                                        ))}
                                 </tbody>
                             </table>
                         </div>
@@ -225,7 +229,10 @@ export function BulkStatusDialog({
                             label="Remark"
                             value={data.remarksId}
                             onChange={(v) =>
-                                setData('remarksId', v === null ? null : Number(v))
+                                setData(
+                                    'remarksId',
+                                    v === null ? null : Number(v),
+                                )
                             }
                             options={remarks}
                             colspan="md:col-span-2"
@@ -249,7 +256,7 @@ export function BulkStatusDialog({
                     </p>
                 </div>
 
-                <DialogFooter className="-mx-6 -mb-6 sticky -bottom-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
+                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
                     <Button
                         type="button"
                         variant="outline"
@@ -273,13 +280,16 @@ export function BulkStatusDialog({
                 {/* Review before saving: what will be applied to how many PRs. */}
                 <Dialog
                     open={reviewing}
-                    onOpenChange={(o) => !o && !form.processing && setReviewing(false)}
+                    onOpenChange={(o) =>
+                        !o && !form.processing && setReviewing(false)
+                    }
                 >
                     <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                             <DialogTitle>Review changes</DialogTitle>
                             <DialogDescription>
-                                This will update {procurements.length} Per Lot PR
+                                This will update {procurements.length} Per Lot
+                                PR
                                 {procurements.length === 1 ? '' : 's'}.
                             </DialogDescription>
                         </DialogHeader>
@@ -292,7 +302,8 @@ export function BulkStatusDialog({
                             />
                         </dl>
                         <p className="text-xs text-muted-foreground">
-                            Fields marked "unchanged" keep each PR's current value.
+                            Fields marked "unchanged" keep each PR's current
+                            value.
                         </p>
                         <DialogFooter>
                             <Button
@@ -335,7 +346,9 @@ function ReviewRow({ label, value }: { label: string; value?: string }) {
             </dt>
             <dd className="min-w-0 wrap-break-word whitespace-pre-wrap">
                 {value ?? (
-                    <span className="text-muted-foreground italic">unchanged</span>
+                    <span className="text-muted-foreground italic">
+                        unchanged
+                    </span>
                 )}
             </dd>
         </div>

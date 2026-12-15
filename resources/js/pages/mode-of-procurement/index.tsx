@@ -833,7 +833,7 @@ function SelectedListDialog({
                                 <Mode value={r.mode} />
                                 <Status value={r.status} />
                                 {odd.has(r.procID) && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
                                         <TriangleAlert className="size-3" />
                                         Different mode
                                     </span>
@@ -844,7 +844,7 @@ function SelectedListDialog({
                                 onClick={() => onRemove(r.procID)}
                                 aria-label={`Remove ${r.pr_number ?? ''}`}
                                 title="Remove from selection"
-                                className="absolute top-2 right-2 rounded p-1 text-red-500 hover:bg-red-50 hover:text-red-700"
+                                className="absolute top-2 right-2 rounded p-1 text-red-500 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-300"
                             >
                                 <X className="size-4" />
                             </button>
@@ -855,7 +855,7 @@ function SelectedListDialog({
                     <Button
                         variant="outline"
                         onClick={onClear}
-                        className="mr-auto text-red-600 hover:bg-red-50"
+                        className="mr-auto text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
                     >
                         Clear all
                     </Button>
@@ -996,7 +996,7 @@ function SelectionSummary({
                         className={cn(
                             chip,
                             byMode.size > 1 && mode !== majority
-                                ? 'border-amber-300 bg-amber-100 text-amber-800'
+                                ? 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-500/20 dark:text-amber-200'
                                 : 'border-emerald-300 bg-card text-emerald-800 dark:text-emerald-300',
                         )}
                     >
@@ -1130,7 +1130,7 @@ function ItemsPanel({
                                 shown.map((item) => (
                                     <tr
                                         key={item.prItemID}
-                                        className="hover:bg-emerald-50"
+                                        className="hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
                                     >
                                         <td className="px-4 py-2.5 text-center font-medium">
                                             {item.item_no}

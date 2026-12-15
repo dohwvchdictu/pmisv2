@@ -193,12 +193,12 @@ export const fieldShown = (
     isDirectContracting(mode) && NO_POSTING_FIELDS.includes(field.key)
         ? false
         : isBidding(mode)
-        ? field.show !== 'svp'
-        : isSvp(mode)
-          ? field.show === 'svp' ||
-            field.show === 'both' ||
-            (field.show === 'abc' && (abc ?? 0) >= 200000)
-          : false;
+          ? field.show !== 'svp'
+          : isSvp(mode)
+            ? field.show === 'svp' ||
+              field.show === 'both' ||
+              (field.show === 'abc' && (abc ?? 0) >= 200000)
+            : false;
 
 export const toast = (
     title: string,
