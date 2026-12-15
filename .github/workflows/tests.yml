@@ -23,13 +23,16 @@ jobs:
   ci:
     # The gate: code checks and tests. Dependency advisories are the `audit` job.
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    # The organisation variable CI_RUNNER=self-hosted sends the job to the runner of the repository
+    # dohwvchdictu/ci-runner (its own MySQL, as host `mysql`). Delete the variable to go back to
+    # GitHub's runners.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
 
     # The tests run on MySQL (phpunit.xml), loading database/schema/mysql-schema.sql.
     # The dump uses utf8mb4_0900_ai_ci, so this must be MySQL 8, not MariaDB.
     services:
       mysql:
-        image: mysql:8.0
+        image: ${{ vars.CI_RUNNER == '' && 'mysql:8.0' || '' }}
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: pmisv2_testing
@@ -45,7 +48,7 @@ jobs:
       APP_ENV: testing
       APP_TIMEZONE: UTC
       DB_CONNECTION: mysql
-      DB_HOST: 127.0.0.1
+      DB_HOST: ${{ vars.CI_RUNNER && 'mysql' || '127.0.0.1' }}
       DB_PORT: 3306
       DB_DATABASE: pmisv2_testing
       DB_USERNAME: root
@@ -120,7 +123,7 @@ jobs:
   audit:
     # Advisories published upstream can turn this red without any change here,
     # so it reports but does not block (job-level continue-on-error).
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     continue-on-error: true
 
     steps:
