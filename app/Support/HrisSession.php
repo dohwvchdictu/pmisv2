@@ -20,9 +20,12 @@ final class HrisSession
     /** HRIS role name from login, for display only (PMIS roles come from spatie). */
     public const string ROLE_NAME = 'hris.role_name';
 
+    /** Random lookup key of this session's row in hris_sessions (the refresh cookie itself is never in the session). */
+    public const string TOKEN_KEY = 'hris.token_key';
+
     /** @return list<string> */
     public static function keys(): array
     {
-        return [self::SIGNED_IN_AT, self::REVALIDATED_AT, self::EMPLOYEE, self::ROLE_NAME];
+        return [self::SIGNED_IN_AT, self::REVALIDATED_AT, self::EMPLOYEE, self::ROLE_NAME, self::TOKEN_KEY];
     }
 }

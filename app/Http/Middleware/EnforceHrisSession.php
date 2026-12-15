@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Services\Hris\HrisClient;
+use App\Services\Hris\HrisRefreshResult;
+use App\Services\Hris\HrisTokenStore;
 use App\Support\HrisSession;
 use Closure;
 use Illuminate\Http\Request;
@@ -24,7 +26,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnforceHrisSession
 {
-    public function __construct(private readonly HrisClient $hris) {}
+    public function __construct(
+        private readonly HrisClient $hris,
+        private readonly HrisTokenStore $tokens,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -65,6 +70,27 @@ class EnforceHrisSession
 
         // Stamp first, so an outage retries next interval, not every request.
         $request->session()->put(HrisSession::REVALIDATED_AT, time());
+
+        // Token mode: the HRIS refresh token decides. Sessions without a stored
+        // token (signed in before token mode) use the directory check below.
+        if (config('hris.session.mode') === 'token'
+            && is_string($key = $request->session()->get(HrisSession::TOKEN_KEY))) {
+            $refreshed = $this->tokens->refresh($key, $interval);
+
+            if ($refreshed instanceof HrisRefreshResult) {
+                if ($refreshed->status === HrisRefreshResult::EXPIRED) {
+                    Log::info('HRIS refresh token rejected; signing out', ['user_id' => $user->id]);
+
+                    return __('Your HRIS session has ended. Please sign in again.');
+                }
+
+                if ($refreshed->status === HrisRefreshResult::OK && $refreshed->employee !== null) {
+                    $request->session()->put(HrisSession::EMPLOYEE, $refreshed->employee);
+                }
+
+                return null; // ok, or HRIS unavailable: fail open
+            }
+        }
 
         $result = $this->hris->lookupEmployee((int) $user->hris_id);
 

@@ -22,6 +22,18 @@ return [
 
     'timeout' => (int) env('HRIS_API_TIMEOUT', 10),
 
+    // Sent as X-HRIS-Client on every call; HRIS scopes its refresh cookie by it
+    // (hrisRefreshToken_<client_id>).
+    'client_id' => (string) env('HRIS_CLIENT_ID', 'pmis'),
+
+    // HRIS uses an internal CA. Point this at a PEM bundle containing the DOHWV
+    // root CA (preferred), or set HRIS_VERIFY_SSL=false for local development only.
+    'ca_bundle' => env('HRIS_CA_BUNDLE'),
+    'verify_ssl' => (bool) env('HRIS_VERIFY_SSL', true),
+
+    // /auth/logout is best-effort: short timeout, never blocks a local sign-out.
+    'logout_timeout' => (int) env('HRIS_LOGOUT_TIMEOUT', 3),
+
     // Total tries for a login call on transient failures (timeouts, 5xx).
     'login_attempts' => (int) env('HRIS_LOGIN_ATTEMPTS', 2),
 
@@ -33,6 +45,12 @@ return [
     'directory_cache_minutes' => (int) env('HRIS_DIRECTORY_CACHE_MINUTES', 360),
 
     'session' => [
+        // 'session': identity lives in the Laravel session, directory re-check
+        //            (no refresh token used).
+        // 'token':   every revalidate_minutes the HRIS refresh token is used
+        //            (/auth/refresh); HRIS rejecting it signs the user out.
+        'mode' => (string) env('HRIS_SESSION_MODE', 'session'),
+
         // Hard ceiling from sign-in, regardless of activity (0 = off).
         'absolute_lifetime_minutes' => (int) env('HRIS_SESSION_ABSOLUTE_MINUTES', 720),
 

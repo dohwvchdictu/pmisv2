@@ -4,6 +4,7 @@ namespace App\Services\Hris;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,9 @@ use Throwable;
 class HrisClient
 {
     public const string COOLDOWN_KEY = 'hris.login_cooldown';
+
+    /** Separate from COOLDOWN_KEY so a refresh 429 never blocks logins. */
+    public const string REFRESH_COOLDOWN_KEY = 'hris.refresh_cooldown';
 
     public const string DIRECTORY_KEY = 'hris.employees';
 
@@ -52,7 +56,7 @@ class HrisClient
                 $employee = $body['employee'];
                 $roleName = $body['roleName'] ?? null;
 
-                return HrisLoginResult::success($body['token'], $employee, is_string($roleName) ? $roleName : null);
+                return HrisLoginResult::success($body['token'], $employee, is_string($roleName) ? $roleName : null, $this->refreshCookie($response));
             }
 
             if ($status === 200) {
@@ -85,6 +89,77 @@ class HrisClient
         }
 
         return $last;
+    }
+
+    /**
+     * Exchange the refresh-token cookie for a new access token (HRIS rotates
+     * the cookie). 401/403 = the token is dead (EXPIRED); a 429, outage or
+     * unexpected answer is UNAVAILABLE, so callers fail open and retry later.
+     */
+    public function refresh(string $cookie): HrisRefreshResult
+    {
+        if (Cache::has(self::REFRESH_COOLDOWN_KEY)) {
+            return HrisRefreshResult::unavailable();
+        }
+
+        $attempts = max(1, (int) config('hris.login_attempts', 2));
+
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            try {
+                $response = $this->http()->withHeaders(['Cookie' => $this->cookieName().'='.$cookie])->post('auth/refresh');
+            } catch (ConnectionException $e) {
+                Log::warning('HRIS refresh: connection error', ['attempt' => $attempt, 'message' => $e->getMessage()]);
+
+                continue;
+            }
+
+            $status = $response->status();
+            $body = $response->json();
+            $body = is_array($body) ? $body : [];
+
+            if ($status === 200 && is_string($body['token'] ?? null) && $body['token'] !== '') {
+                $employee = is_array($body['employee'] ?? null) ? $body['employee'] : null;
+
+                return HrisRefreshResult::ok($body['token'], $this->refreshCookie($response), $employee);
+            }
+
+            if ($status === 401 || $status === 403) {
+                return HrisRefreshResult::expired($this->normalizeMessage($body['message'] ?? null));
+            }
+
+            if ($status === 429) {
+                $retryAfter = (int) $response->header('Retry-After');
+                $cooldown = $retryAfter > 0 ? $retryAfter : (int) config('hris.rate_limit_cooldown_seconds', 30);
+                Cache::put(self::REFRESH_COOLDOWN_KEY, true, now()->addSeconds($cooldown));
+                Log::warning('HRIS refresh: rate limited', ['cooldown_seconds' => $cooldown]);
+
+                return HrisRefreshResult::unavailable();
+            }
+
+            Log::warning('HRIS refresh: unexpected answer', ['attempt' => $attempt, 'status' => $status, 'body_keys' => array_keys($body)]);
+
+            if ($status >= 400 && $status < 500) {
+                break; // a retry will not change a 4xx
+            }
+        }
+
+        return HrisRefreshResult::unavailable();
+    }
+
+    /**
+     * Tell HRIS to revoke the refresh token. Best-effort: short timeout, one
+     * try, every failure swallowed, so it can never block a local sign-out.
+     */
+    public function logout(string $cookie): void
+    {
+        try {
+            $this->http()
+                ->timeout((int) config('hris.logout_timeout', 3))
+                ->withHeaders(['Cookie' => $this->cookieName().'='.$cookie])
+                ->post('auth/logout');
+        } catch (Throwable $e) {
+            Log::info('HRIS logout call failed (ignored)', ['message' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -170,7 +245,55 @@ class HrisClient
     {
         return Http::baseUrl((string) config('hris.base_url'))
             ->timeout((int) config('hris.timeout', 10))
+            ->withHeaders(['X-HRIS-Client' => (string) config('hris.client_id', 'pmis')])
+            ->withOptions(['verify' => $this->tlsVerify()])
             ->acceptJson();
+    }
+
+    /**
+     * TLS verification: a CA bundle path (for HRIS's internal CA) when set,
+     * otherwise on/off. Off is for local development only.
+     */
+    private function tlsVerify(): bool|string
+    {
+        $bundle = config('hris.ca_bundle');
+
+        if (is_string($bundle) && $bundle !== '') {
+            return $bundle;
+        }
+
+        return (bool) config('hris.verify_ssl', true);
+    }
+
+    private function cookieName(): string
+    {
+        return 'hrisRefreshToken_'.config('hris.client_id', 'pmis');
+    }
+
+    /**
+     * The refresh cookie's value from the raw Set-Cookie headers (there can be
+     * several; Guzzle's cookie jar is not used, it applies Secure/Path rules).
+     * Null when absent or when HRIS is clearing it (empty value / Max-Age=0).
+     */
+    private function refreshCookie(Response $response): ?string
+    {
+        $prefix = $this->cookieName().'=';
+
+        foreach ($response->toPsrResponse()->getHeader('Set-Cookie') as $header) {
+            if (! str_starts_with(ltrim($header), $prefix)) {
+                continue;
+            }
+
+            if (preg_match('/;\s*max-age\s*=\s*0\s*(;|$)/i', $header) === 1) {
+                return null;
+            }
+
+            $value = trim(explode(';', substr(ltrim($header), strlen($prefix)), 2)[0]);
+
+            return $value !== '' ? $value : null;
+        }
+
+        return null;
     }
 
     private function rateLimited(): HrisLoginResult

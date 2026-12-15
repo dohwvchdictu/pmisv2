@@ -5,6 +5,7 @@ namespace App\Actions\Auth;
 use App\Models\User;
 use App\Services\Hris\HrisClient;
 use App\Services\Hris\HrisLoginResult;
+use App\Services\Hris\HrisTokenStore;
 use App\Support\EmployeePhoto;
 use App\Support\HrisSession;
 use Illuminate\Http\Request;
@@ -27,7 +28,10 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthenticateUser
 {
-    public function __construct(private readonly HrisClient $hris) {}
+    public function __construct(
+        private readonly HrisClient $hris,
+        private readonly HrisTokenStore $tokens,
+    ) {}
 
     /**
      * @throws ValidationException with a user-facing message on failure
@@ -57,6 +61,7 @@ class AuthenticateUser
         $user = $this->provision($result->employee, $email);
 
         $this->startSession($request, $result->employee, $result->roleName);
+        $this->keepRefreshToken($request, $user, $result->refreshCookie);
         EmployeePhoto::cacheAfterResponse($result->employee, $result->token);
 
         return $user;
@@ -153,6 +158,22 @@ class AuthenticateUser
         );
 
         return $parts !== [] ? trim(implode(' ', $parts)) : 'HRIS Employee '.$employee['id'];
+    }
+
+    /**
+     * Keep HRIS's refresh cookie (encrypted, in hris_sessions) so the session can
+     * follow the HRIS token. HRIS sending none is not an error: token mode then
+     * falls back to the directory check for this session.
+     */
+    private function keepRefreshToken(Request $request, User $user, ?string $cookie): void
+    {
+        if ($cookie === null) {
+            Log::warning('HRIS login returned no refresh cookie', ['user_id' => $user->id]);
+
+            return;
+        }
+
+        $request->session()->put(HrisSession::TOKEN_KEY, $this->tokens->put($user->id, $cookie));
     }
 
     /**

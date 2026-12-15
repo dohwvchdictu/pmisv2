@@ -26,14 +26,15 @@ final readonly class HrisLoginResult
         public ?string $roleName = null,
         public ?string $error = null,
         public ?string $message = null,
+        public ?string $refreshCookie = null,
     ) {}
 
     /**
      * @param  array<string, mixed>  $employee
      */
-    public static function success(string $token, array $employee, ?string $roleName): self
+    public static function success(string $token, array $employee, ?string $roleName, ?string $refreshCookie = null): self
     {
-        return new self(true, $token, $employee, $roleName);
+        return new self(true, $token, $employee, $roleName, refreshCookie: $refreshCookie);
     }
 
     public static function failure(string $error, string $message): self
