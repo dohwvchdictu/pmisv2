@@ -41,7 +41,7 @@ class ForwardToSupplyController extends Controller
             return back();
         }
 
-        $at = Date::parse($data['actual_date_forwarded'], PmuController::TIMEZONE);
+        $at = Date::parse($data['actual_date_forwarded']);
         $types = $rows->mapWithKeys(fn (\stdClass $row): array => [(string) $row->row_key => (string) $row->row_type])->all();
 
         $count = $forward->handle($pmu, $types, $at);

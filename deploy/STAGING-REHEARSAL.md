@@ -13,6 +13,46 @@ Time every step (table at the end) so the production window can be sized.
 
 ---
 
+## Staging server (fill in the blanks as you learn them)
+
+| Item | Value |
+| --- | --- |
+| Address | **192.168.79.168** (plain HTTP, no hostname; the older test deploy at `192.168.100.39/PMIS-TEST` is a different machine) |
+| Web stack | **Laragon** (Apache + MySQL on Windows) |
+| PMISv2 URL | `http://192.168.79.168/` (Apache port 80) |
+| PMIS v1 copy URL | `http://192.168.79.168:8080/` (own port; needs `Listen 8080` and its own virtual host) |
+| Laragon folder / version | _to fill in_ (scripts assume `C:\laragon`) |
+| PHP 8.5 folder | _to fill in_ (`C:\laragon\bin\php\<folder>`) |
+| Apache service name / build | _to fill in_ (scripts assume `Apache2.4`; must be VS17) |
+| MySQL version / port / bin folder | _to fill in_ (scripts assume `C:\laragon\bin\mysql\mysql-8.0\bin`) |
+| MySQL timezone gate (step 8) | **Passed on staging:** `@@global.time_zone` = `SYSTEM`, `@@system_time_zone` = Malay Peninsula Standard Time, `TIMEDIFF(NOW(), UTC_TIMESTAMP())` = `08:00:00`. Production must be checked separately |
+| Staging database name | `pmis_stage` (placeholder; change if you prefer) |
+| v1 copy folder | _to fill in_ (never the frozen developer folder) |
+| Backup folder | `D:\backups\pmis-stage` (placeholder; confirm the drive exists) |
+| Test DMAS folder / account | _to fill in_ |
+
+**What the IP-only setup means:**
+- v1 and v2 share one address, and browser cookies are per address, not per port. They do not collide because their cookie
+  names differ (`pmisv2_session` for v2; v1 uses Laravel's default). Do not change `SESSION_COOKIE` on either.
+- There is no HTTPS, so in the staging `.env` use `APP_URL=http://192.168.79.168` and **`SESSION_SECURE_COOKIE=false`**
+  (`true` would log everyone out on every page). Production with HTTPS sets it back to `true`.
+- The Apache host for v2 is IP-based:
+  ```
+  <VirtualHost *:80>
+      ServerName 192.168.79.168
+      DocumentRoot "C:/laragon/www/pmisv2/public"
+      <Directory "C:/laragon/www/pmisv2/public">
+          AllowOverride All
+          Require all granted
+          Options -Indexes
+      </Directory>
+  </VirtualHost>
+  ```
+  Put the v1 copy's `DocumentRoot` on `*:8080` the same way. Restart Apache after editing.
+- Check from another PC on the network that `http://192.168.79.168/up` answers, and that the Windows firewall allows ports 80 and 8080.
+
+---
+
 ## A. What this rehearsal changes compared with the old plan
 
 | Old plan (`deploy/README.md`) | Now |
@@ -43,8 +83,9 @@ Time every step (table at the end) so the production window can be sized.
   `fileinfo`, `openssl`, `curl`, `bcmath`, `ctype`, `dom`, `xml`, `tokenizer`, `opcache`.
 - `php.ini` must trust the HRIS certificate authority (`curl.cainfo` and `openssl.cafile`), or
   HRIS sign-in fails on the server.
-- Also needed: Composer 2, Node 22+, WinSW executables, MySQL client tools (`mysql`,
-  `mysqldump`), and a **different hostname** for PMISv2 than v1.
+- Also needed: Composer 2, Node 22+, WinSW executables, and the MySQL client tools (`mysql`,
+  `mysqldump`). On staging v1 and v2 are told apart by port and cookie name (see "Staging server");
+  production should use its own hostname for PMISv2.
 
 **Check:**
 ```
@@ -76,15 +117,15 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
 
 3. **Staging copy of PMIS v1** (a separate code folder on the staging server, **not** the frozen
    `C:\Users\DOH\Herd\PMIS`): point its `.env` `DB_DATABASE` to `pmis_stage`, serve it on its
-   own staging hostname. Open it and sign in.
+   `http://192.168.79.168:8080/`. Open it and sign in.
    **Expect:** v1 works against the copy. **STOP:** v1's `.env` still points at the live database.
 
 4. **Staging copy of PMISv2:** put the code in `C:\laragon\www\pmisv2` (git clone or copy),
    `copy deploy\.env.production.example .env`, fill it in, then:
    - `DB_DATABASE=pmis_stage`, `APP_TIMEZONE=Asia/Manila`, `DB_TIMEZONE=+08:00`
    - `DMAS_*`: a **test** DMAS folder or account (see step 28), never the live folders
-   - a staging `APP_URL` and hostname
-   `php artisan key:generate`. Add the Apache host from `deploy/apache/pmisv2.conf` and restart Apache.
+   - `APP_URL=http://192.168.79.168` and `SESSION_SECURE_COOKIE=false` (no HTTPS on staging)
+   `php artisan key:generate`. Add the IP-based Apache host from the "Staging server" section above and restart Apache.
    **Do not run `deploy.ps1` yet.**
 
 ---
@@ -215,6 +256,9 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
     - the MOP forward dialog default time and "Forwarded at"
     - the Procurements, MOP and BAC-approved lists: **Last Updated** shows today's date for something edited this morning
     - Audit Trail tabs: **Today** includes the canary edit
+    - the Supply edit header "Date Forwarded": the same day as the list's forwarded time. The migration also moves
+      `supplies.date_forwarded` to the Manila day for rows that held the UTC day of their latest forward (on the
+      dev copy 28 of 30 mismatches); the few rows that differ for other reasons are v1 data and are left alone
     - save a new forward or receive now: it must show the clock time you typed, and
       `SELECT date_forwarded FROM pmus ORDER BY id DESC LIMIT 1;` must show the same clock time
     **STOP:** any time that is 8 hours off, or a date that is one day off.
@@ -235,6 +279,11 @@ subtracting 8 hours turns it back into UTC):
 2. `php artisan migrate:rollback --step=1 --force` (reverses the shift and removes the marker table).
 3. Bring PMIS v1 back up.
 4. v2 must stay down (or be set to `APP_TIMEZONE=UTC`) until you shift again. Otherwise it would write Manila time into UTC data.
+
+**Already tried once on the dev copy (2026-12-15):** `migrate:rollback --step=1` brought every sampled value back
+exactly to the pre-shift baseline (420 values, 0 differences), including the supply dates, and a second
+`migrate` shifted it again and passed the +8 hour check. That dev copy had no saves made in v2 in between, so the
+"keeps v2's saves" part is still unproven.
 
 **Rehearse path B on staging:** after step 17, make one more save in v2 and note its clock time; do path B steps 1-3; open
 v1 and check that the same save shows the right time in v1's Audit Trail; then run `deploy.ps1` again

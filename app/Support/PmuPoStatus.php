@@ -82,7 +82,7 @@ final class PmuPoStatus
         }
 
         // Today in Manila, as a plain date like the deadline.
-        $today = Date::parse(Date::now(PmuEditData::TIMEZONE)->toDateString())->startOfDay();
+        $today = Date::today();
         $days = (int) $today->diffInDays($deadlineDate, false);
 
         if (empty($poDate) && $days < 0) {

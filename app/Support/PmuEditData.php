@@ -14,9 +14,6 @@ use Illuminate\Support\Facades\Date;
  */
 final class PmuEditData
 {
-    /** v1 shows these dates in Manila time; the database stores Manila time. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * @return array<string, mixed>
      */
@@ -44,7 +41,7 @@ final class PmuEditData
                 'complete' => PmuPoStatus::editComplete($r),
                 'forwarded' => $r->manual_status === 'forwarded_to_supply',
                 'forwarded_at' => is_string($r->forwarded_to_supply_at) && $r->forwarded_to_supply_at !== ''
-                    ? Date::parse($r->forwarded_to_supply_at)->setTimezone(self::TIMEZONE)->format('F d, Y g:i A')
+                    ? Date::parse($r->forwarded_to_supply_at)->format('F d, Y g:i A')
                     : null,
                 // Raw values for the bulk edit form (v1 compares them across the selection).
                 'po' => [
@@ -80,7 +77,7 @@ final class PmuEditData
     private static function manilaDate(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y')
+            ? Date::parse($value)->format('M d, Y')
             : null;
     }
 

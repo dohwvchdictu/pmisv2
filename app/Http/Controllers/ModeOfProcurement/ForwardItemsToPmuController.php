@@ -55,7 +55,7 @@ class ForwardItemsToPmuController extends Controller
 
         // v1 shows the re-forward pencil only to edit_mode::of::procurement but
         // does not check it on the server; kept (user, 2026-12-07).
-        $at = Date::parse($data['actual_date_forwarded'], ItemData::TIMEZONE);
+        $at = Date::parse($data['actual_date_forwarded']);
         Alert::show($forward->handle($procID, $ids, $at));
 
         return back();

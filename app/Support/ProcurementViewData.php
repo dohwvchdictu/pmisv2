@@ -200,7 +200,7 @@ final class ProcurementViewData
             $history[] = [
                 'stage' => $stage ?? 'N/A',
                 'user' => $user instanceof User ? (($user->name ?: $user->email) ?? 'System') : 'System',
-                'date' => $date?->copy()->setTimezone('Asia/Manila')->format('M j, Y h:i A') ?? 'N/A',
+                'date' => $date?->copy()->format('M j, Y h:i A') ?? 'N/A',
                 'timestamp' => $date?->getTimestamp() ?? 0,
             ];
         }
@@ -466,7 +466,7 @@ final class ProcurementViewData
      */
     public static function manilaDay(string $stored): string
     {
-        return Date::parse($stored)->setTimezone('Asia/Manila')->format('M j, Y');
+        return Date::parse($stored)->format('M j, Y');
     }
 
     /** v1 computeLastUpdatedAt(). */

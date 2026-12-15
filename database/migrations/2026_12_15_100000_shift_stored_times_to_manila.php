@@ -63,6 +63,8 @@ return new class extends Migration
                 DB::update("UPDATE `{$table}` SET {$sets}");
             }
 
+            $this->moveSupplyForwardedDate(forward: true);
+
             DB::table(self::MARKER)->insert([
                 'hours' => self::HOURS,
                 'columns' => array_sum(array_map('count', $byTable)),
@@ -84,6 +86,9 @@ return new class extends Migration
         $byTable = $this->columns();
 
         DB::transaction(function () use ($byTable): void {
+            // Before the times go back: the rule reads the Manila forward time.
+            $this->moveSupplyForwardedDate(forward: false);
+
             foreach ($byTable as $table => $columns) {
                 $sets = implode(', ', array_map(
                     fn (string $c): string => "`{$c}` = `{$c}` - INTERVAL ".self::HOURS.' HOUR',
@@ -94,6 +99,34 @@ return new class extends Migration
         });
 
         Schema::dropIfExists(self::MARKER);
+    }
+
+    /**
+     * `supplies.date_forwarded` is a plain date that v1 took from the UTC moment of the
+     * "forward to Supply" action, so a forward before 08:00 Manila carries the day
+     * before. Move exactly those rows to the Manila day. A row is only touched when
+     * its date equals the UTC day of the latest forward of its PO and that differs
+     * from the Manila day. Other mismatches (for example a PO forwarded again later
+     * in v1) are v1 data, not a timezone effect, and are left alone.
+     *
+     * Runs after the +8 hours (pmu_po.forwarded_to_supply_at is Manila). With
+     * forward: false it is the exact reverse and runs before the times go back.
+     */
+    private function moveSupplyForwardedDate(bool $forward): void
+    {
+        [$from, $to] = $forward
+            ? ['DATE(x.latest - INTERVAL '.self::HOURS.' HOUR)', 'DATE(x.latest)']
+            : ['DATE(x.latest)', 'DATE(x.latest - INTERVAL '.self::HOURS.' HOUR)'];
+
+        DB::update(
+            "UPDATE `supplies` s
+             JOIN (SELECT po_contract_number, MAX(forwarded_to_supply_at) AS latest
+                   FROM `pmu_po` WHERE deleted_at IS NULL AND forwarded_to_supply_at IS NOT NULL
+                   GROUP BY po_contract_number) x ON x.po_contract_number = s.po_contract_number
+             SET s.date_forwarded = {$to}
+             WHERE s.date_forwarded = {$from}
+               AND DATE(x.latest) <> DATE(x.latest - INTERVAL ".self::HOURS.' HOUR)',
+        );
     }
 
     /**

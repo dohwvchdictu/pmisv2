@@ -39,7 +39,7 @@ class ForwardLotToPmuController extends Controller
 
         // v1 shows the re-forward pencil only to edit_mode::of::procurement but
         // does not check it on the server; kept, as for Per Item (user, 2026-12-07).
-        $at = Date::parse($data['actual_date_forwarded'], LotController::TIMEZONE);
+        $at = Date::parse($data['actual_date_forwarded']);
         $result = $forward->handle($procurement, $at);
         Alert::success($result['title'], $result['text']);
 

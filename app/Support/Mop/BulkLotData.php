@@ -19,8 +19,6 @@ use Illuminate\Support\Facades\Date;
  */
 final class BulkLotData
 {
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * The Bulk Edit modal's data for the PRs picked on the list (v1
      * ModeOfProcurementBulkEditPerLotPage mount()).
@@ -40,7 +38,7 @@ final class BulkLotData
             'withPost' => array_map(strval(...), array_keys($posts)),
             'canForward' => self::canForward($procIDs),
             'forwarded' => self::forwarded($procIDs),
-            'now' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'now' => now()->format('Y-m-d\TH:i'),
             'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
                 ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
             'suppliers' => Supplier::query()->get(['id', 'name'])
@@ -160,7 +158,7 @@ final class BulkLotData
             if (isset($forwarded[$key])) {
                 continue;
             }
-            $at = Date::parse((string) $stage->actual_date_forwarded)->setTimezone(self::TIMEZONE);
+            $at = Date::parse((string) $stage->actual_date_forwarded);
             $forwarded[$key] = ['at' => $at->format('F d, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
         }
 

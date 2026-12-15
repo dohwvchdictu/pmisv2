@@ -29,8 +29,6 @@ use Inertia\Response;
  */
 class AuditController extends Controller
 {
-    public const string DISPLAY_TIMEZONE = 'Asia/Manila';
-
     private const array EVENTS = ['created' => 'Created', 'updated' => 'Updated', 'deleted' => 'Deleted', 'restored' => 'Restored'];
 
     private const array TABS = ['all', 'today', 'this_week', 'this_month', 'created', 'updated', 'deleted'];
@@ -81,7 +79,7 @@ class AuditController extends Controller
     private function applyTab(Builder $query, string $tab): void
     {
         // created_at is stored in Manila time, like the days, weeks and months.
-        $now = Date::now(self::DISPLAY_TIMEZONE);
+        $now = Date::now();
 
         match ($tab) {
             'today' => $query->whereBetween('created_at', [$now->copy()->startOfDay(), $now->copy()->endOfDay()]),
@@ -122,7 +120,7 @@ class AuditController extends Controller
             $date = $request->string("filter.{$key}")->toString();
 
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
-                $day = Date::parse($date, self::DISPLAY_TIMEZONE);
+                $day = Date::parse($date);
                 $query->where('created_at', $operator, $key === 'from' ? $day->startOfDay() : $day->endOfDay());
             }
         }
@@ -238,7 +236,7 @@ class AuditController extends Controller
 
     private function manila(?CarbonInterface $date, string $format): ?string
     {
-        return $date?->copy()->setTimezone(self::DISPLAY_TIMEZONE)->format($format);
+        return $date?->copy()->format($format);
     }
 
     /** v1: "App\Models\PmuPo" -> "PmuPo". */

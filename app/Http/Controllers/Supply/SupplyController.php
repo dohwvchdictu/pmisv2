@@ -25,9 +25,6 @@ use Inertia\Response;
  */
 class SupplyController extends Controller
 {
-    /** v1 shows the PMU forwarding time in Manila time; the database stores Manila time. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * Two lists in one table: `filter[tab]` picks Received (default; user,
      * 2026-12-14, v1 opened on Pending Receipt) or Pending Receipt
@@ -141,7 +138,7 @@ class SupplyController extends Controller
     private function manila(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y g:i A')
+            ? Date::parse($value)->format('M d, Y g:i A')
             : null;
     }
 }

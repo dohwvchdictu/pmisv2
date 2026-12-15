@@ -61,6 +61,35 @@ class ManilaTimeMigrationTest extends TestCase
         $this->assertFalse(Schema::hasTable('manila_time_migration'));
     }
 
+    public function test_supply_forward_date_moves_only_when_it_was_the_utc_day_of_the_forward(): void
+    {
+        DB::table('manila_time_migration')->delete();
+        // Forwarded 07:12 Manila on Apr 21 = 23:12 UTC on Apr 20 (as v1 stored it).
+        DB::table('pmu_po')->insert(['ref_id' => 'R1', 'po_contract_number' => 'PO-UTC', 'forwarded_to_supply_at' => '2026-04-20 23:12:00', 'created_at' => '2026-04-20 23:12:00']);
+        // Same moment, but the supply row has an unrelated date (a v1 data quirk): leave it.
+        DB::table('pmu_po')->insert(['ref_id' => 'R2', 'po_contract_number' => 'PO-QUIRK', 'forwarded_to_supply_at' => '2026-04-20 23:12:00', 'created_at' => '2026-04-20 23:12:00']);
+        // Forwarded 10:00 UTC = 18:00 Manila, the same day either way: nothing to move.
+        DB::table('pmu_po')->insert(['ref_id' => 'R3', 'po_contract_number' => 'PO-SAME', 'forwarded_to_supply_at' => '2026-04-20 10:00:00', 'created_at' => '2026-04-20 10:00:00']);
+        foreach (['PO-UTC' => '2026-04-20', 'PO-QUIRK' => '2026-03-10', 'PO-SAME' => '2026-04-20'] as $po => $date) {
+            DB::table('supplies')->insert(['po_contract_number' => $po, 'date_forwarded' => $date, 'created_at' => '2026-04-20 23:12:00']);
+        }
+        $date = fn (string $po) => DB::table('supplies')->where('po_contract_number', $po)->value('date_forwarded');
+
+        $migration = $this->migration();
+        $migration->up();
+
+        $this->assertSame('2026-04-21', $date('PO-UTC'), 'the UTC-day leftover moves to the Manila day');
+        $this->assertSame('2026-03-10', $date('PO-QUIRK'), 'an unrelated date is left alone');
+        $this->assertSame('2026-04-20', $date('PO-SAME'), 'same day in both zones');
+
+        $migration->down();
+
+        $this->assertSame('2026-04-20', $date('PO-UTC'), 'rollback restores the UTC day');
+        $this->assertSame('2026-03-10', $date('PO-QUIRK'));
+        $this->assertSame('2026-04-20', $date('PO-SAME'));
+        $this->assertSame('2026-04-20 23:12:00', DB::table('pmu_po')->where('ref_id', 'R1')->value('forwarded_to_supply_at'));
+    }
+
     public function test_dates_serialise_with_the_manila_offset_so_the_day_survives(): void
     {
         $pmu = Pmu::query()->create(['notice_of_award_number' => 'NOA-M', 'date_forwarded' => '2026-12-07 00:30:00', 'date_received' => '2026-12-07 00:30:00']);

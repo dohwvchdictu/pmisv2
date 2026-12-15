@@ -30,7 +30,7 @@ class ReceivePmuController extends Controller
             'date_received.date' => 'Please enter a valid date.',
         ]);
 
-        $at = Date::parse($data['date_received'], PmuController::TIMEZONE);
+        $at = Date::parse($data['date_received']);
 
         foreach ($data['noas'] as $noa) {
             Pmu::query()->where('notice_of_award_number', $noa)->first()?->update([

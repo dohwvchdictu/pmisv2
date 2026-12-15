@@ -25,9 +25,6 @@ use Inertia\Response;
  */
 class PmuController extends Controller
 {
-    /** v1 shows and takes these dates in Manila time; the database stores Manila time. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * Two lists in one table: `filter[tab]` picks Received (default; user,
      * 2026-12-14, v1 opened on Pending) with the PO Status / PO Issuance
@@ -161,7 +158,7 @@ class PmuController extends Controller
     private function manila(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value)->setTimezone(self::TIMEZONE)->format('M d, Y h:i A')
+            ? Date::parse($value)->format('M d, Y h:i A')
             : null;
     }
 

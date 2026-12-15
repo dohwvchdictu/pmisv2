@@ -5,7 +5,6 @@ namespace App\Http\Controllers\ModeOfProcurement;
 use App\Actions\ModeOfProcurement\ForwardLotsToPmu;
 use App\Http\Controllers\Controller;
 use App\Support\Alert;
-use App\Support\Mop\BulkLotData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -29,7 +28,7 @@ class BulkForwardController extends Controller
 
         /** @var list<string> $items */
         $items = array_values($data['items']);
-        Alert::show($forward->handle($items, Date::parse($data['actual_date_forwarded'], BulkLotData::TIMEZONE)));
+        Alert::show($forward->handle($items, Date::parse($data['actual_date_forwarded'])));
 
         return back();
     }

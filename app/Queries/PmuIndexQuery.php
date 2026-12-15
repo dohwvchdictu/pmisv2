@@ -2,7 +2,6 @@
 
 namespace App\Queries;
 
-use App\Support\PmuEditData;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
@@ -169,8 +168,8 @@ final class PmuIndexQuery
     public static function warningCounts(): Collection
     {
         // The deadlines are plain Manila dates.
-        $today = Date::now(PmuEditData::TIMEZONE)->toDateString();
-        $soon = Date::now(PmuEditData::TIMEZONE)->addDays(3)->toDateString();
+        $today = Date::today()->toDateString();
+        $soon = Date::today()->addDays(3)->toDateString();
 
         return DB::table('pmus')
             ->join('pmu_po', 'pmu_po.pmu_id', '=', 'pmus.id')
