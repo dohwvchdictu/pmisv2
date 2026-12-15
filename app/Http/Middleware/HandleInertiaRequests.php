@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Support\Breadcrumbs;
+use App\Support\EmployeePhoto;
+use App\Support\HrisSession;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -14,6 +18,7 @@ class HandleInertiaRequests extends Middleware
      *
      * @var string
      */
+    #[\Override]
     protected $rootView = 'app';
 
     /**
@@ -39,9 +44,49 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn (): ?array => $this->sharedUser($request),
+                // Permission names (spatie, cached) so the UI can hide links;
+                // the server still authorizes every request.
+                'permissions' => fn (): array => $request->user()
+                    ?->getAllPermissions()
+                    ->pluck('name')
+                    ->values()
+                    ->all() ?? [],
             ],
+            // PMIS v1 breadcrumb trail for the current route (rendered by the layout).
+            'breadcrumbs' => fn (): array => Breadcrumbs::forRoute($request->route()?->getName()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * The signed-in user for the UI, with the cached HRIS photo as vatar.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function sharedUser(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        return [
+            ...$user->toArray(),
+            // The full first name as HRIS has it (the user name is "First Last").
+            'firstName' => $this->firstName($request, $user),
+            'avatar' => EmployeePhoto::exists($user->hris_id) ? route('user.photo') : null,
+        ];
+    }
+
+    private function firstName(Request $request, User $user): string
+    {
+        $employee = $request->session()->get(HrisSession::EMPLOYEE);
+        $first = is_array($employee) ? ($employee['firstName'] ?? null) : null;
+
+        return is_string($first) && trim($first) !== ''
+            ? trim($first)
+            : explode(' ', trim((string) $user->name))[0];
     }
 }

@@ -1,16 +1,10 @@
-import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
-import type { BreadcrumbItem } from '@/types';
+import type { ReactNode } from 'react';
+import PmisLayout from '@/components/pmis/pmis-layout';
 
-export default function AppLayout({
-    breadcrumbs = [],
-    children,
-}: {
-    breadcrumbs?: BreadcrumbItem[];
-    children: React.ReactNode;
-}) {
-    return (
-        <AppLayoutTemplate breadcrumbs={breadcrumbs}>
-            {children}
-        </AppLayoutTemplate>
-    );
+/**
+ * Every signed-in page uses the ddms-style shell. Pages can add a title,
+ * icon and actions with <PageHeader/> (components/pmis/page-header).
+ */
+export default function AppLayout({ children }: { children: ReactNode }) {
+    return <PmisLayout>{children}</PmisLayout>;
 }

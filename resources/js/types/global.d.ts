@@ -12,6 +12,10 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            /** Optional red badge counts for the sidebar, keyed by nav item `badge`. */
+            sidebarCounts?: Record<string, number>;
+            /** PMIS v1 breadcrumb trail for the current route (App\\Support\\Breadcrumbs). */
+            breadcrumbs: { label: string; url: string }[];
             [key: string]: unknown;
         };
     }

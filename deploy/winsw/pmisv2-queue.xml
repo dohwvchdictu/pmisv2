@@ -1,0 +1,30 @@
+<!--
+  PMISv2 queue worker as a Windows service (WinSW).
+  Install (elevated PowerShell, from this folder after copying WinSW.exe next to it
+  as pmisv2-queue.exe):
+      .\pmisv2-queue.exe install
+      .\pmisv2-queue.exe start
+
+  Windows has no pcntl, so queue:work with a timeout does nothing and a worker that
+  exits cleanly (max-time or queue:restart) would stop a plain service. The
+  wrapper script loops, so the worker is simply started again.
+  Edit the two paths to match the server.
+-->
+<service>
+  <id>pmisv2-queue</id>
+  <name>PMISv2 Queue Worker</name>
+  <description>Runs php artisan queue:work for PMISv2 (exports and other jobs).</description>
+  <executable>powershell.exe</executable>
+  <arguments>-NoProfile -ExecutionPolicy Bypass -File "C:\laragon\www\pmisv2\deploy\scripts\run-worker.ps1" -Command queue</arguments>
+  <workingdirectory>C:\laragon\www\pmisv2</workingdirectory>
+  <startmode>Automatic</startmode>
+  <stoptimeout>30 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

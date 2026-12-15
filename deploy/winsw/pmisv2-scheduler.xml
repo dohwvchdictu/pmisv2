@@ -1,0 +1,24 @@
+<!--
+  PMISv2 scheduler as a Windows service (WinSW): runs `php artisan schedule:work`
+  (the daily export clean-up at 01:00, and anything added to routes/console.php).
+  Install as pmisv2-scheduler.exe next to this file:
+      .\pmisv2-scheduler.exe install
+      .\pmisv2-scheduler.exe start
+-->
+<service>
+  <id>pmisv2-scheduler</id>
+  <name>PMISv2 Scheduler</name>
+  <description>Runs php artisan schedule:work for PMISv2.</description>
+  <executable>powershell.exe</executable>
+  <arguments>-NoProfile -ExecutionPolicy Bypass -File "C:\laragon\www\pmisv2\deploy\scripts\run-worker.ps1" -Command scheduler</arguments>
+  <workingdirectory>C:\laragon\www\pmisv2</workingdirectory>
+  <startmode>Automatic</startmode>
+  <stoptimeout>15 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>3</keepFiles>
+  </log>
+</service>

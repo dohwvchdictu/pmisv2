@@ -1,0 +1,421 @@
+<?php
+
+namespace App\Http\Controllers\Procurements;
+
+use App\Actions\Procurements\SaveProcurementWithDocument;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Procurements\ProcurementRequest;
+use App\Models\Category;
+use App\Models\ClusterCommittee;
+use App\Models\Division;
+use App\Models\EndUser;
+use App\Models\FundSource;
+use App\Models\PrItem;
+use App\Models\Procurement;
+use App\Models\ProvinceHuc;
+use App\Models\VenueSpecific;
+use App\Queries\ProcurementIndexQuery;
+use App\Support\Alert;
+use App\Support\DataTable;
+use App\Support\ProcurementStatusData;
+use App\Support\ProcurementViewData;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Procurements (v1 App\Livewire\Procurements\*), at v1's URLs.
+ */
+class ProcurementController extends Controller
+{
+    /**
+     * v1 ProcurementIndexPage: the PR list with expandable Per Item rows.
+     */
+    public function index(Request $request): Response|RedirectResponse
+    {
+        // Old v1 links (?divisionFilter=3&search=...) land on the same view.
+        $legacy = array_intersect_key($request->query(), ProcurementIndexQuery::LEGACY_FILTERS);
+        if ($legacy !== [] && ! $request->has('filter')) {
+            $filter = [];
+            foreach ($legacy as $key => $value) {
+                if (is_string($value) && $value !== '') {
+                    $filter[ProcurementIndexQuery::LEGACY_FILTERS[$key]] = $value;
+                }
+            }
+
+            return to_route('procurements.index', array_filter([
+                'filter' => $filter,
+                'page' => $request->query('page'),
+                'per_page' => $request->query('perPage'),
+            ]));
+        }
+
+        $perPage = DataTable::perPage($request, ProcurementIndexQuery::PER_PAGE_OPTIONS, ProcurementIndexQuery::DEFAULT_PER_PAGE);
+
+        return Inertia::render('procurements/index', [
+            // Lazy, so an "expanded" partial reload doesn't re-run the list query.
+            'procurements' => fn () => JsonResource::collection(
+                ProcurementIndexQuery::make($request)
+                    ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
+                    ->withQueryString()
+                    ->through(fn (Procurement $procurement): array => $this->row($procurement)),
+            ),
+            'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
+            // The Update Status modal, open while the URL has ?status=procID.
+            'status' => fn (): ?array => $this->statusDialog($request),
+            // Bulk Update Status for the picked Per Lot PRs (?bulkStatus[]=procID).
+            'bulkStatus' => fn (): ?array => $this->bulkStatusDialog($request),
+            // The New / Edit modal, open while the URL has ?create=1 or ?edit=procID.
+            'form' => fn (): ?array => $this->formDialog($request),
+            // The View modal, open while the URL has ?view=procID; its
+            // stage history loads on demand (?history=lot|prItemID).
+            ...ProcurementViewData::modalProps($request),
+            'table' => DataTable::state(
+                $request,
+                ProcurementIndexQuery::DEFAULT_SORT,
+                ProcurementIndexQuery::PER_PAGE_OPTIONS,
+                ProcurementIndexQuery::DEFAULT_PER_PAGE,
+            ),
+            // Options ignore the search box, so paging, sorting and typing reuse
+            // one short-lived result per filter combination.
+            'options' => function () use ($request): array {
+                $filters = ProcurementIndexQuery::filters($request);
+                unset($filters['search']);
+                ksort($filters);
+
+                return Cache::remember(
+                    'procurements.filter-options.'.hash('sha256', json_encode($filters, JSON_THROW_ON_ERROR)),
+                    now()->addSeconds(60),
+                    fn (): array => ProcurementIndexQuery::options($filters),
+                );
+            },
+        ]);
+    }
+
+    /**
+     * v1 ProcurementCreatePage: now the list with the New Procurement modal
+     * open (?create=1; ?early=1 starts with Early Procurement on).
+     */
+    public function create(Request $request): RedirectResponse
+    {
+        return to_route('procurements.index', [...$request->query(), 'create' => 1]);
+    }
+
+    /**
+     * v1 confirmSave(); with review=1 it only validates (v1's "Save", before
+     * "Confirm & Save") and the modal stays open. Saved: back to the list's
+     * page, modal closed.
+     */
+    public function store(ProcurementRequest $request, SaveProcurementWithDocument $save): RedirectResponse
+    {
+        if ($request->boolean('review')) {
+            return back();
+        }
+
+        // The PR and its PDF save together: a DMAS failure rolls the new PR back.
+        $save->create($request->validated(), $request->file('document'));
+        // v1 said "Your Mode of Procurement has been created" (a copy-paste slip).
+        Alert::success('Saved!', 'Your Procurement has been created successfully.');
+
+        return to_route('procurements.index', Arr::except($request->query(), ['create', 'early']));
+    }
+
+    /**
+     * v1 ProcurementViewPage (read-only): the list's View modal (?view=procID),
+     * keeping the list's query. A user who may view a PR but not the list
+     * (view_procurement without view_any_procurement, e.g. following a link
+     * from PMU) gets the full page instead.
+     */
+    public function show(Request $request, Procurement $procurement): Response|RedirectResponse
+    {
+        if (Gate::allows('view_any_procurement')) {
+            return to_route('procurements.index', [...$request->query(), 'view' => $procurement->procID]);
+        }
+
+        return Inertia::render('procurements/view', [
+            'procurement' => ProcurementViewData::for($procurement),
+            'stageHistory' => Inertia::optional(fn (): array => ProcurementViewData::historyFor($request, $procurement)),
+        ]);
+    }
+
+    /**
+     * v1 ProcurementEditPage: now the list with the Edit modal open
+     * (?edit=procID), keeping the list's query.
+     */
+    public function edit(Request $request, Procurement $procurement): RedirectResponse
+    {
+        return to_route('procurements.index', [...$request->query(), 'edit' => $procurement->procID]);
+    }
+
+    /**
+     * The form modal's data, or null when closed: New Procurement for
+     * ?create=1 (create_procurement), Edit for ?edit=procID
+     * (update_procurement), the same permissions as v1's pages.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function formDialog(Request $request): ?array
+    {
+        if ($request->boolean('create')) {
+            abort_unless(Gate::allows('create_procurement'), 403);
+
+            return [
+                'mode' => 'create',
+                'procurement' => [
+                    ...self::BLANK,
+                    'early_procurement' => $request->boolean('early'),
+                ],
+                'options' => $this->formOptions(),
+                'canConvertType' => true,
+                'approvedPrUrl' => null,
+                'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
+            ];
+        }
+
+        $procID = $request->query('edit');
+        if (! is_string($procID) || $procID === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_procurement'), 403);
+
+        return $this->editForm(Procurement::query()->findOrFail($procID));
+    }
+
+    /**
+     * v1 ProcurementEditPage's form: the PR's values, items and dropdowns.
+     *
+     * @return array<string, mixed>
+     */
+    private function editForm(Procurement $procurement): array
+    {
+        $procurement->load('pr_items');
+        $perItem = $procurement->procurement_type === 'perItem';
+
+        $items = $perItem
+            ? $procurement->pr_items
+                ->sortBy('item_no')
+                ->map(fn (PrItem $item): array => [
+                    'uid' => $item->prItemID,
+                    'prItemID' => $item->prItemID,
+                    'item_no' => $item->item_no,
+                    'description' => $item->description,
+                    'amount' => number_format((float) $item->amount, 2, '.', ''),
+                ])->values()->all()
+            : [];
+
+        if ($perItem && $items === []) {
+            $items[] = ['uid' => 'new-1', 'prItemID' => null, 'item_no' => 1, 'description' => '', 'amount' => '0.00'];
+        }
+
+        return [
+            'mode' => 'edit',
+            'procID' => $procurement->procID,
+            'procurement' => [
+                'pr_number' => $procurement->pr_number,
+                'procurement_program_project' => $procurement->procurement_program_project,
+                'procurement_type' => $procurement->procurement_type === 'perItem' ? 'perItem' : 'perLot',
+                'date_receipt' => $procurement->getRawOriginal('date_receipt'),
+                'dtrack_no' => $procurement->dtrack_no,
+                'unicode' => $procurement->unicode,
+                'divisions_id' => $procurement->divisions_id,
+                'cluster_committees_id' => $procurement->cluster_committees_id,
+                'category_id' => $procurement->category_id,
+                'venue_specific_id' => $procurement->venue_specific_id,
+                'venue_province_huc_id' => $procurement->venue_province_huc_id,
+                'approved_ppmp' => (bool) $procurement->approved_ppmp,
+                'app_updated' => (bool) $procurement->app_updated,
+                'immediate_date_needed' => $procurement->immediate_date_needed,
+                'date_needed' => $procurement->date_needed,
+                'end_users_id' => $procurement->end_users_id,
+                'early_procurement' => (bool) $procurement->early_procurement,
+                'fund_source_id' => $procurement->fund_source_id,
+                'expense_class' => $procurement->expense_class,
+                'abc' => (float) $procurement->abc,
+                'items' => $items,
+            ],
+            'options' => $this->formOptions(),
+            // Silent when untouched; otherwise convertible only by deleting the lot's MOP data.
+            'canConvertType' => $procurement->canConvertToPerItem() || $procurement->canConvertWithReset(),
+            'conversionNeedsConfirm' => $procurement->conversionNeedsConfirm(),
+            'lotMopSummary' => $procurement->conversionNeedsConfirm() ? $procurement->lotMopSummary() : [],
+            'approvedPrUrl' => $procurement->bacApprovedPr?->filepath ?: null,
+            'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
+        ];
+    }
+
+    /**
+     * With review=1 it only validates (v1's "Save", before "Confirm & Save"),
+     * and the modal stays open. Saved: back to the list's page, modal closed.
+     */
+    public function update(ProcurementRequest $request, Procurement $procurement, SaveProcurementWithDocument $save): RedirectResponse
+    {
+        if ($request->boolean('review')) {
+            return back();
+        }
+
+        $save->update($procurement, $request->validated(), $request->file('document'));
+        Alert::success('Saved!', 'Your Procurement has been updated successfully.');
+
+        return to_route('procurements.index', Arr::except($request->query(), ['edit']));
+    }
+
+    /** v1 defaultForm(). */
+    private const array BLANK = [
+        'pr_number' => '',
+        'procurement_program_project' => '',
+        'procurement_type' => 'perLot',
+        'date_receipt' => null,
+        'dtrack_no' => '',
+        'unicode' => '',
+        'divisions_id' => null,
+        'cluster_committees_id' => null,
+        'category_id' => null,
+        'venue_specific_id' => null,
+        'venue_province_huc_id' => null,
+        'approved_ppmp' => false,
+        'app_updated' => false,
+        'immediate_date_needed' => '',
+        'date_needed' => '',
+        'end_users_id' => null,
+        'early_procurement' => false,
+        'fund_source_id' => null,
+        'expense_class' => '',
+        'abc' => 0,
+        'items' => [],
+    ];
+
+    /**
+     * The form's dropdowns, in v1's order.
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function formOptions(): array
+    {
+        $pairs = fn (iterable $rows, string $label): array => array_values(collect($rows)
+            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label)])
+            ->all());
+
+        return [
+            'divisions' => $pairs(Division::query()->orderBy('divisions')->get(['id', 'divisions']), 'divisions'),
+            'categories' => array_values(Category::query()->with(['categoryType:id,category_type', 'bacType:id,abbreviation'])->orderBy('category')->get()
+                ->map(fn (Category $category): array => [
+                    'value' => (int) $category->getKey(),
+                    'label' => (string) $category->category,
+                    'category_type' => $category->categoryType?->category_type,
+                    'bac' => $category->bacType?->abbreviation,
+                ])->all()),
+            'clusters' => $pairs(ClusterCommittee::query()->get(['id', 'clustercommittee']), 'clustercommittee'),
+            'venue_specifics' => $pairs(VenueSpecific::query()->orderBy('name')->get(['id', 'name']), 'name'),
+            'venue_provinces' => $pairs(ProvinceHuc::query()->orderBy('province_huc')->get(['id', 'province_huc']), 'province_huc'),
+            'end_users' => $pairs(EndUser::query()->get(['id', 'endusers']), 'endusers'),
+            'fund_sources' => $pairs(FundSource::query()->orderBy('fundsources')->get(['id', 'fundsources']), 'fundsources'),
+        ];
+    }
+
+    /**
+     * One list row, with v1's display rules.
+     *
+     * @return array<string, mixed>
+     */
+    private function row(Procurement $procurement): array
+    {
+        $perItem = $procurement->procurement_type === 'perItem';
+        $lastUpdated = (string) $procurement->getAttribute('last_updated_at');
+
+        return [
+            'procID' => $procurement->procID,
+            'pr_number' => $procurement->pr_number,
+            'procurement_program_project' => $procurement->procurement_program_project,
+            'procurement_type' => $procurement->procurement_type,
+            'stage' => $perItem ? null : $procurement->currentPrStage?->procurementStage?->procurementstage,
+            'remark' => $perItem ? null : $procurement->currentLotRemark?->remark?->remarks,
+            'date_receipt' => $procurement->getRawOriginal('date_receipt'),
+            'bac_category' => $procurement->category?->bacType->abbreviation ?? 'N/A',
+            'division' => $procurement->division?->abbreviation,
+            'cluster' => $procurement->clusterCommittee?->clustercommittee,
+            'category' => $procurement->category?->category,
+            'early_procurement' => (bool) $procurement->early_procurement,
+            'fund_source' => $procurement->fundSource->fundsources ?? 'N/A',
+            'abc' => (float) ($procurement->abc ?? 0),
+            'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
+                ? ProcurementViewData::manilaDay($lastUpdated)
+                : null,
+            'items_count' => $perItem ? $procurement->pr_items->count() : 0,
+            // [{remark, count}] — remark is null for items without one.
+            'remark_summary' => $perItem
+                ? $procurement->pr_items
+                    // ?? also covers a missing remark row (isset semantics on the whole chain).
+                    ->countBy(fn (PrItem $item): string => $item->currentItemRemark?->remark->remarks ?? '')
+                    ->map(fn (int $count, string $remark): array => [
+                        'remark' => $remark === '' ? null : $remark,
+                        'count' => $count,
+                    ])->values()->all()
+                : [],
+        ];
+    }
+
+    /**
+     * The items of one expanded Per Item PR (loaded on demand by the list).
+     *
+     * @return array{procID: string, items: list<array<string, mixed>>}
+     */
+    private function expandedItems(string $procID): array
+    {
+        $items = array_values(PrItem::query()
+            ->where('procID', $procID)
+            ->with(['prstage.stage', 'currentItemRemark.remark'])
+            ->get()
+            ->map(fn (PrItem $item): array => [
+                'prItemID' => $item->prItemID,
+                'item_no' => $item->item_no,
+                'description' => $item->description,
+                'stage' => $item->prstage?->stage?->procurementstage,
+                'remark' => $item->currentItemRemark?->remark?->remarks,
+                'amount' => number_format((float) $item->amount, 2),
+            ])->all());
+
+        return ['procID' => $procID, 'items' => $items];
+    }
+
+    /**
+     * The Update Status modal's data for ?status=procID, or null when closed.
+     * Same permission as v1's page (update_procurement).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function statusDialog(Request $request): ?array
+    {
+        $procID = $request->query('status');
+        if (! is_string($procID) || $procID === '') {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_procurement'), 403);
+
+        return ProcurementStatusData::for(Procurement::query()->findOrFail($procID));
+    }
+
+    /**
+     * The bulk Update Status modal's data for ?bulkStatus[]=procID…, or null when closed.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function bulkStatusDialog(Request $request): ?array
+    {
+        /** @var list<string> $ids */
+        $ids = array_values(array_filter(Arr::wrap($request->query('bulkStatus', [])), is_string(...)));
+        if ($ids === []) {
+            return null;
+        }
+
+        abort_unless(Gate::allows('update_procurement'), 403);
+
+        return ProcurementStatusData::forMany($ids);
+    }
+}

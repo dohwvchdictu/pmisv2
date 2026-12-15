@@ -65,7 +65,21 @@ return [
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'Asia/Manila'),
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Performance Logging
+    |--------------------------------------------------------------------------
+    |
+    | Queries and requests slower than these thresholds (milliseconds) are
+    | written to storage/logs/performance-*.log. Set to 0 to disable.
+    |
+    */
+
+    'slow_query_ms' => (int) env('LOG_SLOW_QUERY_MS', 500),
+
+    'slow_request_ms' => (int) env('LOG_SLOW_REQUEST_MS', 2000),
 
     /*
     |--------------------------------------------------------------------------

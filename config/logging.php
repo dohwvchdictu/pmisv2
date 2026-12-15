@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Slow SQL queries and slow requests (see AppServiceProvider::configurePerformanceLogging).
+        'performance' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/performance.log'),
+            'level' => 'warning',
+            'max_files' => env('LOG_PERFORMANCE_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),

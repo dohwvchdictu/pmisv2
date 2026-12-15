@@ -9,18 +9,20 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "maatwebsite/excel": "^3.1.70",
+        "maatwebsite/excel": "^4.0",
         "owen-it/laravel-auditing": "^14.0",
-        "spatie/laravel-permission": "^6.25"
+        "spatie/laravel-permission": "^8.5",
+        "spatie/laravel-query-builder": "^7.3"
     },
     "require-dev": {
+        "driftingly/rector-laravel": "^2.7",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/pail": "^1.2.5",
@@ -31,7 +33,8 @@
         "nunomaduro/collision": "^8.9.3",
         "pestphp/pest": "^5.3",
         "pestphp/pest-plugin-drift": "^5.0",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "rector/rector": "^2.9"
     },
     "autoload": {
         "psr-4": {
@@ -64,14 +67,26 @@
         "lint:check": [
             "pint --parallel --test"
         ],
+        "rector": [
+            "rector process"
+        ],
+        "rector:check": [
+            "rector process --dry-run"
+        ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
+            "@security:audit",
             "npm run check",
             "npm run types:check",
+            "@rector:check",
             "@test"
         ],
+        "security:audit": [
+            "@composer audit --locked",
+            "npm audit --audit-level=moderate"
+        ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "test": [
             "@php artisan config:clear --ansi",
@@ -100,7 +115,6 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": [],
             "installer": {
                 "post-create-project": []
             }
@@ -115,7 +129,10 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.4.1"
+            "php": "8.5.0"
+        },
+        "audit": {
+            "abandoned": "report"
         }
     },
     "minimum-stability": "stable",
