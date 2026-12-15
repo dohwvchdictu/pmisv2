@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Read-only check AFTER the Manila shift against a manila:baseline file.
  * Exit code 1 means a check failed. Writes nothing.
  */
-#[Signature('manila:verify {file : The baseline JSON from manila:baseline} {--canary= : Manila clock time of a change made in PMIS v1 before the shift, e.g. "2026-12-15 15:42"}')]
+#[Signature('manila:verify {file : The baseline JSON from manila:baseline} {--canary= : Manila clock time of a known event, e.g. "2026-12-15 15:42" (an edit made in PMIS v1, or an audit row as the live v1 Audit Trail shows it)} {--canary-id= : With --canary: the id of that exact audit row (the id the live v1 Audit Trail shows)} {--reverted : Check a rollback instead: values must equal the baseline and the marker must be gone}')]
 #[Description('Read-only check of the UTC to Manila shift against a baseline (exit 1 = a check failed)')]
 class ManilaVerifyCommand extends Command
 {
@@ -33,17 +33,19 @@ class ManilaVerifyCommand extends Command
         /** @var array{counts: array<string, int>, samples: array<string, array{pk: string, rows: list<array<string, mixed>>}>, marker_existed: bool} $baseline */
         $baseline = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
         $failed = 0;
+        $reverted = (bool) $this->option('reverted');
+        $hours = $reverted ? 0 : StoredTimeColumns::SHIFT_HOURS;
 
-        // 1. The shift ran exactly once.
+        // 1. The shift ran exactly once (or, after a rollback, not at all).
         $marker = StoredTimeColumns::markerExists() ? DB::table(StoredTimeColumns::MARKER_TABLE)->get() : collect();
-        if ($marker->count() === 1) {
-            $this->components->info('Marker: the shift ran once ('.$marker->first()->columns.' columns).');
+        if ($marker->count() === ($reverted ? 0 : 1)) {
+            $this->components->info($reverted ? 'Marker: gone, as after a rollback.' : 'Marker: the shift ran once ('.$marker->first()->columns.' columns).');
         } else {
-            $this->components->error('Marker rows: '.$marker->count().' (expected 1).');
+            $this->components->error('Marker rows: '.$marker->count().' (expected '.($reverted ? 0 : 1).').');
             $failed++;
         }
 
-        // 2. Sample rows are exactly +8 hours, NULL stays NULL.
+        // 2. Sample rows are exactly +8 hours (0 after a rollback), NULL stays NULL.
         $checked = $nulls = $bad = 0;
         foreach ($baseline['samples'] as $table => $sample) {
             foreach ($sample['rows'] as $old) {
@@ -62,7 +64,7 @@ class ManilaVerifyCommand extends Command
                         continue;
                     }
                     $checked++;
-                    $expected = Date::parse($value)->addHours(StoredTimeColumns::SHIFT_HOURS)->format('Y-m-d H:i:s');
+                    $expected = Date::parse($value)->addHours($hours)->format('Y-m-d H:i:s');
                     if ($now !== $expected) {
                         $this->problem($bad, "{$table}.{$column} (pk {$old[$sample['pk']]}): was {$value}, now ".($now ?? 'missing').", expected {$expected}");
                     }
@@ -70,7 +72,7 @@ class ManilaVerifyCommand extends Command
             }
         }
         $bad === 0
-            ? $this->components->info("Samples: {$checked} values are exactly +8 hours; {$nulls} NULLs stayed NULL.")
+            ? $this->components->info("Samples: {$checked} values are exactly +{$hours} hours; {$nulls} NULLs stayed NULL.")
             : $this->components->error("Samples: {$bad} problem(s) out of {$checked} values.");
         $failed += $bad > 0 ? 1 : 0;
 
@@ -88,9 +90,10 @@ class ManilaVerifyCommand extends Command
         $diff === 0 ? $this->components->info('Row counts: unchanged in every table.') : $this->components->error("Row counts: {$diff} table(s) differ.");
         $failed += $diff > 0 ? 1 : 0;
 
-        // 4. Canary: a change made in v1 at a noted Manila clock time must now show that time.
+        // 4. Canary: an event at a known Manila clock time must now show that time.
         if (($canary = (string) $this->option('canary')) !== '') {
-            $failed += $this->canary($canary);
+            $id = (string) $this->option('canary-id');
+            $failed += $id !== '' ? $this->canaryRow((int) $id, $canary, $reverted) : $this->canary($canary, $reverted);
         } else {
             $this->components->warn('No --canary given. That is the only check that does not depend on server settings; do it.');
         }
@@ -113,9 +116,42 @@ class ManilaVerifyCommand extends Command
         return false;
     }
 
-    private function canary(string $manilaTime): int
+    /**
+     * One exact audit row, by id, as the live PMIS v1 Audit Trail shows it (Manila time).
+     * It must now be stored at that time (8 hours earlier after a rollback).
+     */
+    private function canaryRow(int $id, string $manilaTime, bool $reverted): int
     {
-        $at = Date::parse($manilaTime);
+        $row = DB::table('audits')->where('id', $id)->first(['id', 'created_at']);
+        if ($row === null) {
+            $this->components->error("Canary: audit row {$id} does not exist in this database. Use an id from the live v1 Audit Trail that is older than the dump.");
+
+            return 1;
+        }
+
+        $expected = Date::parse($manilaTime)->subHours($reverted ? StoredTimeColumns::SHIFT_HOURS : 0);
+        $stored = Date::parse((string) $row->created_at);
+        // The Audit Trail shows minutes, so allow one.
+        if (abs($stored->diffInMinutes($expected, false)) <= 1) {
+            $this->components->info("Canary: audit row {$id} is stored at {$row->created_at}, which is {$manilaTime} as the live v1 Audit Trail shows it".($reverted ? ' minus 8 hours (rolled back)' : '').'.');
+
+            return 0;
+        }
+
+        $offset = (int) round($stored->diffInHours($expected, false));
+        $hint = match (true) {
+            $offset === StoredTimeColumns::SHIFT_HOURS => 'It is 8 hours EARLIER than it should be: the shift did not apply to audits.',
+            $offset === -StoredTimeColumns::SHIFT_HOURS => 'It is 8 hours LATER than it should be: the shift ran twice, or the timestamp columns were shifted by the session as well.',
+            default => 'It does not match any of the expected times: check the id and the time you noted.',
+        };
+        $this->components->error("Canary: audit row {$id} is stored at {$row->created_at}; expected {$expected->format('Y-m-d H:i:s')}. {$hint}");
+
+        return 1;
+    }
+
+    private function canary(string $manilaTime, bool $reverted = false): int
+    {
+        $at = Date::parse($manilaTime)->subHours($reverted ? StoredTimeColumns::SHIFT_HOURS : 0);
         $count = fn (CarbonInterface $from, CarbonInterface $to): int => DB::table('audits')->whereBetween('created_at', [$from->copy()->subMinutes(3)->format('Y-m-d H:i:s'), $to->copy()->addMinutes(3)->format('Y-m-d H:i:s')])->count();
 
         $here = $count($at, $at);

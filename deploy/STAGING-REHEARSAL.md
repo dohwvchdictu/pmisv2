@@ -20,14 +20,14 @@ Time every step (table at the end) so the production window can be sized.
 | Address                           | **192.168.79.168** (plain HTTP, no hostname; the older test deploy at `192.168.100.39/PMIS-TEST` is a different machine)                                                                             |
 | Web stack                         | **Laragon** (Apache + MySQL on Windows)                                                                                                                                                              |
 | PMISv2 URL                        | `http://192.168.79.168/` (Apache port 80)                                                                                                                                                            |
-| PMIS v1 copy URL                  | `http://192.168.79.168:8080/` (own port; needs `Listen 8080` and its own virtual host)                                                                                                               |
+| PMIS v1 copy                      | none on staging (step 3); the canary uses a real audit row from the live v1                                                                                                                          |
 | Laragon folder / version          | _to fill in_ (scripts assume `C:\laragon`)                                                                                                                                                           |
 | PHP 8.5 folder                    | _to fill in_ (`C:\laragon\bin\php\<folder>`)                                                                                                                                                         |
 | Apache service name / build       | _to fill in_ (scripts assume `Apache2.4`; must be VS17)                                                                                                                                              |
 | MySQL version / port / bin folder | _to fill in_ (scripts assume `C:\laragon\bin\mysql\mysql-8.0\bin`)                                                                                                                                   |
 | MySQL timezone gate (step 8)      | **Passed on staging:** `@@global.time_zone` = `SYSTEM`, `@@system_time_zone` = Malay Peninsula Standard Time, `TIMEDIFF(NOW(), UTC_TIMESTAMP())` = `08:00:00`. Production must be checked separately |
 | Staging database name             | `pmis_stage` (placeholder; change if you prefer)                                                                                                                                                     |
-| v1 copy folder                    | _to fill in_ (never the frozen developer folder)                                                                                                                                                     |
+| v1 copy folder                    | not used                                                                                                                                                                                             |
 | Backup folder                     | `D:\backups\pmis-stage` (placeholder; confirm the drive exists)                                                                                                                                      |
 | Test DMAS folder / account        | _to fill in_                                                                                                                                                                                         |
 
@@ -49,7 +49,7 @@ Time every step (table at the end) so the production window can be sized.
         </Directory>
     </VirtualHost>
     ```
-    Put the v1 copy's `DocumentRoot` on `*:8080` the same way. Restart Apache after editing.
+    The v1 copy does not use Apache (step 3). Restart Apache after editing the v2 host.
 - Check from another PC on the network that `http://192.168.79.168/up` answers, and that the Windows firewall allows ports 80 and 8080.
 
 ---
@@ -122,13 +122,17 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
 
     **Expect:** no errors. **STOP** on any error.
 
-3. **Staging copy of PMIS v1** (a separate code folder on the staging server, **not** the frozen
-   `C:\Users\DOH\Herd\PMIS`): point its `.env` `DB_DATABASE` to `pmis_stage`, serve it on its
-   `http://192.168.79.168:8080/`. Open it and sign in.
-   **Expect:** v1 works against the copy. **STOP:** v1's `.env` still points at the live database.
+3. **No v1 copy on staging (decided 2026-12-16).** Staging only needs v2 and the database copy.
+   Apache's PHP module can load one PHP version only (v2 needs 8.5), so a second v1 app would need its
+   own PHP and server just to make one test edit. The "did the times survive" check uses an existing
+   audit row instead (step 5). If you ever want a v1 copy anyway: clone `dohwvchdictu/PMIS` (`main`)
+   into its own folder, `composer install --no-dev` with an 8.3 PHP, point its `.env` at `pmis_stage`
+   (never the live database), and run it with `php -S 0.0.0.0:8080 -t public` on that PHP.
 
-4. **Staging copy of PMISv2:** put the code in `C:\laragon\www\pmisv2` (git clone or copy),
-   `copy deploy\.env.production.example .env`, fill it in, then:
+4. **Staging copy of PMISv2:** clone it straight from GitHub (the `main` branch, which has the CI fixes):
+   `cd C:\laragon\www; git clone git@github.com:dohwvchdictu/pmisv2.git pmisv2; cd pmisv2; git checkout main; git log -1 --oneline`.
+   **Expect** the latest `main` commit (`1331728 Merge pull request #2 ...` or newer).
+   Then `copy deploy\.env.production.example .env`, fill it in, then:
     - `DB_DATABASE=pmis_stage`, `APP_TIMEZONE=Asia/Manila`, `DB_TIMEZONE=+08:00`
     - `DMAS_*`: a **test** DMAS folder or account (see step 28), never the live folders
     - `APP_URL=http://192.168.79.168` and `SESSION_SECURE_COOKIE=false` (no HTTPS on staging)
@@ -139,16 +143,19 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
 
 ## D. Part 2: the pre-flight (read-only; still no v2 migration)
 
-5. **Make the canary change in v1** (the check that does not depend on any server setting).
-   While v1 on staging is still running: sign in, edit one PR (any save), and **write down the
-   Manila clock time** to the minute (for example `15:42`). Then open v1's **Audit Trail**
-   and note the time it shows for that edit.
-   **Expect:** the Audit Trail time matches your clock (v1 converts that screen to Manila).
-   **STOP** if it is off: the staging clock or timezone is wrong; fix before going on.
+5. **Pick the canary: one real audit row, as the live v1 shows it** (the check that does not depend on
+   any server setting). Do this in the **live PMIS v1**, read-only, right after taking the dump:
+   open v1's **Audit Trail**, choose one recent entry, and write down its **ID** and the **time it shows**
+   (v1 converts that screen to Manila time), for example `ID 50091, 2026-12-15 13:40`.
+   The entry must be older than the dump, so it exists in the copy. If v1 does not show the ID in the
+   list, open the entry: the ID is at the end of its address.
+   After the shift, `manila:verify` checks that this exact row is stored at that time.
+   **Sanity check:** the time v1 shows for an entry you just made yourself should match your clock.
+   **STOP** if it does not: v1 is not showing Manila time, and the check below would prove nothing.
 
-6. **Switch PMIS v1 off.** Stop the v1 staging site (disable its Apache host or Laragon site and
-   restart Apache). v1 has no queue worker or scheduled commands of its own (`QUEUE_CONNECTION=sync`,
-   empty scheduler), but check nothing else writes:
+6. **Switch PMIS v1 off.** On staging there is no v1 to stop (step 3). On **production** this is the real step:
+   stop v1's web site and anything else that writes. v1 has no queue worker or scheduled commands of its own
+   (`QUEUE_CONNECTION=sync`, empty scheduler), but check nothing else writes:
 
     ```
     schtasks /Query /FO LIST /V | findstr /i "pmis artisan"
@@ -269,22 +276,23 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
 16. **Verify against the baseline** (read-only):
 
     ```
-    php artisan manila:verify D:\backups\pmis-stage\manila-baseline.json --canary="2026-12-15 15:42"
+    php artisan manila:verify D:\backups\pmis-stage\manila-baseline.json --canary="2026-12-15 13:40" --canary-id=50091
     ```
 
-    Use the clock time you wrote down in step 5.
+    Use the time and ID you wrote down in step 5.
     **Expect:** marker ran once; samples exactly +8 hours; NULLs stayed NULL; row counts unchanged;
-    `Canary: ... audit row(s) within 3 minutes ... shows its Manila clock time`; `RESULT: all checks passed`.
-    **STOP** (exit code 1): any failure. If the canary says the time is 8 hours later, the shift ran
-    twice or the server is not on +08:00. Do not open the system; use rollback A or B.
+    `Canary: audit row 50091 is stored at ..., which is ... as the live v1 Audit Trail shows it`; `RESULT: all checks passed`.
+    **STOP** (exit code 1): any failure. If the canary says the row is 8 hours later, the shift ran
+    twice or the server is not on +08:00; if 8 hours earlier, the shift did not apply to audits.
+    Do not open the system; use rollback A or B.
 
 17. **Compare the same screens as in v1** (open PMISv2 and the Audit Trail):
-    - the canary edit: Audit Trail shows the **same clock time** you noted in step 5
+    - the canary row: v2's Audit Trail shows entry 50091 (your ID) at the **same clock time** v1 showed in step 5
     - the PMU list: the forwarded and received times, and the PMU edit date
     - the Supply list: forwarded time
     - the MOP forward dialog default time and "Forwarded at"
     - the Procurements, MOP and BAC-approved lists: **Last Updated** shows today's date for something edited this morning
-    - Audit Trail tabs: **Today** includes the canary edit
+    - Audit Trail tabs: **Today** includes the entry you create by saving something now
     - the Supply edit header "Date Forwarded": the same day as the list's forwarded time. The migration also moves
       `supplies.date_forwarded` to the Manila day for rows that held the UTC day of their latest forward (on the
       dev copy 28 of 30 mismatches); the few rows that differ for other reasons are v1 data and are left alone
@@ -308,7 +316,7 @@ subtracting 8 hours turns it back into UTC):
 
 1. Stop v2 first: `Stop-Service pmisv2-queue, pmisv2-scheduler`; `php artisan down`. Nothing may write during the rollback.
 2. `php artisan migrate:rollback --step=1 --force` (reverses the shift and removes the marker table).
-3. Bring PMIS v1 back up.
+3. Bring PMIS v1 back up (on production; there is no v1 on staging).
 4. v2 must stay down (or be set to `APP_TIMEZONE=UTC`) until you shift again. Otherwise it would write Manila time into UTC data.
 
 **Already tried once on the dev copy (2026-12-15):** `migrate:rollback --step=1` brought every sampled value back
@@ -316,12 +324,19 @@ exactly to the pre-shift baseline (420 values, 0 differences), including the sup
 `migrate` shifted it again and passed the +8 hour check. That dev copy had no saves made in v2 in between, so the
 "keeps v2's saves" part is still unproven.
 
-**Rehearse path B on staging:** after step 17, make one more save in v2 and note its clock time; do path B steps 1-3; open
-v1 and check that the same save shows the right time in v1's Audit Trail; then run `deploy.ps1` again
-(the migration shifts again, because the marker was removed) and rerun step 16.
-**Expect:** v1 shows the time you noted; the second shift passes `manila:verify` against a new baseline.
-**STOP:** v1 shows the save 8 hours off. Then path B is not safe for this database and only path A
-is allowed in production.
+**Rehearse path B on staging** (there is no v1 to open, so the check is done against the data):
+after step 17, make one more save in v2 and note its clock time and the new audit row's ID; do path B steps 1-2; then run
+
+```
+php artisan manila:verify D:\backups\pmis-stage\manila-baseline.json --reverted
+```
+
+**Expect:** `Marker: gone`, `Samples: N values are exactly +0 hours` (every value is back to what the step 11 baseline
+recorded), counts unchanged. Then check the save you made in v2: its audit row (`SELECT id, created_at FROM audits WHERE id = <id>;`)
+must now be stored **8 hours earlier** than the clock time you noted (that is the UTC v1 would write). Then run `deploy.ps1`
+again (the migration shifts again, because the marker was removed) and rerun step 16.
+**STOP:** the new save is not exactly 8 hours earlier, or samples differ. Then path B is not safe for this database and only
+path A is allowed in production.
 
 ---
 
@@ -369,7 +384,7 @@ All of these must be true:
 
 - [ ] Staging rehearsal finished with no STOP, on a copy made from a **fresh** production dump.
 - [ ] `manila:verify` passed with a canary, and the same screens matched in the browser.
-- [ ] Rollback path B was rehearsed and gave the right time in v1 (otherwise only path A is allowed).
+- [ ] Rollback path B was rehearsed (`manila:verify --reverted` passed and a v2 save came back exactly 8 hours earlier); otherwise only path A is allowed.
 - [ ] On production: timezone gate (step 8) gives `08:00:00`; `manila:preflight` clean; the hour table reviewed.
 - [ ] A production backup exists **and a restore of it was tested**.
 - [ ] PMIS v1 is switched off for good (web, tasks, anything that writes) **before** the migration; its URL is announced.
@@ -380,5 +395,5 @@ All of these must be true:
 - [ ] Window announced, with the time measured in section H plus a margin.
 - [ ] Someone owns the rollback decision and knows both paths.
 
-On production, make the canary edit in v1 as the **last real action** before switching it off, note the
-Manila clock time, and use it in `manila:verify`.
+On production, pick the canary audit row from v1's Audit Trail (step 5) right before switching v1 off, note its ID and the
+time v1 shows, and use both in `manila:verify --canary=... --canary-id=...`.
