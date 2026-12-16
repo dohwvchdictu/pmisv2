@@ -16,9 +16,46 @@ class ManilaTimeMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The migration's guard looks at MySQL's own default timezone. CI's MySQL is UTC, a
+        // developer's may be +08:00; fix it here so the tests do not depend on either.
+        config(['database.manila_shift_server_offset_minutes' => 480]);
+    }
+
     private function migration(): Migration
     {
         return require database_path('migrations/2026_12_15_100000_shift_stored_times_to_manila.php');
+    }
+
+    public function test_it_refuses_a_database_with_data_when_the_server_is_not_on_manila_time(): void
+    {
+        DB::table('manila_time_migration')->delete();
+        Pmu::query()->create(['notice_of_award_number' => 'NOA-M', 'date_forwarded' => '2026-12-01 01:30:00']);
+        config(['database.manila_shift_server_offset_minutes' => 0]);
+
+        try {
+            $this->migration()->up();
+            $this->fail('The migration should have refused to run on a UTC server.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString("MySQL's default timezone is 0 minutes from UTC", $e->getMessage());
+        }
+
+        $this->assertSame('2026-12-01 01:30:00', $this->forwardedAt(), 'nothing was shifted');
+        $this->assertSame(0, DB::table('manila_time_migration')->count(), 'and no marker was written');
+    }
+
+    public function test_an_empty_database_runs_on_any_server_timezone(): void
+    {
+        // Fresh and test databases hold no times: nothing to shift, so the guard does not apply.
+        DB::table('manila_time_migration')->delete();
+        config(['database.manila_shift_server_offset_minutes' => 0]);
+
+        $this->migration()->up();
+
+        $this->assertSame(1, DB::table('manila_time_migration')->count());
     }
 
     private function forwardedAt(): ?string

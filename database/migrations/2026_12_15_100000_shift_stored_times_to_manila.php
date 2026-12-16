@@ -48,9 +48,13 @@ return new class extends Migration
             return;
         }
 
-        $this->assertServerRanOnManilaTime();
-
         $byTable = $this->columns();
+
+        // A new or test database has no stored times, so there is nothing to shift and the
+        // server's timezone does not matter. The guard is for databases that hold v1's data.
+        if ($this->hasStoredTimes($byTable)) {
+            $this->assertServerRanOnManilaTime();
+        }
 
         DB::transaction(function () use ($byTable): void {
             foreach ($byTable as $table => $columns) {
@@ -140,12 +144,20 @@ return new class extends Migration
      */
     private function assertServerRanOnManilaTime(): void
     {
-        $current = (string) DB::scalar('SELECT @@session.time_zone');
-        $default = (string) DB::scalar('SELECT @@global.time_zone');
+        // Only tests set this (config/database.php), to run with a known server timezone
+        // whatever MySQL the test database happens to be on. It is null everywhere else.
+        $override = config('database.manila_shift_server_offset_minutes');
 
-        DB::statement('SET time_zone = ?', [$default]);
-        $minutes = (int) DB::scalar('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW())');
-        DB::statement('SET time_zone = ?', [$current]);
+        if (is_int($override)) {
+            $minutes = $override;
+        } else {
+            $current = (string) DB::scalar('SELECT @@session.time_zone');
+            $default = (string) DB::scalar('SELECT @@global.time_zone');
+
+            DB::statement('SET time_zone = ?', [$default]);
+            $minutes = (int) DB::scalar('SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW())');
+            DB::statement('SET time_zone = ?', [$current]);
+        }
 
         if ($minutes !== self::HOURS * 60) {
             throw new RuntimeException(
@@ -154,6 +166,24 @@ return new class extends Migration
                 .'deploy/STAGING-REHEARSAL.md (step "Timezone gate") before running this migration.',
             );
         }
+    }
+
+    /**
+     * Whether any datetime / timestamp column holds a value.
+     *
+     * @param  array<string, list<string>>  $byTable
+     */
+    private function hasStoredTimes(array $byTable): bool
+    {
+        foreach ($byTable as $table => $columns) {
+            foreach ($columns as $column) {
+                if (DB::table($table)->whereNotNull($column)->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

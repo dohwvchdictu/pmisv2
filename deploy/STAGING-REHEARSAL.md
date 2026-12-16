@@ -15,21 +15,21 @@ Time every step (table at the end) so the production window can be sized.
 
 ## Staging server (fill in the blanks as you learn them)
 
-| Item                              | Value                                                                                                                                                                                                |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Address                           | **192.168.79.168** (plain HTTP, no hostname; the older test deploy at `192.168.100.39/PMIS-TEST` is a different machine)                                                                             |
-| Web stack                         | **Laragon** (Apache + MySQL on Windows)                                                                                                                                                              |
-| PMISv2 URL                        | `http://192.168.79.168/` (Apache port 80)                                                                                                                                                            |
-| PMIS v1 copy                      | none on staging (step 3); the canary uses a real audit row from the live v1                                                                                                                          |
-| Laragon folder / version          | _to fill in_ (scripts assume `C:\laragon`)                                                                                                                                                           |
-| PHP 8.5 folder                    | _to fill in_ (`C:\laragon\bin\php\<folder>`)                                                                                                                                                         |
-| Apache service name / build       | _to fill in_ (scripts assume `Apache2.4`; must be VS17)                                                                                                                                              |
-| MySQL version / port / bin folder | _to fill in_ (scripts assume `C:\laragon\bin\mysql\mysql-8.0\bin`)                                                                                                                                   |
-| MySQL timezone gate (step 8)      | **Passed on staging:** `@@global.time_zone` = `SYSTEM`, `@@system_time_zone` = Malay Peninsula Standard Time, `TIMEDIFF(NOW(), UTC_TIMESTAMP())` = `08:00:00`. Production must be checked separately |
-| Staging database name             | `pmis_stage` (placeholder; change if you prefer)                                                                                                                                                     |
-| v1 copy folder                    | not used                                                                                                                                                                                             |
-| Backup folder                     | `D:\backups\pmis-stage` (placeholder; confirm the drive exists)                                                                                                                                      |
-| Test DMAS folder / account        | _to fill in_                                                                                                                                                                                         |
+| Item                         | Value                                                                                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Address                      | **192.168.79.168** (plain HTTP, no hostname; the older test deploy at `192.168.100.39/PMIS-TEST` is a different machine)                                                                                                                         |
+| Web stack                    | **Laragon** (Apache + MySQL on Windows)                                                                                                                                                                                                          |
+| PMISv2 URL                   | `http://192.168.79.168/` (Apache port 80)                                                                                                                                                                                                        |
+| PMIS v1 copy                 | none on staging (step 3); the canary uses a real audit row from the live v1                                                                                                                                                                      |
+| Laragon folder / version     | `C:\laragon` (Laragon terminal opens in `C:\laragon\www`)                                                                                                                                                                                        |
+| PHP 8.5 folder               | `C:\laragon\bin\php\php-8.5.13-Win32-vs17-x64`: PHP 8.5.13, **ZTS (thread safe)**, x64. Checked 2026-12-16: bcmath, curl, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, OPcache present; **`zip` missing**                                   |
+| Apache                       | `C:\laragon\bin\apache\httpd-2.4.47-win64-VS16`: **VS16 build, from 2021: update to a current VS17 build** (see Part B). Not a Windows service; Laragon runs it                                                                                  |
+| MySQL                        | Windows service **`MySQL80`** (MySQL 8.0, running). Laragon also has an unused `mysql-5.7.33` folder: do not use it (cannot load an 8.0 dump). Client tools: `C:\Program Files\MySQL\MySQL Server 8.0\bin` (confirm); port and user _to fill in_ |
+| MySQL timezone gate (step 8) | **Passed on staging:** `@@global.time_zone` = `SYSTEM`, `@@system_time_zone` = Malay Peninsula Standard Time, `TIMEDIFF(NOW(), UTC_TIMESTAMP())` = `08:00:00`. Production must be checked separately                                             |
+| Staging database name        | `pmis_stage` (placeholder; change if you prefer)                                                                                                                                                                                                 |
+| v1 copy folder               | not used                                                                                                                                                                                                                                         |
+| Backup folder                | `D:\backups\pmis-stage` (placeholder; confirm the drive exists)                                                                                                                                                                                  |
+| Test DMAS folder / account   | _to fill in_                                                                                                                                                                                                                                     |
 
 **What the IP-only setup means:**
 
@@ -99,6 +99,18 @@ C:\laragon\bin\php\<php-8.5-folder>\php.exe -i | findstr /i "Thread Architecture
 **STOP** if it says `disabled` (NTS) while Apache loads PHP as a module, or the version is below 8.5.
 
 Use that folder name as `-Php` when you run `deploy.ps1` (the script's default path is only a guess).
+
+### Fixes needed on staging, found by the Step 0 check (2026-12-16)
+
+| #   | Found                                                   | Why it matters                                                                                                                    | Fix                                                                                                                                                                                                                                                                                                               |
+| --- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Node is **v14.16.1** (Laragon's old copy)               | The front-end build needs **Node 22 or newer** and fails on 14. `deploy.ps1` now stops early if Node is older than 22             | Install Node 22 LTS (x64 zip from nodejs.org). Easiest without touching Laragon: unzip to `C:\node22` and in the PowerShell window you deploy from run `$env:Path = "C:\node22;" + $env:Path`, then `node -v` must say `v22...`                                                                                   |
+| 2   | PHP extension **`zip` is missing**                      | Excel exports (PhpSpreadsheet) and Composer need it                                                                               | In `C:\laragon\bin\php\php-8.5.13-Win32-vs17-x64\php.ini` remove the `;` in front of `extension=zip`, restart Apache, check `php -m \| findstr zip`                                                                                                                                                               |
+| 3   | Apache is **2.4.47, VS16** (2021)                       | PHP 8.5's Apache module is a VS17 build; an old VS16 Apache may refuse to load it, and 2.4.47 has years of security fixes missing | Download a current **Apache Lounge VS17** x64 build, unzip it as a new folder in `C:\laragon\bin\apache\`, and select it in Laragon (Menu, Apache, Version). Then start Apache with PHP 8.5.13 selected. Check `http://192.168.79.168/` answers, and a `phpinfo()` page shows PHP 8.5.13 and "Apache 2.0 Handler" |
+| 4   | There is **no Apache Windows service** (only `MySQL80`) | `deploy.ps1` used to fail at its last step. It now warns instead                                                                  | After every deploy, restart Apache from the Laragon menu (this is what clears OPcache)                                                                                                                                                                                                                            |
+| 5   | The running database is **MySQL80**, not Laragon's 5.7  | The scripts assume `C:\laragon\bin\mysql\mysql-8.0\bin`; that folder does not exist here                                          | Use `C:\Program Files\MySQL\MySQL Server 8.0\bin` (confirm), and pass `-MysqlBin "<that folder>"` to `backup-db.ps1`. Never start Laragon's own MySQL 5.7 on the same port                                                                                                                                        |
+
+Not seen yet: `composer --version`, the scheduled-task check, and the MySQL port, user and bin folder.
 
 ---
 
@@ -185,7 +197,8 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
 
     **Expect:** `TIMEDIFF` = `08:00:00`.
     **STOP:** anything else (for example `00:00:00`). With a UTC server, the `timestamp` columns
-    would end up 8 hours too far. Do not run the migration; the migration itself also refuses.
+    would end up 8 hours too far. Do not run the migration; the migration itself also refuses (on a
+    database that holds data; an empty database, such as a CI or test one, has nothing to shift and passes).
     Also confirm v1's frozen config has no timezone override (read-only):
 
     ```
@@ -254,7 +267,7 @@ Use that folder name as `-Php` when you run `deploy.ps1` (the script's default p
 14. **Deploy:**
 
     ```
-    .\deploy\scripts\deploy.ps1 -Php C:\laragon\bin\php\<php-8.5-folder>\php.exe -SyncPermissions
+    .\deploy\scripts\deploy.ps1 -Php C:\laragon\bin\php\php-8.5.13-Win32-vs17-x64\php.exe -ExpectDatabase pmis_stage -SyncPermissions
     ```
 
     **Expect:** every step runs; `Deployed. Check /up and sign in.`; the migration line

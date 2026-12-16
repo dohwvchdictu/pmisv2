@@ -20,6 +20,13 @@ return [
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
+    | Tests only. The Manila time shift migration refuses to run on a database that holds
+    | data unless MySQL's default timezone is +08:00 (480 minutes). A test sets this to
+    | pretend the server is +08:00 (480) or UTC (0); it is deliberately not read from .env.
+    */
+    'manila_shift_server_offset_minutes' => null,
+
+    /*
     |--------------------------------------------------------------------------
     | Database Connections
     |--------------------------------------------------------------------------
