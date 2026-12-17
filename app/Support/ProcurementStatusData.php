@@ -70,12 +70,13 @@ final class ProcurementStatusData
 
         return [
             'procurements' => array_values(collect($ids)
-                ->filter(fn (string $id): bool => $rows->has($id))
-                ->map(fn (string $id): array => [
-                    'procID' => $id,
-                    'pr_number' => $rows[$id]->pr_number,
-                    'procurement_program_project' => $rows[$id]->procurement_program_project,
-                    'stage' => $rows[$id]->currentPrStage?->procurementStage?->procurementstage,
+                ->map(fn (string $id): ?Procurement => $rows->get($id))
+                ->filter()
+                ->map(fn (Procurement $row): array => [
+                    'procID' => $row->procID,
+                    'pr_number' => $row->pr_number,
+                    'procurement_program_project' => $row->procurement_program_project,
+                    'stage' => $row->currentPrStage?->procurementStage?->procurementstage,
                 ])
                 ->all()),
             ...self::options(),

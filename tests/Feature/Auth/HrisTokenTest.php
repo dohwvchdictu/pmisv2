@@ -27,7 +27,7 @@ class HrisTokenTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const COOKIE = 'hrisRefreshToken_pmis';
+    private const string COOKIE = 'hrisRefreshToken_pmis';
 
     protected function setUp(): void
     {

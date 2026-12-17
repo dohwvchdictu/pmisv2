@@ -48,7 +48,7 @@ final readonly class BulkEditItems
      *
      * @return list<string>
      */
-    private static function svpFields(?int $modeId): array
+    private function svpFields(?int $modeId): array
     {
         return MopRules::isDirectContracting($modeId)
             ? array_values(array_diff(self::SVP, ['resolution_number_mop']))
@@ -89,7 +89,7 @@ final readonly class BulkEditItems
             $this->checkClearing($current, $items, $data, $modeId);
         }
 
-        $fields = MopRules::isBidding($modeId) ? self::BIDDING : (MopRules::isSvp($modeId) ? [...self::svpFields($modeId), ...($highAbc && ! MopRules::isDirectContracting($modeId) ? ['philgeps_posting_ref_no', 'ads_post_ib'] : [])] : []);
+        $fields = MopRules::isBidding($modeId) ? self::BIDDING : (MopRules::isSvp($modeId) ? [...$this->svpFields($modeId), ...($highAbc && ! MopRules::isDirectContracting($modeId) ? ['philgeps_posting_ref_no', 'ads_post_ib'] : [])] : []);
         $modeChanges = $addMode || array_any($current, fn (array $row): bool => MopRules::modeId($row) !== $modeId);
         if (! $modeChanges && ! array_any($fields, fn (string $f): bool => ! empty($data[$f] ?? null))) {
             throw ValidationException::withMessages(['bulk_none' => 'Please change the mode or fill in at least one field to update.']);
@@ -144,7 +144,7 @@ final readonly class BulkEditItems
             $errors[] = 'No valid mode selected. Please ensure all selected items have a mode of procurement.';
         }
         if (count($modes) === 1) {
-            $fields = MopRules::isBidding($modes[0]) ? self::BIDDING : (MopRules::isSvp($modes[0]) ? self::svpFields($modes[0]) : []);
+            $fields = MopRules::isBidding($modes[0]) ? self::BIDDING : (MopRules::isSvp($modes[0]) ? $this->svpFields($modes[0]) : []);
             $signatures = array_unique(array_map(
                 fn (array $row): string => json_encode(array_map(fn (string $f): ?string => LotData::cell($f, $row[$f] ?? null), $fields), JSON_THROW_ON_ERROR),
                 $current,

@@ -124,7 +124,7 @@ class BulkStatusTest extends TestCase
 
         $this->actingAs($this->user)
             ->get("/procurements?bulkStatus[]={$lot->procID}&bulkStatus[]={$item->procID}")
-            ->assertInertia(fn (Assert $page) => $page
+            ->assertInertia(fn (Assert $page): Assert => $page
                 ->has('bulkStatus.procurements', 1)
                 ->where('bulkStatus.procurements.0.procID', $lot->procID)
                 ->has('bulkStatus.stages')

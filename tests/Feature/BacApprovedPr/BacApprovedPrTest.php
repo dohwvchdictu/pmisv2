@@ -275,6 +275,7 @@ class BacApprovedPrTest extends TestCase
 
         $this->assertSame('FRESH', Cache::get('dmas.ticket'));
     }
+
     public function test_edit_changes_only_the_document_and_remarks(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0007']);
@@ -324,6 +325,7 @@ class BacApprovedPrTest extends TestCase
             'remarks' => 'Re-signed',
         ]);
     }
+
     public function test_the_document_cannot_be_removed_only_replaced(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0008']);
@@ -336,6 +338,7 @@ class BacApprovedPrTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('bac_approved_prs', ['procID' => $id, 'filepath' => 'http://docs/a.pdf', 'remarks' => 'Kept']);
     }
+
     public function test_view_opens_the_read_only_modal(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0009', 'procurement_program_project' => 'Masks']);

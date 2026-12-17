@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,13 +16,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $refresh_cookie encrypted
  * @property CarbonInterface|null $refreshed_at
  */
+#[Hidden(['refresh_cookie'])]
+#[Table(name: 'hris_sessions')]
 class HrisToken extends Model
 {
-    protected $table = 'hris_sessions';
-
+    #[\Override]
     protected $guarded = [];
-
-    protected $hidden = ['refresh_cookie'];
 
     protected function casts(): array
     {
