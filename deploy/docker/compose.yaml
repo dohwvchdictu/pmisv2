@@ -1,0 +1,85 @@
+# PMISv2 stack for Docker Engine (WSL2 on Windows Server 2022).
+# Always run it through deploy/docker/dc.sh, which passes the project's .env
+# for ${...} values:   bash deploy/docker/dc.sh up -d
+name: pmisv2
+
+x-app: &app
+  image: pmisv2:latest
+  pull_policy: never
+  env_file: ../../.env
+  restart: unless-stopped
+  volumes:
+    # Shared by web, queue and scheduler: exports are written by the queue and
+    # downloaded through the web.
+    - storage:/var/www/html/storage
+    # DOHWV root CA for HRIS (HRIS_CA_BUNDLE=/etc/ssl/dohwv/root-ca.pem in .env).
+    - ${HRIS_CA_FILE:?Set HRIS_CA_FILE in .env to the DOHWV root CA PEM on this server}:/etc/ssl/dohwv/root-ca.pem:ro
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    environment:
+      CACHE_VIEWS: "true"
+    ports:
+      - "80:80"
+      # - "443:443"
+    # volumes for HTTPS (add to the list above when enabling it):
+    #   - /etc/pmisv2/tls:/etc/ssl/pmisv2:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  queue:
+    <<: *app
+    user: www-data
+    # Recycles hourly or at 512 MB; Docker restarts it (restart: unless-stopped).
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600", "--memory=512"]
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "schedule:work"]
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+      # The old server is Windows MySQL (table names case-insensitive). Keep the
+      # same behaviour. This only takes effect when the data folder is first
+      # created: it cannot be changed later without re-initialising the volume.
+      - --lower-case-table-names=1
+    volumes:
+      - mysql-data:/var/lib/mysql
+    # No published port. To let PMIS v1 on the old server reach it (rollback),
+    # uncomment and allow only that server's IP in the Windows firewall.
+    # ports:
+    #   - "3306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  storage:
+  mysql-data:
