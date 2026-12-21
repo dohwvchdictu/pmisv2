@@ -22,7 +22,8 @@ again.
 
 ## Prerequisites (once)
 
-- **PHP 8.5** installed in Laragon (the project requires `^8.5`), with `pdo_mysql`, `mbstring`, `intl`, `zip`, `gd`, `fileinfo`. Point Apache's PHP at it.
+- **PHP 8.5** (Thread Safe x64 build for Apache) installed in Laragon (the project requires `^8.5`), with `pdo_mysql`, `mbstring`, `intl`, `zip`, `gd`, `fileinfo`, `openssl`, `curl` and `opcache` enabled. Set `upload_max_filesize`/`post_max_size` to at least 4M (DMAS PDFs go up to 3 MB). Point Apache's PHP at it.
+- Apache and MySQL registered as Windows services (`deploy.ps1` restarts Apache by service name).
 - Composer 2, Node 22+ (for `npm run build`; or build elsewhere and copy `public\build`).
 - [WinSW](https://github.com/winsw/winsw/releases) executables.
 - A hostname for PMISv2 (DNS or the hosts file), different from v1's.
@@ -30,19 +31,35 @@ again.
 
 ## First install
 
-1. Put the code in `C:\laragon\www\pmisv2` (git clone or copy).
-2. `copy deploy\.env.production.example .env`, fill it in, then `php artisan key:generate`.
-3. Add the Apache host (`deploy/apache/pmisv2.conf`) and restart Apache.
-4. **Before touching the real database, rehearse on a copy** (see "Pre-cutover checks").
-5. `.\deploy\scripts\deploy.ps1 -SyncPermissions` (add `-Ssr` if you use SSR).
-6. Install the services, from an elevated PowerShell. Copy `WinSW.exe` to `deploy\winsw\pmisv2-queue.exe` and `pmisv2-scheduler.exe` (and `pmisv2-ssr.exe`), each next to its `.xml`, then:
+Run every `php` below with the PHP 8.5 binary (e.g. `C:\laragon\bin\php\php-8.5\php.exe`),
+and check `php -v` on PATH also says 8.5: the front-end build calls a bare `php`.
+
+1. Put the code in `C:\laragon\www\pmisv2`: `git clone -b main git@github.com:dohwvchdictu/pmisv2.git C:\laragon\www\pmisv2` (the server needs a deploy key or token for the repo).
+2. `php composer.phar install --no-dev --optimize-autoloader` (artisan needs `vendor\`).
+3. `copy deploy\.env.production.example .env`, fill it in, then `php artisan key:generate`.
+4. Replace the placeholder paths (PHP folder, `composer.phar`, project folder, hostname, Apache service name) in `deploy/apache/pmisv2.conf`, `deploy/winsw/*.xml`, `deploy/scripts/run-worker.ps1` and `deploy/scripts/deploy.ps1` (or pass `-Php`, `-Composer`, `-ApacheService`).
+5. Add the Apache host (`deploy/apache/pmisv2.conf`) and restart Apache.
+6. **Before touching the real database, rehearse on a copy** (see "Pre-cutover checks").
+7. `.\deploy\scripts\deploy.ps1 -SyncPermissions`. Do not use `-Ssr`: there is no SSR entry yet (`resources/js/ssr.tsx`), so keep `INERTIA_SSR_ENABLED=false`.
+8. Install the services, from an elevated PowerShell. Copy `WinSW.exe` to `deploy\winsw\pmisv2-queue.exe` and `pmisv2-scheduler.exe` (and `pmisv2-ssr.exe`), each next to its `.xml`, then:
     ```
     cd deploy\winsw
     .\pmisv2-queue.exe install;     .\pmisv2-queue.exe start
     .\pmisv2-scheduler.exe install; .\pmisv2-scheduler.exe start
     ```
-7. Register the backup task (command in the header of `backup-db.ps1`).
-8. Check `https://<host>/up` returns 200, sign in, open a list, and run one export (it must finish and download, which proves the worker is running).
+9. Register the backup task (command in the header of `backup-db.ps1`).
+10. Check `https://<host>/up` returns 200, sign in, open a list, and run one export (it must finish and download, which proves the worker is running).
+
+## Staging
+
+Staging follows "First install" with these differences:
+
+- **Database:** a **copy** of production `pmis_db` (restored from a dump), never the live database. Run the pre-cutover checks against it.
+- **Plain HTTP:** set `APP_URL=http://...` and `SESSION_SECURE_COOKIE=false`, or nobody stays signed in.
+- **DMAS:** the default folders are the real production ones. Set `DMAS_APPROVED_PR_ROOT` and `DMAS_PMU_ROOT` to test folders, or leave `DMAS_USER`/`DMAS_PASSWORD` blank (uploads then fail with an error).
+- **HRIS:** set `HRIS_CA_BUNDLE` to the DOHWV root CA PEM, and check from the server that `https://hris.dohwv.net/api/` is reachable.
+- **SSR:** off (`INERTIA_SSR_ENABLED=false`, no `pmisv2-ssr` service).
+- **Same server as PMIS v1's test site?** Apache with mod_php runs one PHP version, and v1 (Laravel 10) does not run on PHP 8.5. Use a separate Apache/server, or run PHP per vhost through FastCGI.
 
 ## Every deploy
 
