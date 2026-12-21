@@ -16,16 +16,16 @@ Server. It also runs only while a user is signed in (the site would be down afte
 every reboot until someone logs in), and government entities need a paid
 subscription. Docker Engine inside an Ubuntu WSL2 distro is free and starts at boot.
 
-| Piece        | How                                                                                     |
-| ------------ | --------------------------------------------------------------------------------------- |
-| Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up)    |
-| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`, not reachable from the network      |
-| Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)      |
-| Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                          |
-| Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)          |
-| Boot         | Task Scheduler task `PMISv2 WSL` (`deploy/docker/windows/start-wsl.ps1`)                |
-| Network      | Windows port proxy 80/443 → WSL, refreshed at each start (the WSL IP changes)           |
-| Backups      | `deploy/docker/backup-db.sh` from root's cron in WSL, to `D:\backups\pmis`              |
+| Piece        | How                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------ |
+| Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up) |
+| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`, not reachable from the network   |
+| Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)   |
+| Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                       |
+| Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)       |
+| Boot         | Task Scheduler task `PMISv2 WSL` (`deploy/docker/windows/start-wsl.ps1`)             |
+| Network      | Windows port proxy 80/443 → WSL, refreshed at each start (the WSL IP changes)        |
+| Backups      | `deploy/docker/backup-db.sh` from root's cron in WSL, to `D:\backups\pmis`           |
 
 Commands below marked **PS** run in an elevated PowerShell on Windows; **WSL**
 ones run in the Ubuntu shell (`wsl -d Ubuntu-24.04`). Docker commands always go
@@ -34,55 +34,55 @@ through `bash deploy/docker/dc.sh ...` (it passes `.env` to compose).
 ## A. Prepare the server (once)
 
 1. **Nested virtualization.** WSL2 is a small VM inside this VM.
-   **PS** `systeminfo`. Under *Hyper-V Requirements* it must say "A hypervisor has
+   **PS** `systeminfo`. Under _Hyper-V Requirements_ it must say "A hypervisor has
    been detected" or "Virtualization Enabled In Firmware: Yes". If not, ask IT to
    enable it on the host and restart the VM:
-   - Hyper-V host: `Set-VMProcessor -VMName <vm> -ExposeVirtualizationExtensions $true` (VM off)
-   - VMware: VM settings → CPU → "Expose hardware assisted virtualization to the guest OS"
-   - Proxmox/KVM: CPU type `host`
+    - Hyper-V host: `Set-VMProcessor -VMName <vm> -ExposeVirtualizationExtensions $true` (VM off)
+    - VMware: VM settings → CPU → "Expose hardware assisted virtualization to the guest OS"
+    - Proxmox/KVM: CPU type `host`
 2. **Windows Update** until nothing is left, then:
-   ```
-   wsl --install --no-distribution        # PS; reboot when asked
-   wsl --update
-   wsl --set-default-version 2
-   ```
-   Windows Server has no Microsoft Store: if `wsl --update` or the distro install
-   fails, add `--web-download` (e.g. `wsl --update --web-download`). Check
-   `wsl --version` shows WSL 2.x; `--manage --move` below needs a recent one.
+    ```
+    wsl --install --no-distribution        # PS; reboot when asked
+    wsl --update
+    wsl --set-default-version 2
+    ```
+    Windows Server has no Microsoft Store: if `wsl --update` or the distro install
+    fails, add `--web-download` (e.g. `wsl --update --web-download`). Check
+    `wsl --version` shows WSL 2.x; `--manage --move` below needs a recent one.
 3. **Ubuntu**, signed in as the Windows admin account that will own the startup task
    (a WSL distro belongs to one Windows user):
-   ```
-   wsl --install -d Ubuntu-24.04          # PS; create the Linux user when asked
-   wsl --shutdown
-   wsl --manage Ubuntu-24.04 --move D:\WSL\Ubuntu    # keep its disk off C:
-   ```
+    ```
+    wsl --install -d Ubuntu-24.04          # PS; create the Linux user when asked
+    wsl --shutdown
+    wsl --manage Ubuntu-24.04 --move D:\WSL\Ubuntu    # keep its disk off C:
+    ```
 4. **`C:\Users\<admin>\.wslconfig`** (size it to the VM; e.g. 16 GB VM → 11GB):
-   ```
-   [wsl2]
-   memory=11GB
-   processors=4
-   vmIdleTimeout=-1
-   ```
+    ```
+    [wsl2]
+    memory=11GB
+    processors=4
+    vmIdleTimeout=-1
+    ```
 5. **systemd** — **WSL** `sudo nano /etc/wsl.conf`:
-   ```
-   [boot]
-   systemd=true
-   ```
-   then **PS** `wsl --shutdown`.
+    ```
+    [boot]
+    systemd=true
+    ```
+    then **PS** `wsl --shutdown`.
 6. **Docker Engine** (not Desktop) — **WSL**:
-   ```
-   sudo apt-get update && sudo apt-get install -y ca-certificates curl git
-   sudo install -m 0755 -d /etc/apt/keyrings
-   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-   sudo chmod a+r /etc/apt/keyrings/docker.asc
-   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
-   sudo apt-get update
-   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-   echo '{ "log-driver": "local" }' | sudo tee /etc/docker/daemon.json   # rotates container logs
-   sudo systemctl enable --now docker
-   sudo usermod -aG docker $USER      # then: exit, wsl --shutdown, open WSL again
-   docker run --rm hello-world
-   ```
+    ```
+    sudo apt-get update && sudo apt-get install -y ca-certificates curl git
+    sudo install -m 0755 -d /etc/apt/keyrings
+    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    sudo chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
+    sudo apt-get update
+    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    echo '{ "log-driver": "local" }' | sudo tee /etc/docker/daemon.json   # rotates container logs
+    sudo systemctl enable --now docker
+    sudo usermod -aG docker $USER      # then: exit, wsl --shutdown, open WSL again
+    docker run --rm hello-world
+    ```
 7. **Hostname and certificates.** A DNS record (or hosts entries on the users'
    side) for PMISv2's own hostname → this server's IP. The DOHWV root CA PEM (for
    HRIS) and, for HTTPS, the site certificate and key.
@@ -90,56 +90,56 @@ through `bash deploy/docker/dc.sh ...` (it passes `.env` to compose).
 ## B. First install
 
 1. **Code** — **WSL** (the server needs a deploy key or token for the repo):
-   ```
-   sudo mkdir -p /opt/pmisv2 && sudo chown $USER: /opt/pmisv2
-   git clone -b main git@github.com:dohwvchdictu/pmisv2.git /opt/pmisv2
-   cd /opt/pmisv2
-   ```
-   Keep it in the Linux filesystem (`/opt`), not `/mnt/c`, which is much slower.
+    ```
+    sudo mkdir -p /opt/pmisv2 && sudo chown $USER: /opt/pmisv2
+    git clone -b main git@github.com:dohwvchdictu/pmisv2.git /opt/pmisv2
+    cd /opt/pmisv2
+    ```
+    Keep it in the Linux filesystem (`/opt`), not `/mnt/c`, which is much slower.
 2. **CA file**: `sudo mkdir -p /etc/pmisv2 && sudo cp /mnt/c/<where it is>/dohwv-root-ca.pem /etc/pmisv2/dohwv-root-ca.pem`
 3. **`.env`**: `cp deploy/docker/.env.docker.example .env && nano .env`. Fill in
    the passwords, `APP_URL`, DMAS, and `APP_KEY` from
    `echo "base64:$(openssl rand -base64 32)"`. Keep that key: losing it logs everyone
    out and makes encrypted data unreadable. `chmod 600 .env`.
 4. **Database container** (creates `DB_DATABASE` and `DB_USERNAME` on its first start):
-   ```
-   bash deploy/docker/dc.sh up -d --wait mysql
-   ```
+    ```
+    bash deploy/docker/dc.sh up -d --wait mysql
+    ```
 5. **Load the data.** On the **old server**, dump the database:
-   ```
-   mysqldump -u root -p --single-transaction --routines --triggers --no-tablespaces pmis_db > pmis_db.sql
-   ```
-   Copy it to this server (e.g. `D:\transfer\pmis_db.sql`), then **WSL**:
-   ```
-   sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' /mnt/d/transfer/pmis_db.sql > /tmp/pmis_db.sql   # old server users don't exist here
-   bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < /tmp/pmis_db.sql
-   rm /tmp/pmis_db.sql
-   ```
-   For **staging** this is a **copy** of production; use `http://` in `APP_URL`,
-   `SESSION_SECURE_COOKIE=false`, and DMAS test folders (or blank DMAS credentials).
+    ```
+    mysqldump -u root -p --single-transaction --routines --triggers --no-tablespaces pmis_db > pmis_db.sql
+    ```
+    Copy it to this server (e.g. `D:\transfer\pmis_db.sql`), then **WSL**:
+    ```
+    sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' /mnt/d/transfer/pmis_db.sql > /tmp/pmis_db.sql   # old server users don't exist here
+    bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < /tmp/pmis_db.sql
+    rm /tmp/pmis_db.sql
+    ```
+    For **staging** this is a **copy** of production; use `http://` in `APP_URL`,
+    `SESSION_SECURE_COOKIE=false`, and DMAS test folders (or blank DMAS credentials).
 6. **Build and check before migrating** (pre-cutover checks, below):
-   ```
-   bash deploy/docker/dc.sh build app
-   bash deploy/docker/dc.sh up -d
-   bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend     # additive only?
-   bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run
-   ```
+    ```
+    bash deploy/docker/dc.sh build app
+    bash deploy/docker/dc.sh up -d
+    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend     # additive only?
+    bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run
+    ```
 7. **Deploy**: `bash deploy/docker/deploy.sh --no-pull --sync-permissions`
 8. **Start at boot** — copy `deploy\docker\windows\start-wsl.ps1` to a Windows
    folder (it must be readable before WSL starts), e.g.
    `\\wsl$\Ubuntu-24.04\opt\pmisv2\deploy\docker\windows\start-wsl.ps1` → `C:\pmisv2\start-wsl.ps1`. Then **PS**:
-   ```
-   powershell -ExecutionPolicy Bypass -File C:\pmisv2\start-wsl.ps1 -Register
-   Start-ScheduledTask 'PMISv2 WSL'
-   netsh interface portproxy show all       # 80 and 443 → the WSL IP
-   ```
-   Its log is `C:\ProgramData\pmisv2\start-wsl.log`.
+    ```
+    powershell -ExecutionPolicy Bypass -File C:\pmisv2\start-wsl.ps1 -Register
+    Start-ScheduledTask 'PMISv2 WSL'
+    netsh interface portproxy show all       # 80 and 443 → the WSL IP
+    ```
+    Its log is `C:\ProgramData\pmisv2\start-wsl.log`.
 9. **Backups** — **WSL** `sudo crontab -e`, add:
-   ```
-   0 2 * * * bash /opt/pmisv2/deploy/docker/backup-db.sh >> /var/log/pmisv2-backup.log 2>&1
-   ```
-   Run it once by hand (`sudo bash deploy/docker/backup-db.sh`) and restore that
-   dump into a scratch database to test it.
+    ```
+    0 2 * * * bash /opt/pmisv2/deploy/docker/backup-db.sh >> /var/log/pmisv2-backup.log 2>&1
+    ```
+    Run it once by hand (`sudo bash deploy/docker/backup-db.sh`) and restore that
+    dump into a scratch database to test it.
 10. **Check**:
     - `bash deploy/docker/dc.sh ps`: app (healthy), queue, scheduler, mysql (healthy) all up.
     - From another PC: `http://<hostname>/up` → 200. Sign in through HRIS, open a list,
