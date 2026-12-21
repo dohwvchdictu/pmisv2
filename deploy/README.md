@@ -2,156 +2,214 @@
 
 Two ways are kept here. Use the first one:
 
-1. **Docker Engine in WSL2 on Windows Server 2022** (this section, files in `deploy/docker/`).
+1. **Docker Desktop on Windows Server 2022** (this section, files in `deploy/docker/`). This is how the PMISv2 server is set up.
 2. **Windows + Laragon** (further down; files in `deploy/apache`, `deploy/winsw`, `deploy/scripts`).
 
-Everything uses placeholders (`pmis2.example.local`, `change-me`). Replace them
-on the server. Nothing in this folder touches PMIS v1 (the old Laravel 10 app),
-which stays on the old server as the rollback.
+Placeholders: `<server IP>`, `<hostname>`, `CHANGE_ME`. Nothing in this folder
+touches PMIS v1 (the old Laravel 10 app), which stays on the old server as the
+rollback.
 
-# 1. Docker Engine in WSL2 (Windows Server 2022)
+# 1. Docker Desktop (Windows Server 2022)
 
-**Why not Docker Desktop:** Docker does not support Docker Desktop on Windows
-Server. It also runs only while a user is signed in (the site would be down after
-every reboot until someone logs in), and government entities need a paid
-subscription. Docker Engine inside an Ubuntu WSL2 distro is free and starts at boot.
+| Piece        | How                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up)      |
+| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`, not reachable from the network        |
+| Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)        |
+| Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                            |
+| Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)            |
+| Code         | `C:\PMIS\app` (git clone of `main`); `.env` lives here                                    |
+| Config       | `C:\PMIS\config` (HRIS CA certificate, later the TLS certificate)                         |
+| Backups      | Task Scheduler task `PMISv2 DB Backup` → `deploy/docker/backup-db.sh` → `C:\PMIS\backups` |
+| Boot         | Windows auto-logon → Docker Desktop starts on sign-in → containers restart by themselves  |
 
-| Piece        | How                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------ |
-| Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up) |
-| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`, not reachable from the network   |
-| Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)   |
-| Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                       |
-| Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)       |
-| Boot         | Task Scheduler task `PMISv2 WSL` (`deploy/docker/windows/start-wsl.ps1`)             |
-| Network      | Windows port proxy 80/443 → WSL, refreshed at each start (the WSL IP changes)        |
-| Backups      | `deploy/docker/backup-db.sh` from root's cron in WSL, to `D:\backups\pmis`           |
+**Docker Desktop caveats.** Docker does not support Docker Desktop on Windows
+Server, it needs a paid subscription for government entities, and it only runs
+while a user is signed in. The server therefore signs itself in (Autologon) and
+locks the screen. **Leave RDP by closing the window (disconnect), never "Sign
+out": signing out stops Docker Desktop and PMIS with it.**
 
-Commands below marked **PS** run in an elevated PowerShell on Windows; **WSL**
-ones run in the Ubuntu shell (`wsl -d Ubuntu-24.04`). Docker commands always go
-through `bash deploy/docker/dc.sh ...` (it passes `.env` to compose).
+Commands marked **PS** run in PowerShell as Administrator. **Bash** commands run
+in Git Bash, from `C:\PMIS\app` (`cd /c/PMIS/app`). Docker commands always go
+through `bash deploy/docker/dc.sh ...`, which passes `.env` to compose. Paste
+multi-line blocks one line at a time.
 
 ## A. Prepare the server (once)
 
-1. **Nested virtualization.** WSL2 is a small VM inside this VM.
-   **PS** `systeminfo`. Under _Hyper-V Requirements_ it must say "A hypervisor has
-   been detected" or "Virtualization Enabled In Firmware: Yes". If not, ask IT to
-   enable it on the host and restart the VM:
-    - Hyper-V host: `Set-VMProcessor -VMName <vm> -ExposeVirtualizationExtensions $true` (VM off)
-    - VMware: VM settings → CPU → "Expose hardware assisted virtualization to the guest OS"
-    - Proxmox/KVM: CPU type `host`
-2. **Windows Update** until nothing is left, then:
+1. **Nested virtualization** (WSL2, which Docker Desktop uses, is a VM inside
+   this VM). On VMware: shut the VM down, then VM settings → CPU → tick **"Expose
+   hardware assisted virtualization to the guest OS"**, and power it on.
+   `systeminfo` saying "A hypervisor has been detected" does **not** prove it: a
+   VM always sees its host. The real test is that WSL can start a distro (step 2).
+2. **Windows Update** until nothing is left. Then **PS**:
     ```
-    wsl --install --no-distribution        # PS; reboot when asked
-    wsl --update
+    wsl --install --no-distribution        # reboot when asked
+    wsl --update --web-download            # no Microsoft Store on Windows Server
     wsl --set-default-version 2
     ```
-    Windows Server has no Microsoft Store: if `wsl --update` or the distro install
-    fails, add `--web-download` (e.g. `wsl --update --web-download`). Check
-    `wsl --version` shows WSL 2.x; `--manage --move` below needs a recent one.
-3. **Ubuntu**, signed in as the Windows admin account that will own the startup task
-   (a WSL distro belongs to one Windows user):
+3. **WSL memory** (**PS**; about 60–70% of the VM's RAM, e.g. 5GB on an 8 GB VM):
     ```
-    wsl --install -d Ubuntu-24.04          # PS; create the Linux user when asked
-    wsl --shutdown
-    wsl --manage Ubuntu-24.04 --move D:\WSL\Ubuntu    # keep its disk off C:
-    ```
-4. **`C:\Users\<admin>\.wslconfig`** (size it to the VM; e.g. 16 GB VM → 11GB):
-    ```
+    @"
     [wsl2]
-    memory=11GB
+    memory=5GB
     processors=4
     vmIdleTimeout=-1
+    "@ | Set-Content -Encoding ascii "$env:USERPROFILE\.wslconfig"
+    wsl --shutdown
     ```
-5. **systemd** — **WSL** `sudo nano /etc/wsl.conf`:
+4. **Docker Desktop.** Run the installer
+   (`https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe`),
+   tick **"Use WSL 2 instead of Hyper-V"**, sign out and in again. In Docker
+   Desktop → Settings → General, tick **"Start Docker Desktop when you sign in"**
+   and **"Use the WSL 2 based engine"**. Check with **PS** `docker run --rm hello-world`.
+5. **Git for Windows** (`https://git-scm.com/download/win`, default options). Line
+   endings do not matter: `.gitattributes` keeps the scripts LF.
+6. **Deploy key** (**Bash**):
     ```
-    [boot]
-    systemd=true
+    ssh-keygen -t ed25519 -C "<hostname> deploy" -f ~/.ssh/id_ed25519 -N ""
+    cat ~/.ssh/id_ed25519.pub
     ```
-    then **PS** `wsl --shutdown`.
-6. **Docker Engine** (not Desktop) — **WSL**:
+    Add the printed line on GitHub → repo **Settings → Deploy keys** (read-only),
+    then check `ssh -T git@github.com` ("Hi dohwvchdictu/pmisv2!").
+7. **Folders, readable by Administrators and SYSTEM only** (`.env` holds the
+   passwords). **PS**:
     ```
-    sudo apt-get update && sudo apt-get install -y ca-certificates curl git
-    sudo install -m 0755 -d /etc/apt/keyrings
-    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-    sudo chmod a+r /etc/apt/keyrings/docker.asc
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
-    sudo apt-get update
-    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-    echo '{ "log-driver": "local" }' | sudo tee /etc/docker/daemon.json   # rotates container logs
-    sudo systemctl enable --now docker
-    sudo usermod -aG docker $USER      # then: exit, wsl --shutdown, open WSL again
-    docker run --rm hello-world
+    New-Item -ItemType Directory -Force C:\PMIS\app, C:\PMIS\config, C:\PMIS\backups | Out-Null
+    icacls C:\PMIS /inheritance:r /grant:r "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F"
     ```
-7. **Hostname and certificates.** A DNS record (or hosts entries on the users'
-   side) for PMISv2's own hostname → this server's IP. The DOHWV root CA PEM (for
-   HRIS) and, for HTTPS, the site certificate and key.
+8. **Firewall** (**PS**):
+   `New-NetFirewallRule -DisplayName "PMISv2 HTTP" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow`
+9. **Start after a reboot without anyone signing in.**
+    - Sysinternals **Autologon** (`https://learn.microsoft.com/sysinternals/downloads/autologon`):
+      run `Autologon64.exe`, enter the Administrator account and password, **Enable**.
+      It stores the password encrypted.
+    - Lock the screen two minutes after that sign-in (**PS**):
+        ```
+        $a = New-ScheduledTaskAction -Execute "rundll32.exe" -Argument "user32.dll,LockWorkStation"
+        $t = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+        $t.Delay = "PT2M"
+        Register-ScheduledTask -TaskName "PMISv2 Lock after sign-in" -Action $a -Trigger $t -User "$env:USERDOMAIN\$env:USERNAME" -Force
+        ```
 
 ## B. First install
 
-1. **Code** — **WSL** (the server needs a deploy key or token for the repo):
+1. **Code** (**Bash**):
     ```
-    sudo mkdir -p /opt/pmisv2 && sudo chown $USER: /opt/pmisv2
-    git clone -b main git@github.com:dohwvchdictu/pmisv2.git /opt/pmisv2
-    cd /opt/pmisv2
+    git clone -b main git@github.com:dohwvchdictu/pmisv2.git /c/PMIS/app
+    cd /c/PMIS/app
+    grep -c $'\r' deploy/docker/entrypoint.sh     # must print 0 (LF line endings)
     ```
-    Keep it in the Linux filesystem (`/opt`), not `/mnt/c`, which is much slower.
-2. **CA file**: `sudo mkdir -p /etc/pmisv2 && sudo cp /mnt/c/<where it is>/dohwv-root-ca.pem /etc/pmisv2/dohwv-root-ca.pem`
-3. **`.env`**: `cp deploy/docker/.env.docker.example .env && nano .env`. Fill in
-   the passwords, `APP_URL`, DMAS, and `APP_KEY` from
-   `echo "base64:$(openssl rand -base64 32)"`. Keep that key: losing it logs everyone
-   out and makes encrypted data unreadable. `chmod 600 .env`.
-4. **Database container** (creates `DB_DATABASE` and `DB_USERNAME` on its first start):
+2. **HRIS certificate** → `C:\PMIS\config\dohwv-root-ca.pem`. HRIS
+   (`hris.dohwv.net`) is signed by _DOHWV Intermediate CA 2026_, signed by
+   _DOHWV Root CA 2026_; HRIS sends only the intermediate. Use the root from IT if
+   you have it. Otherwise the intermediate works (PHP's curl accepts it as the
+   trust point): the same file as `storage/app/hris-ca.pem` on the dev PC,
+   SHA-256 fingerprint
+   `FF:7F:D0:5E:87:63:41:50:F3:A4:7E:1E:69:51:BA:4D:73:F9:16:F4:AB:9C:43:48:40:49:F8:19:B5:FC:A1:C0`
+   (valid to 2034). Check (**Bash**):
+    ```
+    openssl x509 -in /c/PMIS/config/dohwv-root-ca.pem -noout -subject -fingerprint -sha256
+    openssl s_client -connect hris.dohwv.net:443 -servername hris.dohwv.net -CAfile /c/PMIS/config/dohwv-root-ca.pem -partial_chain </dev/null 2>/dev/null | grep -m1 "Verify return code"    # 0 (ok)
+    ```
+3. **`.env`** (**Bash**):
+    ```
+    cp deploy/docker/.env.docker.example .env
+    echo "APP_KEY=base64:$(openssl rand -base64 32)"
+    echo "DB_PASSWORD=$(openssl rand -hex 20)"
+    echo "DB_ROOT_PASSWORD=$(openssl rand -hex 20)"
+    notepad .env                      # paste the three values, set APP_URL
+    sed -i 's/\r$//' .env             # Notepad saves CRLF; remove it
+    ```
+    Keep the three secrets in a password manager (losing `APP_KEY` logs everyone
+    out and makes encrypted data unreadable). Never paste `.env` itself anywhere;
+    check it with:
+    ```
+    grep -E '^(APP_URL|HRIS_CA_FILE|SESSION_SECURE_COOKIE)=' .env
+    grep -cE '^(APP_KEY=base64:.+|DB_PASSWORD=.{20,}|DB_ROOT_PASSWORD=.{20,})$' .env    # 3
+    ```
+    For **staging** (plain `http://`): `SESSION_SECURE_COOKIE=false`, and DMAS
+    credentials blank (the default DMAS folders are the production ones).
+4. **Database container** (creates `pmis_db` and `pmisv2_app` on its first start):
     ```
     bash deploy/docker/dc.sh up -d --wait mysql
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT VERSION(), @@lower_case_table_names, @@time_zone"'    # 8.4.x, 1, +00:00
     ```
-5. **Load the data.** On the **old server**, dump the database:
+5. **Load the data** from PMIS v1 (its database is `wvchdpmis_db`; here it goes
+   into `pmis_db`).
+    - **MySQL Workbench** on the old server: Server → Data Export → tick the
+      database, "Dump Structure and Data"; tick Dump Stored Procedures and
+      Functions, Dump Events, Dump Triggers; "Export to Self-Contained File";
+      "Create Dump in a Single Transaction"; **untick "Include Create Schema"**;
+      Advanced Options → `set-gtid-purged` OFF, untick `column-statistics`.
+    - Or `mysqldump` in **cmd** (not PowerShell: its `>` changes the encoding):
+      `mysqldump.exe -u root -p --single-transaction --routines --triggers --no-tablespaces --default-character-set=utf8mb4 --result-file=C:\pmis_db.sql wvchdpmis_db`
+
+    Copy the file to `C:\PMIS\backups\pmis_db.sql`, then (**Bash**):
+
     ```
-    mysqldump -u root -p --single-transaction --routines --triggers --no-tablespaces pmis_db > pmis_db.sql
+    sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' /c/PMIS/backups/pmis_db.sql > /c/PMIS/backups/pmis_db.import.sql
+    bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < /c/PMIS/backups/pmis_db.import.sql
+    rm /c/PMIS/backups/pmis_db.import.sql
     ```
-    Copy it to this server (e.g. `D:\transfer\pmis_db.sql`), then **WSL**:
-    ```
-    sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' /mnt/d/transfer/pmis_db.sql > /tmp/pmis_db.sql   # old server users don't exist here
-    bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < /tmp/pmis_db.sql
-    rm /tmp/pmis_db.sql
-    ```
-    For **staging** this is a **copy** of production; use `http://` in `APP_URL`,
-    `SESSION_SECURE_COOKIE=false`, and DMAS test folders (or blank DMAS credentials).
-6. **Build and check before migrating** (pre-cutover checks, below):
+
+    The `sed` removes the old server's user names from views, triggers and
+    procedures (those users do not exist here).
+
+6. **Build and check before migrating** (the first build takes about 20 minutes):
     ```
     bash deploy/docker/dc.sh build app
-    bash deploy/docker/dc.sh up -d
-    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend     # additive only?
-    bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run
+    bash deploy/docker/dc.sh up -d app
+    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend         # only create/add, no drop/rename
+    bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run # 0 missing
     ```
 7. **Deploy**: `bash deploy/docker/deploy.sh --no-pull --sync-permissions`
-8. **Start at boot** — copy `deploy\docker\windows\start-wsl.ps1` to a Windows
-   folder (it must be readable before WSL starts), e.g.
-   `\\wsl$\Ubuntu-24.04\opt\pmisv2\deploy\docker\windows\start-wsl.ps1` → `C:\pmisv2\start-wsl.ps1`. Then **PS**:
+8. **Backups** (**PS**), daily at 2:00:
     ```
-    powershell -ExecutionPolicy Bypass -File C:\pmisv2\start-wsl.ps1 -Register
-    Start-ScheduledTask 'PMISv2 WSL'
-    netsh interface portproxy show all       # 80 and 443 → the WSL IP
+    $a = New-ScheduledTaskAction -Execute "C:\Program Files\Git\bin\bash.exe" -Argument '-lc "BACKUP_DIR=/c/PMIS/backups bash /c/PMIS/app/deploy/docker/backup-db.sh >> /c/PMIS/backups/backup.log 2>&1"'
+    $t = New-ScheduledTaskTrigger -Daily -At 2:00AM
+    Register-ScheduledTask -TaskName "PMISv2 DB Backup" -Action $a -Trigger $t -User "$env:USERDOMAIN\$env:USERNAME" -Force
+    Start-ScheduledTask "PMISv2 DB Backup"; Start-Sleep 30; Get-Content C:\PMIS\backups\backup.log -Tail 1
     ```
-    Its log is `C:\ProgramData\pmisv2\start-wsl.log`.
-9. **Backups** — **WSL** `sudo crontab -e`, add:
+    Copy `C:\PMIS\backups` to another machine regularly: a backup on the same
+    disk is lost with the disk. **Test a restore** (**Bash**):
     ```
-    0 2 * * * bash /opt/pmisv2/deploy/docker/backup-db.sh >> /var/log/pmisv2-backup.log 2>&1
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE restore_test"'
+    gzip -dc "$(ls -t /c/PMIS/backups/pmis_db_*.sql.gz | head -1)" | bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" restore_test'
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT (SELECT COUNT(*) FROM pmis_db.procurements), (SELECT COUNT(*) FROM restore_test.procurements)"'
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE restore_test"'
     ```
-    Run it once by hand (`sudo bash deploy/docker/backup-db.sh`) and restore that
-    dump into a scratch database to test it.
-10. **Check**:
-    - `bash deploy/docker/dc.sh ps`: app (healthy), queue, scheduler, mysql (healthy) all up.
-    - From another PC: `http://<hostname>/up` → 200. Sign in through HRIS, open a list,
-      run one export and download it (proves the queue and the shared storage).
+9. **Check**:
+    - `bash deploy/docker/dc.sh ps`: app (healthy), queue, scheduler, mysql (healthy).
+    - From another PC: `http://<server IP>/up` → 200. Sign in through HRIS, open a
+      list, run one export and download it (proves the queue and the shared storage).
     - `bash deploy/docker/dc.sh exec -u www-data app php artisan schedule:list` shows the clean-up.
-    - **Reboot the VM and do not sign in.** From another PC, `/up` must answer and an
-      export must still work.
+    - **Reboot the server and do not sign in.** After about 5 minutes the site
+      must answer from another PC and an export must still work.
+
+### Staging rehearsal on the server (2026-12-21)
+
+Run on the new server against a copy of production (`wvchdpmis_db`, exported
+with Workbench, 32 MB):
+
+| Check                  | Result                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Import                 | 52 tables; 1,860 procurements, 251 users, 171 permissions                                                                                     |
+| `mop_groups`, `mops`   | 0 and 0                                                                                                                                       |
+| `migrate --pretend`    | Only new tables (cache, jobs, sessions, exports, hris_sessions, …), 4 nullable `supply_po` columns and 12 indexes; nothing dropped or renamed |
+| `permissions:sync`     | 171 in the catalog, 171 in the database, 0 missing                                                                                            |
+| Sign-in, list, export  | HRIS sign-in, procurement list and an export download all work from another PC                                                                |
+| Reboot without sign-in | Site back on its own; sign-in and export work                                                                                                 |
+| Backup and restore     | 2.6 MB gzip dump; restored copy matches (procurements, users, permissions, exports)                                                           |
+
+Still to do before go-live: pilot users (their data is thrown away at cutover),
+the hostname, HTTPS, DMAS credentials, off-server backup copies.
 
 ## C. Every deploy
 
+**Bash**:
+
 ```
-cd /opt/pmisv2
+cd /c/PMIS/app
 bash deploy/docker/deploy.sh                      # git pull, build, migrate, restart
 bash deploy/docker/deploy.sh --sync-permissions   # when permissions changed
 ```
@@ -161,48 +219,57 @@ containers (OPcache starts fresh, so no Apache restart), runs `migrate --force`,
 restarts the queue and takes the site back up (also if a step fails).
 
 After changing `.env` only: `bash deploy/docker/dc.sh up -d` (containers read it
-when they are created; the entrypoint rebuilds the config cache).
+when they are created; the entrypoint rebuilds the config cache). After editing
+it in Notepad, run `sed -i 's/\r$//' .env` again.
 
-**Planned Windows reboot** (patch day): a Windows restart kills the WSL VM
-without shutting MySQL down cleanly (it recovers, but a clean stop is safer).
-Before the reboot run `bash deploy/docker/dc.sh stop`. Containers stopped this way
-stay stopped, so **after** the reboot run `bash deploy/docker/dc.sh start`.
-An unplanned reboot needs nothing: the containers come back on their own.
+**Planned Windows reboot** (patch day): a restart does not stop MySQL cleanly
+(it recovers, but a clean stop is safer). Before the reboot run
+`bash deploy/docker/dc.sh stop`. Containers stopped this way stay stopped, so
+**after** the reboot (RDP in, unlock) run `bash deploy/docker/dc.sh start`. An
+unplanned reboot needs nothing: the containers come back on their own.
 
 ## D. HTTPS
 
-1. Put `server.crt` and `server.key` in `/etc/pmisv2/tls/` (WSL).
+1. Put `server.crt` and `server.key` in `C:\PMIS\config\tls\`.
 2. Dockerfile: change `a2enmod rewrite headers` to `a2enmod rewrite headers ssl`.
    `deploy/docker/apache-vhost.conf`: uncomment the `*:443` host. `compose.yaml`:
-   uncomment `443:443` and add `- /etc/pmisv2/tls:/etc/ssl/pmisv2:ro` to the app volumes.
-3. `.env`: `APP_URL=https://...`, `SESSION_SECURE_COOKIE=true`.
-4. `bash deploy/docker/deploy.sh`.
+   uncomment `443:443` and add `- C:/PMIS/config/tls:/etc/ssl/pmisv2:ro` to the app volumes.
+3. Firewall (**PS**): the same rule as A.8 with `-LocalPort 443` and the name "PMISv2 HTTPS".
+4. `.env`: `APP_URL=https://<hostname>`, `SESSION_SECURE_COOKIE=true`.
+5. `bash deploy/docker/deploy.sh`.
 
 ## E. Cutover and rollback (Docker)
 
-Cutover: announce a window, stop PMIS v1 on the old server (or make it
-read-only), take the final dump there, load it here as in B.5 (into a fresh
-database: `bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE pmis_db; CREATE DATABASE pmis_db"'`
-first, after a backup), run `deploy.sh`, then point users at the PMISv2 hostname.
+Cutover: announce a window, stop PMIS v1 users from entering data, take the
+final dump there (B.5), and here:
+
+1. Take a backup (`BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh`).
+2. Empty the database:
+   `bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE pmis_db; CREATE DATABASE pmis_db"'`
+3. Import the final dump as in B.5, then `bash deploy/docker/deploy.sh --sync-permissions`.
+4. Fill in the DMAS credentials (and `APP_URL`/HTTPS), `bash deploy/docker/dc.sh up -d`.
+5. Point users at the PMISv2 hostname.
 
 Rollback: PMIS v1 is untouched on the old server. If v2 has already taken
 writes, dump this database (`backup-db.sh`) and load it into the old server
-before pointing users back to v1. Opening MySQL to the old server instead
-(uncomment `3306` in `compose.yaml`, add 3306 to the port proxy, and a firewall
-rule for the old server's IP only) is possible but not set up by default.
+before pointing users back to v1.
 
 ## F. Troubleshooting (Docker)
 
-- **Site unreachable after a reboot:** `Get-ScheduledTask 'PMISv2 WSL'` and its log
-  `C:\ProgramData\pmisv2\start-wsl.log`; `netsh interface portproxy show all`; in WSL `bash deploy/docker/dc.sh ps`.
-- **Logs:** `bash deploy/docker/dc.sh logs -f app` (Apache), `... logs queue`, and
+- **Site down after a reboot:** did the server sign itself in (Autologon) and
+  is Docker Desktop running (tray icon, "Engine running")? Then
+  `bash deploy/docker/dc.sh ps`; if containers are "Exited", `bash deploy/docker/dc.sh up -d`.
+- **Site down after someone used RDP:** they signed out instead of
+  disconnecting. Sign in again; Docker Desktop and the containers come back.
+- **Logs:** `bash deploy/docker/dc.sh logs --tail 50 app` (Apache), `... logs queue`, and
   `bash deploy/docker/dc.sh exec app ls storage/logs` (Laravel).
 - **Export stays "processing":** `bash deploy/docker/dc.sh logs queue`.
 - **"APP_KEY is empty"** in the logs: set it in `.env`, then `dc.sh up -d`.
-- **HRIS SSL error:** `HRIS_CA_FILE` must point at the PEM inside WSL; check
-  `bash deploy/docker/dc.sh exec app curl -I https://hris.dohwv.net/api/`.
-- **Client IPs in logs are all the same:** expected. The Windows port proxy forwards
-  TCP, so Apache sees the proxy's address. Login throttling is per username + IP and still works.
+- **A setting in `.env` is ignored or has odd values:** the file has CRLF line
+  endings; run `sed -i 's/\r$//' .env` and `dc.sh up -d`.
+- **HRIS SSL error:** check the certificate with the two commands in B.2.
+- **Client IPs in logs are all the same:** expected, Docker Desktop forwards the
+  port. Login throttling is per username + IP and still works.
 - **Table not found after the import:** the MySQL volume was created without
   `--lower-case-table-names=1`. It can only be set on a new volume: back up,
   `dc.sh down`, `docker volume rm pmisv2_mysql-data`, start mysql again and re-import.

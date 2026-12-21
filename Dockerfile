@@ -1,4 +1,4 @@
-# PMISv2 production image (Linux containers, Docker Engine in WSL2).
+# PMISv2 production image (Linux containers; Docker Desktop on the server).
 # One image runs the web (Apache + mod_php), the queue worker and the scheduler;
 # deploy/docker/compose.yaml picks the role. See deploy/README.md.
 
