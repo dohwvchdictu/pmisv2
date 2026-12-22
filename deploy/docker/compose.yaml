@@ -86,10 +86,12 @@ services:
             - --lower-case-table-names=1
         volumes:
             - mysql-data:/var/lib/mysql
-        # No published port. To let PMIS v1 on the old server reach it (rollback),
-        # uncomment and allow only that server's IP in the Windows firewall.
-        # ports:
-        #   - "3306:3306"
+        # Published on localhost only, for MySQL Workbench on the server itself.
+        # Do not open 3306 in the Windows firewall. To let PMIS v1 on the old
+        # server reach it (rollback), change it to "3306:3306" and allow only that
+        # server's IP in the firewall.
+        ports:
+            - '127.0.0.1:3306:3306'
         healthcheck:
             test:
                 [
