@@ -54,7 +54,11 @@ class ProcurementRequest extends FormRequest
                 if (! is_array($item)) {
                     continue;
                 }
-                $item['amount'] = self::amount($item['amount'] ?? 0);
+                // An empty amount stays null so "required" rejects it.
+                $raw = $item['amount'] ?? null;
+                $item['amount'] = is_scalar($raw) && preg_replace('/[^0-9.]/', '', (string) $raw) !== ''
+                    ? self::amount($raw)
+                    : null;
                 $items[] = $item;
             }
         }

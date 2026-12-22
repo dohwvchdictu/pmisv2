@@ -3,6 +3,7 @@
 namespace Tests\Feature\Procurements;
 
 use App\Models\Division;
+use App\Models\ModeOfProcurement;
 use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
@@ -95,6 +96,48 @@ class ProcurementIndexTest extends TestCase
             ->get('/procurements?expand='.$item->procID)
             ->assertJsonPath('props.expanded.procID', $item->procID)
             ->assertJsonPath('props.expanded.items.0.amount', '500.00');
+    }
+
+    public function test_ib_number_comes_from_the_current_mode(): void
+    {
+        foreach ([2 => 'Public Bidding', 7 => 'Small Value Procurement'] as $id => $name) {
+            ModeOfProcurement::factory()->create(['id' => $id, 'modeofprocurements' => $name]);
+        }
+
+        // Per Lot, SVP then bidding: the bidding's IB number, not the older mode's.
+        $lot = Procurement::factory()->create(['pr_number' => '2026-0003']);
+        DB::table('mop_lot')->insert([
+            ['procID' => $lot->procID, 'uid' => 'MOP-7-1', 'mode_of_procurement_id' => 7, 'mode_order' => 1],
+            ['procID' => $lot->procID, 'uid' => 'MOP-2-2', 'mode_of_procurement_id' => 2, 'mode_order' => 2],
+        ]);
+        DB::table('bid_schedules')->insert([
+            ['ref_id' => $lot->procID, 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-2026-0003'],
+            ['ref_id' => $lot->procID, 'mop_uid' => 'MOP-7-1', 'ib_number' => 'OLD-2026-0003'],
+        ]);
+
+        // Per Lot without any mode: no IB number.
+        Procurement::factory()->create(['pr_number' => '2026-0002']);
+
+        // Per Item: the IB numbers are on the items.
+        $items = Procurement::factory()->perItem()->create(['pr_number' => '2026-0001']);
+        $item = PrItem::factory()->create(['procID' => $items->procID, 'prItemID' => $items->procID.'-1', 'item_no' => '1']);
+        PrItem::factory()->create(['procID' => $items->procID, 'prItemID' => $items->procID.'-2', 'item_no' => '2']);
+        DB::table('mop_item')->insert(['procID' => $items->procID, 'prItemID' => $item->prItemID, 'uid' => 'MOP-2-1', 'mode_of_procurement_id' => 2, 'mode_order' => 1]);
+        DB::table('bid_schedules')->insert(['ref_id' => $item->prItemID, 'mop_uid' => 'MOP-2-1', 'ib_number' => 'IB-ITEM']);
+
+        $this->actingAs($this->user)
+            ->get('/procurements')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('procurements.data.0.pr_number', '2026-0003')
+                ->where('procurements.data.0.ib_number', 'IB-2026-0003')
+                ->where('procurements.data.1.ib_number', null)
+                ->where('procurements.data.2.ib_number', null));
+
+        $this->actingAs($this->user)
+            ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia::getVersion(), 'X-Inertia-Partial-Component' => 'procurements/index', 'X-Inertia-Partial-Data' => 'expanded'])
+            ->get('/procurements?expand='.$items->procID)
+            ->assertJsonPath('props.expanded.items.0.ib_number', 'IB-ITEM')
+            ->assertJsonPath('props.expanded.items.1.ib_number', null);
     }
 
     public function test_search_and_filters(): void

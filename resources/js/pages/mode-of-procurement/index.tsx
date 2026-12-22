@@ -18,6 +18,7 @@ import {
     Amount,
     formatDate,
     FundSource,
+    Ib,
     LastUpdated,
     Muted,
     relativeDay,
@@ -157,20 +158,10 @@ function closeDialog(param: DialogParam): void {
 const ITEMS_PER_PAGE = 10;
 const ITEMS_PER_PAGE_OPTIONS = [5, 10, 25, 50];
 
-function Ib({ value }: { value: string | null }) {
-    return value ? (
-        <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-xs font-semibold whitespace-nowrap text-indigo-700 dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
-            {value}
-        </span>
-    ) : (
-        <Muted>N/A</Muted>
-    );
-}
-
 /** The current mode as plain text (user, 2026-12-10; was a blue badge). */
 function Mode({ value }: { value: string | null }) {
     return value ? (
-        <span className="text-sm text-foreground">{value}</span>
+        <span className="text-xs text-foreground">{value}</span>
     ) : (
         <Muted>No Mode</Muted>
     );
@@ -351,7 +342,7 @@ export default function ModeOfProcurementIndex({
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-72 text-[13px] leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
                     {row.original.procurement_program_project || (
@@ -402,7 +393,7 @@ export default function ModeOfProcurementIndex({
 
                 return date ? (
                     <div className="leading-tight whitespace-nowrap">
-                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs font-medium">{date}</div>
                         <div className="text-[11px] text-muted-foreground">
                             {relativeDay(date)}
                         </div>
@@ -423,23 +414,23 @@ export default function ModeOfProcurementIndex({
                         : null;
 
                 return (
-                    <div className="min-w-48 space-y-1 whitespace-normal">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                            <span className="text-[13px] leading-snug font-medium">
+                    <div className="min-w-40 space-y-0.5 whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                            <span className="text-[11px] leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                                <span className="text-[11px] text-muted-foreground">
+                                    <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                                {bac && (
-                                    <span className="rounded border px-1.5 py-px text-[11px] font-medium">
-                                        {bac}
-                                    </span>
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
+                                {bac && <span className="font-medium">{bac}</span>}
+                                {bac && p.category && (
+                                    <span aria-hidden="true">&middot;</span>
                                 )}
                                 {p.category}
                             </div>
@@ -492,7 +483,7 @@ export default function ModeOfProcurementIndex({
         <>
             <Head title="Mode of Procurement" />
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     columns={columns}
                     pinnedRows={selected}
@@ -528,7 +519,7 @@ export default function ModeOfProcurementIndex({
                                 onPerPage={setItemsPerPage}
                             />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-6 text-sm text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-[13px] text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -702,7 +693,7 @@ function RowMenu({ onUpdate }: { onUpdate: () => void }) {
 
 function PrChip({ row, canView }: { row: Row; canView: boolean }) {
     const chip =
-        'inline-flex items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+        'inline-flex items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
 
     return canView ? (
         // A click opens the Procurements View Details modal over this list
@@ -789,8 +780,8 @@ function SelectedListDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-3xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-3xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Selected PRs ({rows.length})
                     </DialogTitle>
@@ -808,7 +799,7 @@ function SelectedListDialog({
                         <SelectionSummary rows={rows} onKeep={onKeep} />
                     </div>
                 </div>
-                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-5">
+                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     {rows.map((r) => (
                         <li
                             key={r.procID}
@@ -903,7 +894,7 @@ function SelectionActionBar({
         <div className="sticky bottom-4 z-30 flex justify-center">
             <div
                 className={cn(
-                    'flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border bg-card px-5 py-2.5 shadow-lg',
+                    'flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border bg-card px-4 py-1.5 shadow-lg',
                     reason ? 'border-amber-400' : 'border-emerald-400',
                 )}
             >
@@ -911,11 +902,11 @@ function SelectionActionBar({
                     type="button"
                     onClick={onView}
                     title="View the selected PRs"
-                    className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                    className="flex items-center gap-2 rounded-md text-[13px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
                 >
-                    <ClipboardCheck className="size-5 text-emerald-600" />
+                    <ClipboardCheck className="size-4 text-emerald-600" />
                     {rows.length} PR{rows.length === 1 ? '' : 's'} selected
-                    <ChevronDown className="size-4" />
+                    <ChevronDown className="size-3.5" />
                 </button>
                 <span className="text-xs text-muted-foreground">
                     ₱
@@ -926,7 +917,7 @@ function SelectionActionBar({
                 </span>
                 {reason && (
                     <span className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                        <TriangleAlert className="size-4" />
+                        <TriangleAlert className="size-3.5" />
                         Different modes
                     </span>
                 )}
@@ -942,7 +933,7 @@ function SelectionActionBar({
                         onClick={onEdit}
                         disabled={!!reason}
                         title={reason ?? undefined}
-                        className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                     >
                         <Pencil />
                         Edit ({rows.length})
@@ -1087,19 +1078,19 @@ function ItemsPanel({
     const current = Math.min(page, pages);
     const offset = (current - 1) * perPage;
     const shown = items.slice(offset, offset + perPage);
-    const th = 'px-4 py-2.5 text-xs font-semibold text-muted-foreground';
+    const th = 'px-3 py-2 text-xs font-semibold text-muted-foreground';
 
     return (
         <div className="sticky left-0 w-[100cqw] bg-muted/40 p-4">
             <div className="overflow-hidden rounded-lg border border-input bg-card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-[13px]">
                         <thead className="bg-muted">
                             <tr>
                                 <th className={cn(th, 'min-w-20 text-center')}>
                                     Item #
                                 </th>
-                                <th className={cn(th, 'min-w-72 text-left')}>
+                                <th className={cn(th, 'min-w-64 text-left')}>
                                     Item Description
                                 </th>
                                 <th className={cn(th, 'min-w-32 text-center')}>
@@ -1121,7 +1112,7 @@ function ItemsPanel({
                                 <tr>
                                     <td
                                         colSpan={6}
-                                        className="px-4 py-10 text-center text-muted-foreground"
+                                        className="px-3 py-10 text-center text-muted-foreground"
                                     >
                                         No items found
                                     </td>
@@ -1132,22 +1123,22 @@ function ItemsPanel({
                                         key={item.prItemID}
                                         className="hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
                                     >
-                                        <td className="px-4 py-2.5 text-center font-medium">
+                                        <td className="px-3 py-2 text-center font-medium">
                                             {item.item_no}
                                         </td>
-                                        <td className="max-w-md px-4 py-2.5 whitespace-normal">
+                                        <td className="max-w-md px-3 py-2 whitespace-normal">
                                             {item.description}
                                         </td>
-                                        <td className="px-4 py-2.5 text-center">
+                                        <td className="px-3 py-2 text-center">
                                             <Ib value={item.ib_number} />
                                         </td>
-                                        <td className="px-4 py-2.5 text-center">
+                                        <td className="px-3 py-2 text-center">
                                             <Mode value={item.mode} />
                                         </td>
-                                        <td className="px-4 py-2.5 text-center">
+                                        <td className="px-3 py-2 text-center">
                                             <Status value={item.status} />
                                         </td>
-                                        <td className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
+                                        <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">
                                             <span className="text-xs text-muted-foreground">
                                                 ₱
                                             </span>{' '}

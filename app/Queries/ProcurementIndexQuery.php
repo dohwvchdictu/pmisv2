@@ -92,6 +92,8 @@ final class ProcurementIndexQuery
                 'category.bacType:id,abbreviation',
                 'fundSource:id,fundsources',
                 'currentLotRemark.remark',
+                // The current mode's IB number (Per Lot).
+                'mopLots',
                 // Only what the row's summary needs; the item list loads on expand.
                 'pr_items' => fn ($items) => $items->select(['prItemID', 'procID'])->with('currentItemRemark.remark'),
             ]);
