@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys PMISv2 with Docker. Run inside WSL from the project folder:
+# Deploys PMISv2 with Docker. Run in Git Bash on the server, from C:\PMIS\app:
 #   bash deploy/docker/deploy.sh                      # pull, build, migrate, restart
 #   bash deploy/docker/deploy.sh --sync-permissions   # when permissions changed
 #   bash deploy/docker/deploy.sh --no-pull            # deploy the code already here

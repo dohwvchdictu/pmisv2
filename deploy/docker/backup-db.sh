@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Daily dump of the PMIS database from the mysql container, gzipped, to a
-# Windows drive (default D:\backups\pmis). Deletes dumps older than RETENTION_DAYS.
+# Daily dump of the PMIS database from the mysql container, gzipped, to
+# C:\PMIS\backups (or BACKUP_DIR). Deletes dumps older than RETENTION_DAYS.
 #
-# Install as a root cron job inside WSL (sudo crontab -e):
-#   0 2 * * * bash /opt/pmisv2/deploy/docker/backup-db.sh >> /var/log/pmisv2-backup.log 2>&1
+# Runs in Git Bash from the Task Scheduler task "PMISv2 DB Backup" (see
+# deploy/README.md, B.8). By hand: bash deploy/docker/backup-db.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BACKUP_DIR="${BACKUP_DIR:-/mnt/d/backups/pmis}"
+BACKUP_DIR="${BACKUP_DIR:-/c/PMIS/backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 
 DB="$(grep -E '^DB_DATABASE=' "$ROOT/.env" | cut -d= -f2- | tr -d '"\r')"

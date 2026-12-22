@@ -19,6 +19,9 @@ export default defineConfig({
         }),
     ]),
     server: {
+        origin: 'https://pmisv2.test:5173',
+        cors: { origin: /^https?:\/\/.*\.test(:\d+)?$/ },
+        allowedHosts: ['pmisv2.test', 'PMISv2.test'],
         watch: {
             ignored: [
                 '**/.agents/**',

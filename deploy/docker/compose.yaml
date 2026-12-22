@@ -1,4 +1,4 @@
-# PMISv2 stack for Docker Engine (WSL2 on Windows Server 2022).
+# PMISv2 stack for Docker Desktop (Windows Server 2022). See deploy/README.md.
 # Always run it through deploy/docker/dc.sh, which passes the project's .env
 # for ${...} values:   bash deploy/docker/dc.sh up -d
 name: pmisv2
@@ -30,7 +30,7 @@ services:
             - '80:80'
             # - "443:443"
         # volumes for HTTPS (add to the list above when enabling it):
-        #   - /etc/pmisv2/tls:/etc/ssl/pmisv2:ro
+        #   - C:/PMIS/config/tls:/etc/ssl/pmisv2:ro
         healthcheck:
             test:
                 [
