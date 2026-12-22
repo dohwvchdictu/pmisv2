@@ -72,7 +72,11 @@ export function RemarkText({ remark }: { remark: string }) {
 }
 
 /** No remark yet, as plain muted text (Procurements list). */
-export function NoRemarkText({ children = 'No Remark' }: { children?: string }) {
+export function NoRemarkText({
+    children = 'No Remark',
+}: {
+    children?: string;
+}) {
     return (
         <span className="text-[11px] whitespace-nowrap text-muted-foreground">
             {children}
@@ -82,7 +86,9 @@ export function NoRemarkText({ children = 'No Remark' }: { children?: string }) 
 
 export function Muted({ children }: { children: string }) {
     return (
-        <span className="text-[11px] text-muted-foreground italic">{children}</span>
+        <span className="text-[11px] text-muted-foreground italic">
+            {children}
+        </span>
     );
 }
 

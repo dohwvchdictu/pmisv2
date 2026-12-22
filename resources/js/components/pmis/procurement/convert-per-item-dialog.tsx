@@ -133,7 +133,9 @@ export function ConvertPerItemDialog({
                         }}
                         aria-invalid={error ? true : undefined}
                     />
-                    {error && <p className="text-[13px] text-red-600">{error}</p>}
+                    {error && (
+                        <p className="text-[13px] text-red-600">{error}</p>
+                    )}
                 </div>
 
                 <DialogFooter>

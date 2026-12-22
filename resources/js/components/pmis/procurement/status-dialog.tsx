@@ -562,7 +562,9 @@ function ItemRow({
                     className="size-3.5 accent-emerald-600"
                 />
             </td>
-            <td className="px-2.5 py-1.5 text-center text-[13px]">{item.item_no}</td>
+            <td className="px-2.5 py-1.5 text-center text-[13px]">
+                {item.item_no}
+            </td>
             <td className="px-2.5 py-1.5 text-[13px]">{item.description}</td>
             <td className="px-2.5 py-1.5 text-right text-[13px] whitespace-nowrap">
                 {item.amount}

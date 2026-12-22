@@ -428,7 +428,9 @@ export default function ModeOfProcurementIndex({
                         </div>
                         {(bac || p.category) && (
                             <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
-                                {bac && <span className="font-medium">{bac}</span>}
+                                {bac && (
+                                    <span className="font-medium">{bac}</span>
+                                )}
                                 {bac && p.category && (
                                     <span aria-hidden="true">&middot;</span>
                                 )}

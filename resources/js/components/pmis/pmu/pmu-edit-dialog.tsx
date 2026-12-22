@@ -849,7 +849,9 @@ function BulkEditDialog({
                     'e.g. 2026-01-0001',
                 )}
                 <label className="block">
-                    <span className="text-[13px] font-medium">Contract Amount</span>
+                    <span className="text-[13px] font-medium">
+                        Contract Amount
+                    </span>
                     <div className="relative">
                         <span className="absolute top-1/2 left-3 mt-0.5 -translate-y-1/2 text-[13px] text-muted-foreground">
                             ₱
