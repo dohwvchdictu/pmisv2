@@ -14,7 +14,7 @@ rollback.
 | Piece        | How                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------- |
 | Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up)      |
-| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`, not reachable from the network        |
+| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`; port 3306 on `127.0.0.1` only (G)     |
 | Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)        |
 | Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                            |
 | Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)            |
@@ -206,15 +206,37 @@ the hostname, HTTPS, DMAS credentials, off-server backup copies.
 
 ## C. Every deploy
 
-**Bash**:
+Merge to `main` first. Then, on the server in **Bash**:
 
 ```
 cd /c/PMIS/app
-bash deploy/docker/deploy.sh                      # git pull, build, migrate, restart
-bash deploy/docker/deploy.sh --sync-permissions   # when permissions changed
+BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh
+bash deploy/docker/deploy.sh
+bash deploy/docker/dc.sh ps
 ```
 
-It builds the new image, puts the site in maintenance mode, recreates the
+1. Go to the app folder.
+2. Back up the database.
+3. Update (git pull, build, migrate, restart). Wait for the green "Deployed." line.
+4. Check that all 4 containers are up and `app` shows (healthy).
+
+Then open the site from another PC, press Ctrl+F5 and sign in.
+
+When permission names changed, use this in step 3 instead:
+
+```
+bash deploy/docker/deploy.sh --sync-permissions
+```
+
+If the site stays in maintenance mode, run:
+
+```
+bash deploy/docker/dc.sh exec -u www-data app php artisan up
+```
+
+Leave RDP by closing the window, never "Sign out" (that stops Docker Desktop and PMIS).
+
+`deploy.sh` builds the new image, puts the site in maintenance mode, recreates the
 containers (OPcache starts fresh, so no Apache restart), runs `migrate --force`,
 restarts the queue and takes the site back up (also if a step fails).
 
@@ -273,6 +295,59 @@ before pointing users back to v1.
 - **Table not found after the import:** the MySQL volume was created without
   `--lower-case-table-names=1`. It can only be set on a new volume: back up,
   `dc.sh down`, `docker volume rm pmisv2_mysql-data`, start mysql again and re-import.
+
+## G. MySQL Workbench on the server
+
+`compose.yaml` publishes MySQL on `127.0.0.1:3306`, so only programs on the
+server itself can connect. **Do not open 3306 in the Windows firewall.**
+
+1. **Visual C++ Redistributable** (once): install or repair
+   `https://aka.ms/vs/17/release/vc_redist.x64.exe`. Windows Server does not
+   include it, and without it Workbench fails with _"mysqlsh exited before the
+   desktop bridge was ready (code=3221225781)"_ (a missing DLL).
+2. **Check the port** (**Bash**): `bash deploy/docker/dc.sh ps` must show
+   `127.0.0.1:3306->3306/tcp` on mysql. If it shows only `3306/tcp`, pull the
+   latest `main` and run `bash deploy/docker/dc.sh up -d mysql` (the data stays
+   in the volume; PMIS loses the database for a few seconds).
+3. **Credentials** (**Bash**):
+   `grep -E '^DB_(DATABASE|USERNAME|PASSWORD|ROOT_PASSWORD)=' .env`
+4. **Connection** in Workbench (**+** next to "MySQL Connections"):
+
+    | Field             | Value                                                           |
+    | ----------------- | --------------------------------------------------------------- |
+    | Connection Name   | `PMISv2 LIVE`                                                   |
+    | Connection Method | Standard (TCP/IP)                                               |
+    | Hostname          | `127.0.0.1` (not `localhost`: it may resolve to IPv6 `::1`)     |
+    | Port              | `3306`                                                          |
+    | Username          | `pmisv2_app` (`DB_USERNAME`)                                    |
+    | Password          | **Store in Vault…** → `DB_PASSWORD`                             |
+    | Default Schema    | `pmis_db`                                                       |
+    | SSL tab           | leave the default ("If available")                             |
+
+    **Test Connection**. Workbench 8.0 warns that server 8.4 is not supported:
+    click **Continue Anyway** (browsing, queries and exports work). Use `root`
+    with `DB_ROOT_PASSWORD` only for admin work (users, databases).
+
+5. **Read-only user** (recommended for day-to-day viewing; **Bash**, replace the
+   password):
+    ```
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE USER '\''pmis_readonly'\''@'\''%'\'' IDENTIFIED BY '\''CHANGE_ME'\''; GRANT SELECT ON pmis_db.* TO '\''pmis_readonly'\''@'\''%'\'';"'
+    ```
+    Add a second connection `PMISv2 LIVE (read-only)` with that user and use it
+    by default.
+
+Notes:
+
+- Times are stored in **UTC**, so timestamps show 8 hours behind Philippine time.
+- Keep **Safe Updates** on (Edit → Preferences → SQL Editor): it blocks an
+  `UPDATE`/`DELETE` without a `WHERE`.
+- Before any manual change to live data, run the "PMISv2 DB Backup" task.
+- **"Can't connect to MySQL server on '127.0.0.1:3306' (10061)":** the port is
+  not published (step 2). If `up -d mysql` says "port is already allocated",
+  another MySQL is installed on the server: stop it in `services.msc`, or
+  publish `127.0.0.1:3307:3306` and use port 3307 in Workbench.
+- PMIS v1 rollback access from the old server needs `"3306:3306"` instead and a
+  firewall rule for that server's IP only (comment in `compose.yaml`).
 
 # 2. Windows + Laragon (alternative)
 
