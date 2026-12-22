@@ -175,7 +175,7 @@ export function Cell({
             );
         case 'pr': {
             const chipClass = cn(
-                'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs font-bold whitespace-nowrap',
+                'inline-flex items-center rounded-md border px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap',
                 TONE[tone].chip,
             );
 
@@ -244,7 +244,7 @@ export function Cell({
                 <span
                     title={text}
                     className={cn(
-                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+                        'inline-flex items-center rounded-full border px-1.5 py-px text-[11px] leading-3.5 font-semibold',
                         remarkTone(text),
                     )}
                 >
@@ -340,7 +340,7 @@ export function ReportTable({
                             <th
                                 key={c.key}
                                 className={cn(
-                                    'px-3 py-3 text-center text-xs font-bold tracking-wider text-foreground/80 uppercase',
+                                    'px-2.5 py-1.5 text-center text-xs font-bold tracking-wider text-foreground/80 uppercase',
                                     c.kind === 'money' && 'text-right',
                                     width(c),
                                     i === 0 &&
@@ -357,11 +357,11 @@ export function ReportTable({
                         <tr>
                             <td
                                 colSpan={columns.length}
-                                className="px-6 py-12 text-muted-foreground"
+                                className="px-6 py-8 text-muted-foreground"
                             >
                                 <div className="sticky left-0 flex w-[min(100%,90vw)] flex-col items-center gap-3">
                                     <FileText className="size-12 text-muted-foreground/50" />
-                                    <p className="text-sm font-medium">
+                                    <p className="text-[13px] font-medium">
                                         {empty}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
@@ -386,7 +386,7 @@ export function ReportTable({
                                     <td
                                         key={c.key}
                                         className={cn(
-                                            'px-3 py-2 align-middle text-foreground/80',
+                                            'px-2.5 py-1.5 align-middle text-foreground/80',
                                             align(c.kind),
                                             c.kind === 'text' &&
                                                 'whitespace-nowrap',

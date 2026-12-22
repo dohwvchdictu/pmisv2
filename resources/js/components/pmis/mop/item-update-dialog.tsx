@@ -185,14 +185,14 @@ export function ItemSearch({
 }) {
     return (
         <div className="relative max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 aria-label="Search items"
-                className="h-9 pr-8 pl-8"
+                className="h-8 pr-8 pl-8"
             />
             {value && (
                 <button
@@ -724,13 +724,13 @@ export function ItemUpdateDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto bg-muted/30 p-5"
+                    className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4"
                 >
                     {tab === 1 ? (
                         <>
                             <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                                 <div className="space-y-3 p-4">
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-[13px] text-muted-foreground">
                                         Select items and use Bulk Edit to update
                                         multiple records
                                     </p>
@@ -799,14 +799,14 @@ export function ItemUpdateDialog({
                                         </div>
                                     )}
                                     {items.length === 0 && (
-                                        <p className="py-8 text-center text-sm text-muted-foreground">
+                                        <p className="py-6 text-center text-[13px] text-muted-foreground">
                                             This procurement request has no
                                             items to display.
                                         </p>
                                     )}
                                     {items.length > 0 &&
                                         listed.length === 0 && (
-                                            <p className="py-8 text-center text-sm text-muted-foreground">
+                                            <p className="py-6 text-center text-[13px] text-muted-foreground">
                                                 {needle
                                                     ? `No items match "${query.trim()}"${filter ? ' with this status' : ''}.`
                                                     : 'No items with this status.'}
@@ -1234,8 +1234,8 @@ function BulkDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-6xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
                     </DialogTitle>
@@ -1246,7 +1246,7 @@ function BulkDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-5">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     <EditTargets
                         targets={picked.map(toTarget)}
                         summary={`Editing ${picked.length} items with the same mode and schedule data`}
@@ -1265,7 +1265,7 @@ function BulkDialog({
                     {/* For BAC decision (mode 1): only the Add button (v1; user, 2026-12-11). */}
                     {!(bulk.mode === 1 && !bulk.addForm) && (
                         <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                            <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                            <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                 <label
                                     htmlFor="bulk-mode"
                                     className="mb-1 block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
@@ -1311,9 +1311,9 @@ function BulkDialog({
                                     </select>
                                 </div>
                             </div>
-                            <div className="space-y-5 p-4">
+                            <div className="space-y-4 p-4">
                                 {bulk.addForm ? (
-                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
                                         Choose the new mode and press Apply. Its
                                         schedule fields open here once it is
                                         saved.
@@ -1434,7 +1434,7 @@ function PostTab({
         <div className="flex flex-col gap-6">
             <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                 <div className="space-y-3 p-4">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                         {`${eligible.length} item${eligible.length === 1 ? '' : 's'} available for post-procurement`}
                     </p>
                     {eligible.length > SEARCH_FROM && (
@@ -1447,12 +1447,12 @@ function PostTab({
                         />
                     )}
                     {eligible.length === 0 && (
-                        <p className="py-8 text-center text-sm text-muted-foreground">
+                        <p className="py-6 text-center text-[13px] text-muted-foreground">
                             No items found
                         </p>
                     )}
                     {eligible.length > 0 && found.length === 0 && (
-                        <p className="py-8 text-center text-sm text-muted-foreground">
+                        <p className="py-6 text-center text-[13px] text-muted-foreground">
                             {`No items match "${query.trim()}".`}
                         </p>
                     )}

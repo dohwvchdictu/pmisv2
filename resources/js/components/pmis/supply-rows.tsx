@@ -31,7 +31,7 @@ export const SUPPLY_COLUMNS = [
 ] as const;
 
 export const th =
-    'px-3 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground';
+    'px-2.5 py-2 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground';
 
 /** The cells of one row, in SUPPLY_COLUMNS order. */
 export function SupplyCells({
@@ -41,14 +41,14 @@ export function SupplyCells({
     r: SupplyRow;
     onOpenPr?: (procID: string) => void;
 }) {
-    const td = 'px-3 py-2.5 text-sm whitespace-nowrap';
+    const td = 'px-2.5 py-2 text-[13px] whitespace-nowrap';
 
     return (
         <>
             <td className={td}>
                 <PrLink procID={r.procID} pr={r.pr_number} onOpen={onOpenPr} />
             </td>
-            <td className="max-w-sm min-w-64 px-3 py-2.5 text-sm font-medium">
+            <td className="max-w-sm min-w-64 px-2.5 py-2 text-[13px] font-medium">
                 {r.description ? (
                     <p className="line-clamp-2" title={r.description}>
                         {r.description}
@@ -57,10 +57,10 @@ export function SupplyCells({
                     <Dash />
                 )}
             </td>
-            <td className="min-w-56 px-3 py-2.5 text-sm">
+            <td className="min-w-56 px-2.5 py-2 text-[13px]">
                 {r.supplier ?? <Dash />}
             </td>
-            <td className="max-w-xs min-w-48 px-3 py-2.5 text-sm">
+            <td className="max-w-xs min-w-48 px-2.5 py-2 text-[13px]">
                 {r.items ? (
                     <p className="line-clamp-2" title={r.items}>
                         {r.items}
@@ -113,7 +113,7 @@ export function SupplyRowsTable({
                         <tr>
                             <td
                                 colSpan={SUPPLY_COLUMNS.length}
-                                className="px-3 py-6 text-center text-sm text-muted-foreground"
+                                className="px-2.5 py-5 text-center text-[13px] text-muted-foreground"
                             >
                                 No items found.
                             </td>

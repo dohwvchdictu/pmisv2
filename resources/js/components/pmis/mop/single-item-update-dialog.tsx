@@ -268,10 +268,10 @@ export function SingleItemUpdateDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-5"
+                    className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4"
                 >
                     {item && (
-                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-[13px] shadow-md">
                             <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
                                 #{item.item_no}
                             </span>
@@ -294,7 +294,7 @@ export function SingleItemUpdateDialog({
                     {tab === 1 ? (
                         <>
                             {!current && (
-                                <p className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-md">
+                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground shadow-md">
                                     This procurement request has no items to
                                     display.
                                 </p>
@@ -310,7 +310,7 @@ export function SingleItemUpdateDialog({
 
                             {current && !isInitial && (
                                 <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                                    <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                                    <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                         <div className="mb-1 flex items-center justify-between gap-4">
                                             <label
                                                 htmlFor={`mode-${current.uid}`}
@@ -381,7 +381,7 @@ export function SingleItemUpdateDialog({
                                             ))}
                                         </select>
                                     </div>
-                                    <div className="space-y-5 p-4">
+                                    <div className="space-y-4 p-4">
                                         {required.length > 0 &&
                                             current.id !== null &&
                                             current.mode_of_procurement_id ===
@@ -515,7 +515,7 @@ export function SingleItemUpdateDialog({
                                     </Tooltip>
                                 )}
                             </SectionTitle>
-                            <div className="space-y-5 p-4">
+                            <div className="space-y-4 p-4">
                                 {!forwardedAs && !canForward && (
                                     <p className="text-xs text-muted-foreground">
                                         <span className="font-semibold text-red-500">
@@ -541,7 +541,7 @@ export function SingleItemUpdateDialog({
                             </div>
                         </section>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-md">
+                        <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground shadow-md">
                             This item is not ready for post-procurement: a
                             SUCCESSFUL bidding result or complete SVP data is
                             required.

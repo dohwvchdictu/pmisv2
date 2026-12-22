@@ -137,7 +137,7 @@ export default function Pmr({
         <>
             <Head title={`PMR (CAT ${category})`} />
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     columns={reportDataColumns(
                         columns,
@@ -158,7 +158,7 @@ export default function Pmr({
                     ]}
                     toolbar={(api) => (
                         <>
-                            <label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                            <label className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
                                 Year
                                 <input
                                     type="number"
@@ -172,7 +172,7 @@ export default function Pmr({
                                             api.setFilter('year', String(year));
                                         }
                                     }}
-                                    className="h-10 w-24 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                    className="h-8 w-24 rounded-lg border border-input bg-background px-3 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                                 />
                             </label>
                             <FilterPanel
@@ -182,7 +182,7 @@ export default function Pmr({
                                     <Button
                                         onClick={exportExcel}
                                         disabled={exporting}
-                                        className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                                     >
                                         {exporting ? (
                                             <Spinner />

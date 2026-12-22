@@ -345,7 +345,7 @@ function RoleDialog({
     const checkbox = (permission: Permission) => (
         <label
             key={permission.name}
-            className="flex cursor-pointer items-center gap-2 text-sm text-foreground/80"
+            className="flex cursor-pointer items-center gap-2 text-[13px] text-foreground/80"
         >
             <Checkbox
                 checked={isSuperAdmin || selected.has(permission.name)}
@@ -372,9 +372,9 @@ function RoleDialog({
                     e.preventDefault();
                     submit();
                 }}
-                className="space-y-5"
+                className="space-y-4"
             >
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <PmisInput
                         id="name"
                         label="Name"
@@ -407,7 +407,7 @@ function RoleDialog({
                 </div>
 
                 {form.errors.permissions && (
-                    <p className="text-sm text-red-600">
+                    <p className="text-[13px] text-red-600">
                         {form.errors.permissions}
                     </p>
                 )}
@@ -447,7 +447,7 @@ function RoleDialog({
                                     aria-selected={tab === t.key}
                                     onClick={() => setTab(t.key)}
                                     className={cn(
-                                        '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+                                        '-mb-px flex items-center gap-2 border-b-2 px-3 py-1.5 text-[13px] font-medium transition-colors',
                                         tab === t.key
                                             ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300'
                                             : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -464,7 +464,7 @@ function RoleDialog({
 
                     <div className="pmis-scrollbar mt-4 max-h-[calc(90dvh-27rem)] min-h-48 overflow-y-auto pr-1">
                         {term !== '' && shownCount === 0 && (
-                            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                            <p className="rounded-xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">
                                 No permissions match "{search.trim()}".
                             </p>
                         )}
@@ -528,7 +528,7 @@ function RoleDialog({
                                                                 section.entity,
                                                             )
                                                         }
-                                                        className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold text-foreground"
+                                                        className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px] font-semibold text-foreground"
                                                     >
                                                         <ChevronRight
                                                             className={cn(

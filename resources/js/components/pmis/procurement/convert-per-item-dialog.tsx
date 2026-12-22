@@ -85,7 +85,7 @@ export function ConvertPerItemDialog({
                 </DialogHeader>
 
                 {summary.length > 0 && (
-                    <ul className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+                    <ul className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-[13px]">
                         {summary.map((row) => (
                             <li
                                 key={row.label}
@@ -100,7 +100,7 @@ export function ConvertPerItemDialog({
                     </ul>
                 )}
 
-                <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <label className="flex cursor-pointer items-start gap-2 text-[13px]">
                     <Checkbox
                         checked={understood}
                         onCheckedChange={(c) => setUnderstood(c === true)}
@@ -111,7 +111,7 @@ export function ConvertPerItemDialog({
                     </span>
                 </label>
                 {confirmError && (
-                    <p className="text-sm text-red-600">{confirmError}</p>
+                    <p className="text-[13px] text-red-600">{confirmError}</p>
                 )}
 
                 <div className="space-y-1.5">
@@ -133,7 +133,7 @@ export function ConvertPerItemDialog({
                         }}
                         aria-invalid={error ? true : undefined}
                     />
-                    {error && <p className="text-sm text-red-600">{error}</p>}
+                    {error && <p className="text-[13px] text-red-600">{error}</p>}
                 </div>
 
                 <DialogFooter>

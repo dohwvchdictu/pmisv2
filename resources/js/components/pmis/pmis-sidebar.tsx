@@ -61,7 +61,7 @@ function RailBadge({ count }: { count: number }) {
 }
 
 const rowBase =
-    'group/row relative flex w-full items-center gap-3 rounded-lg px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50';
+    'group/row relative flex w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50';
 const rowIdle = 'text-foreground/75 hover:bg-accent hover:text-foreground';
 const rowActive =
     'bg-emerald-100/70 font-medium text-emerald-800 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300';
@@ -90,7 +90,7 @@ function RailTip({
     return (
         <Tooltip>
             <TooltipTrigger asChild>{children}</TooltipTrigger>
-            <TooltipContent side="right" sideOffset={12}>
+            <TooltipContent side="right" sideOffset={10}>
                 {label}
             </TooltipContent>
         </Tooltip>
@@ -167,7 +167,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                         aria-label={rail ? item.title : undefined}
                         className={cn(
                             rowBase,
-                            nested ? 'h-8' : 'h-9',
+                            nested ? 'h-7.5' : 'h-8.5',
                             rail && 'justify-center px-0',
                             active ? rowActive : rowIdle,
                             inFlyout && 'before:hidden',
@@ -178,7 +178,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                 weight={active ? 'fill' : 'bold'}
                                 className={cn(
                                     iconClass(active),
-                                    nested ? 'size-4' : 'size-[1.15rem]',
+                                    nested ? 'size-3.5' : 'size-4',
                                 )}
                             />
                             {rail && <RailBadge count={n} />}
@@ -221,7 +221,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                 aria-expanded={flyout === g.title}
                                 className={cn(
                                     rowBase,
-                                    'h-9 justify-center px-0',
+                                    'h-8.5 justify-center px-0',
                                     active
                                         ? 'bg-emerald-100/70 dark:bg-emerald-500/15'
                                         : rowIdle,
@@ -235,7 +235,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                         weight="fill"
                                         className={cn(
                                             iconClass(active),
-                                            'size-[1.15rem]',
+                                            'size-4',
                                         )}
                                     />
                                     <RailBadge count={count(g.badge)} />
@@ -245,10 +245,10 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                         <HoverCardContent
                             side="right"
                             align="start"
-                            sideOffset={12}
-                            className="w-60 p-2"
+                            sideOffset={10}
+                            className="w-52 p-1.5"
                         >
-                            <p className="px-2.5 pt-1 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                            <p className="px-2 pt-0.5 pb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                                 {g.title}
                             </p>
                             <ul className="space-y-0.5">
@@ -274,14 +274,14 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     aria-controls={panelId}
                     className={cn(
                         rowBase,
-                        'h-9',
+                        'h-8.5',
                         rowIdle,
                         active && 'text-foreground',
                     )}
                 >
                     <Icon
                         weight="fill"
-                        className={cn(iconClass(active), 'size-[1.15rem]')}
+                        className={cn(iconClass(active), 'size-4')}
                     />
                     <span className="truncate">{g.title}</span>
                     {!open && <CountBadge count={count(g.badge)} />}
@@ -306,7 +306,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     inert={!open}
                 >
                     <div className="overflow-hidden">
-                        <ul className="mt-0.5 ml-[1.15rem] space-y-0.5 border-l pl-2.5">
+                        <ul className="mt-0.5 ml-[1.125rem] space-y-0.5 border-l pl-2.5">
                             {g.items.map((item) => renderItem(item, true))}
                         </ul>
                     </div>

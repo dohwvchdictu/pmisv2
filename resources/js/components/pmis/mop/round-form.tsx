@@ -221,21 +221,21 @@ export function RoundFields({
             )}
 
             {!saved ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
                     Select a mode and press Save to unlock the schedule fields
                     for it.
                 </p>
             ) : sections.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
                     This mode has no schedule fields.
                 </p>
             ) : (
                 sections.map((s) => (
                     <fieldset key={s.title} className="min-w-0">
-                        <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                        <legend className="mb-2 w-full border-b border-border pb-1 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
                             {s.title}
                         </legend>
-                        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-12">
+                        <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-12">
                             {s.fields.map((f) => (
                                 <div
                                     key={f.key}
@@ -309,7 +309,7 @@ export function FieldSections({
 
     if (sections.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+            <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
                 Select a mode to edit its schedule fields.
             </p>
         );
@@ -319,10 +319,10 @@ export function FieldSections({
         <>
             {sections.map((s) => (
                 <fieldset key={s.title} className="min-w-0">
-                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                    <legend className="mb-2 w-full border-b border-border pb-1 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
                         {s.title}
                     </legend>
-                    <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-12">
+                    <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-12">
                         {s.fields.map((f) => (
                             <div
                                 key={f.key}
@@ -390,10 +390,10 @@ export function PostFields({
         <>
             {POST_GROUPS.map((g) => (
                 <fieldset key={g.title} className="min-w-0">
-                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                    <legend className="mb-2 w-full border-b border-border pb-1 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
                         {g.title}
                     </legend>
-                    <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
                         {g.keys.map((k) => {
                             const f = POST_FIELDS.find((p) => p.key === k);
                             if (!f) {
@@ -453,7 +453,7 @@ export function PostFields({
                                         </select>
                                     ) : f.type === 'amount' ? (
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
+                                            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted-foreground">
                                                 ₱
                                             </span>
                                             <input
@@ -519,13 +519,13 @@ export function PostSummary({
     requiredKeys?: (keyof Post)[];
 }) {
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             {POST_GROUPS.map((g) => (
                 <div key={g.title}>
                     <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                         {g.title}
                     </h4>
-                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
                         {g.keys.map((k) => {
                             const f = POST_FIELDS.find((p) => p.key === k);
                             if (!f) {
@@ -567,7 +567,7 @@ export function PostSummary({
                                     </dt>
                                     <dd
                                         className={cn(
-                                            'text-sm wrap-break-word',
+                                            'text-[13px] wrap-break-word',
                                             empty
                                                 ? required
                                                     ? 'text-amber-600 italic dark:text-amber-400'
@@ -615,7 +615,7 @@ export function EditTargets({
 
     if (single) {
         return (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-[13px] shadow-md">
                 <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
                     {single.label}
                 </span>
@@ -702,8 +702,8 @@ export function PostBulkDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-4xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-4xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {single
                             ? 'Edit Post Procurement'
@@ -715,7 +715,7 @@ export function PostBulkDialog({
                             : `${labels.length} ${noun}s`}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-5">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     <EditTargets
                         targets={shown}
                         summary={`Editing ${labels.length} ${noun}s`}
@@ -725,7 +725,7 @@ export function PostBulkDialog({
                             title="Post-Procurement Data"
                             text="Award information and supplier details"
                         />
-                        <div className="space-y-5 p-4">
+                        <div className="space-y-4 p-4">
                             {note && (
                                 <p className="text-xs text-muted-foreground">
                                     {note}
@@ -803,7 +803,7 @@ export function HistoryDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Edit History Record
                     </DialogTitle>
@@ -811,12 +811,12 @@ export function HistoryDialog({
                         Previous mode of procurement
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                     {locked && (
                         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
                             <Lock className="mt-0.5 size-4" />
                             <div>
-                                <p className="text-sm font-medium">
+                                <p className="text-[13px] font-medium">
                                     Bidding Result Locked
                                 </p>
                                 <p className="text-xs">
@@ -827,7 +827,7 @@ export function HistoryDialog({
                             </div>
                         </div>
                     )}
-                    <div className="rounded-lg border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                    <div className="rounded-lg border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                         <p className="mb-1 text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
                             Mode of Procurement
                         </p>
@@ -885,20 +885,20 @@ export function RoundSummary({
 
     if (sections.length === 0) {
         return (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
                 This mode has no schedule fields.
             </p>
         );
     }
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             {sections.map((section) => (
                 <div key={section.title}>
                     <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                         {section.title}
                     </h4>
-                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-4">
                         {section.fields.map((field) => {
                             const raw = row[field.key];
                             const empty = !hasValue(raw);
@@ -924,7 +924,7 @@ export function RoundSummary({
                                     </dt>
                                     <dd
                                         className={cn(
-                                            'text-sm wrap-break-word',
+                                            'text-[13px] wrap-break-word',
                                             field.type === 'textarea' &&
                                                 'whitespace-pre-line',
                                             empty
@@ -972,7 +972,7 @@ export function HistoryItem({
 
     return (
         <li className="relative">
-            <span className="absolute top-4 -left-[1.62rem] size-3 rounded-full border-2 border-amber-400 bg-background" />
+            <span className="absolute top-4 -left-[1.62rem] size-3 rounded-full border border-amber-400 bg-background" />
             <div className="overflow-hidden rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/10">
                 <div className="flex items-center gap-2 px-3 py-2">
                     <button
@@ -988,7 +988,7 @@ export function HistoryItem({
                             ) : (
                                 <ChevronRight className="size-4 shrink-0" />
                             ))}
-                        <span className="truncate text-sm font-medium">
+                        <span className="truncate text-[13px] font-medium">
                             {modeName}
                         </span>
                         {row.bidding_number && (
@@ -1062,8 +1062,8 @@ export function HistoryListDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-amber-400 p-0 sm:max-w-4xl">
-                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-6 py-4 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-amber-400 p-0 sm:max-w-4xl">
+                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-5 py-3 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
                     <DialogTitle className="text-amber-900 dark:text-amber-200">
                         {title}
                     </DialogTitle>
@@ -1071,9 +1071,9 @@ export function HistoryListDialog({
                         {description}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
                     {rows.length === 0 ? (
-                        <p className="py-8 text-center text-sm text-muted-foreground">
+                        <p className="py-6 text-center text-[13px] text-muted-foreground">
                             No earlier modes.
                         </p>
                     ) : (

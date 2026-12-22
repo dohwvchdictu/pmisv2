@@ -245,12 +245,12 @@ export function ProcurementDetails({
                 className={cn(
                     inModal
                         ? 'space-y-3 px-6 pt-4 pr-14 pb-3'
-                        : 'space-y-5 p-5 sm:p-6',
+                        : 'space-y-4 p-5 sm:p-6',
                 )}
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-[13px] font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                             <FileText className="size-4" />
                             PR #{p.pr_number ?? 'N/A'}
                         </span>
@@ -259,7 +259,7 @@ export function ProcurementDetails({
                                 type="button"
                                 onClick={() => openHistory(null)}
                                 title="View stage history"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
                             >
                                 <ClipboardList className="size-4" />
                                 {p.stage}
@@ -269,7 +269,7 @@ export function ProcurementDetails({
                         {!isPerItem && p.remark && (
                             <span
                                 className={cn(
-                                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold',
+                                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold',
                                     remarkTone(p.remark, false),
                                 )}
                             >
@@ -345,7 +345,7 @@ export function ProcurementDetails({
                         >
                             <span
                                 className={cn(
-                                    'flex size-9 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
+                                    'flex size-8 items-center justify-center rounded-full text-[13px] font-semibold shadow-sm transition',
                                     tab === step.n
                                         ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
                                         : isOn
@@ -361,7 +361,7 @@ export function ProcurementDetails({
                             </span>
                             <span
                                 className={cn(
-                                    'text-sm font-semibold whitespace-nowrap',
+                                    'text-[13px] font-semibold whitespace-nowrap',
                                     isOn
                                         ? 'text-foreground'
                                         : 'text-muted-foreground/60',
@@ -395,12 +395,12 @@ export function ProcurementDetails({
             {tab === 5 && (
                 <Card>
                     <SectionTitle icon={Truck} title="Supply Information" />
-                    <div className="flex flex-col items-center py-8 text-center">
+                    <div className="flex flex-col items-center py-6 text-center">
                         <PackageCheck className="size-12 text-emerald-500" />
-                        <p className="mt-2 text-sm font-medium text-foreground/80">
+                        <p className="mt-2 text-[13px] font-medium text-foreground/80">
                             Forwarded to Supply
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-[13px] text-muted-foreground">
                             This procurement has been forwarded to the Supply
                             office.
                         </p>
@@ -418,12 +418,12 @@ export function ProcurementDetails({
                         {header}
                         {steps}
                     </div>
-                    <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-5">
-                        <div className="space-y-6">{content}</div>
+                    <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4">
+                        <div className="space-y-5">{content}</div>
                     </div>
                 </>
             ) : (
-                <div className="space-y-6 pb-6">
+                <div className="space-y-5 pb-6">
                     {header}
                     {steps}
                     {content}
@@ -451,7 +451,7 @@ function Card({
 }) {
     return (
         <div
-            className={cn('rounded-xl border bg-card p-5 shadow-xs', className)}
+            className={cn('rounded-xl border bg-card p-4 shadow-xs', className)}
         >
             {children}
         </div>
@@ -466,7 +466,7 @@ function SectionTitle({
     title: string;
 }) {
     return (
-        <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground/80">
+        <h4 className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-foreground/80">
             <Icon className="size-4 text-emerald-600" />
             {title}
         </h4>
@@ -487,7 +487,7 @@ function Field({
             <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
                 {label}
             </p>
-            <p className="mt-1 text-sm font-medium break-words whitespace-pre-line text-foreground">
+            <p className="mt-1 text-[13px] font-medium break-words whitespace-pre-line text-foreground">
                 {value}
             </p>
         </div>
@@ -500,7 +500,7 @@ const has = (value: unknown) =>
 
 function EmptyState({ text }: { text: string }) {
     return (
-        <Card className="py-10 text-center text-sm text-muted-foreground">
+        <Card className="py-8 text-center text-[13px] text-muted-foreground">
             {text}
         </Card>
     );
@@ -558,7 +558,7 @@ function Toolbar({
                     }}
                     placeholder={placeholder}
                     aria-label="Search items"
-                    className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                    className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                 />
             </div>
             <span className="text-xs text-muted-foreground">
@@ -657,9 +657,9 @@ function DetailsTab({
         );
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             {p.procurement_type === 'perItem' && (
-                <Card className="space-y-4">
+                <Card className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h3 className="flex items-center gap-2 font-semibold text-foreground">
@@ -685,7 +685,7 @@ function DetailsTab({
                             />
                             <Button
                                 variant="ghost"
-                                className="h-10"
+                                className="h-8"
                                 onClick={() => setShowTable((s) => !s)}
                             >
                                 <ChevronDown
@@ -701,25 +701,25 @@ function DetailsTab({
                     {showTable && (
                         <>
                             <div className="overflow-x-auto rounded-lg border">
-                                <table className="min-w-full divide-y divide-border text-sm">
+                                <table className="min-w-full divide-y divide-border text-[13px]">
                                     <thead className="bg-muted/40 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                                         <tr>
-                                            <th className="w-20 px-4 py-3 text-left">
+                                            <th className="w-20 px-3 py-2 text-left">
                                                 Item #
                                             </th>
-                                            <th className="min-w-80 px-4 py-3 text-left">
+                                            <th className="min-w-80 px-3 py-2 text-left">
                                                 Description
                                             </th>
-                                            <th className="px-4 py-3 text-right">
+                                            <th className="px-3 py-2 text-right">
                                                 Amount
                                             </th>
-                                            <th className="px-4 py-3 text-left">
+                                            <th className="px-3 py-2 text-left">
                                                 Stage
                                             </th>
-                                            <th className="px-4 py-3 text-left">
+                                            <th className="px-3 py-2 text-left">
                                                 Remark
                                             </th>
-                                            <th className="px-4 py-3 text-left">
+                                            <th className="px-3 py-2 text-left">
                                                 Last Updated
                                             </th>
                                         </tr>
@@ -729,7 +729,7 @@ function DetailsTab({
                                             <tr>
                                                 <td
                                                     colSpan={6}
-                                                    className="px-4 py-10 text-center text-muted-foreground"
+                                                    className="px-3 py-10 text-center text-muted-foreground"
                                                 >
                                                     No items found
                                                 </td>
@@ -740,21 +740,21 @@ function DetailsTab({
                                                     key={`${item.prItemID}-${item.uid ?? i}`}
                                                     className="transition-colors hover:bg-muted/40"
                                                 >
-                                                    <td className="px-4 py-3">
+                                                    <td className="px-3 py-2">
                                                         <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
                                                             {item.item_no}
                                                         </span>
                                                     </td>
-                                                    <td className="max-w-md px-4 py-3">
+                                                    <td className="max-w-md px-3 py-2">
                                                         {item.description}
                                                     </td>
-                                                    <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
+                                                    <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
                                                         <span className="mr-1 text-xs font-normal text-muted-foreground">
                                                             ₱
                                                         </span>
                                                         {item.amount}
                                                     </td>
-                                                    <td className="px-4 py-3">
+                                                    <td className="px-3 py-2">
                                                         {item.stage ? (
                                                             <button
                                                                 type="button"
@@ -773,7 +773,7 @@ function DetailsTab({
                                                             '—'
                                                         )}
                                                     </td>
-                                                    <td className="px-4 py-3">
+                                                    <td className="px-3 py-2">
                                                         {item.remark ? (
                                                             <span
                                                                 className={cn(
@@ -795,7 +795,7 @@ function DetailsTab({
                                                             '—'
                                                         )}
                                                     </td>
-                                                    <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
+                                                    <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">
                                                         {item.last_updated ??
                                                             '—'}
                                                     </td>
@@ -842,13 +842,13 @@ function DetailsTab({
                 </Card>
             )}
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
                     <SectionTitle
                         icon={Building2}
                         title="Category and Division Information"
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {has(d.date_receipt) && (
                             <Field
                                 label="Date Receipt"
@@ -891,7 +891,7 @@ function DetailsTab({
 
                 <Card>
                     <SectionTitle icon={MapPin} title="Venue Information" />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {has(d.venue_specific) && (
                             <Field
                                 label="Venue | Specific"
@@ -928,7 +928,7 @@ function DetailsTab({
                         icon={CalendarClock}
                         title="Timeline and End User"
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {has(d.immediate_date_needed) && (
                             <Field
                                 label="Immediate Date Needed"
@@ -950,7 +950,7 @@ function DetailsTab({
 
                 <Card>
                     <SectionTitle icon={Wallet} title="Budget Information" />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {has(d.fund_source) && (
                             <Field
                                 label="Source of Funds"
@@ -1008,7 +1008,7 @@ function ModeDetails({ row }: { row: ModeRow }) {
             <p className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 Mode Information
             </p>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {shown.map(([key, label]) => (
                     <Field key={key} label={label} value={row[key]} />
                 ))}
@@ -1029,7 +1029,7 @@ function ModeHeader({
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-                <h3 className="text-sm font-semibold text-foreground">
+                <h3 className="text-[13px] font-semibold text-foreground">
                     {name ?? 'N/A'}
                 </h3>
                 {result && (
@@ -1077,7 +1077,7 @@ function ModeHistoryItem({ row }: { row: ModeRow }) {
 
     return (
         <li className="relative">
-            <span className="absolute top-4 -left-[1.62rem] size-3 rounded-full border-2 border-amber-400 bg-background" />
+            <span className="absolute top-4 -left-[1.62rem] size-3 rounded-full border border-amber-400 bg-background" />
             <div className="overflow-hidden rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/10">
                 <button
                     type="button"
@@ -1092,7 +1092,7 @@ function ModeHistoryItem({ row }: { row: ModeRow }) {
                         ) : (
                             <ChevronRight className="size-4 shrink-0" />
                         ))}
-                    <span className="truncate text-sm font-medium">
+                    <span className="truncate text-[13px] font-medium">
                         {row.mode ?? 'Unknown Mode'}
                     </span>
                     {row.bidding_number && (
@@ -1137,8 +1137,8 @@ function ModeHistoryDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-amber-400 p-0 sm:max-w-3xl">
-                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-6 py-4 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-amber-400 p-0 sm:max-w-3xl">
+                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-5 py-3 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
                     <DialogTitle className="text-amber-900 dark:text-amber-200">
                         {title}
                     </DialogTitle>
@@ -1146,7 +1146,7 @@ function ModeHistoryDialog({
                         {description}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
                     <ol className="relative ml-2 space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
                         {rows.map((row) => (
                             <ModeHistoryItem
@@ -1170,7 +1170,7 @@ function LotModes({ p }: { p: ViewData }) {
     }
 
     return (
-        <Card className="space-y-5">
+        <Card className="space-y-4">
             <ModeHeader
                 name={current.mode}
                 result={current.bidding_result ?? null}
@@ -1223,7 +1223,7 @@ function ItemModes({ p }: { p: ViewData }) {
     }
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             <Card>
                 <Toolbar
                     search={search}
@@ -1244,14 +1244,14 @@ function ItemModes({ p }: { p: ViewData }) {
                 const isOpen = open[current.prItemID] ?? false;
 
                 return (
-                    <Card key={current.prItemID} className="space-y-4">
+                    <Card key={current.prItemID} className="space-y-3">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="flex items-start gap-3">
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-foreground/80">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-[13px] font-bold text-foreground/80">
                                     {current.item_no}
                                 </span>
                                 <div>
-                                    <h3 className="text-sm font-semibold text-foreground">
+                                    <h3 className="text-[13px] font-semibold text-foreground">
                                         {current.description}
                                     </h3>
                                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
@@ -1314,10 +1314,10 @@ function AwardFields({ award }: { award: Award }) {
         has(award.philgeps_posting_of_award);
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-4">
             <div>
                 <SectionTitle icon={CircleCheck} title="Award Information" />
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                     {fields
                         .filter(([key]) => has(award[key]))
                         .map(([key, label]) => (
@@ -1337,7 +1337,7 @@ function AwardFields({ award }: { award: Award }) {
                         icon={FileText}
                         title="PhilGEPS Information"
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {has(award.philgeps_notice_of_award_no) && (
                             <Field
                                 label="PhilGEPS | Notice of Award No."
@@ -1363,12 +1363,12 @@ function LotAward({ p }: { p: ViewData }) {
     }
 
     return (
-        <Card className="space-y-5">
+        <Card className="space-y-4">
             <div>
                 <h3 className="text-lg font-semibold text-foreground">
                     Post-Procurement Details
                 </h3>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                     Award and contract information
                 </p>
             </div>
@@ -1406,7 +1406,7 @@ function ItemAwards({ p }: { p: ViewData }) {
     }
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             <Card>
                 <Toolbar
                     search={search}
@@ -1423,7 +1423,7 @@ function ItemAwards({ p }: { p: ViewData }) {
                 const award = p.post_items[item.prItemID];
 
                 return award ? (
-                    <Card key={item.prItemID} className="space-y-4">
+                    <Card key={item.prItemID} className="space-y-3">
                         <ItemHeading item={item} />
                         <AwardFields award={award} />
                     </Card>
@@ -1437,11 +1437,11 @@ function ItemAwards({ p }: { p: ViewData }) {
 function ItemHeading({ item, amount }: { item: ItemRow; amount?: boolean }) {
     return (
         <div className="flex items-start gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-foreground/80">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-[13px] font-bold text-foreground/80">
                 {item.item_no}
             </span>
             <div>
-                <h3 className="text-sm font-semibold text-foreground">
+                <h3 className="text-[13px] font-semibold text-foreground">
                     {item.description ?? 'No description'}
                 </h3>
                 {amount && (
@@ -1460,7 +1460,7 @@ function PoDetails({ po }: { po: Po }) {
     return (
         <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground/80">
+                <h4 className="flex items-center gap-2 text-[13px] font-semibold text-foreground/80">
                     <FileText className="size-4 text-emerald-600" />
                     PO / Contract Details
                 </h4>
@@ -1491,7 +1491,7 @@ function PoDetails({ po }: { po: Po }) {
                     )}
                 </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <Field label="PO Date" value={po.po_date ?? '—'} />
                 <Field
                     label="PO / Contract Number"
@@ -1520,7 +1520,7 @@ function LotPmu({ p }: { p: ViewData }) {
     }
 
     return (
-        <Card className="space-y-6">
+        <Card className="space-y-5">
             <div>
                 <SectionTitle icon={Building2} title="Supplier Information" />
                 {p.supplier_names[String(p.post.supplier_id)] ? (
@@ -1529,7 +1529,7 @@ function LotPmu({ p }: { p: ViewData }) {
                         value={p.supplier_names[String(p.post.supplier_id)]}
                     />
                 ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                         Supplier not found
                     </p>
                 )}
@@ -1563,7 +1563,7 @@ function ItemPmu({ p }: { p: ViewData }) {
     }
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             <Card>
                 <Toolbar
                     search={search}
@@ -1583,7 +1583,7 @@ function ItemPmu({ p }: { p: ViewData }) {
                 const supplier = p.supplier_names[String(award.supplier_id)];
 
                 return item ? (
-                    <Card key={award.ref_id} className="space-y-5">
+                    <Card key={award.ref_id} className="space-y-4">
                         <ItemHeading item={item} amount />
                         <div>
                             <SectionTitle
@@ -1593,7 +1593,7 @@ function ItemPmu({ p }: { p: ViewData }) {
                             {supplier ? (
                                 <Field label="Supplier Name" value={supplier} />
                             ) : (
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-[13px] text-muted-foreground">
                                     Supplier information not available
                                 </p>
                             )}
@@ -1622,8 +1622,8 @@ function StageHistoryDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-t-4 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-lg">
+                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
                     </DialogTitle>
@@ -1632,23 +1632,23 @@ function StageHistoryDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6">
+                <div className="pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5">
                     {rows === null ? (
                         <div className="flex justify-center py-10">
                             <Spinner />
                         </div>
                     ) : rows.length === 0 ? (
-                        <div className="py-8 text-center">
+                        <div className="py-6 text-center">
                             <h3 className="font-semibold text-foreground">
                                 No Stage History
                             </h3>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-[13px] text-muted-foreground">
                                 No stage transitions have been recorded yet.
                             </p>
                         </div>
                     ) : (
                         <>
-                            <ol className="relative space-y-4 border-s-2 border-emerald-200 ps-6 dark:border-emerald-900">
+                            <ol className="relative space-y-3 border-s-2 border-emerald-200 ps-6 dark:border-emerald-900">
                                 {rows.map((row, i) => (
                                     <li
                                         key={`${row.date}-${i}`}
@@ -1671,7 +1671,7 @@ function StageHistoryDialog({
                                             )}
                                         >
                                             <div className="flex items-center justify-between gap-2">
-                                                <span className="text-sm font-semibold text-foreground">
+                                                <span className="text-[13px] font-semibold text-foreground">
                                                     {row.stage}
                                                 </span>
                                                 {i === 0 && (

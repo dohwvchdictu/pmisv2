@@ -25,7 +25,7 @@ const formatSize = (bytes: number) =>
         : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 const ROW =
-    'flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-background px-3 py-2 text-sm';
+    'flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-background px-3 py-1.5 text-[13px]';
 
 /**
  * A PDF that is uploaded to DMAS when the form is saved, in one state at a time:

@@ -159,7 +159,7 @@ const PO_ISSUANCE_OPTIONS = [
 ];
 
 const SELECT =
-    'w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm';
+    'w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-[13px]';
 
 const ONLY = ['noas', 'table', 'tab', 'counts'];
 
@@ -412,7 +412,7 @@ export default function PmuIndex({
                         onClick={() => openDetails(g.noa)}
                         title="View the PRs / items of this NOA"
                         className={cn(
-                            'inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap',
+                            'inline-flex items-center rounded-md border px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap',
                             tab === 'pending'
                                 ? 'border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-400 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
                                 : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
@@ -429,7 +429,7 @@ export default function PmuIndex({
             header: 'Date Forwarded From BAC',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="text-sm font-medium whitespace-nowrap">
+                <span className="text-xs font-medium whitespace-nowrap">
                     {row.original.date_forwarded ?? dash}
                 </span>
             ),
@@ -442,7 +442,7 @@ export default function PmuIndex({
                       header: 'Date Received',
                       enableSorting: true,
                       cell: ({ row }) => (
-                          <span className="text-sm font-medium whitespace-nowrap">
+                          <span className="text-xs font-medium whitespace-nowrap">
                               {row.original.date_received ?? dash}
                           </span>
                       ),
@@ -455,7 +455,7 @@ export default function PmuIndex({
             header: 'Notice of Award Date',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="text-sm font-medium whitespace-nowrap">
+                <span className="text-xs font-medium whitespace-nowrap">
                     {row.original.notice_of_award ?? dash}
                 </span>
             ),
@@ -560,7 +560,7 @@ export default function PmuIndex({
                       id: 'remarks',
                       header: 'Remarks',
                       cell: ({ row }) => (
-                          <div className="max-w-xs whitespace-normal">
+                          <div className="max-w-xs text-xs whitespace-normal">
                               {row.original.remarks ?? dash}
                           </div>
                       ),
@@ -578,7 +578,7 @@ export default function PmuIndex({
         <>
             <Head title="PMU" />
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     // A fresh table per tab, so its columns never carry over.
                     key={tab}
@@ -629,7 +629,7 @@ export default function PmuIndex({
                                         aria-selected={tab === t.key}
                                         onClick={() => changeTab(t.key)}
                                         className={cn(
-                                            'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
+                                            'inline-flex items-center gap-2 rounded-md border px-3 py-1 text-[13px] font-medium transition-colors',
                                             // Pending is amber, Received emerald: solid when
                                             // selected, white with a coloured border otherwise.
                                             t.key === 'pending'
@@ -685,17 +685,17 @@ export default function PmuIndex({
 
                 {canReceive && tab === 'pending' && selected.length > 0 && (
                     <div className="sticky bottom-4 z-30 flex justify-center">
-                        <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
+                        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
                             <button
                                 type="button"
                                 onClick={() => setReviewingSelection(true)}
                                 title="Review the selected NOAs"
-                                className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                                className="flex items-center gap-2 rounded-md text-[13px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
                             >
-                                <ClipboardCheck className="size-5 text-emerald-600" />
+                                <ClipboardCheck className="size-4 text-emerald-600" />
                                 {selected.length} NOA
                                 {selected.length === 1 ? '' : 's'} selected
-                                <ChevronDown className="size-4" />
+                                <ChevronDown className="size-3.5" />
                             </button>
                             <button
                                 type="button"
@@ -706,7 +706,7 @@ export default function PmuIndex({
                             </button>
                             <Button
                                 onClick={() => setReceiving(true)}
-                                className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                                 <Inbox />
                                 Receive ({selected.length})
@@ -755,8 +755,8 @@ export default function PmuIndex({
 
             {viewing !== null && (
                 <Dialog open onOpenChange={(open) => !open && setViewing(null)}>
-                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-[96vw]">
-                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[96vw]">
+                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                             <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                                 Notice of Award No. {viewing}
                             </DialogTitle>
@@ -769,7 +769,7 @@ export default function PmuIndex({
                                 <Spinner />
                             </div>
                         ) : (
-                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                                 <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-3">
                                     <Info
                                         label="Notice of Award No."
@@ -818,7 +818,7 @@ function Info({ label, value }: { label: string; value: string }) {
     return (
         <div>
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="text-sm font-semibold text-foreground">{value}</p>
+            <p className="text-[13px] font-semibold text-foreground">{value}</p>
         </div>
     );
 }
@@ -842,8 +842,8 @@ function SelectedNoasDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-2xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-2xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Selected NOAs ({noas.length})
                     </DialogTitle>
@@ -851,14 +851,14 @@ function SelectedNoasDialog({
                         Remove a NOA to take it out of the selection.
                     </DialogDescription>
                 </DialogHeader>
-                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-5">
+                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     {noas.map((g) => (
                         <li
                             key={g.noa}
                             className="relative space-y-1.5 rounded-lg border bg-card p-3 pr-10 shadow-xs"
                         >
                             <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-sm font-bold text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                                     {g.noa}
                                 </span>
                                 {g.count !== undefined && (
@@ -950,8 +950,8 @@ function ReceiveDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-lg">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-lg">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Mark as Received
                     </DialogTitle>
@@ -959,13 +959,13 @@ function ReceiveDialog({
                         {noas.length} NOA(s) selected for receipt.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-6">
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
                     {reviewing && (
                         <div className="space-y-4">
-                            <p className="text-sm font-medium">
+                            <p className="text-[13px] font-medium">
                                 Please review before confirming.
                             </p>
-                            <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                            <dl className="space-y-3 rounded-lg border p-4 text-[13px]">
                                 <div>
                                     <dt className="text-xs font-medium text-muted-foreground">
                                         NOA Numbers ({noas.length})
@@ -1027,7 +1027,7 @@ function ReceiveDialog({
                             </div>
                         </div>
                         <label className="block">
-                            <span className="text-sm font-medium">
+                            <span className="text-[13px] font-medium">
                                 Date Received{' '}
                                 <span className="text-red-500">*</span>
                             </span>
@@ -1043,7 +1043,7 @@ function ReceiveDialog({
                                 className={cn(SELECT, 'mt-1')}
                             />
                             {form.errors.date_received && (
-                                <p className="mt-1 text-sm text-red-600">
+                                <p className="mt-1 text-[13px] text-red-600">
                                     {form.errors.date_received}
                                 </p>
                             )}
@@ -1053,7 +1053,7 @@ function ReceiveDialog({
                             </p>
                         </label>
                         <label className="block">
-                            <span className="text-sm font-medium">
+                            <span className="text-[13px] font-medium">
                                 Remarks{' '}
                                 <span className="text-muted-foreground">
                                     (optional)

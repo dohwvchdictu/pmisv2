@@ -27,12 +27,12 @@ export function StatusBadge({
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-normal',
+                'inline-flex items-center gap-0.5 rounded-full border px-1.5 py-px text-[11px] leading-3.5 font-semibold whitespace-normal',
                 TONES[tone],
                 className,
             )}
         >
-            {Icon && <Icon className="size-3.5 shrink-0" />}
+            {Icon && <Icon className="size-2.5 shrink-0" />}
             {children}
         </span>
     );

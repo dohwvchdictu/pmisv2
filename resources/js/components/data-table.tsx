@@ -314,7 +314,7 @@ export function DataTable<T extends RowData>({
                             key={cell.id}
                             {...stickyProps(cell.column.id, STICKY_CELL)}
                             className={cn(
-                                'py-3',
+                                'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
                                     'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=warning]/row:before:bg-amber-500',
@@ -341,8 +341,8 @@ export function DataTable<T extends RowData>({
     const hasFilters = Object.values(state.filter).some((v) => v !== '');
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2.5 shadow-xs">
+        <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-xs">
                 <SearchInput
                     value={search}
                     onChange={setSearch}
@@ -367,12 +367,14 @@ export function DataTable<T extends RowData>({
                 {/* The table scrolls in its own viewport (about one screen tall),
                     so its horizontal scrollbar and header stay on screen. */}
                 <Table
+                    // 13px rows (v1 lists were 12px); 14px fit too few rows.
+                    className="text-[13px]"
                     containerClassName={cn(
                         'min-h-80 overflow-auto',
                         // Full class names, so Tailwind can see both.
                         hasTitleRow
-                            ? 'max-h-[calc(100dvh-20rem)]'
-                            : 'max-h-[calc(100dvh-16.5rem)]',
+                            ? 'max-h-[calc(100dvh-16.5rem)]'
+                            : 'max-h-[calc(100dvh-13.5rem)]',
                     )}
                 >
                     <TableHeader className="bg-muted/40">
@@ -396,7 +398,7 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-11 text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase',
+                                                'h-9 text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase',
                                                 direction && 'text-foreground',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
@@ -433,11 +435,11 @@ export function DataTable<T extends RowData>({
                                                 >
                                                     {label}
                                                     {direction === 'asc' ? (
-                                                        <ArrowUp className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                        <ArrowUp className="size-3 text-emerald-600 dark:text-emerald-400" />
                                                     ) : direction === 'desc' ? (
-                                                        <ArrowDown className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                        <ArrowDown className="size-3 text-emerald-600 dark:text-emerald-400" />
                                                     ) : (
-                                                        <ChevronsUpDown className="size-3.5 opacity-40 transition-opacity group-hover/sort:opacity-100" />
+                                                        <ChevronsUpDown className="size-3 opacity-40 transition-opacity group-hover/sort:opacity-100" />
                                                     )}
                                                 </button>
                                             ) : (
@@ -488,16 +490,16 @@ export function DataTable<T extends RowData>({
                                     className="p-0"
                                 >
                                     {/* Centred in the visible width, not the full scrolling width. */}
-                                    <div className="sticky left-0 flex w-[100cqw] flex-col items-center gap-2 px-4 py-16 text-center text-muted-foreground">
-                                        <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-muted">
-                                            <SearchX className="size-6" />
+                                    <div className="sticky left-0 flex w-[100cqw] flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
+                                        <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-muted">
+                                            <SearchX className="size-5" />
                                         </span>
-                                        <p className="text-sm font-semibold text-foreground">
+                                        <p className="text-[13px] font-semibold text-foreground">
                                             {hasFilters
                                                 ? 'No matching records'
                                                 : 'No records yet'}
                                         </p>
-                                        <p className="max-w-sm text-sm">
+                                        <p className="max-w-sm text-[13px]">
                                             {hasFilters
                                                 ? 'Nothing fits the current search and filters. Try removing one, or clear them all.'
                                                 : 'Records will show up here once they are added.'}
@@ -533,7 +535,7 @@ export function DataTable<T extends RowData>({
                 </Table>
 
                 {/* Pinned to the bottom of the screen so paging is always in reach. */}
-                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-3 text-sm text-muted-foreground">
+                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-2 text-[13px] text-muted-foreground">
                     <div>
                         {meta.total > 0 ? (
                             <>
@@ -559,7 +561,7 @@ export function DataTable<T extends RowData>({
                                     visit({ per_page: Number(value), page: 1 })
                                 }
                             >
-                                <SelectTrigger className="h-8 w-18 bg-background">
+                                <SelectTrigger className="h-7 w-16 bg-background">
                                     <SelectValue />
                                 </SelectTrigger>
                                 {/* The pager is pinned to the bottom of the screen, so open
@@ -584,7 +586,7 @@ export function DataTable<T extends RowData>({
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-8"
+                                    className="size-7"
                                     disabled={meta.current_page <= 1 || loading}
                                     onClick={() => visit({ page: 1 })}
                                     aria-label="First page"
@@ -594,7 +596,7 @@ export function DataTable<T extends RowData>({
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-8"
+                                    className="size-7"
                                     disabled={meta.current_page <= 1 || loading}
                                     onClick={() =>
                                         visit({ page: meta.current_page - 1 })
@@ -621,7 +623,7 @@ export function DataTable<T extends RowData>({
                                             variant="ghost"
                                             size="icon"
                                             className={cn(
-                                                'size-8 text-xs tabular-nums',
+                                                'size-7 text-xs tabular-nums',
                                                 p === meta.current_page &&
                                                     'bg-emerald-600 font-semibold text-white hover:bg-emerald-600 hover:text-white',
                                             )}
@@ -640,7 +642,7 @@ export function DataTable<T extends RowData>({
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-8"
+                                    className="size-7"
                                     disabled={
                                         meta.current_page >= meta.last_page ||
                                         loading
@@ -655,7 +657,7 @@ export function DataTable<T extends RowData>({
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="size-8"
+                                    className="size-7"
                                     disabled={
                                         meta.current_page >= meta.last_page ||
                                         loading

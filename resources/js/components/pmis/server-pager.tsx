@@ -14,7 +14,7 @@ export type Page<T> = {
 const number = new Intl.NumberFormat('en-PH');
 
 const BTN =
-    'flex size-8 items-center justify-center rounded-md border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
+    'flex size-7 items-center justify-center rounded-md border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
 /**
  * A list's footer (ddms): "Showing 1–25 of 312", rows per page, the page
@@ -43,7 +43,7 @@ export function ServerPager({
     const next = page.current_page >= page.last_page;
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2 text-[13px]">
             <p className="text-muted-foreground">
                 Showing{' '}
                 <span className="font-medium text-foreground">
@@ -65,7 +65,7 @@ export function ServerPager({
                     <select
                         value={perPage}
                         onChange={(e) => onPerPage(Number(e.target.value))}
-                        className="h-8 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="h-7 rounded-md border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                         {options.map((n) => (
                             <option key={n} value={n}>
@@ -85,7 +85,7 @@ export function ServerPager({
                     aria-label="Previous page"
                     className={cn(BTN, prev ? 'opacity-50' : 'hover:bg-accent')}
                 >
-                    <ChevronLeft className="size-4" />
+                    <ChevronLeft className="size-3.5" />
                 </button>
                 <button
                     type="button"
@@ -94,7 +94,7 @@ export function ServerPager({
                     aria-label="Next page"
                     className={cn(BTN, next ? 'opacity-50' : 'hover:bg-accent')}
                 >
-                    <ChevronRight className="size-4" />
+                    <ChevronRight className="size-3.5" />
                 </button>
             </div>
         </div>

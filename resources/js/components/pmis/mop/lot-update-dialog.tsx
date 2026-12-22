@@ -243,12 +243,12 @@ export function LotUpdateDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-5"
+                    className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4"
                 >
                     {tab === 1 ? (
-                        <div className="space-y-4">
+                        <div className="space-y-3">
                             {!current && (
-                                <p className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-md">
+                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground shadow-md">
                                     No items available
                                 </p>
                             )}
@@ -263,7 +263,7 @@ export function LotUpdateDialog({
 
                             {current && !isInitial && (
                                 <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
-                                    <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                                    <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                         <div className="mb-1 flex items-center justify-between gap-4">
                                             <label
                                                 htmlFor={`mode-${current.uid}`}
@@ -346,7 +346,7 @@ export function LotUpdateDialog({
                                             </select>
                                         </div>
                                     </div>
-                                    <div className="space-y-5 p-4">
+                                    <div className="space-y-4 p-4">
                                         {postRequiredFields(
                                             current.mode_of_procurement_id,
                                             procurement.abc,
@@ -616,7 +616,7 @@ function PostTab({
                     </Tooltip>
                 )}
             </SectionTitle>
-            <div className="space-y-5 p-4">
+            <div className="space-y-4 p-4">
                 {disabled && (
                     <LockNote>
                         This PR has been forwarded to PMU. Editing its award

@@ -152,11 +152,11 @@ export function ExportProgressDialog({
                 onEscapeKeyDown={(e) => !failed && e.preventDefault()}
                 onInteractOutside={(e) => !failed && e.preventDefault()}
                 className={cn(
-                    'gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-md',
+                    'gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-md',
                     !failed && '[&>button]:hidden',
                 )}
             >
-                <DialogHeader className="border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {failed ? 'Export failed' : 'Preparing your export'}
                     </DialogTitle>
@@ -177,7 +177,7 @@ export function ExportProgressDialog({
                             <Spinner className="size-8 text-emerald-600" />
                         )}
                     </span>
-                    <p className="text-sm font-semibold">{label}</p>
+                    <p className="text-[13px] font-semibold">{label}</p>
                     {!failed && (
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                             <FileSpreadsheet className="size-3.5" />

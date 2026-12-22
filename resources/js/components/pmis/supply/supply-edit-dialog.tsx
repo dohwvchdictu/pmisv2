@@ -53,7 +53,7 @@ export type SupplyEditData = {
 };
 
 const INPUT =
-    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
+    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-[13px] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
 const toast = (errs: Record<string, string>) =>
     showAlert({
@@ -128,7 +128,7 @@ export function SupplyEditDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Update Supply
                     </DialogTitle>
@@ -136,10 +136,10 @@ export function SupplyEditDialog({
                         PO / Contract No. {supply.po_contract_number}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
                         <div className="h-1.5 bg-emerald-600" />
-                        <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-4">
                             <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-900/20">
                                 <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                     PO / Contract No.
@@ -180,7 +180,7 @@ export function SupplyEditDialog({
                                         </button>
                                     )}
                                 </div>
-                                <p className="mt-0.5 text-sm whitespace-pre-line text-foreground">
+                                <p className="mt-0.5 text-[13px] whitespace-pre-line text-foreground">
                                     {supply.remarks || '—'}
                                 </p>
                             </div>
@@ -246,7 +246,7 @@ export function SupplyEditDialog({
                                     <tr>
                                         <td
                                             colSpan={SUPPLY_COLUMNS.length + 1}
-                                            className="px-3 py-8 text-center text-sm text-muted-foreground"
+                                            className="px-2.5 py-6 text-center text-[13px] text-muted-foreground"
                                         >
                                             No linked procurement records found.
                                         </td>
@@ -261,7 +261,7 @@ export function SupplyEditDialog({
                                                     : 'hover:bg-muted/40',
                                             )}
                                         >
-                                            <td className="px-3 py-2.5">
+                                            <td className="px-2.5 py-2">
                                                 <input
                                                     type="checkbox"
                                                     aria-label={`Select ${r.pr_number ?? ''} ${r.description ?? ''}`}
@@ -289,9 +289,9 @@ export function SupplyEditDialog({
                     {/* Floating bar (as the lists'): stays in view while the table scrolls. */}
                     {selected.length > 0 && (
                         <div className="sticky bottom-0 z-20 flex justify-center">
-                            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
-                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                                    <ClipboardCheck className="size-5 text-emerald-600" />
+                            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
+                                <span className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                                    <ClipboardCheck className="size-4 text-emerald-600" />
                                     {selected.length} item(s) selected
                                 </span>
                                 <button
@@ -303,7 +303,7 @@ export function SupplyEditDialog({
                                 </button>
                                 <Button
                                     onClick={openEdit}
-                                    className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                                 >
                                     <PencilLine />
                                     Edit
@@ -347,7 +347,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div>
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="mt-0.5 text-sm font-semibold text-foreground">
+            <p className="mt-0.5 text-[13px] font-semibold text-foreground">
                 {children}
             </p>
         </div>
@@ -373,17 +373,17 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0',
+                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0',
                     wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
                     </DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
                     {children}
                 </div>
                 <DialogFooter className="shrink-0 border-t border-border p-3">
@@ -422,7 +422,7 @@ function BulkEditDialog({
 
     const field = (key: Field, label: string, type = 'date') => (
         <label className="block">
-            <span className="text-sm font-medium text-foreground/80">
+            <span className="text-[13px] font-medium text-foreground/80">
                 {label}
             </span>
             <input
@@ -432,7 +432,7 @@ function BulkEditDialog({
                 className={INPUT}
             />
             {errors[key] && (
-                <span className="text-sm text-red-600">{errors[key]}</span>
+                <span className="text-[13px] text-red-600">{errors[key]}</span>
             )}
         </label>
     );
@@ -459,9 +459,9 @@ function BulkEditDialog({
                 </>
             }
         >
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <label className="block md:col-span-3">
-                    <span className="text-sm font-medium text-foreground/80">
+                    <span className="text-[13px] font-medium text-foreground/80">
                         Description / Item(s)
                     </span>
                     <textarea
@@ -472,7 +472,7 @@ function BulkEditDialog({
                         className={INPUT}
                     />
                     {errors.description && (
-                        <span className="text-sm text-red-600">
+                        <span className="text-[13px] text-red-600">
                             {errors.description}
                         </span>
                     )}
@@ -529,7 +529,7 @@ function RemarksDialog({
             }
         >
             <label className="block">
-                <span className="text-sm font-medium">
+                <span className="text-[13px] font-medium">
                     Remarks{' '}
                     <span className="text-muted-foreground">(optional)</span>
                 </span>
@@ -541,7 +541,7 @@ function RemarksDialog({
                     className={INPUT}
                 />
                 {form.errors.remarks && (
-                    <span className="text-sm text-red-600">
+                    <span className="text-[13px] text-red-600">
                         {form.errors.remarks}
                     </span>
                 )}

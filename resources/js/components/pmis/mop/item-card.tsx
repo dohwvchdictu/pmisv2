@@ -135,14 +135,14 @@ export function ItemColumns({
                     <span className="text-xs text-muted-foreground">N/A</span>
                 )}
             </span>
-            <span className="shrink-0 text-sm text-foreground">
+            <span className="shrink-0 text-[13px] text-foreground">
                 {modeName ?? (
                     <span className="text-muted-foreground">No Mode</span>
                 )}
             </span>
             <span className="hidden shrink-0 text-right whitespace-nowrap sm:block">
                 <span className="mr-1 text-xs text-muted-foreground">₱</span>
-                <span className="text-sm font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                <span className="text-[13px] font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                     {peso(amount).slice(1)}
                 </span>
             </span>
@@ -330,11 +330,11 @@ export function ItemCard({
                     ) : (
                         <span className="size-4 shrink-0" />
                     )}
-                    <span className="shrink-0 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="shrink-0 font-mono text-[13px] font-bold text-emerald-700 dark:text-emerald-300">
                         {title}
                     </span>
                     <span
-                        className="min-w-0 flex-1 truncate text-sm"
+                        className="min-w-0 flex-1 truncate text-[13px]"
                         title={item.description ?? ''}
                     >
                         {item.description}
@@ -414,7 +414,7 @@ export function ItemCard({
                 <div className="border-t border-border">
                     {!isInitial && (
                         <>
-                            <div className="border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                            <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                 <div className="flex items-center justify-between gap-4">
                                     <div className="min-w-0">
                                         <span className="block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
@@ -426,7 +426,7 @@ export function ItemCard({
                                     </div>
                                 </div>
                             </div>
-                            <div className="space-y-4 p-4">
+                            <div className="space-y-3 p-4">
                                 {required.length > 0 && (
                                     <p className="text-xs text-muted-foreground">
                                         <span className="font-semibold text-red-500">

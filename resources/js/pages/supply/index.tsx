@@ -130,7 +130,7 @@ function closeEdit(): void {
 }
 
 const INPUT =
-    'mt-1 w-full rounded-lg border border-input bg-background text-foreground px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
+    'mt-1 w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-[13px] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
 const ONLY = ['supplies', 'table', 'tab', 'counts'];
 
@@ -291,7 +291,7 @@ export default function SupplyIndex({
                               checked={isSelected(row.original)}
                               aria-label={`Select ${row.original.po_contract_number}`}
                               onChange={() => toggle(row.original)}
-                              className="size-4 accent-emerald-600"
+                              className="size-3.5 accent-emerald-600"
                           />
                       ),
                   } satisfies DataTableColumn<Supply>,
@@ -327,7 +327,7 @@ export default function SupplyIndex({
                     type="button"
                     onClick={() => openPoModal(row.original.po_contract_number)}
                     title="View the PRs / items of this PO / Contract"
-                    className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                    className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
                 >
                     {row.original.po_contract_number}
                 </button>
@@ -339,7 +339,7 @@ export default function SupplyIndex({
             header: 'Date Forwarded from PMU',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="text-sm font-medium whitespace-nowrap">
+                <span className="text-xs font-medium whitespace-nowrap">
                     {row.original.forwarded_at ?? dash}
                 </span>
             ),
@@ -352,7 +352,7 @@ export default function SupplyIndex({
                       header: 'Date Received',
                       enableSorting: true,
                       cell: ({ row }) => (
-                          <span className="text-sm font-medium whitespace-nowrap">
+                          <span className="text-xs font-medium whitespace-nowrap">
                               {row.original.date_received ?? dash}
                           </span>
                       ),
@@ -388,7 +388,7 @@ export default function SupplyIndex({
             header: 'Remarks',
             cell: ({ row }) => (
                 <div
-                    className="max-w-xs truncate"
+                    className="max-w-xs truncate text-xs"
                     title={row.original.remarks ?? ''}
                 >
                     {row.original.remarks ?? dash}
@@ -406,7 +406,7 @@ export default function SupplyIndex({
         <>
             <Head title="Supply" />
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     // A fresh table per tab, so its columns never carry over.
                     key={tab}
@@ -452,7 +452,7 @@ export default function SupplyIndex({
                                         aria-selected={tab === t.key}
                                         onClick={() => changeTab(t.key)}
                                         className={cn(
-                                            'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors',
+                                            'inline-flex items-center gap-2 rounded-md border px-3 py-1 text-[13px] font-medium transition-colors',
                                             // Pending is amber, Received emerald: solid when
                                             // selected, white with a coloured border otherwise.
                                             t.key === 'pending'
@@ -489,17 +489,17 @@ export default function SupplyIndex({
 
                 {canUpdate && tab === 'pending' && selected.length > 0 && (
                     <div className="sticky bottom-4 z-30 flex justify-center">
-                        <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
+                        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
                             <button
                                 type="button"
                                 onClick={() => setReviewingSelection(true)}
                                 title="Review the selected PO / Contracts"
-                                className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                                className="flex items-center gap-2 rounded-md text-[13px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
                             >
-                                <ClipboardCheck className="size-5 text-emerald-600" />
+                                <ClipboardCheck className="size-4 text-emerald-600" />
                                 {selected.length} PO / Contract
                                 {selected.length === 1 ? '' : 's'} selected
-                                <ChevronDown className="size-4" />
+                                <ChevronDown className="size-3.5" />
                             </button>
                             <button
                                 type="button"
@@ -510,7 +510,7 @@ export default function SupplyIndex({
                             </button>
                             <Button
                                 onClick={() => setReceiving(true)}
-                                className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                                 <CheckCircle2 />
                                 Receive ({selected.length})
@@ -522,8 +522,8 @@ export default function SupplyIndex({
 
             {openPo !== null && (
                 <Dialog open onOpenChange={(open) => !open && setOpenPo(null)}>
-                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-[96vw]">
-                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[96vw]">
+                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                             <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                                 PO / Contract No. {openPo}
                             </DialogTitle>
@@ -536,7 +536,7 @@ export default function SupplyIndex({
                                 <Spinner />
                             </div>
                         ) : (
-                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                                 <SupplyRowsTable
                                     rows={expanded}
                                     onOpenPr={openPr}
@@ -616,8 +616,8 @@ function SelectedSuppliesDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-2xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-2xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Selected PO / Contracts ({supplies.length})
                     </DialogTitle>
@@ -625,13 +625,13 @@ function SelectedSuppliesDialog({
                         Remove a PO / Contract to take it out of the selection.
                     </DialogDescription>
                 </DialogHeader>
-                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-5">
+                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     {supplies.map((s) => (
                         <li
                             key={s.id}
                             className="relative space-y-1.5 rounded-lg border bg-card p-3 pr-10 shadow-xs"
                         >
-                            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                                 {s.po_contract_number}
                             </span>
                             <p className="text-xs text-muted-foreground">
@@ -710,8 +710,8 @@ function ReceiveDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-lg">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-lg">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Bulk Mark as Received
                     </DialogTitle>
@@ -719,13 +719,13 @@ function ReceiveDialog({
                         {supplies.length} record(s) selected for receipt.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-6">
+                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
                     {reviewing && (
                         <div className="space-y-4">
-                            <p className="text-sm font-medium">
+                            <p className="text-[13px] font-medium">
                                 Please review before confirming.
                             </p>
-                            <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                            <dl className="space-y-3 rounded-lg border p-4 text-[13px]">
                                 <div>
                                     <dt className="text-xs font-medium text-muted-foreground">
                                         PO / Contract Nos. ({supplies.length})
@@ -784,7 +784,7 @@ function ReceiveDialog({
                             </div>
                         </div>
                         <label className="block">
-                            <span className="text-sm font-medium">
+                            <span className="text-[13px] font-medium">
                                 Date Received{' '}
                                 <span className="text-red-500">*</span>
                             </span>
@@ -800,7 +800,7 @@ function ReceiveDialog({
                                 className={INPUT}
                             />
                             {form.errors.date_received && (
-                                <p className="mt-1 text-sm text-red-600">
+                                <p className="mt-1 text-[13px] text-red-600">
                                     {form.errors.date_received}
                                 </p>
                             )}
@@ -810,7 +810,7 @@ function ReceiveDialog({
                             </p>
                         </label>
                         <label className="block">
-                            <span className="text-sm font-medium">
+                            <span className="text-[13px] font-medium">
                                 Remarks{' '}
                                 <span className="text-muted-foreground">
                                     (optional)

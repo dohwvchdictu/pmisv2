@@ -205,7 +205,7 @@ export function PmisSelect({
             )}
 
             {viewOnly ? (
-                <div className="ms-3 text-sm font-semibold text-foreground">
+                <div className="ms-3 text-[13px] font-semibold text-foreground">
                     {hasValue ? selectedLabel : '—'}
                 </div>
             ) : searchable ? (
@@ -250,7 +250,7 @@ export function PmisSelect({
                                 }
                             }}
                             className={cn(
-                                'relative w-full cursor-default rounded-md border bg-card py-2 pr-10 pl-3 text-left text-sm focus:ring-1 focus:outline-none',
+                                'relative w-full cursor-default rounded-md border bg-card py-1.5 pr-10 pl-3 text-left text-[13px] focus:ring-1 focus:outline-none',
                                 borderClasses(error),
                             )}
                         >
@@ -302,7 +302,7 @@ export function PmisSelect({
                     {open && (
                         <div
                             className={cn(
-                                'absolute z-10 max-h-60 w-full overflow-auto rounded-md bg-card py-1 text-base shadow-lg ring-1 ring-black/5 focus:outline-none sm:text-sm',
+                                'absolute z-10 max-h-60 w-full overflow-auto rounded-md bg-card py-1 text-[13px] shadow-lg ring-1 ring-black/5 focus:outline-none',
                                 opensUp ? 'bottom-full mb-1' : 'mt-1',
                             )}
                         >
@@ -338,7 +338,7 @@ export function PmisSelect({
                                         }
                                     }}
                                     placeholder="Search options..."
-                                    className="block w-full rounded-md border-input bg-background px-3 py-2 text-sm text-foreground focus:border-emerald-500 focus:ring-emerald-500"
+                                    className="block w-full rounded-md border-input bg-background px-3 py-1.5 text-[13px] text-foreground focus:border-emerald-500 focus:ring-emerald-500"
                                 />
                             </div>
                             <ul
@@ -352,7 +352,7 @@ export function PmisSelect({
                                     aria-selected={!hasValue}
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => select(null)}
-                                    className="relative cursor-default py-2 pr-9 pl-3 text-foreground select-none hover:bg-indigo-50 dark:hover:bg-emerald-700"
+                                    className="relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none hover:bg-indigo-50 dark:hover:bg-emerald-700"
                                 >
                                     <span className="block truncate text-muted-foreground italic">
                                         Select
@@ -369,7 +369,7 @@ export function PmisSelect({
                                         onMouseMove={() => setHighlight(index)}
                                         onClick={() => select(option)}
                                         className={cn(
-                                            'relative cursor-default py-2 pr-9 pl-3 text-foreground select-none',
+                                            'relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none',
                                             isSelected(option) &&
                                                 'bg-indigo-100 dark:bg-indigo-900',
                                             highlight === index &&
@@ -407,7 +407,7 @@ export function PmisSelect({
                                     </li>
                                 ))}
                                 {filtered.length === 0 && debounced !== '' && (
-                                    <li className="relative cursor-default px-3 py-2 text-muted-foreground select-none">
+                                    <li className="relative cursor-default px-3 py-1.5 text-muted-foreground select-none">
                                         No options found.
                                     </li>
                                 )}
@@ -426,7 +426,7 @@ export function PmisSelect({
                     }
                     required={required}
                     className={cn(
-                        'mt-1 block w-full rounded-md border px-3 py-2 text-sm dark:[color-scheme:dark]',
+                        'mt-1 block w-full rounded-md border px-3 py-1.5 text-[13px] dark:[color-scheme:dark]',
                         borderClasses(error),
                     )}
                 >
@@ -517,7 +517,7 @@ export function PmisSearchableSelect({
                 aria-expanded={open}
                 aria-controls={listId}
                 className={cn(
-                    'relative w-full rounded-lg border-2 border-input py-2 pr-10 pl-3 text-left text-sm font-medium transition-all duration-200 hover:border-emerald-400 hover:shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:hover:border-emerald-500',
+                    'relative w-full rounded-lg border border-input py-1.5 pr-10 pl-3 text-left text-[13px] font-medium transition-all duration-200 hover:border-emerald-400 hover:shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:hover:border-emerald-500',
                     className,
                     hasValue
                         ? 'border-emerald-400 bg-blue-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-300'
@@ -595,7 +595,7 @@ export function PmisSearchableSelect({
                                 }
                             }}
                             placeholder="Search..."
-                            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-[13px] text-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                         />
                     </div>
                     <ul id={listId} className="flex-1 overflow-y-auto py-1">
@@ -609,7 +609,7 @@ export function PmisSearchableSelect({
                                     key={String(option.value)}
                                     onClick={() => choose(option)}
                                     className={cn(
-                                        'relative cursor-pointer py-2 pr-9 pl-3 text-sm text-foreground select-none hover:bg-emerald-50 dark:hover:bg-emerald-900/20',
+                                        'relative cursor-pointer py-1.5 pr-9 pl-3 text-[13px] text-foreground select-none hover:bg-emerald-50 dark:hover:bg-emerald-900/20',
                                         selected &&
                                             'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200',
                                     )}
@@ -639,7 +639,7 @@ export function PmisSearchableSelect({
                             );
                         })}
                         {filtered.length === 0 && (
-                            <li className="relative cursor-default py-2 pr-9 pl-3 text-sm text-muted-foreground select-none">
+                            <li className="relative cursor-default py-1.5 pr-9 pl-3 text-[13px] text-muted-foreground select-none">
                                 {emptyMessage}
                             </li>
                         )}

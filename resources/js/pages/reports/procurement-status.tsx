@@ -106,7 +106,7 @@ const DATE_LABELS = [
 ];
 
 const SELECT =
-    'h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+    'h-8 rounded-lg border border-input bg-background px-3 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
 
 /** The current query without the PR modal's params. */
 function queryWithout(...drop: string[]): Record<string, string> {
@@ -243,7 +243,7 @@ export default function ProcurementStatus({
         <>
             <Head title="Procurement Status Report" />
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <div>
                     <div className="flex items-center gap-2">
                         <BarChart3 className="size-6 text-emerald-600 dark:text-emerald-400" />
@@ -257,7 +257,7 @@ export default function ProcurementStatus({
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2.5 shadow-xs">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-xs">
                     <SearchInput
                         value={search}
                         onChange={setSearch}
@@ -299,7 +299,7 @@ export default function ProcurementStatus({
                             <Button
                                 onClick={exportExcel}
                                 disabled={exporting}
-                                className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                                 {exporting ? <Spinner /> : <FileSpreadsheet />}
                                 Export
@@ -426,10 +426,10 @@ function StatusTable({
 }) {
     const can = useCan();
     const head = cn(
-        'border px-2 py-2 text-center font-semibold',
+        'border px-1.5 py-1.5 text-center font-semibold',
         tone === 'emerald' ? 'border-emerald-900' : 'border-amber-900',
     );
-    const cell = 'border border-border px-2 py-2';
+    const cell = 'border border-border px-1.5 py-1.5';
     const dash = <span className="text-muted-foreground/50">—</span>;
     const amount = (n: number | null, hideZero = false) =>
         n === null || (hideZero && n === 0) ? dash : money.format(n);
@@ -515,7 +515,7 @@ function StatusTable({
                     <tr>
                         <td
                             colSpan={23}
-                            className="border border-border bg-muted px-3 py-2 text-xs font-bold tracking-widest text-foreground/80 uppercase"
+                            className="border border-border bg-muted px-2.5 py-1.5 text-xs font-bold tracking-widest text-foreground/80 uppercase"
                         >
                             {title}
                         </td>
@@ -524,7 +524,7 @@ function StatusTable({
                         <tr>
                             <td
                                 colSpan={23}
-                                className="px-6 py-12 text-center text-sm text-muted-foreground"
+                                className="px-6 py-8 text-center text-[13px] text-muted-foreground"
                             >
                                 {empty}
                             </td>

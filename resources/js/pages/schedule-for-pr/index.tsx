@@ -164,7 +164,7 @@ export default function ScheduleIndex({
             header: 'IB Number',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     {row.original.ib_number}
                 </span>
             ),
@@ -176,7 +176,7 @@ export default function ScheduleIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.opening_of_bids ? (
-                    <span className="text-sm font-medium whitespace-nowrap">
+                    <span className="text-xs font-medium whitespace-nowrap">
                         {row.original.opening_of_bids}
                     </span>
                 ) : (
@@ -188,7 +188,7 @@ export default function ScheduleIndex({
             header: 'Name of Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-72 text-[13px] leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.project_name ?? ''}
                 >
                     {row.original.project_name || (
@@ -258,7 +258,7 @@ export default function ScheduleIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.next_bidding_schedule ? (
-                    <span className="text-sm font-medium whitespace-nowrap">
+                    <span className="text-xs font-medium whitespace-nowrap">
                         {row.original.next_bidding_schedule}
                     </span>
                 ) : (
@@ -283,7 +283,7 @@ export default function ScheduleIndex({
         <>
             <Head title="Schedule for PR" />
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     columns={columns}
                     rows={schedules}
@@ -315,7 +315,7 @@ export default function ScheduleIndex({
                         can(`create_${PERM}`) ? (
                             <Button
                                 onClick={() => setChoosing(true)}
-                                className="ml-auto h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="ml-auto h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                                 <CalendarPlus />
                                 Schedule
@@ -327,8 +327,8 @@ export default function ScheduleIndex({
 
             {/* v1: choose the procurement type before scheduling. */}
             <Dialog open={choosing} onOpenChange={setChoosing}>
-                <DialogContent className="border-t-4 border-t-emerald-600 sm:max-w-md">
-                    <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-md">
+                    <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                         <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                             Select Procurement Type
                         </DialogTitle>

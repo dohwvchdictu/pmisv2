@@ -231,7 +231,7 @@ export function Header({
 }) {
     if (flat) {
         const prChip =
-            'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+            'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
 
         return (
             <div className="overflow-hidden bg-card">
@@ -243,7 +243,7 @@ export function Header({
                                 <FileText className="size-4" />
                                 PR #{procurement.pr_number ?? 'N/A'}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
                                 <Banknote className="size-4" />
                                 ABC: ₱
                                 {procurement.abc
@@ -278,10 +278,10 @@ export function Header({
     }
 
     const chip =
-        'inline-flex items-center rounded-tl-xl rounded-br-xl bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md';
+        'inline-flex items-center rounded-tl-xl rounded-br-xl bg-emerald-600 px-3 py-1.5 text-[13px] font-semibold text-white shadow-md';
 
     return (
-        <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-xs">
             <div className="absolute top-0 left-0 z-10">
                 {canView ? (
                     <a
@@ -299,7 +299,7 @@ export function Header({
                 )}
             </div>
             <div className="absolute top-0 right-0 z-10">
-                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md">
+                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl bg-blue-600 px-3 py-1.5 text-[13px] font-semibold text-white shadow-md">
                     ABC: ₱
                     {procurement.abc
                         ? procurement.abc.toLocaleString('en-US', {
@@ -363,7 +363,7 @@ export function Stepper({
                             >
                                 <span
                                     className={cn(
-                                        'flex size-9 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
+                                        'flex size-8 items-center justify-center rounded-full text-[13px] font-semibold shadow-sm transition',
                                         tab === s.n
                                             ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
                                             : s.on
@@ -375,7 +375,7 @@ export function Stepper({
                                 </span>
                                 <span
                                     className={cn(
-                                        'text-sm font-semibold whitespace-nowrap',
+                                        'text-[13px] font-semibold whitespace-nowrap',
                                         s.on
                                             ? 'text-foreground'
                                             : 'text-muted-foreground/60',
@@ -409,7 +409,7 @@ export function Stepper({
                 disabled={!enabled}
                 aria-current={tab === n ? 'step' : undefined}
                 className={cn(
-                    'flex size-10 items-center justify-center rounded-full text-sm font-semibold shadow-md transition',
+                    'flex size-9 items-center justify-center rounded-full text-[13px] font-semibold shadow-md transition',
                     tab === n
                         ? 'bg-emerald-600 text-white ring-3 ring-emerald-400'
                         : enabled
@@ -421,7 +421,7 @@ export function Stepper({
             </button>
             <span
                 className={cn(
-                    'ml-2 text-sm font-semibold whitespace-nowrap',
+                    'ml-2 text-[13px] font-semibold whitespace-nowrap',
                     enabled || tab === n
                         ? 'text-foreground'
                         : 'text-muted-foreground',
@@ -433,7 +433,7 @@ export function Stepper({
     );
 
     return (
-        <div className="flex items-center rounded-xl border border-border bg-card px-4 py-3 shadow">
+        <div className="flex items-center rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
             {step(1, 'Mode of Procurement', true)}
             <div
                 className={cn(
@@ -456,7 +456,7 @@ export function SectionTitle({
     children?: React.ReactNode;
 }) {
     return (
-        <div className="flex items-center justify-between gap-4 border-b-2 border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+        <div className="flex items-center justify-between gap-4 border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
             <div>
                 <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-100">
                     {title}
@@ -472,7 +472,7 @@ export function SectionTitle({
 
 /** Roomier, left-aligned input for the form-card layout (per-lot dialog). */
 export const FORM_INPUT =
-    'w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
+    'w-full rounded-md border border-border bg-background px-3 py-1.5 text-[13px] focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
 
 export function FieldInput({
     field,
@@ -614,8 +614,8 @@ export function ForwardDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="border-t-4 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-lg">
+                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Forward to PMU
                     </DialogTitle>
@@ -624,7 +624,7 @@ export function ForwardDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <label className="block">
-                    <span className="text-sm font-medium">
+                    <span className="text-[13px] font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
@@ -638,7 +638,7 @@ export function ForwardDialog({
                                 e.target.value,
                             )
                         }
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-[13px] focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                     {form.errors.actual_date_forwarded && (
                         <p className="mt-1 text-xs text-red-600">
@@ -690,9 +690,9 @@ export function SelectionBar({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-emerald-500 bg-emerald-50 p-4 shadow-sm dark:border-emerald-600 dark:bg-emerald-900/20">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm dark:border-emerald-600 dark:bg-emerald-900/20">
             <div>
-                <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                <p className="text-[13px] font-semibold text-emerald-800 dark:text-emerald-200">
                     {count} {noun}(s) selected for bulk edit
                 </p>
                 <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
@@ -895,8 +895,8 @@ export function ForwardManyDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="border-t-4 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-lg">
+                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Forward to PMU
                     </DialogTitle>
@@ -916,7 +916,7 @@ export function ForwardManyDialog({
                     )}
                 </div>
                 <label className="block">
-                    <span className="text-sm font-medium">
+                    <span className="text-[13px] font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
@@ -925,7 +925,7 @@ export function ForwardManyDialog({
                         required
                         value={at}
                         onChange={(e) => setAt(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-[13px] focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                 </label>
                 <DialogFooter>

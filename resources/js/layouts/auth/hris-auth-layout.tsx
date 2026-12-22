@@ -35,14 +35,14 @@ export default function HrisAuthLayout({ children }: Props) {
                             <img
                                 src="/img/doh.png"
                                 alt="Department of Health"
-                                className="size-[clamp(3.5rem,5vw,5.5rem)] drop-shadow-lg"
+                                className="size-[clamp(3rem,4vw,4.5rem)] drop-shadow-lg"
                             />
                             <img
                                 src="/img/bagongpilipinas.png"
                                 alt="Bagong Pilipinas"
                                 // The PNG has wide transparent margins; scale it up to
                                 // look the same size as the DOH seal.
-                                className="size-[clamp(3.5rem,5vw,5.5rem)] scale-[1.2] drop-shadow-lg"
+                                className="size-[clamp(3rem,4vw,4.5rem)] scale-[1.2] drop-shadow-lg"
                             />
                         </div>
 
@@ -53,11 +53,11 @@ export default function HrisAuthLayout({ children }: Props) {
                             </span>
                         </p>
 
-                        <h1 className="mt-3 text-[clamp(1.6rem,1rem+1.8vw,2.75rem)] leading-tight font-bold tracking-tight text-balance">
+                        <h1 className="mt-3 text-[clamp(1.5rem,0.9rem+1.5vw,2.25rem)] leading-tight font-bold tracking-tight text-balance">
                             Procurement Monitoring Information System
                         </h1>
 
-                        <p className="mt-2 text-sm text-emerald-100/80">
+                        <p className="mt-2 text-[13px] text-emerald-100/80">
                             Version 2.0
                         </p>
                     </section>

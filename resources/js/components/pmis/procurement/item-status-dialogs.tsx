@@ -48,9 +48,9 @@ export function ItemSelectionBar({
 }) {
     return (
         <div className="sticky bottom-20 z-20 mt-3 flex justify-center">
-            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2 shadow-lg">
-                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                    <ClipboardCheck className="size-5 text-emerald-600" />
+            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
+                <span className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                    <ClipboardCheck className="size-4 text-emerald-600" />
                     {count} item{count === 1 ? '' : 's'} selected
                 </span>
                 <button
@@ -63,7 +63,7 @@ export function ItemSelectionBar({
                 <Button
                     type="button"
                     onClick={onBulkEdit}
-                    className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                 >
                     <Pencil />
                     Bulk Edit ({count})
@@ -114,7 +114,7 @@ export function BulkEditModal({
                         item's current value.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
                     <PmisSelect
                         id="bulkStage"
                         label="Procurement Stage"
@@ -199,7 +199,7 @@ export function BulkReviewDialog({
                         {items.length === 1 ? '' : 's'}.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar -mx-6 grid min-h-0 gap-4 overflow-y-auto px-6">
+                <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5">
                     <ValueList
                         rows={[
                             ['Stage', labelOf(stages, values.stage_id)],
@@ -208,13 +208,13 @@ export function BulkReviewDialog({
                         ]}
                     />
                     <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-                        <table className="min-w-full divide-y divide-border text-sm">
+                        <table className="min-w-full divide-y divide-border text-[13px]">
                             <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
                                 <tr>
-                                    <th className="w-14 px-3 py-2 text-center">
+                                    <th className="w-14 px-2.5 py-1.5 text-center">
                                         No.
                                     </th>
-                                    <th className="px-3 py-2 text-left">
+                                    <th className="px-2.5 py-1.5 text-left">
                                         Description
                                     </th>
                                 </tr>
@@ -222,10 +222,10 @@ export function BulkReviewDialog({
                             <tbody className="divide-y divide-border">
                                 {items.map((item, i) => (
                                     <tr key={i}>
-                                        <td className="px-3 py-2 text-center">
+                                        <td className="px-2.5 py-1.5 text-center">
                                             {item.item_no}
                                         </td>
-                                        <td className="px-3 py-2">
+                                        <td className="px-2.5 py-1.5">
                                             {item.description}
                                         </td>
                                     </tr>
@@ -261,7 +261,7 @@ export function BulkReviewDialog({
 
 function ValueList({ rows }: { rows: [string, string | undefined][] }) {
     return (
-        <dl className="space-y-2 text-sm">
+        <dl className="space-y-2 text-[13px]">
             {rows.map(([label, value]) => (
                 <div key={label} className="flex gap-3">
                     <dt className="w-20 shrink-0 font-medium text-muted-foreground">
