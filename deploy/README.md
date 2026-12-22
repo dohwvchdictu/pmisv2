@@ -206,15 +206,37 @@ the hostname, HTTPS, DMAS credentials, off-server backup copies.
 
 ## C. Every deploy
 
-**Bash**:
+Merge to `main` first. Then, on the server in **Bash**:
 
 ```
 cd /c/PMIS/app
-bash deploy/docker/deploy.sh                      # git pull, build, migrate, restart
-bash deploy/docker/deploy.sh --sync-permissions   # when permissions changed
+BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh
+bash deploy/docker/deploy.sh
+bash deploy/docker/dc.sh ps
 ```
 
-It builds the new image, puts the site in maintenance mode, recreates the
+1. Go to the app folder.
+2. Back up the database.
+3. Update (git pull, build, migrate, restart). Wait for the green "Deployed." line.
+4. Check that all 4 containers are up and `app` shows (healthy).
+
+Then open the site from another PC, press Ctrl+F5 and sign in.
+
+When permission names changed, use this in step 3 instead:
+
+```
+bash deploy/docker/deploy.sh --sync-permissions
+```
+
+If the site stays in maintenance mode, run:
+
+```
+bash deploy/docker/dc.sh exec -u www-data app php artisan up
+```
+
+Leave RDP by closing the window, never "Sign out" (that stops Docker Desktop and PMIS).
+
+`deploy.sh` builds the new image, puts the site in maintenance mode, recreates the
 containers (OPcache starts fresh, so no Apache restart), runs `migrate --force`,
 restarts the queue and takes the site back up (also if a step fails).
 
