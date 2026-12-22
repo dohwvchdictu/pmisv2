@@ -119,7 +119,7 @@ export function PmisDocument({
     ) : null;
 
     return (
-        <div className={cn('flex flex-col', colspan)}>
+        <div className={cn('relative flex flex-col', colspan)}>
             <FieldLabel
                 htmlFor={id}
                 label={label}
@@ -154,6 +154,7 @@ export function PmisDocument({
                         type="file"
                         accept="application/pdf,.pdf"
                         className="sr-only"
+                        tabIndex={-1}
                         onChange={(e) => pick(e.target.files?.[0] ?? null)}
                     />
 
