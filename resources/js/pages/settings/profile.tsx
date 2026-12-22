@@ -20,14 +20,14 @@ export default function Profile({ profile }: Props) {
 
             <h1 className="sr-only">Profile</h1>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
                 <Heading
                     variant="small"
                     title="Profile"
                     description="Your account details come from HRIS. To change them, update your HRIS record."
                 />
 
-                <div className="space-y-6">
+                <div className="space-y-3">
                     <div className="grid gap-2">
                         <Label htmlFor="name">Name</Label>
                         <Input

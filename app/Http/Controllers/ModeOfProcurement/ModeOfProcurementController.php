@@ -11,6 +11,7 @@ use App\Models\Procurement;
 use App\Queries\ModeOfProcurementIndexQuery;
 use App\Support\DataTable;
 use App\Support\Mop\BulkLotData;
+use App\Support\Mop\CurrentBids;
 use App\Support\Mop\ItemData;
 use App\Support\Mop\LotData;
 use App\Support\ProcurementViewData;
@@ -65,7 +66,7 @@ class ModeOfProcurementController extends Controller
 
         /** @var list<Procurement> $procurements */
         $procurements = $page->items();
-        $bids = $this->bids($procurements);
+        $bids = CurrentBids::for($procurements);
 
         return Inertia::render('mode-of-procurement/index', [
             'procurements' => JsonResource::collection($page->through(fn (Procurement $p): array => $this->row($p, $bids))),
@@ -125,42 +126,6 @@ class ModeOfProcurementController extends Controller
     }
 
     /**
-     * The first bid schedule of each PR's and item's current mode, keyed
-     * "ref_uid" (v1 took ->first() of each).
-     *
-     * @param  list<Procurement>  $procurements
-     * @return Collection<string, BidSchedule>
-     */
-    private function bids(array $procurements): Collection
-    {
-        $refs = [];
-        $uids = [];
-        foreach ($procurements as $p) {
-            $mop = Pmr::latest($p->mopLots);
-            if ($p->procurement_type === 'perLot' && $mop instanceof MopLot) {
-                $refs[] = (string) $p->procID;
-                $uids[] = (string) $mop->uid;
-            }
-            // Items are only loaded for an expanded PR (see expandedItems()).
-            foreach ($p->procurement_type === 'perItem' && $p->relationLoaded('pr_items') ? $p->pr_items : [] as $item) {
-                $itemMop = Pmr::latest($item->mopItems);
-                if ($itemMop instanceof MopItem) {
-                    $refs[] = (string) $item->prItemID;
-                    $uids[] = (string) $itemMop->uid;
-                }
-            }
-        }
-
-        if ($refs === []) {
-            return new Collection;
-        }
-
-        // Newest first, so keyBy() (last one wins) keeps the first of each.
-        return BidSchedule::query()->whereIn('ref_id', $refs)->whereIn('mop_uid', $uids)->orderByDesc('id')->get()
-            ->keyBy(fn (BidSchedule $b): string => $b->ref_id.'_'.$b->mop_uid);
-    }
-
-    /**
      * @param  Collection<string, BidSchedule>  $bids
      * @return array<string, mixed>
      */
@@ -209,7 +174,8 @@ class ModeOfProcurementController extends Controller
             return ['procID' => $procID, 'items' => []];
         }
 
-        $bids = $this->bids([$procurement]);
+        // Items are only loaded for an expanded PR.
+        $bids = CurrentBids::for([$procurement]);
 
         return [
             'procID' => $procID,
@@ -243,7 +209,7 @@ class ModeOfProcurementController extends Controller
             return ['ib' => null, 'mode' => null, 'status' => null];
         }
 
-        $bid = $bids->get($ref.'_'.$mop->uid);
+        $bid = CurrentBids::of($ref, $mop, $bids);
         $result = in_array((int) $mop->mode_of_procurement_id, self::BIDDING, true) ? $bid?->bidding_result : null;
 
         return [

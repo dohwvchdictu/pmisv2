@@ -32,12 +32,13 @@ import {
     Amount,
     formatDate,
     FundSource,
+    Ib,
     LastUpdated,
     Muted,
-    NoRemark,
+    NoRemarkText,
     relativeDay,
-    RemarkBadge,
-    StageBadge,
+    RemarkText,
+    StageText,
 } from '@/components/pmis/cells';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
@@ -56,6 +57,8 @@ type Item = {
     prItemID: string;
     item_no: string | null;
     description: string | null;
+    /** IB number of the item's current mode (Mode of Procurement). */
+    ib_number: string | null;
     stage: string | null;
     remark: string | null;
     amount: string;
@@ -64,6 +67,8 @@ type Item = {
 type ProcurementRow = {
     procID: string;
     pr_number: string | null;
+    /** IB number of the current mode (Per Lot); a Per Item PR's are on its items. */
+    ib_number: string | null;
     procurement_program_project: string | null;
     procurement_type: 'perLot' | 'perItem';
     stage: string | null;
@@ -159,13 +164,13 @@ function ItemsCount({
         <button
             type="button"
             onClick={onToggle}
-            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-400"
         >
             {count} {count === 1 ? 'item' : 'items'}
             {open ? (
-                <ChevronDown className="size-3.5" />
+                <ChevronDown className="size-3" />
             ) : (
-                <ChevronRight className="size-3.5" />
+                <ChevronRight className="size-3" />
             )}
         </button>
     );
@@ -182,12 +187,12 @@ function RemarkSummary({
     }
 
     return (
-        <div className="flex max-w-56 flex-wrap items-center gap-1">
+        <div className="flex max-w-56 flex-col items-start leading-tight">
             {summary.map(({ remark, count }) =>
                 remark === null ? (
-                    <NoRemark key="none">{`${count} No Remark`}</NoRemark>
+                    <NoRemarkText key="none">{`${count} No Remark`}</NoRemarkText>
                 ) : (
-                    <RemarkBadge key={remark} remark={`${count} ${remark}`} />
+                    <RemarkText key={remark} remark={`${count} ${remark}`} />
                 ),
             )}
         </div>
@@ -336,7 +341,7 @@ export default function ProcurementsIndex({
                 const p = row.original;
                 const isOpen = expanded.has(p.procID);
                 const chip =
-                    'inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
 
                 return (
                     <div className="flex items-center gap-2">
@@ -395,11 +400,21 @@ export default function ProcurementsIndex({
             },
         },
         {
+            id: 'ib_number',
+            header: 'IB No.',
+            cell: ({ row }) =>
+                row.original.procurement_type === 'perItem' ? (
+                    <Muted>See items ↓</Muted>
+                ) : (
+                    <Ib value={row.original.ib_number} />
+                ),
+        },
+        {
             id: 'procurement_program_project',
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-72 text-[13px] leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
                     {row.original.procurement_program_project || (
@@ -421,7 +436,7 @@ export default function ProcurementsIndex({
                         onToggle={() => toggleExpanded(row.original.procID)}
                     />
                 ) : row.original.stage ? (
-                    <StageBadge stage={row.original.stage} />
+                    <StageText stage={row.original.stage} />
                 ) : (
                     <Muted>No Stage</Muted>
                 ),
@@ -433,9 +448,9 @@ export default function ProcurementsIndex({
                 row.original.procurement_type === 'perItem' ? (
                     <RemarkSummary summary={row.original.remark_summary} />
                 ) : row.original.remark ? (
-                    <RemarkBadge remark={row.original.remark} />
+                    <RemarkText remark={row.original.remark} />
                 ) : (
-                    <NoRemark />
+                    <NoRemarkText />
                 ),
         },
         {
@@ -448,7 +463,7 @@ export default function ProcurementsIndex({
 
                 return date ? (
                     <div className="leading-tight whitespace-nowrap">
-                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs font-medium">{date}</div>
                         <div className="text-[11px] text-muted-foreground">
                             {relativeDay(date)}
                         </div>
@@ -469,23 +484,25 @@ export default function ProcurementsIndex({
                         : null;
 
                 return (
-                    <div className="min-w-48 space-y-1 whitespace-normal">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                            <span className="text-[13px] leading-snug font-medium">
+                    <div className="min-w-40 space-y-0.5 whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                            <span className="text-[11px] leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                                <span className="text-[11px] text-muted-foreground">
+                                    <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
                                 {bac && (
-                                    <span className="rounded border px-1.5 py-px text-[11px] font-medium">
-                                        {bac}
-                                    </span>
+                                    <span className="font-medium">{bac}</span>
+                                )}
+                                {bac && p.category && (
+                                    <span aria-hidden="true">&middot;</span>
                                 )}
                                 {p.category}
                             </div>
@@ -539,7 +556,7 @@ export default function ProcurementsIndex({
             <Head title="Procurement" />
             {/* No title row: the breadcrumb names the page; this only widens the shell. */}
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     columns={columns}
                     pinnedRows={selected}
@@ -589,7 +606,7 @@ export default function ProcurementsIndex({
                         return items ? (
                             <ItemsPanel items={items} />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-6 text-sm text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-[13px] text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -605,7 +622,7 @@ export default function ProcurementsIndex({
                                         onClick={() =>
                                             openDialog('create', '1')
                                         }
-                                        className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                                     >
                                         <Plus />
                                         New Procurement
@@ -779,22 +796,25 @@ function ItemsPanel({ items }: { items: Item[] }) {
             </div>
             <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full text-[13px]">
                         <thead className="bg-muted/40">
                             <tr className="text-xs font-medium text-muted-foreground">
-                                <th className="w-20 px-4 py-2.5 text-left">
+                                <th className="w-20 px-3 py-2 text-left">
                                     Item #
                                 </th>
-                                <th className="min-w-72 px-4 py-2.5 text-left">
+                                <th className="min-w-64 px-3 py-2 text-left">
                                     Item Description
                                 </th>
-                                <th className="min-w-44 px-4 py-2.5 text-left">
+                                <th className="min-w-32 px-3 py-2 text-left">
+                                    IB No.
+                                </th>
+                                <th className="min-w-44 px-3 py-2 text-left">
                                     PR Stage
                                 </th>
-                                <th className="min-w-48 px-4 py-2.5 text-left">
+                                <th className="min-w-48 px-3 py-2 text-left">
                                     Remarks
                                 </th>
-                                <th className="min-w-36 px-4 py-2.5 text-right">
+                                <th className="min-w-36 px-3 py-2 text-right">
                                     Amount
                                 </th>
                             </tr>
@@ -803,8 +823,8 @@ function ItemsPanel({ items }: { items: Item[] }) {
                             {shown.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={5}
-                                        className="px-4 py-10 text-center text-muted-foreground"
+                                        colSpan={6}
+                                        className="px-3 py-10 text-center text-muted-foreground"
                                     >
                                         No items found
                                     </td>
@@ -815,33 +835,34 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                         key={item.prItemID}
                                         className="transition-colors hover:bg-muted/40"
                                     >
-                                        <td className="px-4 py-2.5">
-                                            <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
+                                        <td className="px-3 py-2">
+                                            <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1 py-px font-mono text-[11px] leading-4 font-semibold text-muted-foreground">
                                                 {item.item_no}
                                             </span>
                                         </td>
-                                        <td className="max-w-md px-4 py-2.5 text-sm whitespace-normal">
+                                        <td className="max-w-md px-3 py-2 text-[13px] whitespace-normal">
                                             {item.description}
                                         </td>
-                                        <td className="px-4 py-2.5">
+                                        <td className="px-3 py-2">
+                                            <Ib value={item.ib_number} />
+                                        </td>
+                                        <td className="px-3 py-2">
                                             {item.stage ? (
-                                                <StageBadge
-                                                    stage={item.stage}
-                                                />
+                                                <StageText stage={item.stage} />
                                             ) : (
                                                 <Muted>No Stage</Muted>
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5">
+                                        <td className="px-3 py-2">
                                             {item.remark ? (
-                                                <RemarkBadge
+                                                <RemarkText
                                                     remark={item.remark}
                                                 />
                                             ) : (
-                                                <NoRemark />
+                                                <NoRemarkText />
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
+                                        <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">
                                             <span className="text-xs font-normal text-muted-foreground">
                                                 ₱
                                             </span>{' '}

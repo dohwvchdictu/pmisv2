@@ -22,9 +22,9 @@ export function AdminPage({
         <>
             <Head title={`${title} - Administrator`} />
             <PageHeader title={title} actions={actions} />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 {description && (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                         {description}
                     </p>
                 )}

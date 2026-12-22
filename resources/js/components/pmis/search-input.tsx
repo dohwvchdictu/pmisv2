@@ -48,20 +48,20 @@ export default function SearchInput({
     return (
         <div
             className={cn(
-                'group relative flex h-10 items-center rounded-lg border border-transparent bg-muted/60 transition-[background-color,border-color,box-shadow] focus-within:border-ring focus-within:bg-background focus-within:shadow-xs focus-within:ring-[3px] focus-within:ring-ring/30 hover:bg-muted',
+                'group relative flex h-8 items-center rounded-lg border border-transparent bg-muted/60 transition-[background-color,border-color,box-shadow] focus-within:border-ring focus-within:bg-background focus-within:shadow-xs focus-within:ring-[3px] focus-within:ring-ring/30 hover:bg-muted',
                 searching && 'border-input bg-background hover:bg-background',
                 className,
             )}
         >
             {loading ? (
                 <Loader2
-                    className="pointer-events-none absolute left-3 size-4 animate-spin text-emerald-600"
+                    className="pointer-events-none absolute left-2.5 size-3.5 animate-spin text-emerald-600"
                     aria-hidden="true"
                 />
             ) : (
                 <Search
                     className={cn(
-                        'pointer-events-none absolute left-3 size-4 text-muted-foreground transition-colors group-focus-within:text-foreground',
+                        'pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground transition-colors group-focus-within:text-foreground',
                         searching && 'text-foreground',
                     )}
                     aria-hidden="true"
@@ -77,13 +77,13 @@ export default function SearchInput({
                 aria-label={label}
                 autoComplete="off"
                 spellCheck={false}
-                className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-9 text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-8 text-[13px] outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
             />
             {searching && (
                 <div className="flex shrink-0 items-center gap-1 pr-1.5">
                     {resultCount !== undefined && !loading && (
                         <span
-                            className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums"
+                            className="rounded-md bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground tabular-nums"
                             aria-live="polite"
                         >
                             {number.format(resultCount)}{' '}
@@ -96,11 +96,11 @@ export default function SearchInput({
                             onChange('');
                             input.current?.focus();
                         }}
-                        className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                        className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                         aria-label="Clear search"
                         title="Clear (Esc)"
                     >
-                        <X className="size-4" />
+                        <X className="size-3.5" />
                     </button>
                 </div>
             )}

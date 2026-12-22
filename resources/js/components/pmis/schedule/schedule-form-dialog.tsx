@@ -159,8 +159,8 @@ export function ScheduleFormDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-6xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
                         <Icon className="size-5" />
                         {isEdit ? 'Edit Schedule' : 'New Schedule'}
@@ -180,12 +180,12 @@ export function ScheduleFormDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto bg-muted/30 p-5">
-                    <div className="rounded-xl border border-border bg-card p-5 shadow">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4">
+                    <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
                         <span className="mb-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                             {isLot ? 'Per Lot' : 'Per Item'}
                         </span>
-                        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                             <PmisInput
                                 id="ib_number"
                                 label="IB Number"
@@ -269,7 +269,7 @@ export function ScheduleFormDialog({
                         </div>
                     </div>
 
-                    <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow">
+                    <div className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-xs">
                         <div className="flex flex-wrap items-end justify-between gap-4">
                             <Button
                                 type="button"
@@ -313,7 +313,7 @@ export function ScheduleFormDialog({
 
                         {selected.length > 0 && (
                             <>
-                                <h3 className="text-sm font-semibold text-foreground/80">
+                                <h3 className="text-[13px] font-semibold text-foreground/80">
                                     {isLot ? 'Selected PR' : 'Selected Items'}
                                 </h3>
                                 <PickTable
@@ -346,7 +346,7 @@ export function ScheduleFormDialog({
                     </div>
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border bg-background px-6 py-4">
+                <DialogFooter className="shrink-0 border-t border-border bg-background px-5 py-3">
                     <Button
                         type="button"
                         variant="outline"
@@ -401,17 +401,17 @@ function PickTable({
 }) {
     return (
         <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="min-w-full divide-y divide-border text-sm">
+            <table className="min-w-full divide-y divide-border text-[13px]">
                 <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                     <tr>
-                        <th className="px-4 py-2.5 text-left">PR No.</th>
-                        <th className="px-4 py-2.5 text-left">
+                        <th className="px-3 py-2 text-left">PR No.</th>
+                        <th className="px-3 py-2 text-left">
                             {isLot
                                 ? 'Procurement Program / Project'
                                 : 'Item Description'}
                         </th>
-                        <th className="px-4 py-2.5 text-right">Amount</th>
-                        <th className="w-12 px-4 py-2.5">
+                        <th className="px-3 py-2 text-right">Amount</th>
+                        <th className="w-12 px-3 py-2">
                             <span className="sr-only">Remove</span>
                         </th>
                     </tr>
@@ -419,14 +419,14 @@ function PickTable({
                 <tbody className="divide-y divide-border">
                     {rows.map((row) => (
                         <tr key={row.id}>
-                            <td className="px-4 py-2.5 font-medium whitespace-nowrap">
+                            <td className="px-3 py-2 font-medium whitespace-nowrap">
                                 {row.pr_number}
                             </td>
-                            <td className="px-4 py-2.5">{row.description}</td>
-                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                            <td className="px-3 py-2">{row.description}</td>
+                            <td className="px-3 py-2 text-right whitespace-nowrap">
                                 {peso(row.amount)}
                             </td>
-                            <td className="px-4 py-2.5 text-center">
+                            <td className="px-3 py-2 text-center">
                                 <button
                                     type="button"
                                     onClick={() => onRemove(row.id)}
@@ -547,8 +547,8 @@ function PickerDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-4 border-t-emerald-600 sm:max-w-5xl">
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-5xl">
+                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Select
                     </DialogTitle>
@@ -559,7 +559,7 @@ function PickerDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="pmis-scrollbar -mx-6 grid min-h-0 gap-4 overflow-y-auto px-6">
+                <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5">
                     <div className="relative">
                         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <input
@@ -568,25 +568,25 @@ function PickerDialog({
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search..."
                             aria-label="Search"
-                            className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                            className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                         />
                     </div>
 
                     <div className={loading ? 'opacity-60' : ''}>
                         <div className="overflow-x-auto rounded-lg border border-border">
-                            <table className="min-w-full divide-y divide-border text-sm">
+                            <table className="min-w-full divide-y divide-border text-[13px]">
                                 <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                                     <tr>
-                                        <th className="w-10 px-3 py-2.5" />
-                                        <th className="px-3 py-2.5 text-left">
+                                        <th className="w-10 px-2.5 py-2" />
+                                        <th className="px-2.5 py-2 text-left">
                                             PR No.
                                         </th>
-                                        <th className="px-3 py-2.5 text-left">
+                                        <th className="px-2.5 py-2 text-left">
                                             {isLot
                                                 ? 'Procurement Program / Project'
                                                 : 'Item Description'}
                                         </th>
-                                        <th className="px-3 py-2.5 text-right">
+                                        <th className="px-2.5 py-2 text-right">
                                             {isLot ? 'ABC Amount' : 'Amount'}
                                         </th>
                                     </tr>
@@ -596,7 +596,7 @@ function PickerDialog({
                                         <tr>
                                             <td
                                                 colSpan={4}
-                                                className="py-8 text-center"
+                                                className="py-6 text-center"
                                             >
                                                 <Spinner className="mx-auto" />
                                             </td>
@@ -605,7 +605,7 @@ function PickerDialog({
                                         <tr>
                                             <td
                                                 colSpan={4}
-                                                className="py-8 text-center text-muted-foreground"
+                                                className="py-6 text-center text-muted-foreground"
                                             >
                                                 {isLot
                                                     ? 'No available procurements found.'
@@ -619,7 +619,7 @@ function PickerDialog({
                                                 onClick={() => toggle(row)}
                                                 className="cursor-pointer hover:bg-emerald-50"
                                             >
-                                                <td className="px-3 py-2.5">
+                                                <td className="px-2.5 py-2">
                                                     <input
                                                         type="checkbox"
                                                         checked={isChosen(
@@ -635,13 +635,13 @@ function PickerDialog({
                                                         className="size-4 accent-emerald-600"
                                                     />
                                                 </td>
-                                                <td className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                                <td className="px-2.5 py-2 font-medium whitespace-nowrap">
                                                     {row.pr_number}
                                                 </td>
-                                                <td className="px-3 py-2.5">
+                                                <td className="px-2.5 py-2">
                                                     {row.description}
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                                                <td className="px-2.5 py-2 text-right whitespace-nowrap">
                                                     {peso(row.amount)}
                                                 </td>
                                             </tr>
@@ -666,7 +666,7 @@ function PickerDialog({
 
                     {chosen.length > 0 && (
                         <div className="space-y-2">
-                            <h3 className="text-sm font-semibold text-foreground/80">
+                            <h3 className="text-[13px] font-semibold text-foreground/80">
                                 Selected ({chosen.length})
                             </h3>
                             <PickTable
@@ -682,7 +682,7 @@ function PickerDialog({
                     )}
                 </div>
 
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
+                <DialogFooter className="sticky -bottom-5 -mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3">
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>

@@ -39,15 +39,15 @@ export default function ErrorPage({ status }: Props) {
     const message = MESSAGES[status] ?? MESSAGES[500]!;
 
     const body = (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
-            <p className="text-7xl font-bold text-emerald-600">{status}</p>
-            <h1 className="mt-4 text-2xl font-semibold text-gray-900 dark:text-white">
+        <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-12 text-center">
+            <p className="text-6xl font-bold text-emerald-600">{status}</p>
+            <h1 className="mt-3 text-xl font-semibold text-gray-900 dark:text-white">
                 {message.title}
             </h1>
-            <p className="mt-2 max-w-md text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-2 max-w-md text-[13px] text-gray-600 dark:text-gray-400">
                 {message.text}
             </p>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-5 flex gap-3">
                 <Button variant="outline" onClick={() => window.history.back()}>
                     <ArrowLeft />
                     Go back

@@ -313,16 +313,16 @@ server itself can connect. **Do not open 3306 in the Windows firewall.**
    `grep -E '^DB_(DATABASE|USERNAME|PASSWORD|ROOT_PASSWORD)=' .env`
 4. **Connection** in Workbench (**+** next to "MySQL Connections"):
 
-    | Field             | Value                                                           |
-    | ----------------- | --------------------------------------------------------------- |
-    | Connection Name   | `PMISv2 LIVE`                                                   |
-    | Connection Method | Standard (TCP/IP)                                               |
-    | Hostname          | `127.0.0.1` (not `localhost`: it may resolve to IPv6 `::1`)     |
-    | Port              | `3306`                                                          |
-    | Username          | `pmisv2_app` (`DB_USERNAME`)                                    |
-    | Password          | **Store in Vault…** → `DB_PASSWORD`                             |
-    | Default Schema    | `pmis_db`                                                       |
-    | SSL tab           | leave the default ("If available")                             |
+    | Field             | Value                                                       |
+    | ----------------- | ----------------------------------------------------------- |
+    | Connection Name   | `PMISv2 LIVE`                                               |
+    | Connection Method | Standard (TCP/IP)                                           |
+    | Hostname          | `127.0.0.1` (not `localhost`: it may resolve to IPv6 `::1`) |
+    | Port              | `3306`                                                      |
+    | Username          | `pmisv2_app` (`DB_USERNAME`)                                |
+    | Password          | **Store in Vault…** → `DB_PASSWORD`                         |
+    | Default Schema    | `pmis_db`                                                   |
+    | SSL tab           | leave the default ("If available")                          |
 
     **Test Connection**. Workbench 8.0 warns that server 8.4 is not supported:
     click **Continue Anyway** (browsing, queries and exports work). Use `root`

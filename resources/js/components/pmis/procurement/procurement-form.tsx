@@ -67,7 +67,7 @@ type ProcurementForm = {
     early_procurement: boolean;
     fund_source_id: number | null;
     expense_class: string | null;
-    abc: number;
+    abc: number | null;
     items: Item[];
 };
 
@@ -127,7 +127,7 @@ const newItem = (): Item => ({
     prItemID: null,
     item_no: 0,
     description: '',
-    amount: 0,
+    amount: '',
 });
 
 /** v1 reorderItemNumbers(): 1..n in list order. */
@@ -143,7 +143,7 @@ const Box = ({
 }) => (
     <div
         className={cn(
-            'rounded-xl border border-border bg-card p-4 shadow',
+            'rounded-xl border border-border bg-card p-4 shadow-xs',
             className,
         )}
     >
@@ -251,9 +251,7 @@ export function ProcurementFormBody({
         setData((d) => ({
             ...d,
             procurement_type: type,
-            items: renumber(
-                d.items.length > 0 ? d.items : [{ ...newItem(), amount: 0 }],
-            ),
+            items: renumber(d.items.length > 0 ? d.items : [newItem()]),
         }));
     };
 
@@ -334,10 +332,10 @@ export function ProcurementFormBody({
     const shown = indexed.slice(offset, offset + perPage);
 
     const fields = (
-        <div className="space-y-6">
+        <div className="space-y-5">
             {/* Box 1: PR No. / Program / Type / Items */}
             <Box>
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-10">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-10">
                     <PmisInput
                         id="pr_number"
                         label="PR No."
@@ -406,7 +404,7 @@ export function ProcurementFormBody({
                             </span>
                         )}
                         {errors.procurement_type && (
-                            <span className="text-sm text-red-600">
+                            <span className="text-[13px] text-red-600">
                                 {errors.procurement_type}
                             </span>
                         )}
@@ -429,7 +427,7 @@ export function ProcurementFormBody({
                                             }}
                                             placeholder="Search items..."
                                             aria-label="Search items"
-                                            className="w-full max-w-xs rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                                            className="w-full max-w-xs rounded-lg border border-input bg-background px-3 py-1.5 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                                         />
                                     )}
                                     <Button
@@ -546,7 +544,7 @@ export function ProcurementFormBody({
 
             {/* Box 2: Receipt / Category / Codes / Division / Cluster */}
             <Box>
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-8">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-8">
                     <PmisDate
                         id="date_receipt"
                         label="Date Receipt"
@@ -631,7 +629,7 @@ export function ProcurementFormBody({
 
             {/* Box 3: Venue / PPMP / APP */}
             <Box className="p-6">
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-4 gap-3">
                     <PmisSelect
                         id="venue_specific_id"
                         label="Venue|Specific"
@@ -683,7 +681,7 @@ export function ProcurementFormBody({
 
             {/* Box 4: Dates Needed / End-User / Early Procurement */}
             <Box className="p-6">
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-4 gap-3">
                     <div className="col-span-4 flex flex-col gap-4 sm:flex-row md:col-span-3">
                         <PmisTextarea
                             id="immediate_date_needed"
@@ -747,7 +745,7 @@ export function ProcurementFormBody({
 
             {/* Box 5: Source of Funds / Expense Class / ABC / 50k / Approved PR Document, one row */}
             <Box>
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-25">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-25">
                     {/* Wider: fund source names are long. */}
                     <PmisSelect
                         id="fund_source_id"
@@ -786,7 +784,7 @@ export function ProcurementFormBody({
                             id="abc"
                             label="ABC Amount"
                             value={data.abc}
-                            onChange={(v) => setData('abc', v ?? 0)}
+                            onChange={(v) => setData('abc', v)}
                             required
                             colspan="col-span-1 md:col-span-4"
                             error={errors.abc}
@@ -901,8 +899,8 @@ export function ProcurementFormBody({
     if (inModal) {
         return (
             <Dialog open onOpenChange={(open) => !open && requestCancel()}>
-                <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0 sm:max-w-7xl">
-                    <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-7xl">
+                    <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                         <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
                             {reviewing ? (
                                 <ClipboardCheck className="size-5" />
@@ -936,11 +934,11 @@ export function ProcurementFormBody({
                     {/* Keyed, so switching to the review (and back) starts at the top. */}
                     <div
                         key={reviewing ? 'review' : 'form'}
-                        className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-5"
+                        className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4"
                     >
                         {reviewing ? review : fields}
                     </div>
-                    <DialogFooter className="shrink-0 border-t border-border bg-background px-6 py-4">
+                    <DialogFooter className="shrink-0 border-t border-border bg-background px-5 py-3">
                         {buttons}
                     </DialogFooter>
 
@@ -957,14 +955,14 @@ export function ProcurementFormBody({
 
     return (
         <>
-            <div className="space-y-6 pb-4">
+            <div className="space-y-5 pb-4">
                 {reviewing && (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                         <h2 className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
                             <ClipboardCheck className="size-5" />
                             Review before saving
                         </h2>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-[13px] text-muted-foreground">
                             {reviewIntro}
                         </p>
                     </div>
@@ -995,7 +993,7 @@ function TypeToggle({
         <div className="flex items-center gap-x-4">
             <span
                 className={cn(
-                    'text-sm font-medium',
+                    'text-[13px] font-medium',
                     clickable ? 'text-foreground/80' : 'text-muted-foreground',
                 )}
             >
@@ -1003,12 +1001,12 @@ function TypeToggle({
             </span>
             {clickable ? (
                 <div className="flex items-center gap-1">
-                    <span className="text-sm font-medium text-foreground/80">
+                    <span className="text-[13px] font-medium text-foreground/80">
                         Per Lot
                     </span>
                     <label
                         htmlFor="procurement-type-toggle"
-                        className="relative inline-block h-6 w-12 cursor-pointer"
+                        className="relative inline-block h-5 w-10 cursor-pointer"
                     >
                         <input
                             type="checkbox"
@@ -1023,14 +1021,14 @@ function TypeToggle({
                             aria-label="Per Item"
                         />
                         <span className="absolute inset-0 rounded-full bg-blue-500 transition-colors peer-checked:bg-emerald-600" />
-                        <span className="absolute start-1 top-1/2 size-4 -translate-y-1/2 rounded-full bg-card shadow-xs transition-transform peer-checked:translate-x-6" />
+                        <span className="absolute start-[3px] top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-card shadow-xs transition-transform peer-checked:translate-x-5" />
                     </label>
-                    <span className="text-sm font-medium text-foreground/80">
+                    <span className="text-[13px] font-medium text-foreground/80">
                         Per Item
                     </span>
                 </div>
             ) : (
-                <span className="text-sm font-semibold text-foreground">
+                <span className="text-[13px] font-semibold text-foreground">
                     {value === 'perItem' ? 'Per Item' : 'Per Lot'}
                 </span>
             )}
@@ -1049,7 +1047,7 @@ function ItemsTable({
     rows: { item: Item; index: number }[];
     errors: Record<string, string>;
     onDescription: (index: number, value: string) => void;
-    onAmount: (index: number, value: number) => void;
+    onAmount: (index: number, value: number | '') => void;
     onRemove: (index: number) => void;
 }) {
     return (
@@ -1057,12 +1055,12 @@ function ItemsTable({
             <table className="min-w-full divide-y divide-border">
                 <thead className="bg-muted/40">
                     <tr className="text-xs font-semibold text-muted-foreground">
-                        <th className="w-20 px-4 py-3 text-center">Item #</th>
-                        <th className="min-w-96 px-4 py-3 text-left">
+                        <th className="w-20 px-3 py-2 text-center">Item #</th>
+                        <th className="min-w-96 px-3 py-2 text-left">
                             Description
                         </th>
-                        <th className="w-48 px-4 py-3 text-right">Amount</th>
-                        <th className="w-16 px-4 py-3">
+                        <th className="w-48 px-3 py-2 text-right">Amount</th>
+                        <th className="w-16 px-3 py-2">
                             <span className="sr-only">Remove</span>
                         </th>
                     </tr>
@@ -1072,7 +1070,7 @@ function ItemsTable({
                         <tr>
                             <td
                                 colSpan={4}
-                                className="px-4 py-12 text-center text-sm text-muted-foreground"
+                                className="px-3 py-8 text-center text-[13px] text-muted-foreground"
                             >
                                 <p className="font-medium">
                                     No items added yet
@@ -1085,16 +1083,16 @@ function ItemsTable({
                     ) : (
                         rows.map(({ item, index }) => (
                             <tr key={item.uid} className="hover:bg-muted/40">
-                                <td className="px-4 py-3">
+                                <td className="px-3 py-2">
                                     <input
                                         type="text"
                                         value={item.item_no}
                                         disabled
                                         aria-label="Item number"
-                                        className="block w-full cursor-not-allowed rounded-lg border border-input bg-muted/40 px-3 py-2 text-center text-sm text-foreground/80"
+                                        className="block w-full cursor-not-allowed rounded-lg border border-input bg-muted/40 px-3 py-1.5 text-center text-[13px] text-foreground/80"
                                     />
                                 </td>
-                                <td className="px-4 py-3">
+                                <td className="px-3 py-2">
                                     <textarea
                                         value={item.description ?? ''}
                                         onChange={(e) =>
@@ -1104,7 +1102,7 @@ function ItemsTable({
                                         placeholder="Enter item description"
                                         aria-label={`Item ${item.item_no} description`}
                                         className={cn(
-                                            'w-full resize-none rounded-lg border px-3 py-2 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
+                                            'w-full resize-none rounded-lg border px-3 py-1.5 text-[13px] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
                                             errors[`items.${index}.description`]
                                                 ? 'border-red-500'
                                                 : 'border-input',
@@ -1120,14 +1118,20 @@ function ItemsTable({
                                         </span>
                                     )}
                                 </td>
-                                <td className="px-4 py-3">
+                                <td className="px-3 py-2">
                                     <AmountInput
                                         value={item.amount}
                                         label={`Item ${item.item_no} amount`}
                                         onChange={(v) => onAmount(index, v)}
+                                        error={errors[`items.${index}.amount`]}
                                     />
+                                    {errors[`items.${index}.amount`] && (
+                                        <span className="text-xs text-red-600">
+                                            {errors[`items.${index}.amount`]}
+                                        </span>
+                                    )}
                                 </td>
-                                <td className="px-4 py-3 text-center">
+                                <td className="px-3 py-2 text-center">
                                     <button
                                         type="button"
                                         onClick={() => onRemove(index)}
@@ -1152,16 +1156,21 @@ function AmountInput({
     value,
     label,
     onChange,
+    error,
 }: {
     value: number | string;
     label: string;
-    onChange: (value: number) => void;
+    onChange: (value: number | '') => void;
+    error?: string;
 }) {
-    const [display, setDisplay] = useState(peso(toAmount(value)));
+    // An empty amount shows the "0.00" placeholder instead of a real 0.00.
+    const [display, setDisplay] = useState(
+        value === '' ? '' : peso(toAmount(value)),
+    );
 
     return (
         <div className="relative">
-            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
+            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted-foreground">
                 ₱
             </span>
             <input
@@ -1174,11 +1183,20 @@ function AmountInput({
                     setDisplay(e.target.value.replace(/[^0-9.,]/g, ''))
                 }
                 onBlur={() => {
+                    if (display.trim() === '') {
+                        onChange('');
+
+                        return;
+                    }
+
                     const amount = toAmount(display);
                     setDisplay(peso(amount));
                     onChange(amount);
                 }}
-                className="w-full rounded-lg border border-input bg-background py-2 pr-3 pl-8 text-right text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                className={cn(
+                    'w-full rounded-lg border bg-background py-1.5 pr-3 pl-8 text-right text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
+                    error ? 'border-red-500' : 'border-input',
+                )}
             />
         </div>
     );
@@ -1216,9 +1234,9 @@ function ReviewPanel({
         : '—';
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             {converting && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-[13px] text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
                     <span className="font-semibold">
                         This PR will be converted from Per Lot to Per Item.
                     </span>{' '}
@@ -1247,20 +1265,20 @@ function ReviewPanel({
                 {data.procurement_type === 'perItem' &&
                     data.items.length > 0 && (
                         <div className="col-span-2 md:col-span-10">
-                            <h4 className="mb-2 text-sm font-semibold text-foreground/80">
+                            <h4 className="mb-2 text-[13px] font-semibold text-foreground/80">
                                 Items ({data.items.length})
                             </h4>
                             <div className="overflow-hidden rounded-lg border border-border">
-                                <table className="min-w-full divide-y divide-border text-sm">
+                                <table className="min-w-full divide-y divide-border text-[13px]">
                                     <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
                                         <tr>
-                                            <th className="px-3 py-2 text-left">
+                                            <th className="px-2.5 py-1.5 text-left">
                                                 #
                                             </th>
-                                            <th className="px-3 py-2 text-left">
+                                            <th className="px-2.5 py-1.5 text-left">
                                                 Description
                                             </th>
-                                            <th className="px-3 py-2 text-right">
+                                            <th className="px-2.5 py-1.5 text-right">
                                                 Amount
                                             </th>
                                         </tr>
@@ -1268,13 +1286,13 @@ function ReviewPanel({
                                     <tbody className="divide-y divide-border">
                                         {data.items.map((item) => (
                                             <tr key={item.uid}>
-                                                <td className="px-3 py-2">
+                                                <td className="px-2.5 py-1.5">
                                                     {item.item_no}
                                                 </td>
-                                                <td className="px-3 py-2">
+                                                <td className="px-2.5 py-1.5">
                                                     {text(item.description)}
                                                 </td>
-                                                <td className="px-3 py-2 text-right font-medium">
+                                                <td className="px-2.5 py-1.5 text-right font-medium">
                                                     ₱{' '}
                                                     {peso(
                                                         toAmount(item.amount),
@@ -1399,7 +1417,7 @@ function ReviewBox({
     return (
         <dl
             className={cn(
-                'grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4',
+                'grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4',
                 className,
             )}
         >
@@ -1422,7 +1440,7 @@ function Cell({
             <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {label}
             </dt>
-            <dd className="mt-0.5 text-sm font-medium break-words whitespace-pre-line text-foreground">
+            <dd className="mt-0.5 text-[13px] font-medium break-words whitespace-pre-line text-foreground">
                 {value}
             </dd>
         </div>

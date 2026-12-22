@@ -74,7 +74,9 @@ export function SectionHeading({
         <div className="mb-3">
             <h2 className="text-base font-semibold">{title}</h2>
             {description && (
-                <p className="text-sm text-muted-foreground">{description}</p>
+                <p className="text-[13px] text-muted-foreground">
+                    {description}
+                </p>
             )}
         </div>
     );
@@ -112,9 +114,9 @@ export function StatCard({
     spark?: number[];
 }) {
     return (
-        <div className="flex flex-col gap-1 bg-card p-5">
+        <div className="flex flex-col gap-1 bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-sm font-medium text-muted-foreground">
+                <p className="truncate text-[13px] font-medium text-muted-foreground">
                     {label}
                 </p>
                 {help && (
@@ -136,7 +138,7 @@ export function StatCard({
                     </Tooltip>
                 )}
             </div>
-            <p className="truncate text-3xl font-semibold tracking-tight tabular-nums">
+            <p className="truncate text-2xl font-semibold tracking-tight tabular-nums">
                 {value}
             </p>
             <p className="min-h-4 truncate text-xs text-muted-foreground">
@@ -220,7 +222,7 @@ export function DonutCard({
     );
 
     return (
-        <Card className={cn('gap-5 p-6', className)}>
+        <Card className={cn('gap-4 p-4', className)}>
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <h2 className="text-base font-semibold">{title}</h2>
@@ -231,7 +233,7 @@ export function DonutCard({
                 {action}
             </div>
             {data.length === 0 ? (
-                <p className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+                <p className="flex h-56 items-center justify-center text-[13px] text-muted-foreground">
                     {empty}
                 </p>
             ) : (
@@ -243,7 +245,7 @@ export function DonutCard({
                 >
                     <ChartContainer
                         config={config}
-                        className="mx-auto aspect-square h-56 w-full max-w-56"
+                        className="mx-auto aspect-square h-48 w-full max-w-48"
                     >
                         <PieChart>
                             <ChartTooltip
@@ -270,7 +272,7 @@ export function DonutCard({
                             </Pie>
                         </PieChart>
                     </ChartContainer>
-                    <ul className="pmis-scrollbar grid max-h-56 gap-0.5 overflow-y-auto pr-1 text-sm">
+                    <ul className="pmis-scrollbar grid max-h-48 gap-0.5 overflow-y-auto pr-1 text-[13px]">
                         {data.map((d, i) => (
                             <li
                                 key={d.name}
@@ -394,7 +396,7 @@ export function TrendCard({
     );
 
     return (
-        <Card className={cn('gap-5 p-6', className)}>
+        <Card className={cn('gap-4 p-4', className)}>
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="text-base font-semibold">
@@ -421,13 +423,13 @@ export function TrendCard({
                 <dl className="flex gap-5 text-right">
                     <div>
                         <dt className="text-xs text-muted-foreground">PRs</dt>
-                        <dd className="text-lg font-semibold tabular-nums">
+                        <dd className="text-base font-semibold tabular-nums">
                             {number.format(totals.count)}
                         </dd>
                     </div>
                     <div>
                         <dt className="text-xs text-muted-foreground">ABC</dt>
-                        <dd className="text-lg font-semibold tabular-nums">
+                        <dd className="text-base font-semibold tabular-nums">
                             ₱{compact.format(totals.abc)}
                         </dd>
                     </div>
@@ -435,14 +437,14 @@ export function TrendCard({
             </div>
 
             {data.length === 0 ? (
-                <p className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+                <p className="flex h-56 items-center justify-center text-[13px] text-muted-foreground">
                     No PRs received in this period
                 </p>
             ) : (
                 <>
                     <ChartContainer
                         config={config}
-                        className="aspect-auto h-72 w-full"
+                        className="aspect-auto h-60 w-full"
                         aria-hidden="true"
                     >
                         <LineChart
@@ -580,7 +582,7 @@ export function BarRow({
 }) {
     return (
         <li title={title} className="rounded-md px-2 py-2">
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex items-center gap-2 text-[13px]">
                 <span className="truncate font-medium">{label}</span>
                 <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
                     {right ?? number.format(value)}

@@ -15,7 +15,7 @@ export function PmisBreadcrumb() {
 
     return (
         <nav aria-label="Breadcrumb">
-            <ol className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
+            <ol className="flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
                 {crumbs.map((crumb, index) => {
                     const last = index === crumbs.length - 1;
 
@@ -23,7 +23,7 @@ export function PmisBreadcrumb() {
                         <Fragment key={`${crumb.label}-${index}`}>
                             {index > 0 && (
                                 <ChevronRight
-                                    className="size-4 shrink-0"
+                                    className="size-3.5 shrink-0"
                                     aria-hidden="true"
                                 />
                             )}

@@ -98,7 +98,7 @@ export function ReportFrame({
                 </button>
             </div>
 
-            <div className="border-b border-border bg-muted/40 px-4 py-3">
+            <div className="border-b border-border bg-muted/40 px-4 py-2.5">
                 <div className="flex flex-wrap items-end gap-2">
                     <label className="relative min-w-[200px] flex-1">
                         <span className={LABEL}>Search</span>
@@ -108,7 +108,7 @@ export function ReportFrame({
                             value={text}
                             onChange={(e) => setText(e.target.value)}
                             placeholder={searchPlaceholder}
-                            className="w-full rounded-lg border border-border bg-card py-2 pr-3 pl-9 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                            className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-[13px] focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                         />
                     </label>
 
@@ -126,7 +126,7 @@ export function ReportFrame({
                                         onYear(y);
                                     }
                                 }}
-                                className="w-24 rounded-lg border border-border bg-card px-2.5 py-2 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                className="h-8 w-24 rounded-lg border border-border bg-card px-2.5 text-[13px] focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                             />
                         </label>
                     )}
@@ -143,7 +143,7 @@ export function ReportFrame({
                                     onClick={() => setShowFilters((s) => !s)}
                                     aria-expanded={panelOpen}
                                     className={cn(
-                                        'inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold',
+                                        'inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold',
                                         panelOpen
                                             ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
                                             : 'border-border bg-card text-muted-foreground hover:bg-muted',
@@ -165,7 +165,7 @@ export function ReportFrame({
                                 <button
                                     type="button"
                                     onClick={onClear}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-500 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-semibold text-red-500 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
                                 >
                                     <X className="size-3.5" />
                                     Clear

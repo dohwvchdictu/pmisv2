@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Procurements;
 use App\Actions\Procurements\SaveProcurementWithDocument;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Procurements\ProcurementRequest;
+use App\Models\BidSchedule;
 use App\Models\Category;
 use App\Models\ClusterCommittee;
 use App\Models\Division;
@@ -17,12 +18,16 @@ use App\Models\VenueSpecific;
 use App\Queries\ProcurementIndexQuery;
 use App\Support\Alert;
 use App\Support\DataTable;
+use App\Support\Mop\CurrentBids;
 use App\Support\ProcurementStatusData;
 use App\Support\ProcurementViewData;
+use App\Support\Reports\Pmr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
@@ -60,12 +65,16 @@ class ProcurementController extends Controller
 
         return Inertia::render('procurements/index', [
             // Lazy, so an "expanded" partial reload doesn't re-run the list query.
-            'procurements' => fn () => JsonResource::collection(
-                ProcurementIndexQuery::make($request)
+            'procurements' => function () use ($request, $perPage): AnonymousResourceCollection {
+                $page = ProcurementIndexQuery::make($request)
                     ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
-                    ->withQueryString()
-                    ->through(fn (Procurement $procurement): array => $this->row($procurement)),
-            ),
+                    ->withQueryString();
+                /** @var list<Procurement> $procurements */
+                $procurements = $page->items();
+                $bids = CurrentBids::for($procurements);
+
+                return JsonResource::collection($page->through(fn (Procurement $procurement): array => $this->row($procurement, $bids)));
+            },
             'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
             // The Update Status modal, open while the URL has ?status=procID.
             'status' => fn (): ?array => $this->statusDialog($request),
@@ -211,7 +220,7 @@ class ProcurementController extends Controller
             : [];
 
         if ($perItem && $items === []) {
-            $items[] = ['uid' => 'new-1', 'prItemID' => null, 'item_no' => 1, 'description' => '', 'amount' => '0.00'];
+            $items[] = ['uid' => 'new-1', 'prItemID' => null, 'item_no' => 1, 'description' => '', 'amount' => ''];
         }
 
         return [
@@ -287,7 +296,7 @@ class ProcurementController extends Controller
         'early_procurement' => false,
         'fund_source_id' => null,
         'expense_class' => '',
-        'abc' => 0,
+        'abc' => null,
         'items' => [],
     ];
 
@@ -322,9 +331,10 @@ class ProcurementController extends Controller
     /**
      * One list row, with v1's display rules.
      *
+     * @param  Collection<string, BidSchedule>  $bids
      * @return array<string, mixed>
      */
-    private function row(Procurement $procurement): array
+    private function row(Procurement $procurement, Collection $bids): array
     {
         $perItem = $procurement->procurement_type === 'perItem';
         $lastUpdated = (string) $procurement->getAttribute('last_updated_at');
@@ -332,6 +342,10 @@ class ProcurementController extends Controller
         return [
             'procID' => $procurement->procID,
             'pr_number' => $procurement->pr_number,
+            // A Per Item PR's IB numbers are on its items.
+            'ib_number' => $perItem
+                ? null
+                : (CurrentBids::of((string) $procurement->procID, Pmr::latest($procurement->mopLots), $bids)?->ib_number ?: null),
             'procurement_program_project' => $procurement->procurement_program_project,
             'procurement_type' => $procurement->procurement_type,
             'stage' => $perItem ? null : $procurement->currentPrStage?->procurementStage?->procurementstage,
@@ -368,14 +382,22 @@ class ProcurementController extends Controller
      */
     private function expandedItems(string $procID): array
     {
-        $items = array_values(PrItem::query()
-            ->where('procID', $procID)
-            ->with(['prstage.stage', 'currentItemRemark.remark'])
-            ->get()
+        $procurement = $procID === ''
+            ? null
+            : Procurement::query()->with(['pr_items.prstage.stage', 'pr_items.currentItemRemark.remark', 'pr_items.mopItems'])->find($procID);
+
+        if (! $procurement instanceof Procurement) {
+            return ['procID' => $procID, 'items' => []];
+        }
+
+        $bids = CurrentBids::for([$procurement]);
+
+        $items = array_values($procurement->pr_items
             ->map(fn (PrItem $item): array => [
                 'prItemID' => $item->prItemID,
                 'item_no' => $item->item_no,
                 'description' => $item->description,
+                'ib_number' => CurrentBids::of((string) $item->prItemID, Pmr::latest($item->mopItems), $bids)?->ib_number ?: null,
                 'stage' => $item->prstage?->stage?->procurementstage,
                 'remark' => $item->currentItemRemark?->remark?->remarks,
                 'amount' => number_format((float) $item->amount, 2),

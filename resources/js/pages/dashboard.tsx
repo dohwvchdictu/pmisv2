@@ -97,16 +97,16 @@ type Props = {
 
 function DashboardSkeleton() {
     return (
-        <div className="space-y-6" aria-hidden="true">
+        <div className="space-y-4" aria-hidden="true">
             <Card className="overflow-hidden p-0">
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-px bg-border">
                     {Array.from({ length: 4 }, (_, i) => (
                         <div
                             key={i}
-                            className="flex flex-col gap-2 bg-card p-5"
+                            className="flex flex-col gap-2 bg-card p-4"
                         >
                             <Skeleton className="h-4 w-28" />
-                            <Skeleton className="h-9 w-32" />
+                            <Skeleton className="h-8 w-32" />
                             <Skeleton className="h-3 w-24" />
                             <Skeleton className="mt-2 h-7 w-full" />
                         </div>
@@ -114,8 +114,8 @@ function DashboardSkeleton() {
                 </div>
             </Card>
             <div className="grid gap-4 lg:grid-cols-3">
-                <Skeleton className="h-[26rem] rounded-xl lg:col-span-2" />
-                <Skeleton className="h-[26rem] rounded-xl" />
+                <Skeleton className="h-[22rem] rounded-xl lg:col-span-2" />
+                <Skeleton className="h-[22rem] rounded-xl" />
             </div>
             <div className="grid gap-4 lg:grid-cols-3">
                 <Skeleton className="h-64 rounded-xl lg:col-span-2" />
@@ -202,7 +202,7 @@ export default function Dashboard({
             <PageHeader
                 title="Dashboard"
                 actions={
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                         {new Intl.DateTimeFormat('en-PH', {
                             weekday: 'long',
                             month: 'long',
@@ -299,14 +299,14 @@ export default function Dashboard({
                     </Button>
                 )}
 
-                <p className="ml-auto hidden px-2 text-sm text-muted-foreground md:block">
+                <p className="ml-auto hidden px-2 text-[13px] text-muted-foreground md:block">
                     {periodLabel}
                 </p>
             </div>
 
             <Deferred data="stats" fallback={<DashboardSkeleton />}>
                 {stats && (
-                    <div className="space-y-6">
+                    <div className="space-y-4">
                         <KpiStrip>
                             <StatCard
                                 label="Total procurements"
@@ -377,12 +377,12 @@ export default function Dashboard({
                         </section>
 
                         <section className="grid items-start gap-4 lg:grid-cols-3">
-                            <Card className="gap-5 p-6 lg:col-span-2">
+                            <Card className="gap-4 p-4 lg:col-span-2">
                                 <div>
                                     <h2 className="text-base font-semibold">
                                         Divisions
                                     </h2>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-[13px] text-muted-foreground">
                                         Procurements per division. Select one
                                         for its cluster/committee breakdown.
                                     </p>
@@ -418,10 +418,10 @@ export default function Dashboard({
                                                         )}
                                                     >
                                                         <span className="flex items-baseline justify-between gap-3">
-                                                            <span className="truncate text-sm font-medium">
+                                                            <span className="truncate text-[13px] font-medium">
                                                                 {div.name}
                                                             </span>
-                                                            <span className="text-sm font-semibold tabular-nums">
+                                                            <span className="text-[13px] font-semibold tabular-nums">
                                                                 {div.count.toLocaleString()}
                                                             </span>
                                                         </span>
@@ -444,12 +444,12 @@ export default function Dashboard({
                                 </ul>
                             </Card>
 
-                            <Card className="gap-5 p-6">
+                            <Card className="gap-4 p-4">
                                 <div>
                                     <h2 className="text-base font-semibold">
                                         ABC by division
                                     </h2>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-[13px] text-muted-foreground">
                                         Share of the combined ABC
                                     </p>
                                 </div>
@@ -509,8 +509,8 @@ export default function Dashboard({
                     }
                 }}
             >
-                <SheetContent side="right" className="w-full sm:max-w-md">
-                    <div className="border-b p-5 pr-10">
+                <SheetContent side="right" className="w-full sm:max-w-sm">
+                    <div className="border-b p-4 pr-10">
                         <SheetTitle className="text-base">
                             {divisionDetail?.division}
                         </SheetTitle>
@@ -518,9 +518,9 @@ export default function Dashboard({
                             Cluster/Committee breakdown · {periodLabel}
                         </SheetDescription>
                     </div>
-                    <ul className="pmis-scrollbar grid flex-1 content-start gap-2 overflow-y-auto p-5">
+                    <ul className="pmis-scrollbar grid flex-1 content-start gap-2 overflow-y-auto p-4">
                         {divisionDetail?.clusters.length === 0 && (
-                            <li className="text-sm text-muted-foreground">
+                            <li className="text-[13px] text-muted-foreground">
                                 No clusters for this period.
                             </li>
                         )}
@@ -530,14 +530,14 @@ export default function Dashboard({
                                 className="flex items-start justify-between gap-3 rounded-lg border p-3"
                             >
                                 <div className="min-w-0">
-                                    <p className="line-clamp-2 text-sm font-medium">
+                                    <p className="line-clamp-2 text-[13px] font-medium">
                                         {cluster.name}
                                     </p>
                                     <p className="mt-1 truncate text-xs text-muted-foreground">
                                         ABC ₱{cluster.totalAbc}
                                     </p>
                                 </div>
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-semibold text-indigo-600 tabular-nums dark:bg-indigo-500/20 dark:text-indigo-400">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[13px] font-semibold text-indigo-600 tabular-nums dark:bg-indigo-500/20 dark:text-indigo-400">
                                     {cluster.count}
                                 </span>
                             </li>

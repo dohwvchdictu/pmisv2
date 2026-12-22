@@ -166,6 +166,14 @@ class ProcurementSaveTest extends TestCase
                 ['uid' => 'a', 'item_no' => 1, 'description' => '', 'amount' => '10'],
             ]])
             ->assertSessionHasErrors(['items.0.description' => 'Item Description is Empty']);
+
+        $this->actingAs($this->user)
+            ->post('/procurements', [...$this->form, 'procurement_type' => 'perItem', 'items' => [
+                ['uid' => 'a', 'item_no' => 1, 'description' => 'Paper', 'amount' => ''],
+                ['uid' => 'b', 'item_no' => 2, 'description' => 'Ink', 'amount' => '0'],
+            ]])
+            ->assertSessionHasErrors(['items.0.amount' => 'Item Amount is required'])
+            ->assertSessionDoesntHaveErrors(['items.1.amount']);
     }
 
     public function test_create_per_lot_writes_v1_rows(): void
@@ -532,5 +540,20 @@ class ProcurementSaveTest extends TestCase
         $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-2', 'item_no' => '2', 'description' => 'Third']);
         $this->assertDatabaseCount('pr_items', 2);
         $this->assertSame('50.00', (string) $procurement->fresh()?->abc);
+    }
+
+    public function test_edit_rejects_an_empty_item_amount(): void
+    {
+        $procurement = Procurement::factory()->perItem()->create(['pr_number' => '2026-0043']);
+        $id = $procurement->procID;
+        PrItem::factory()->create(['procID' => $id, 'prItemID' => $id.'-1', 'item_no' => '1', 'description' => 'Paper', 'amount' => 10]);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}", [...$this->form, 'procurement_type' => 'perItem', 'items' => [
+                ['uid' => $id.'-1', 'prItemID' => $id.'-1', 'item_no' => 1, 'description' => 'Paper', 'amount' => ''],
+            ]])
+            ->assertSessionHasErrors(['items.0.amount' => 'Item Amount is required']);
+
+        $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-1', 'amount' => 10]);
     }
 }

@@ -73,7 +73,7 @@ function Segmented({
         <div
             role="group"
             aria-label={field.label}
-            className="inline-flex h-9 w-full overflow-hidden rounded-md border border-input bg-background"
+            className="inline-flex h-8 w-full overflow-hidden rounded-md border border-input bg-background"
         >
             {[{ value: '', label: 'All' }, ...field.options].map((o) => {
                 const on = (value ?? '') === o.value;
@@ -157,7 +157,7 @@ export function FilterPanel({
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 className={cn(
-                    'h-10 gap-2 rounded-lg',
+                    'h-8 gap-2 rounded-lg',
                     (open || active > 0) && 'bg-accent text-accent-foreground',
                 )}
             >
@@ -179,7 +179,7 @@ export function FilterPanel({
                 <Button
                     variant="ghost"
                     onClick={clearAll}
-                    className="h-10 gap-1.5 rounded-lg text-muted-foreground hover:text-foreground"
+                    className="h-8 gap-1.5 rounded-lg text-muted-foreground hover:text-foreground"
                 >
                     <X />
                     Clear all

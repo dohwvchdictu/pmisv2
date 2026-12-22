@@ -117,44 +117,44 @@ export default function Login({ status, error }: Props) {
                 <div
                     role="status"
                     aria-live="polite"
-                    className="fixed inset-0 z-50 flex animate-in flex-col items-center justify-center gap-6 bg-emerald-950/90 px-6 text-center text-white backdrop-blur-md duration-300 fade-in"
+                    className="fixed inset-0 z-50 flex animate-in flex-col items-center justify-center gap-5 bg-emerald-950/90 px-6 text-center text-white backdrop-blur-md duration-300 fade-in"
                 >
-                    <div className="relative flex size-24 items-center justify-center">
+                    <div className="relative flex size-16 items-center justify-center">
                         <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" />
                         <img
                             src="/img/doh.png"
                             alt=""
-                            className="relative size-24 animate-in drop-shadow-lg duration-500 zoom-in-50"
+                            className="relative size-16 animate-in drop-shadow-lg duration-500 zoom-in-50"
                         />
                     </div>
 
-                    <div className="grid gap-1.5">
-                        <p className="text-2xl font-semibold tracking-tight">
+                    <div className="grid gap-1">
+                        <p className="text-lg font-semibold tracking-tight">
                             Welcome back
                         </p>
-                        <p className="flex items-center justify-center gap-2 text-sm text-emerald-100/90">
-                            <Loader2 className="size-4 animate-spin" />
+                        <p className="flex items-center justify-center gap-2 text-[13px] text-emerald-100/90">
+                            <Loader2 className="size-3.5 animate-spin" />
                             Loading your dashboard…
                         </p>
                     </div>
 
-                    <div className="h-1 w-56 overflow-hidden rounded-full bg-white/15">
+                    <div className="h-1 w-48 overflow-hidden rounded-full bg-white/15">
                         <div className="login-progress h-full rounded-full bg-emerald-400" />
                     </div>
                 </div>
             )}
 
-            <Card className="mx-auto w-full max-w-sm gap-0 overflow-hidden py-0 shadow-2xl ring-1 ring-black/5 lg:mr-0 lg:ml-auto">
+            <Card className="mx-auto w-full max-w-[22rem] gap-0 overflow-hidden py-0 shadow-2xl ring-1 ring-black/5 lg:mr-0 lg:ml-auto">
                 <div aria-hidden="true" className="h-1.5 bg-emerald-700" />
 
-                <CardHeader className="gap-1.5 px-6 pt-7 pb-2 text-center">
-                    <CardTitle className="text-xl font-bold">Login</CardTitle>
+                <CardHeader className="gap-1 px-5 pt-5 pb-2 text-center">
+                    <CardTitle className="text-lg font-bold">Login</CardTitle>
                     <CardDescription>
                         Sign in with your HRIS account.
                     </CardDescription>
                 </CardHeader>
 
-                <CardContent className="px-6 pt-4 pb-7">
+                <CardContent className="px-5 pt-3 pb-5">
                     {/* Messages redirected here from elsewhere, e.g. an expired
                         session or an account that is no longer in HRIS. */}
                     {error && (
@@ -171,13 +171,13 @@ export default function Login({ status, error }: Props) {
                         </Alert>
                     )}
 
-                    <form onSubmit={submit} className="grid gap-5" noValidate>
-                        <div className="grid gap-2">
+                    <form onSubmit={submit} className="grid gap-3" noValidate>
+                        <div className="grid gap-1.5">
                             <Label htmlFor="email">Email address</Label>
                             <div className="relative">
                                 <Mail
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
                                     id="email"
@@ -187,7 +187,7 @@ export default function Login({ status, error }: Props) {
                                     placeholder="Enter your email"
                                     autoFocus
                                     required
-                                    className="h-10 pl-9"
+                                    className="h-8 pl-8"
                                     value={form.data.email}
                                     onChange={(e) =>
                                         form.setData('email', e.target.value)
@@ -209,12 +209,12 @@ export default function Login({ status, error }: Props) {
                             )}
                         </div>
 
-                        <div className="grid gap-2">
+                        <div className="grid gap-1.5">
                             <Label htmlFor="password">Password</Label>
                             <div className="relative">
                                 <LockKeyhole
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
                                     id="password"
@@ -222,7 +222,7 @@ export default function Login({ status, error }: Props) {
                                     autoComplete="current-password"
                                     placeholder="Enter your password"
                                     required
-                                    className="h-10 pr-10 pl-9"
+                                    className="h-8 pr-9 pl-8"
                                     value={form.data.password}
                                     onChange={(e) =>
                                         form.setData('password', e.target.value)
@@ -239,7 +239,7 @@ export default function Login({ status, error }: Props) {
                                     onClick={() =>
                                         setShowPassword((show) => !show)
                                     }
-                                    className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                    className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-2.5 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                                     aria-label={
                                         showPassword
                                             ? 'Hide password'
@@ -248,9 +248,9 @@ export default function Login({ status, error }: Props) {
                                     aria-pressed={showPassword}
                                 >
                                     {showPassword ? (
-                                        <EyeOff className="size-4" />
+                                        <EyeOff className="size-3.5" />
                                     ) : (
-                                        <Eye className="size-4" />
+                                        <Eye className="size-3.5" />
                                     )}
                                 </button>
                             </div>
@@ -268,7 +268,7 @@ export default function Login({ status, error }: Props) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 h-10 w-full"
+                            className="mt-1 h-8 w-full"
                             disabled={form.processing || signedIn}
                             data-test="login-button"
                         >
@@ -286,7 +286,7 @@ export default function Login({ status, error }: Props) {
                         </Button>
                     </form>
 
-                    <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                    <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
                         <ShieldCheck className="size-3.5" />
                         For authorized DOH Western Visayas personnel only.
                     </p>

@@ -87,7 +87,7 @@ const FIELDS = [
 ] as const;
 
 const INPUT =
-    'mt-1 block w-full rounded-md border bg-background px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
+    'mt-1 block w-full rounded-md border bg-background px-3 py-1.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 
 const fmtDate = (value: string | null) =>
     value
@@ -201,7 +201,7 @@ export function PmuEditDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         Update PMU
                     </DialogTitle>
@@ -209,9 +209,9 @@ export function PmuEditDialog({
                         Notice of Award No. {noa}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
-                    <Card className="p-5">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+                    <Card className="p-4">
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                             <div className="rounded-lg bg-emerald-100/60 p-3 dark:bg-emerald-500/10">
                                 <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                     Notice of Award No.
@@ -242,7 +242,7 @@ export function PmuEditDialog({
                                         Edit
                                     </button>
                                 </div>
-                                <p className="mt-0.5 text-sm whitespace-pre-line">
+                                <p className="mt-0.5 text-[13px] whitespace-pre-line">
                                     {remarks || '—'}
                                 </p>
                             </div>
@@ -252,7 +252,7 @@ export function PmuEditDialog({
                     <Card className="gap-0 overflow-hidden p-0">
                         <div className="p-4">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h2 className="text-sm font-semibold">
+                                <h2 className="text-[13px] font-semibold">
                                     Linked PRs / Items{' '}
                                     <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 tabular-nums dark:bg-emerald-500/20 dark:text-emerald-300">
                                         {rows.length}
@@ -572,9 +572,9 @@ export function PmuEditDialog({
                                     </LockNote>
                                 </div>
                             )}
-                            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-emerald-400 bg-card px-5 py-2.5 shadow-lg">
-                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                                    <ClipboardCheck className="size-5 text-emerald-600" />
+                            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
+                                <span className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                                    <ClipboardCheck className="size-4 text-emerald-600" />
                                     {selected.length} item(s) selected
                                 </span>
                                 <button
@@ -586,7 +586,7 @@ export function PmuEditDialog({
                                 </button>
                                 <Button
                                     onClick={openEdit}
-                                    className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                                 >
                                     <PencilLine />
                                     Edit
@@ -594,7 +594,7 @@ export function PmuEditDialog({
                                 {allComplete && anyNotForwarded && (
                                     <Button
                                         onClick={() => setForwarding(true)}
-                                        className="h-9 bg-teal-600 text-white hover:bg-teal-700"
+                                        className="h-8 bg-teal-600 text-white hover:bg-teal-700"
                                     >
                                         <Send />
                                         Forward to Supply
@@ -654,7 +654,7 @@ function Info({ label, value }: { label: string; value: string }) {
     return (
         <div>
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="mt-0.5 text-sm font-semibold">{value}</p>
+            <p className="mt-0.5 text-[13px] font-semibold">{value}</p>
         </div>
     );
 }
@@ -678,17 +678,17 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-4 border-t-emerald-600 p-0',
+                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0',
                     wide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
                     </DialogTitle>
                     <DialogDescription>{description ?? ' '}</DialogDescription>
                 </DialogHeader>
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
+                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
                     {children}
                 </div>
                 <DialogFooter className="shrink-0 border-t border-border p-3">
@@ -791,7 +791,7 @@ function BulkEditDialog({
         placeholder?: string,
     ) => (
         <label className="block">
-            <span className="text-sm font-medium">
+            <span className="text-[13px] font-medium">
                 {label}
                 {key === 'po_contract_number' && (
                     <span className="ml-1 text-red-500">*</span>
@@ -805,7 +805,7 @@ function BulkEditDialog({
                 className={INPUT}
             />
             {errors[key] && (
-                <span className="text-sm text-red-600">{errors[key]}</span>
+                <span className="text-[13px] text-red-600">{errors[key]}</span>
             )}
         </label>
     );
@@ -836,11 +836,11 @@ function BulkEditDialog({
             }
         >
             {deadline && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2 text-[13px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                     PO Date Deadline: <strong>{fmtDate(deadline)}</strong>
                 </div>
             )}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {field('po_date', 'PO Date')}
                 {field(
                     'po_contract_number',
@@ -849,9 +849,11 @@ function BulkEditDialog({
                     'e.g. 2026-01-0001',
                 )}
                 <label className="block">
-                    <span className="text-sm font-medium">Contract Amount</span>
+                    <span className="text-[13px] font-medium">
+                        Contract Amount
+                    </span>
                     <div className="relative">
-                        <span className="absolute top-1/2 left-3 mt-0.5 -translate-y-1/2 text-sm text-muted-foreground">
+                        <span className="absolute top-1/2 left-3 mt-0.5 -translate-y-1/2 text-[13px] text-muted-foreground">
                             ₱
                         </span>
                         <input
@@ -882,7 +884,7 @@ function BulkEditDialog({
                         />
                     </div>
                     {errors.contract_amount && (
-                        <span className="text-sm text-red-600">
+                        <span className="text-[13px] text-red-600">
                             {errors.contract_amount}
                         </span>
                     )}
@@ -908,7 +910,7 @@ function BulkEditDialog({
                 )}
                 {field('date_coa_stamped_received', 'Stamped Received of COA')}
                 <label className="block">
-                    <span className="text-sm font-medium">PO Status</span>
+                    <span className="text-[13px] font-medium">PO Status</span>
                     <select
                         value={(data.manual_status as string) ?? ''}
                         onChange={(e) =>
@@ -940,7 +942,7 @@ function BulkEditDialog({
                     )}
                 </label>
                 <label className="block md:col-span-2">
-                    <span className="text-sm font-medium">Remarks</span>
+                    <span className="text-[13px] font-medium">Remarks</span>
                     <textarea
                         rows={2}
                         value={(data.remarks as string) ?? ''}
@@ -1026,11 +1028,11 @@ function ForwardDialog({
             }
         >
             {reviewing && (
-                <div className="space-y-4">
-                    <p className="text-sm font-medium">
+                <div className="space-y-3">
+                    <p className="text-[13px] font-medium">
                         Please review before confirming.
                     </p>
-                    <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                    <dl className="space-y-3 rounded-lg border p-4 text-[13px]">
                         <div>
                             <dt className="text-xs font-medium text-muted-foreground">
                                 Notice of Award No.
@@ -1065,14 +1067,14 @@ function ForwardDialog({
                         </div>
                     </dl>
                     {already > 0 && (
-                        <p className="rounded-lg bg-amber-50/70 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                        <p className="rounded-lg bg-amber-50/70 p-3 text-[13px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
                             <strong>Note:</strong> {already} item(s) already
                             forwarded will have their date updated.
                         </p>
                     )}
                 </div>
             )}
-            <div className={cn('space-y-4', reviewing && 'hidden')}>
+            <div className={cn('space-y-3', reviewing && 'hidden')}>
                 <div className="flex gap-2">
                     {already > 0 && (
                         <Pill tone="teal">{already} already forwarded</Pill>
@@ -1080,14 +1082,14 @@ function ForwardDialog({
                     {pending > 0 && <Pill tone="amber">{pending} pending</Pill>}
                 </div>
                 {already > 0 && (
-                    <p className="rounded-lg bg-amber-50/70 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                    <p className="rounded-lg bg-amber-50/70 p-3 text-[13px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
                         <strong>Note:</strong> {already} item(s) already
                         forwarded — their date will be updated to the date you
                         enter below.
                     </p>
                 )}
                 <label className="block">
-                    <span className="text-sm font-medium">
+                    <span className="text-[13px] font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
@@ -1103,7 +1105,7 @@ function ForwardDialog({
                         className={INPUT}
                     />
                     {form.errors.actual_date_forwarded && (
-                        <span className="text-sm text-red-600">
+                        <span className="text-[13px] text-red-600">
                             {form.errors.actual_date_forwarded}
                         </span>
                     )}
@@ -1155,7 +1157,7 @@ function RemarksDialog({
             }
         >
             <label className="block">
-                <span className="text-sm font-medium">
+                <span className="text-[13px] font-medium">
                     Remarks{' '}
                     <span className="text-muted-foreground">(optional)</span>
                 </span>
@@ -1167,7 +1169,7 @@ function RemarksDialog({
                     className={INPUT}
                 />
                 {form.errors.remarks && (
-                    <span className="text-sm text-red-600">
+                    <span className="text-[13px] text-red-600">
                         {form.errors.remarks}
                     </span>
                 )}

@@ -130,7 +130,7 @@ export default function BacApprovedPrIndex({
             enableSorting: true,
             cell: ({ row }) => {
                 const chip =
-                    'inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-sm font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
                 const procID = row.original.procID;
 
                 return can('view_procurement') ? (
@@ -168,7 +168,7 @@ export default function BacApprovedPrIndex({
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-72 text-[13px] leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
                     {row.original.procurement_program_project || (
@@ -189,7 +189,7 @@ export default function BacApprovedPrIndex({
 
                 return date ? (
                     <div className="leading-tight whitespace-nowrap">
-                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs font-medium">{date}</div>
                         <div className="text-[11px] text-muted-foreground">
                             {relativeDay(date)}
                         </div>
@@ -210,23 +210,25 @@ export default function BacApprovedPrIndex({
                         : null;
 
                 return (
-                    <div className="min-w-48 space-y-1 whitespace-normal">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                            <span className="text-[13px] leading-snug font-medium">
+                    <div className="min-w-40 space-y-0.5 whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                            <span className="text-[11px] leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                                <span className="text-[11px] text-muted-foreground">
+                                    <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
                                 {bac && (
-                                    <span className="rounded border px-1.5 py-px text-[11px] font-medium">
-                                        {bac}
-                                    </span>
+                                    <span className="font-medium">{bac}</span>
+                                )}
+                                {bac && p.category && (
+                                    <span aria-hidden="true">&middot;</span>
                                 )}
                                 {p.category}
                             </div>
@@ -261,7 +263,7 @@ export default function BacApprovedPrIndex({
             <Head title="BAC Approved PR" />
             {/* No title row: the New button lives in the toolbar. */}
             <PageHeader fullWidth />
-            <div className="space-y-5">
+            <div className="space-y-4">
                 <DataTable
                     columns={columns}
                     rows={approvedPrs}
@@ -294,7 +296,7 @@ export default function BacApprovedPrIndex({
                                         onClick={() =>
                                             openDialog('create', '1')
                                         }
-                                        className="h-10 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
                                     >
                                         <Plus />
                                         New Approved PR

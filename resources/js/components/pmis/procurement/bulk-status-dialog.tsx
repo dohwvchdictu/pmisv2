@@ -113,9 +113,9 @@ export function BulkStatusDialog({
                 // Radix focuses the first field on open, and the Stage select
                 // opens its list on focus: keep it closed until it is clicked.
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-4 border-t-emerald-600 sm:max-w-4xl"
+                className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-4xl"
             >
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
                         <CircleCheck className="size-5" />
                         Update Status
@@ -127,40 +127,40 @@ export function BulkStatusDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="pmis-scrollbar -mx-6 min-h-0 space-y-4 overflow-y-auto px-6">
+                <div className="pmis-scrollbar -mx-5 min-h-0 space-y-3 overflow-y-auto px-5">
                     <div>
-                        <h3 className="mb-2 text-sm font-semibold text-foreground/80">
+                        <h3 className="mb-2 text-[13px] font-semibold text-foreground/80">
                             Selected PRs
                         </h3>
                         <div className="overflow-hidden rounded-lg border border-border">
                             <table className="min-w-full divide-y divide-border">
                                 <thead className="sticky top-0 bg-muted">
                                     <tr className="text-xs font-semibold text-muted-foreground">
-                                        <th className="px-3 py-2 text-left">
+                                        <th className="px-2.5 py-1.5 text-left">
                                             PR Number
                                         </th>
-                                        <th className="px-3 py-2 text-left">
+                                        <th className="px-2.5 py-1.5 text-left">
                                             Program / Project
                                         </th>
-                                        <th className="px-3 py-2 text-left">
+                                        <th className="px-2.5 py-1.5 text-left">
                                             Current Stage
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-border text-sm">
+                                <tbody className="divide-y divide-border text-[13px]">
                                     {procurements
                                         .slice(offset, offset + PRS_PER_PAGE)
                                         .map((p) => (
                                             <tr key={p.procID}>
-                                                <td className="px-3 py-2 font-mono font-semibold whitespace-nowrap">
+                                                <td className="px-2.5 py-1.5 font-mono font-semibold whitespace-nowrap">
                                                     {p.pr_number}
                                                 </td>
-                                                <td className="px-3 py-2">
+                                                <td className="px-2.5 py-1.5">
                                                     {
                                                         p.procurement_program_project
                                                     }
                                                 </td>
-                                                <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                                                <td className="px-2.5 py-1.5 whitespace-nowrap text-muted-foreground">
                                                     {p.stage ?? 'No Stage'}
                                                 </td>
                                             </tr>
@@ -209,7 +209,7 @@ export function BulkStatusDialog({
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
                         <PmisSelect
                             id="selectedStageId"
                             label="Procurement Stage"
@@ -256,7 +256,7 @@ export function BulkStatusDialog({
                     </p>
                 </div>
 
-                <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
+                <DialogFooter className="sticky -bottom-5 -mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3">
                     <Button
                         type="button"
                         variant="outline"
@@ -293,7 +293,7 @@ export function BulkStatusDialog({
                                 {procurements.length === 1 ? '' : 's'}.
                             </DialogDescription>
                         </DialogHeader>
-                        <dl className="space-y-3 text-sm">
+                        <dl className="space-y-3 text-[13px]">
                             <ReviewRow label="Stage" value={stageLabel} />
                             <ReviewRow label="Remark" value={remarkLabel} />
                             <ReviewRow

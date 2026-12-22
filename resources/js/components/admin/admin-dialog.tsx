@@ -53,13 +53,13 @@ export function AdminDialog({
                     autoFocus ? undefined : (event) => event.preventDefault()
                 }
                 className={cn(
-                    'border-t-4 border-t-emerald-600',
+                    'border-t-2 border-t-emerald-600',
                     wide ? 'sm:max-w-5xl' : 'sm:max-w-2xl',
                     scroll &&
                         'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
                 )}
             >
-                <DialogHeader className="-mx-6 -mt-6 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-6 py-4 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                     <DialogTitle className="text-emerald-800 dark:text-emerald-200">
                         {title}
                     </DialogTitle>
@@ -72,14 +72,14 @@ export function AdminDialog({
                 </DialogHeader>
 
                 {scroll ? (
-                    <div className="pmis-scrollbar -mx-6 min-h-0 overflow-y-auto px-6">
+                    <div className="pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5">
                         {children}
                     </div>
                 ) : (
                     children
                 )}
 
-                <DialogFooter className="-mx-6 -mb-6 rounded-b-2xl border-t border-border bg-background px-6 py-4">
+                <DialogFooter className="-mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3">
                     <Button variant="outline" type="button" onClick={onClose}>
                         {readOnly ? 'Close' : 'Cancel'}
                     </Button>

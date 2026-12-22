@@ -39,9 +39,9 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
             <Head title="Administrator" />
             <PageHeader title="Administrator" />
 
-            <div className="space-y-6">
+            <div className="space-y-4">
                 {groups.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    <p className="rounded-xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">
                         You don't have access to any administrator tables.
                     </p>
                 )}
@@ -64,7 +64,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                 )}
 
                 {term !== '' && visible.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    <p className="rounded-xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">
                         No tables match "{query.trim()}".
                     </p>
                 )}
@@ -79,16 +79,16 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                                 <Link
                                     key={tile.href}
                                     href={tile.href}
-                                    className="group flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+                                    className="group flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
                                 >
-                                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/15 dark:text-emerald-300">
+                                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/15 dark:text-emerald-300">
                                         <AdminIcon
                                             name={tile.icon}
-                                            className="size-5"
+                                            className="size-[1.1rem]"
                                         />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm font-medium">
+                                        <span className="block truncate text-[13px] font-medium">
                                             {tile.label}
                                         </span>
                                     </span>

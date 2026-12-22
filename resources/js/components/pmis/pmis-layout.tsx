@@ -32,8 +32,8 @@ function rememberSidebar(open: boolean): void {
 }
 
 /**
- * Application shell (ddms style): fixed emerald header (h-16), sidebar
- * (w-64, icon rail w-16; a sheet below `lg`) and the page content with an
+ * Application shell (ddms style): fixed emerald header (h-14), sidebar
+ * (w-56, icon rail w-14; a sheet below `lg`) and the page content with an
  * optional page header (breadcrumbs, title, icon, actions).
  */
 export default function PmisLayout({ children }: { children: ReactNode }) {
@@ -77,15 +77,15 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
 
                 <aside
                     className={cn(
-                        'fixed top-16 bottom-0 left-0 z-30 hidden border-r bg-background transition-[width] duration-200 lg:block',
-                        collapsed ? 'w-16' : 'w-64',
+                        'fixed top-14 bottom-0 left-0 z-30 hidden border-r bg-background transition-[width] duration-200 lg:block',
+                        collapsed ? 'w-14' : 'w-56',
                     )}
                 >
                     <PmisSidebar collapsed={collapsed} />
                 </aside>
 
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                    <SheetContent side="left" className="w-72 p-0">
+                    <SheetContent side="left" className="w-56 p-0">
                         <SheetTitle className="sr-only">Navigation</SheetTitle>
                         <SheetDescription className="sr-only">
                             Main menu
@@ -101,13 +101,13 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                 <div
                     id="main-content-wrapper"
                     className={cn(
-                        'pt-16 transition-[padding] duration-200',
-                        collapsed ? 'lg:pl-16' : 'lg:pl-64',
+                        'pt-14 transition-[padding] duration-200',
+                        collapsed ? 'lg:pl-14' : 'lg:pl-56',
                     )}
                 >
                     <main
                         className={cn(
-                            'page-content relative mx-auto space-y-6 p-4 sm:p-6 lg:p-8',
+                            'page-content relative mx-auto space-y-4 p-4 sm:p-5 lg:p-6',
                             state.fullWidth ? 'max-w-none' : 'max-w-[85rem]',
                             crumbs.length > 1 && 'lg:pt-1.5',
                         )}
@@ -123,12 +123,12 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                                 )}
                             >
                                 {title && (
-                                    <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+                                    <h1 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
                                         {TitleIcon && (
-                                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                                                 <TitleIcon
                                                     weight="fill"
-                                                    className="size-5"
+                                                    className="size-4"
                                                     aria-hidden="true"
                                                 />
                                             </span>
