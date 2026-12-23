@@ -13,6 +13,10 @@ import {
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import {
+    ColumnsMenu,
+    useHiddenColumns,
+} from '@/components/pmis/column-visibility';
 import type { ProcurementFilterOptions } from '@/components/pmis/procurement-filters';
 import { ProcurementFilters } from '@/components/pmis/procurement-filters';
 import { PageHeader } from '@/components/pmis/page-header';
@@ -147,6 +151,24 @@ function closeDialog(param: DialogParam): void {
     });
 }
 
+/**
+ * Columns the user may hide, in table order; the row controls, PR Number and
+ * Procurement Program / Project always show.
+ */
+const HIDEABLE_COLUMNS = [
+    { id: 'ib_number', label: 'IB Number' },
+    { id: 'stage', label: 'Stage' },
+    { id: 'remark', label: 'Remarks' },
+    { id: 'classification', label: 'Classification' },
+    { id: 'fund_source', label: 'Source of Funds' },
+    { id: 'abc', label: 'ABC Amount' },
+    { id: 'date_receipt', label: 'Date Receipt' },
+    { id: 'last_updated_at', label: 'Last Updated' },
+];
+
+/** Hidden until the user picks their own columns. */
+const HIDDEN_BY_DEFAULT = ['abc', 'date_receipt', 'last_updated_at'];
+
 /** v1 items-per-page inside an expanded Per Item PR. */
 const ITEMS_PER_PAGE = 10;
 
@@ -212,6 +234,10 @@ export default function ProcurementsIndex({
 }: Props) {
     const can = useCan();
     const canBulk = can('update_procurement');
+    const columnVisibility = useHiddenColumns(
+        'procurementsHiddenColumns',
+        HIDDEN_BY_DEFAULT,
+    );
     // Selection for bulk Update Status: Per Lot PRs only, kept across pages.
     // (Per Item PRs bulk edit their items inside their own Update Status modal.)
     const [selected, setSelected] = useState<ProcurementRow[]>([]);
@@ -466,26 +492,6 @@ export default function ProcurementsIndex({
                 ),
         },
         {
-            id: 'date_receipt',
-            accessorKey: 'date_receipt',
-            header: 'Date Receipt',
-            enableSorting: true,
-            cell: ({ row }) => {
-                const date = formatDate(row.original.date_receipt);
-
-                return date ? (
-                    <div className="leading-tight whitespace-nowrap">
-                        <div className="text-sm font-medium">{date}</div>
-                        <div className="text-xs text-muted-foreground">
-                            {relativeDay(date)}
-                        </div>
-                    </div>
-                ) : (
-                    <span className="text-muted-foreground">—</span>
-                );
-            },
-        },
-        {
             id: 'classification',
             header: 'Classification',
             cell: ({ row }) => {
@@ -541,6 +547,26 @@ export default function ProcurementsIndex({
             cell: ({ row }) => <Amount value={row.original.abc} />,
         },
         {
+            id: 'date_receipt',
+            accessorKey: 'date_receipt',
+            header: 'Date Receipt',
+            enableSorting: true,
+            cell: ({ row }) => {
+                const date = formatDate(row.original.date_receipt);
+
+                return date ? (
+                    <div className="leading-tight whitespace-nowrap">
+                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs text-muted-foreground">
+                            {relativeDay(date)}
+                        </div>
+                    </div>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                );
+            },
+        },
+        {
             id: 'last_updated_at',
             accessorKey: 'last_updated',
             header: 'Last Updated',
@@ -561,7 +587,9 @@ export default function ProcurementsIndex({
             <PageHeader fullWidth />
             <div className="space-y-4">
                 <DataTable
-                    columns={columns}
+                    columns={columns.filter(
+                        (c) => !columnVisibility.isHidden(c.id ?? ''),
+                    )}
                     pinnedRows={selected}
                     rowTone={(r) =>
                         isSelected(r.procID) ? 'selected' : undefined
@@ -620,17 +648,23 @@ export default function ProcurementsIndex({
                             api={api}
                             options={options}
                             trailing={
-                                can('create_procurement') ? (
-                                    <Button
-                                        onClick={() =>
-                                            openDialog('create', '1')
-                                        }
-                                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
-                                    >
-                                        <Plus />
-                                        New Procurement
-                                    </Button>
-                                ) : undefined
+                                <div className="flex items-center gap-2">
+                                    <ColumnsMenu
+                                        columns={HIDEABLE_COLUMNS}
+                                        visibility={columnVisibility}
+                                    />
+                                    {can('create_procurement') && (
+                                        <Button
+                                            onClick={() =>
+                                                openDialog('create', '1')
+                                            }
+                                            className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+                                        >
+                                            <Plus />
+                                            New Procurement
+                                        </Button>
+                                    )}
+                                </div>
                             }
                         />
                     )}
