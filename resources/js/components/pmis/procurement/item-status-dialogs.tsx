@@ -63,7 +63,7 @@ export function ItemSelectionBar({
                 <Button
                     type="button"
                     onClick={onBulkEdit}
-                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                     <Pencil />
                     Bulk Edit ({count})
@@ -161,7 +161,7 @@ export function BulkEditModal({
                         type="button"
                         onClick={onReview}
                         disabled={!canReview}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         Update
                     </Button>
@@ -247,7 +247,7 @@ export function BulkReviewDialog({
                         type="button"
                         onClick={onApply}
                         disabled={processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {processing ? <Spinner /> : <Check />}
                         Apply to {items.length} item

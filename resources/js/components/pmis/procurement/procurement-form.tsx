@@ -443,7 +443,7 @@ export function ProcurementFormBody({
                                             );
                                             setPage(1);
                                         }}
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                                     >
                                         <Plus />
                                         Add Item
@@ -838,7 +838,7 @@ export function ProcurementFormBody({
                     deletesMopData ? setConfirmingConvert(true) : submit(false)
                 }
                 disabled={form.processing}
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
                 {form.processing ? <Spinner /> : <Check />}
                 {form.processing ? 'Saving…' : 'Confirm & Save'}
@@ -860,7 +860,7 @@ export function ProcurementFormBody({
                 type="button"
                 onClick={() => submit(true)}
                 disabled={form.processing}
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
                 {form.processing ? <Spinner /> : <Check />}
                 {form.processing ? 'Checking…' : 'Save'}

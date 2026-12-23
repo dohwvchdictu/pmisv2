@@ -303,7 +303,7 @@ export default function ScheduleIndex({
                             <Button
                                 size="sm"
                                 onClick={() => setChoosing(true)}
-                                className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <CalendarPlus />
                                 Schedule
@@ -315,7 +315,7 @@ export default function ScheduleIndex({
                         can(`create_${PERM}`) ? (
                             <Button
                                 onClick={() => setChoosing(true)}
-                                className="ml-auto h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="ml-auto h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <CalendarPlus />
                                 Schedule

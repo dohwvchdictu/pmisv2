@@ -758,7 +758,7 @@ export function PostBulkDialog({
                     <Button
                         onClick={confirm.request}
                         disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <Check />}
                         Apply
@@ -850,7 +850,7 @@ export function HistoryDialog({
                     <Button
                         onClick={() => onSave(draft)}
                         disabled={saving}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {saving ? <Spinner /> : <Check />}
                         Save

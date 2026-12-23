@@ -781,7 +781,7 @@ export function ItemUpdateDialog({
                                                         className={cn(
                                                             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                                                             filter === s
-                                                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                                ? 'border-primary bg-primary text-primary-foreground'
                                                                 : 'border-border bg-card text-muted-foreground hover:bg-muted',
                                                         )}
                                                     >
@@ -895,7 +895,7 @@ export function ItemUpdateDialog({
                                                         onClick={() =>
                                                             openBulk()
                                                         }
-                                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                                                     >
                                                         <Pencil />
                                                         Edit
@@ -1372,7 +1372,7 @@ function BulkDialog({
                     <Button
                         onClick={confirm.request}
                         disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <Check />}
                         Apply
@@ -1500,7 +1500,7 @@ function PostTab({
                                         <Button
                                             size="sm"
                                             onClick={() => onBulk()}
-                                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                                         >
                                             <Pencil />
                                             Edit

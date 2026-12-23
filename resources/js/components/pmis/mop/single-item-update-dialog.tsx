@@ -556,7 +556,7 @@ export function SingleItemUpdateDialog({
                     <Button
                         onClick={save}
                         disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <Check />}
                         Save

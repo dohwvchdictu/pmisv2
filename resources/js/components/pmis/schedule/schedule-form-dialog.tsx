@@ -274,7 +274,7 @@ export function ScheduleFormDialog({
                             <Button
                                 type="button"
                                 onClick={() => setPicking(true)}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <ListPlus />
                                 Select
@@ -359,7 +359,7 @@ export function ScheduleFormDialog({
                         type="button"
                         onClick={save}
                         disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {form.processing ? <Spinner /> : <Check />}
                         Save
@@ -690,7 +690,7 @@ function PickerDialog({
                         type="button"
                         disabled={chosen.length === 0}
                         onClick={() => onSelect(chosen)}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <Check />
                         Selected ({chosen.length})

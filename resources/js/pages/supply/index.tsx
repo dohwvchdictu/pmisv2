@@ -460,7 +460,7 @@ export default function SupplyIndex({
                                                     ? 'border-amber-500 bg-amber-500 text-white'
                                                     : 'border-amber-400 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10'
                                                 : tab === t.key
-                                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                  ? 'border-primary bg-primary text-primary-foreground'
                                                   : 'border-emerald-500 bg-card text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10',
                                         )}
                                     >
@@ -510,7 +510,7 @@ export default function SupplyIndex({
                             </button>
                             <Button
                                 onClick={() => setReceiving(true)}
-                                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <CheckCircle2 />
                                 Receive ({selected.length})
@@ -662,7 +662,7 @@ function SelectedSuppliesDialog({
                     </Button>
                     <Button
                         onClick={onReceive}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <CheckCircle2 />
                         Receive ({supplies.length})
@@ -846,7 +846,7 @@ function ReceiveDialog({
                                 disabled={
                                     form.processing || supplies.length === 0
                                 }
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 {form.processing && <Spinner />}
                                 Confirm Receive
@@ -863,7 +863,7 @@ function ReceiveDialog({
                                     supplies.length === 0 ||
                                     !form.data.date_received
                                 }
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 Receive
                             </Button>

@@ -87,7 +87,7 @@ export function ReportFrame({
                     type="button"
                     onClick={onExport}
                     disabled={exporting}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {exporting ? (
                         <Spinner className="size-4" />
@@ -145,7 +145,7 @@ export function ReportFrame({
                                     className={cn(
                                         'inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold',
                                         panelOpen
-                                            ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                                            ? 'border-emerald-600 bg-primary text-primary-foreground hover:bg-primary/90'
                                             : 'border-border bg-card text-muted-foreground hover:bg-muted',
                                     )}
                                 >

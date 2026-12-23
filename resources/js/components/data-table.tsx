@@ -463,7 +463,7 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-9 text-xs font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase',
+                                                'h-9 text-xs font-medium whitespace-nowrap text-muted-foreground',
                                                 direction && 'text-foreground',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
@@ -489,7 +489,7 @@ export function DataTable<T extends RowData>({
                                                 <button
                                                     type="button"
                                                     className={cn(
-                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase transition-colors hover:bg-muted hover:text-foreground',
+                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground',
                                                         rightAlignedColumns?.includes(
                                                             header.column.id,
                                                         )
@@ -690,7 +690,7 @@ export function DataTable<T extends RowData>({
                                             className={cn(
                                                 'size-7 text-xs tabular-nums',
                                                 p === meta.current_page &&
-                                                    'bg-emerald-600 font-semibold text-white hover:bg-emerald-600 hover:text-white',
+                                                    'bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground',
                                             )}
                                             disabled={loading}
                                             aria-current={

@@ -367,7 +367,7 @@ export function Stepper({
                                     className={cn(
                                         'flex size-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
                                         tab === s.n
-                                            ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                            ? 'bg-primary text-primary-foreground ring-4 ring-emerald-100 dark:ring-emerald-900/40'
                                             : s.on
                                               ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
                                               : 'bg-muted text-muted-foreground/60',
@@ -413,7 +413,7 @@ export function Stepper({
                 className={cn(
                     'flex size-9 items-center justify-center rounded-full text-sm font-semibold shadow-md transition',
                     tab === n
-                        ? 'bg-emerald-600 text-white ring-3 ring-emerald-400'
+                        ? 'bg-primary text-primary-foreground ring-3 ring-emerald-400'
                         : enabled
                           ? 'bg-emerald-500 text-white hover:bg-emerald-600'
                           : 'cursor-not-allowed bg-muted text-muted-foreground',
@@ -666,7 +666,7 @@ export function ForwardDialog({
                             })
                         }
                         disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {form.processing ? <Spinner /> : <ArrowRight />}
                         Confirm Forward
@@ -836,7 +836,7 @@ export function ConfirmDialog({
                             'text-white',
                             ask.tone === 'blue'
                                 ? 'bg-blue-600 hover:bg-blue-700'
-                                : 'bg-emerald-600 hover:bg-emerald-700',
+                                : 'bg-primary hover:bg-primary/90',
                         )}
                     >
                         {ask.confirmText}
@@ -937,7 +937,7 @@ export function ForwardManyDialog({
                     <Button
                         onClick={confirm.request}
                         disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <ArrowRight />}
                         Confirm Forward

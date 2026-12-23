@@ -618,7 +618,7 @@ export function BulkEditDialog({
                         <Button
                             onClick={confirmApply.request}
                             disabled={busy}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             {busy ? <Spinner /> : <Check />}
                             Apply
@@ -773,7 +773,7 @@ function PostList({
                                     size="sm"
                                     onClick={() => onBulk()}
                                     disabled={busy}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="bg-primary text-primary-foreground hover:bg-primary/90"
                                 >
                                     <Pencil />
                                     Edit

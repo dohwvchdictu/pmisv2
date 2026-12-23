@@ -855,7 +855,7 @@ function SelectedListDialog({
                             onClick={onEdit}
                             disabled={!!reason}
                             title={reason ?? undefined}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             <Pencil />
                             Edit ({rows.length})
@@ -930,7 +930,7 @@ function SelectionActionBar({
                         onClick={onEdit}
                         disabled={!!reason}
                         title={reason ?? undefined}
-                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <Pencil />
                         Edit ({rows.length})

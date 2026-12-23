@@ -80,7 +80,7 @@ export async function confirmAlert({
         showCancelButton: true,
         confirmButtonText: confirmText,
         cancelButtonText: 'Cancel',
-        confirmButtonColor: danger ? '#dc2626' : '#059669',
+        confirmButtonColor: danger ? '#dc2626' : 'var(--primary)',
         reverseButtons: true,
         focusCancel: danger,
         customClass: { container: 'swal-z-index-max' },

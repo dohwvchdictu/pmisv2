@@ -336,7 +336,7 @@ export default function AuditsIndex({
                         className={cn(
                             'inline-flex items-center gap-2 rounded-lg px-3 py-1 text-sm font-medium transition-colors',
                             tab === t.key
-                                ? 'bg-emerald-600 text-white'
+                                ? 'bg-primary text-primary-foreground'
                                 : 'text-muted-foreground hover:bg-muted',
                         )}
                     >
@@ -469,7 +469,7 @@ function MultiFilter({
                 >
                     {label}
                     {selected.length > 0 && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 text-xs text-white">
+                        <span className="rounded-full bg-primary px-1.5 text-xs text-white">
                             {selected.length}
                         </span>
                     )}

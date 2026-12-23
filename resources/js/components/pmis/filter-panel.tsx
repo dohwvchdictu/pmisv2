@@ -89,7 +89,7 @@ function Segmented({
                             !on && 'text-muted-foreground hover:bg-muted',
                             on &&
                                 (o.value
-                                    ? 'bg-emerald-600 font-medium text-white'
+                                    ? 'bg-primary font-medium text-primary-foreground'
                                     : 'bg-muted font-medium text-foreground'),
                         )}
                     >
@@ -164,7 +164,7 @@ export function FilterPanel({
                 <Filter />
                 Filters
                 {active > 0 && (
-                    <span className="min-w-5 rounded-full bg-emerald-600 px-1.5 text-center text-xs font-semibold text-white">
+                    <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold text-white">
                         {active}
                     </span>
                 )}

@@ -182,7 +182,7 @@ export default function Pmr({
                                     <Button
                                         onClick={exportExcel}
                                         disabled={exporting}
-                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                                     >
                                         {exporting ? (
                                             <Spinner />

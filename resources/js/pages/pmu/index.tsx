@@ -632,7 +632,7 @@ export default function PmuIndex({
                                                     ? 'border-amber-500 bg-amber-500 text-white'
                                                     : 'border-amber-400 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10'
                                                 : tab === t.key
-                                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                  ? 'border-primary bg-primary text-primary-foreground'
                                                   : 'border-emerald-500 bg-card text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10',
                                         )}
                                     >
@@ -701,7 +701,7 @@ export default function PmuIndex({
                             </button>
                             <Button
                                 onClick={() => setReceiving(true)}
-                                className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <Inbox />
                                 Receive ({selected.length})
@@ -897,7 +897,7 @@ function SelectedNoasDialog({
                     </Button>
                     <Button
                         onClick={onReceive}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <Inbox />
                         Receive ({noas.length})
@@ -1082,7 +1082,7 @@ function ReceiveDialog({
                             <Button
                                 onClick={submit}
                                 disabled={form.processing || noas.length === 0}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 {form.processing && <Spinner />}
                                 Confirm Receive
@@ -1099,7 +1099,7 @@ function ReceiveDialog({
                                     noas.length === 0 ||
                                     !form.data.date_received
                                 }
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 Receive
                             </Button>

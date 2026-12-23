@@ -585,7 +585,7 @@ export function PmuEditDialog({
                                 </button>
                                 <Button
                                     onClick={openEdit}
-                                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                                 >
                                     <PencilLine />
                                     Edit
@@ -823,7 +823,7 @@ function BulkEditDialog({
                     <Button
                         onClick={save}
                         disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {form.processing && <Spinner />}
                         {form.processing &&
@@ -1146,7 +1146,7 @@ function RemarksDialog({
                             )
                         }
                         disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         Save Remarks
                     </Button>

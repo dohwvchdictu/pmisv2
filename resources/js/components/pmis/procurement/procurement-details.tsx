@@ -347,7 +347,7 @@ export function ProcurementDetails({
                                 className={cn(
                                     'flex size-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
                                     tab === step.n
-                                        ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                        ? 'bg-primary text-primary-foreground ring-4 ring-emerald-100 dark:ring-emerald-900/40'
                                         : isOn
                                           ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
                                           : 'bg-muted text-muted-foreground/60',
@@ -702,7 +702,7 @@ function DetailsTab({
                         <>
                             <div className="overflow-x-auto rounded-lg border">
                                 <table className="min-w-full divide-y divide-border text-sm">
-                                    <thead className="bg-muted/40 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                    <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
                                         <tr>
                                             <th className="w-20 px-3 py-2 text-left">
                                                 Item #

@@ -278,7 +278,7 @@ export default function BacApprovedPrIndex({
                             <Button
                                 size="sm"
                                 onClick={() => openDialog('create', '1')}
-                                className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus />
                                 New Approved PR
@@ -296,7 +296,7 @@ export default function BacApprovedPrIndex({
                                         onClick={() =>
                                             openDialog('create', '1')
                                         }
-                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                                     >
                                         <Plus />
                                         New Approved PR

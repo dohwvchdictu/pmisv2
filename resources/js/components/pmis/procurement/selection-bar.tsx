@@ -41,7 +41,7 @@ export function SelectionBar({
                 {onUpdateStatus && (
                     <Button
                         onClick={onUpdateStatus}
-                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <CircleCheck />
                         Update Status ({count})

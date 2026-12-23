@@ -453,7 +453,7 @@ export function LotUpdateDialog({
                     <Button
                         onClick={save}
                         disabled={saving || post.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {saving || post.processing ? <Spinner /> : <Check />}
                         Save

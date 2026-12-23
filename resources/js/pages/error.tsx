@@ -54,7 +54,7 @@ export default function ErrorPage({ status }: Props) {
                 </Button>
                 <Button
                     onClick={() => router.visit(user ? '/dashboard' : '/')}
-                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                     <Home />
                     {user ? 'Dashboard' : 'Sign in'}

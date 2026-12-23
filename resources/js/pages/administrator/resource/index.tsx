@@ -324,7 +324,7 @@ export default function ResourceIndex({
                                               className={cn(
                                                   'rounded-md px-3 py-1 text-sm font-medium transition-colors',
                                                   on
-                                                      ? 'bg-emerald-600 text-white'
+                                                      ? 'bg-primary text-primary-foreground'
                                                       : 'text-muted-foreground hover:bg-muted',
                                               )}
                                           >
