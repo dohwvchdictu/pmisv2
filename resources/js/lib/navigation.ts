@@ -3,6 +3,7 @@ import {
     ChartBarIcon,
     ClipboardTextIcon,
     FileTextIcon,
+    FolderIcon,
     HouseIcon,
     ListChecksIcon,
     PackageIcon,
@@ -30,7 +31,8 @@ export type NavLinkItem = {
 export type NavGroup = {
     title: string;
     icon: Icon;
-    items: NavLinkItem[];
+    /** Links, or sub-groups (the offices under Reports). */
+    items: (NavLinkItem | NavGroup)[];
     defaultOpen?: boolean;
     /** Group-level permission (e.g. v1's `view_reports`). */
     permission?: string;
@@ -83,39 +85,47 @@ export const reports: NavGroup = {
     title: 'Reports',
     icon: ChartBarIcon,
     permission: 'view_reports',
+    // One sub-group per division; add Supply and Finance here later.
     items: [
         {
-            title: 'PMR (CAT A)',
-            href: '/reports/pmr-cat-a',
-            icon: TableIcon,
-            exact: true,
-        },
-        {
-            title: 'PMR (CAT B)',
-            href: '/reports/pmr-cat-b',
-            icon: TableIcon,
-            exact: true,
-        },
-        {
-            title: "PR's Received (A)",
-            href: '/reports/bac/prs-received',
-            icon: FileTextIcon,
-            permission: 'view_bac_reports',
-            exact: true,
-        },
-        {
-            title: "PR's Received (B)",
-            href: '/reports/bac/prs-received-b',
-            icon: FileTextIcon,
-            permission: 'view_bac_reports',
-            exact: true,
-        },
-        {
-            title: 'Procurement Status',
-            href: '/reports/bac/procurement-status',
-            icon: ChartBarIcon,
-            permission: 'view_bac_reports',
-            exact: true,
+            title: 'BAC/PMU',
+            icon: FolderIcon,
+            defaultOpen: true,
+            items: [
+                {
+                    title: 'PMR (CAT A)',
+                    href: '/reports/pmr-cat-a',
+                    icon: TableIcon,
+                    exact: true,
+                },
+                {
+                    title: 'PMR (CAT B)',
+                    href: '/reports/pmr-cat-b',
+                    icon: TableIcon,
+                    exact: true,
+                },
+                {
+                    title: "PR's Received (A)",
+                    href: '/reports/bac/prs-received',
+                    permission: 'view_bac_reports',
+                    icon: FileTextIcon,
+                    exact: true,
+                },
+                {
+                    title: "PR's Received (B)",
+                    href: '/reports/bac/prs-received-b',
+                    permission: 'view_bac_reports',
+                    icon: FileTextIcon,
+                    exact: true,
+                },
+                {
+                    title: 'Procurement Status',
+                    href: '/reports/bac/procurement-status',
+                    permission: 'view_bac_reports',
+                    icon: ChartBarIcon,
+                    exact: true,
+                },
+            ],
         },
     ],
 };
@@ -140,12 +150,13 @@ export function isActiveUrl(
         : path === item.href || path.startsWith(`${item.href}/`);
 }
 
+/** Every link in the entries, including those inside groups. */
+export const links = (entries: (NavLinkItem | NavGroup)[]): NavLinkItem[] =>
+    entries.flatMap((e) => (isGroup(e) ? links(e.items) : [e]));
+
 /** Nav item for a URL (used for the page title's default icon). */
 export function findNavItem(path: string): NavLinkItem | undefined {
-    const flat = [
-        ...main.flatMap((e) => (isGroup(e) ? e.items : [e])),
-        ...reports.items,
-        administrator,
-    ];
-    return flat.find((i) => isActiveUrl(path, i));
+    return links([...main, reports, administrator]).find((i) =>
+        isActiveUrl(path, i),
+    );
 }

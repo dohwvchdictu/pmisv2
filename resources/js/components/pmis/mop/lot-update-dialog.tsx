@@ -587,7 +587,7 @@ function PostTab({
                 ) : canForward ? (
                     <Button
                         onClick={onForward}
-                        className="bg-blue-600 text-white hover:bg-blue-700"
+                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                     >
                         <ArrowRight />
                         Forward to PMU

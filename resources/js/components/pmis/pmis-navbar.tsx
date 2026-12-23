@@ -51,7 +51,7 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
     return (
         <header
             id="app-topbar"
-            className="fixed inset-x-0 top-0 z-40 h-14 bg-emerald-700 text-white shadow-sm dark:bg-emerald-900"
+            className="fixed inset-x-0 top-0 z-40 h-14 bg-emerald-700 text-white shadow-sm"
         >
             <div className="flex h-full items-center gap-3 px-3 sm:px-4">
                 <button

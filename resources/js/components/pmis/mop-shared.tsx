@@ -835,7 +835,7 @@ export function ConfirmDialog({
                         className={cn(
                             'text-white',
                             ask.tone === 'blue'
-                                ? 'bg-blue-600 hover:bg-blue-700'
+                                ? 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700'
                                 : 'bg-primary hover:bg-primary/90',
                         )}
                     >

@@ -593,7 +593,7 @@ export function PmuEditDialog({
                                 {allComplete && anyNotForwarded && (
                                     <Button
                                         onClick={() => setForwarding(true)}
-                                        className="h-8 bg-teal-600 text-white hover:bg-teal-700"
+                                        className="h-8 bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-700"
                                     >
                                         <Send />
                                         Forward to Supply
@@ -1002,7 +1002,7 @@ function ForwardDialog({
                         <Button
                             onClick={submit}
                             disabled={form.processing}
-                            className="bg-teal-600 text-white hover:bg-teal-700"
+                            className="bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-700"
                         >
                             {form.processing && <Spinner />}
                             Confirm Forward
@@ -1016,7 +1016,7 @@ function ForwardDialog({
                         <Button
                             onClick={() => setReviewing(true)}
                             disabled={!form.data.actual_date_forwarded}
-                            className="bg-teal-600 text-white hover:bg-teal-700"
+                            className="bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-700"
                         >
                             Forward to Supply
                         </Button>

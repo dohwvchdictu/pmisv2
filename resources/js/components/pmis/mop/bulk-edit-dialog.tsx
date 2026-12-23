@@ -782,7 +782,7 @@ function PostList({
                                     <Button
                                         size="sm"
                                         onClick={() => onForward()}
-                                        className="bg-blue-600 text-white hover:bg-blue-700"
+                                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                                     >
                                         <Send />
                                         Forward to PMU
