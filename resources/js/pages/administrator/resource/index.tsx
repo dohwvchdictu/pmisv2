@@ -1,12 +1,10 @@
 import { useForm, usePage } from '@inertiajs/react';
 import {
-    CheckCircle2,
-    Columns3,
-    Eye,
-    Pencil,
-    Plus,
-    XCircle,
-} from 'lucide-react';
+    IconColumns3 as Columns3,
+    IconEye as Eye,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+} from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
@@ -168,6 +166,7 @@ export default function ResourceIndex({
                         return (
                             <StatusBadge
                                 tone="emerald"
+                                dot={false}
                                 className="min-w-7 justify-center tabular-nums"
                             >
                                 {Number(value ?? 0).toLocaleString()}
@@ -177,11 +176,9 @@ export default function ResourceIndex({
 
                     if (column.type === 'boolean') {
                         return value ? (
-                            <StatusBadge tone="emerald" icon={CheckCircle2}>
-                                Active
-                            </StatusBadge>
+                            <StatusBadge tone="emerald">Active</StatusBadge>
                         ) : (
-                            <StatusBadge icon={XCircle}>Inactive</StatusBadge>
+                            <StatusBadge>Inactive</StatusBadge>
                         );
                     }
 

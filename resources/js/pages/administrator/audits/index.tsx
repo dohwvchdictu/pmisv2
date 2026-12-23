@@ -1,18 +1,14 @@
 import { router, usePoll } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import type {} from '@tabler/icons-react';
 import {
-    ChevronDown,
-    Clock,
-    Columns3,
-    Eye,
-    FilterX,
-    Pencil,
-    PlusCircle,
-    RefreshCw,
-    RotateCw,
-    Trash2,
-    User,
-} from 'lucide-react';
+    IconChevronDown as ChevronDown,
+    IconClock as Clock,
+    IconColumns3 as Columns3,
+    IconEye as Eye,
+    IconFilterOff as FilterX,
+    IconRefresh as RefreshCw,
+    IconUser as User,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
@@ -90,12 +86,12 @@ const TABS: { key: TabKey; label: string }[] = [
     { key: 'deleted', label: 'Deleted' },
 ];
 
-/** v1's action badges: colour, icon and label per event. */
-const EVENTS: Record<string, { tone: StatusTone; icon: LucideIcon }> = {
-    created: { tone: 'emerald', icon: PlusCircle },
-    updated: { tone: 'amber', icon: Pencil },
-    deleted: { tone: 'red', icon: Trash2 },
-    restored: { tone: 'blue', icon: RotateCw },
+/** v1's action badges: colour per event. */
+const EVENTS: Record<string, StatusTone> = {
+    created: 'emerald',
+    updated: 'amber',
+    deleted: 'red',
+    restored: 'blue',
 };
 
 const COLUMNS_STORAGE_KEY = 'admin-columns:audits';
@@ -109,14 +105,8 @@ const OPTIONAL_COLUMNS = [
 ];
 
 function EventBadge({ event }: { event: string }) {
-    const style = EVENTS[event];
-
     return (
-        <StatusBadge
-            tone={style?.tone}
-            icon={style?.icon}
-            className="capitalize"
-        >
+        <StatusBadge tone={EVENTS[event]} className="capitalize">
             {event}
         </StatusBadge>
     );
@@ -324,7 +314,7 @@ export default function AuditsIndex({
             {/* v1 tabs with their counts */}
             <div
                 role="tablist"
-                className="flex flex-wrap gap-1 rounded-xl border bg-card p-1 shadow-sm"
+                className="flex flex-wrap gap-1 rounded-xl border bg-card p-1 shadow-xs"
             >
                 {TABS.map((t) => (
                     <button

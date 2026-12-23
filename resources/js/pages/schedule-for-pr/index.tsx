@@ -1,12 +1,10 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    CalendarPlus,
-    CheckCircle2,
-    ExternalLink,
-    MoreVertical,
-    Pencil,
-    XCircle,
-} from 'lucide-react';
+    IconCalendarPlus as CalendarPlus,
+    IconExternalLink as ExternalLink,
+    IconDotsVertical as MoreVertical,
+    IconPencil as Pencil,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -204,11 +202,9 @@ export default function ScheduleIndex({
             header: 'Framework',
             cell: ({ row }) =>
                 row.original.is_framework ? (
-                    <StatusBadge tone="emerald" icon={CheckCircle2}>
-                        Yes
-                    </StatusBadge>
+                    <StatusBadge tone="emerald">Yes</StatusBadge>
                 ) : (
-                    <StatusBadge icon={XCircle}>No</StatusBadge>
+                    <StatusBadge>No</StatusBadge>
                 ),
         },
         {

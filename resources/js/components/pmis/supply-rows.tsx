@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import type { ReactNode } from 'react';
 import { Pager, PrLink, usePager } from '@/components/pmis/pmu-rows';
 import { cn } from '@/lib/utils';
@@ -111,11 +112,8 @@ export function SupplyRowsTable({
                 <tbody className="divide-y divide-border bg-card">
                     {pager.shown.length === 0 ? (
                         <tr>
-                            <td
-                                colSpan={SUPPLY_COLUMNS.length}
-                                className="px-2.5 py-5 text-center text-sm text-muted-foreground"
-                            >
-                                No items found.
+                            <td colSpan={SUPPLY_COLUMNS.length} className="p-0">
+                                <EmptyState compact title="No items found." />
                             </td>
                         </tr>
                     ) : (

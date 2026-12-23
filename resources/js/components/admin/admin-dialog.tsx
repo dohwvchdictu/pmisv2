@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { IconCheck as Check } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {

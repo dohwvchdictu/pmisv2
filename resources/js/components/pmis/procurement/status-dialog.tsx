@@ -1,5 +1,11 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { useForm } from '@inertiajs/react';
-import { Check, ChevronLeft, ChevronRight, CircleCheck } from 'lucide-react';
+import {
+    IconCheck as Check,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconCircleCheck as CircleCheck,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import {
     Muted,
@@ -323,11 +329,11 @@ export function StatusDialog({
                                     <tbody className="divide-y divide-border">
                                         {procurement.items.length === 0 ? (
                                             <tr>
-                                                <td
-                                                    colSpan={7}
-                                                    className="px-2.5 py-4 text-center text-muted-foreground"
-                                                >
-                                                    No items found
+                                                <td colSpan={7} className="p-0">
+                                                    <EmptyState
+                                                        compact
+                                                        title="No items found"
+                                                    />
                                                 </td>
                                             </tr>
                                         ) : (

@@ -1,4 +1,3 @@
-import { CircleCheck, Clock, XCircle } from 'lucide-react';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { cn } from '@/lib/utils';
 
@@ -6,11 +5,7 @@ import { cn } from '@/lib/utils';
 export function RemarkBadge({ remark }: { remark: string }) {
     if (remark.includes('Ongoing')) {
         return (
-            <StatusBadge
-                tone="amber"
-                icon={Clock}
-                className="min-w-20 justify-center"
-            >
+            <StatusBadge tone="amber" className="min-w-20 justify-center">
                 {remark}
             </StatusBadge>
         );
@@ -18,11 +13,7 @@ export function RemarkBadge({ remark }: { remark: string }) {
 
     if (remark.includes('Awarded')) {
         return (
-            <StatusBadge
-                tone="emerald"
-                icon={CircleCheck}
-                className="min-w-20 justify-center"
-            >
+            <StatusBadge tone="emerald" className="min-w-20 justify-center">
                 {remark}
             </StatusBadge>
         );
@@ -30,11 +21,7 @@ export function RemarkBadge({ remark }: { remark: string }) {
 
     if (remark.includes('Cancelled')) {
         return (
-            <StatusBadge
-                tone="red"
-                icon={XCircle}
-                className="min-w-20 justify-center"
-            >
+            <StatusBadge tone="red" className="min-w-20 justify-center">
                 {remark}
             </StatusBadge>
         );

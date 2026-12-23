@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { FileSpreadsheet } from 'lucide-react';
+import { IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
 import { DataTable } from '@/components/data-table';
 import { useReportExport } from '@/components/pmis/export-progress-dialog';
 import type { FilterField, FilterOption } from '@/components/pmis/filter-panel';

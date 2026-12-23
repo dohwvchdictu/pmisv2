@@ -1,6 +1,13 @@
 import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
-import { Check, Layers, Lock, Pencil, Plus, Send } from 'lucide-react';
+import {
+    IconCheck as Check,
+    IconStack2 as Layers,
+    IconLock as Lock,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconSend as Send,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ConfirmAsk, Post, Supplier } from '@/components/pmis/mop-shared';
 import {
@@ -737,7 +744,7 @@ function PostList({
     const shown = found.slice((pageNo - 1) * perPage, pageNo * perPage);
 
     return (
-        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
             <div className="space-y-3 p-4">
                 <p className="text-sm text-muted-foreground">
                     {`${groups.length} PR${groups.length === 1 ? '' : 's'} available for post-procurement`}
@@ -773,7 +780,7 @@ function PostList({
                                     size="sm"
                                     onClick={() => onBulk()}
                                     disabled={busy}
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90"
+                                    variant="soft"
                                 >
                                     <Pencil />
                                     Edit
@@ -953,7 +960,7 @@ function BulkForm({
                 </div>
             ) : (
                 <>
-                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                         <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                             <label
                                 htmlFor="bulk-mode"

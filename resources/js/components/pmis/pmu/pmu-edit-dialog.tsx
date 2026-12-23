@@ -1,8 +1,13 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { useForm } from '@inertiajs/react';
-import { ClipboardCheck, PencilLine, Send } from 'lucide-react';
+import {
+    IconClipboardCheck as ClipboardCheck,
+    IconEdit as PencilLine,
+    IconSend as Send,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';
-import { EMPTY, TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
+import { TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
 import { LockNote } from '@/components/pmis/mop/round-form';
 import {
     ISSUANCE,
@@ -333,8 +338,11 @@ export function PmuEditDialog({
                                 <tbody>
                                     {pager.shown.length === 0 ? (
                                         <tr>
-                                            <td colSpan={19} className={EMPTY}>
-                                                No linked PRs or items found.
+                                            <td colSpan={19} className="p-0">
+                                                <EmptyState
+                                                    compact
+                                                    title="No linked PRs or items found."
+                                                />
                                             </td>
                                         </tr>
                                     ) : (
@@ -585,7 +593,8 @@ export function PmuEditDialog({
                                 </button>
                                 <Button
                                     onClick={openEdit}
-                                    className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+                                    variant="soft"
+                                    className="h-8"
                                 >
                                     <PencilLine />
                                     Edit

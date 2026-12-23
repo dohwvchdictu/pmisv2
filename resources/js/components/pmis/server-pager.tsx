@@ -1,4 +1,7 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+} from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 
 /** One page of a server-paginated list (PMU, Supply, reports). */

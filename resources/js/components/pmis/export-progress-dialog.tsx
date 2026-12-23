@@ -1,4 +1,7 @@
-import { AlertCircle, FileSpreadsheet } from 'lucide-react';
+import {
+    IconAlertCircle as AlertCircle,
+    IconFileSpreadsheet as FileSpreadsheet,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';

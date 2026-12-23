@@ -1,11 +1,12 @@
+import { StatusBadge } from '@/components/pmis/status-badge';
 import {
-    Check,
-    ChevronDown,
-    ChevronRight,
-    History,
-    Lock,
-    Pencil,
-} from 'lucide-react';
+    IconCheck as Check,
+    IconChevronDown as ChevronDown,
+    IconChevronRight as ChevronRight,
+    IconHistory as History,
+    IconLock as Lock,
+    IconPencil as Pencil,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ConfirmAsk, Field, Post } from '@/components/pmis/mop-shared';
 import {
@@ -615,7 +616,7 @@ export function EditTargets({
 
     if (single) {
         return (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-xs">
                 <span className="font-bold text-foreground tabular-nums">
                     {single.label}
                 </span>
@@ -641,7 +642,7 @@ export function EditTargets({
     }
 
     return (
-        <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-md">
+        <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
             <p className="mb-2 text-xs font-medium text-muted-foreground">
                 {summary}
             </p>
@@ -720,7 +721,7 @@ export function PostBulkDialog({
                         targets={shown}
                         summary={`Editing ${labels.length} ${noun}s`}
                     />
-                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                         <SectionTitle
                             title="Post-Procurement Data"
                             text="Award information and supplier details"
@@ -997,16 +998,16 @@ export function HistoryItem({
                             </span>
                         )}
                         {row.bidding_result && (
-                            <span
-                                className={cn(
-                                    'rounded-full px-2 py-0.5 text-xs font-semibold',
+                            <StatusBadge
+                                tone={
                                     row.bidding_result === 'SUCCESSFUL'
-                                        ? 'bg-emerald-100 text-emerald-700'
-                                        : 'bg-red-100 text-red-700',
-                                )}
+                                        ? 'emerald'
+                                        : 'red'
+                                }
+                                className="shrink-0"
                             >
                                 {row.bidding_result}
-                            </span>
+                            </StatusBadge>
                         )}
                     </button>
                     {canEdit && (

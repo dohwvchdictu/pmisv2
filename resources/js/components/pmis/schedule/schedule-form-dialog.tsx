@@ -1,14 +1,15 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { router, useForm } from '@inertiajs/react';
 import {
-    CalendarPlus,
-    Check,
-    ChevronLeft,
-    ChevronRight,
-    ListPlus,
-    Pencil,
-    Search,
-    X,
-} from 'lucide-react';
+    IconCalendarPlus as CalendarPlus,
+    IconCheck as Check,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconPlaylistAdd as ListPlus,
+    IconPencil as Pencil,
+    IconSearch as Search,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import {
@@ -603,13 +604,15 @@ function PickerDialog({
                                         </tr>
                                     ) : (picker?.rows.length ?? 0) === 0 ? (
                                         <tr>
-                                            <td
-                                                colSpan={4}
-                                                className="py-6 text-center text-muted-foreground"
-                                            >
-                                                {isLot
-                                                    ? 'No available procurements found.'
-                                                    : 'No available items found.'}
+                                            <td colSpan={4} className="p-0">
+                                                <EmptyState
+                                                    compact
+                                                    title={
+                                                        isLot
+                                                            ? 'No available procurements found.'
+                                                            : 'No available items found.'
+                                                    }
+                                                />
                                             </td>
                                         </tr>
                                     ) : (

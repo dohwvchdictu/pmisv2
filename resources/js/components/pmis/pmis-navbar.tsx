@@ -1,6 +1,13 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+    IconLogout as LogOut,
+    IconMenu2 as Menu,
+    IconDeviceDesktop as Monitor,
+    IconMoon as Moon,
+    IconSun as Sun,
+    IconUser as User,
+} from '@tabler/icons-react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { useState } from 'react';
 import {
     DropdownMenu,
@@ -14,8 +21,9 @@ import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
+import { edit } from '@/routes/profile';
 
-const THEMES: { value: Appearance; label: string; icon: LucideIcon }[] = [
+const THEMES: { value: Appearance; label: string; icon: TablerIcon }[] = [
     { value: 'light', label: 'Light theme', icon: Sun },
     { value: 'dark', label: 'Dark theme', icon: Moon },
     { value: 'system', label: 'Use system theme', icon: Monitor },
@@ -88,26 +96,21 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                         className="mx-1 h-7 w-px shrink-0 bg-white/50"
                     />
 
-                    <span className="hidden min-w-0 gap-0.5 lg:grid">
-                        <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">
-                            Department of Health
-                        </span>
-                        <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
-                            Western Visayas Center for Health Development
-                        </span>
-                        <span className="text-sm leading-4 font-bold tracking-tight">
+                    <span className="hidden min-w-0 lg:grid">
+                        <span className="text-sm leading-5 font-bold tracking-tight">
                             Procurement Monitoring Information System
                         </span>
+                        <span className="text-xs leading-4 text-white/85">
+                            Department of Health · Western Visayas Center for
+                            Health Development
+                        </span>
                     </span>
-                    <span className="grid gap-0.5 lg:hidden">
-                        <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">
-                            DOH
-                        </span>
-                        <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
-                            WVCHD
-                        </span>
-                        <span className="text-sm leading-4 font-bold tracking-tight">
+                    <span className="grid lg:hidden">
+                        <span className="text-sm leading-5 font-bold tracking-tight">
                             PMIS
+                        </span>
+                        <span className="text-xs leading-4 text-white/85">
+                            DOH WVCHD
                         </span>
                     </span>
                 </Link>
@@ -179,6 +182,12 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                                 ))}
                             </div>
                             <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild>
+                                <Link href={edit()}>
+                                    <User />
+                                    Profile
+                                </Link>
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                                 onSelect={() => router.post(logout())}
                             >

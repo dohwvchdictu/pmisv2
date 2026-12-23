@@ -1,4 +1,10 @@
-import { ExternalLink, FileText, Trash2, Undo2, Upload } from 'lucide-react';
+import {
+    IconExternalLink as ExternalLink,
+    IconFileText as FileText,
+    IconTrash as Trash2,
+    IconArrowBackUp as Undo2,
+    IconUpload as Upload,
+} from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import {
     FieldError,

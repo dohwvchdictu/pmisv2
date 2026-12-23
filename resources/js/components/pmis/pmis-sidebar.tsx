@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown } from 'lucide-react';
+import { IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -153,8 +153,8 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
         nested = false,
         inFlyout = false,
     ) => {
-        const Icon = item.icon;
         const active = isActiveUrl(path, item);
+        const Icon = active ? item.activeIcon : item.icon;
         const n = count(item.badge);
         const rail = collapsed && !nested && !inFlyout;
 
@@ -180,16 +180,15 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                             inFlyout && 'before:hidden',
                         )}
                     >
-                        <span className="relative">
-                            <Icon
-                                weight={active ? 'fill' : 'bold'}
-                                className={cn(
-                                    iconClass(active),
-                                    nested ? 'size-3.5' : 'size-4',
-                                )}
-                            />
-                            {rail && <RailBadge count={n} />}
-                        </span>
+                        {/* Links under a group are told apart by name alone. */}
+                        {!nested && (
+                            <span className="relative">
+                                <Icon
+                                    className={cn(iconClass(active), 'size-4')}
+                                />
+                                {rail && <RailBadge count={n} />}
+                            </span>
+                        )}
                         {!rail && (
                             <>
                                 <span className="truncate">{item.title}</span>
@@ -203,8 +202,8 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
     };
 
     const renderGroup = (g: NavGroup, nested = false) => {
-        const Icon = g.icon;
         const active = groupActive(g);
+        const Icon = active ? g.activeIcon : g.icon;
 
         if (collapsed && !nested) {
             return (
@@ -237,7 +236,6 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                             >
                                 <span className="relative">
                                     <Icon
-                                        weight="fill"
                                         className={cn(
                                             iconClass(active),
                                             'size-4',
@@ -302,7 +300,6 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     )}
                 >
                     <Icon
-                        weight="fill"
                         className={cn(
                             'size-4 shrink-0',
                             active

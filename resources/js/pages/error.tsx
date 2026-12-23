@@ -1,5 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Home } from 'lucide-react';
+import {
+    IconArrowLeft as ArrowLeft,
+    IconHome as Home,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import PmisLayout from '@/components/pmis/pmis-layout';
 import { Button } from '@/components/ui/button';

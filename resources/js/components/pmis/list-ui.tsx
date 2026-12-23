@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { IconX as X } from '@tabler/icons-react';
 
 /** Table tokens shared by the list pages (ddms: muted header, quiet rows). */
 export const THEAD = 'bg-muted/40';
@@ -7,7 +7,6 @@ export const TH =
 export const TD = 'px-2.5 py-2 text-sm';
 export const TROW =
     'border-b transition-colors last:border-0 hover:bg-muted/40';
-export const EMPTY = 'px-3 py-8 text-center text-sm text-muted-foreground';
 
 export type FilterChip = {
     key: string;

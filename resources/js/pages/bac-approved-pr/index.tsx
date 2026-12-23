@@ -1,5 +1,10 @@
 import { Head, router } from '@inertiajs/react';
-import { ExternalLink, MoreVertical, Pencil, Plus } from 'lucide-react';
+import {
+    IconExternalLink as ExternalLink,
+    IconDotsVertical as MoreVertical,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+} from '@tabler/icons-react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import type { ApprovedPrFormData } from '@/components/pmis/bac-approved-pr/approved-pr-dialog';

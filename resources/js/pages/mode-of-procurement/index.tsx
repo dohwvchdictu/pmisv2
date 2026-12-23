@@ -1,16 +1,15 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { Head, router } from '@inertiajs/react';
 import {
-    CheckCircle2,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    ClipboardCheck,
-    MoreVertical,
-    Pencil,
-    TriangleAlert,
-    X,
-    XCircle,
-} from 'lucide-react';
+    IconChevronDown as ChevronDown,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconClipboardCheck as ClipboardCheck,
+    IconDotsVertical as MoreVertical,
+    IconPencil as Pencil,
+    IconAlertTriangle as TriangleAlert,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -174,14 +173,7 @@ function Status({ value }: { value: string | null }) {
     }
     const ok = ['SUCCESSFUL', 'COMPLETED'].includes(value.toUpperCase());
 
-    return (
-        <StatusBadge
-            tone={ok ? 'emerald' : 'red'}
-            icon={ok ? CheckCircle2 : XCircle}
-        >
-            {value}
-        </StatusBadge>
-    );
+    return <StatusBadge tone={ok ? 'emerald' : 'red'}>{value}</StatusBadge>;
 }
 
 /** v1 ModeOfProcurementIndexPage. */
@@ -441,9 +433,7 @@ export default function ModeOfProcurementIndex({
             header: 'Early Procurement',
             cell: ({ row }) =>
                 row.original.early_procurement ? (
-                    <StatusBadge tone="emerald" icon={CheckCircle2}>
-                        Yes
-                    </StatusBadge>
+                    <StatusBadge tone="emerald">Yes</StatusBadge>
                 ) : (
                     <span className="pl-2.5 text-xs text-muted-foreground">
                         No
@@ -1107,11 +1097,11 @@ function ItemsPanel({
                         <tbody className="divide-y divide-border">
                             {shown.length === 0 ? (
                                 <tr>
-                                    <td
-                                        colSpan={6}
-                                        className="px-3 py-10 text-center text-muted-foreground"
-                                    >
-                                        No items found
+                                    <td colSpan={6} className="p-0">
+                                        <EmptyState
+                                            compact
+                                            title="No items found"
+                                        />
                                     </td>
                                 </tr>
                             ) : (

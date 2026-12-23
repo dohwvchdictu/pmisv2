@@ -1,4 +1,4 @@
-import { Columns3 } from 'lucide-react';
+import { IconColumns3 as Columns3 } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {

@@ -1,4 +1,4 @@
-import { CircleHelp } from 'lucide-react';
+import { IconHelpCircle as CircleHelp } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -491,7 +491,7 @@ export function TrendCard({
                                     }
 
                                     return (
-                                        <div className="grid min-w-32 gap-1 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-xl">
+                                        <div className="grid min-w-32 gap-1 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-md">
                                             <p className="font-medium">
                                                 {monthLabel(row.month, true)}
                                             </p>
