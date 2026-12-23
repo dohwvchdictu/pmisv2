@@ -172,9 +172,10 @@ kept for the policies.
       the full View page. The Create/Edit "Review before saving" is now shown
       in the form's place instead of a second dialog; fields, rules and
       messages are unchanged.
-    - **Remarks filter**: a PR matches if _any_ of its remark rows (current or
-      past) has that remark. The dropdown, however, lists only current
-      remarks. Kept.
+    - **Remarks filter (changed)**: a PR matches only on its current remark
+      (the lot's, or any item's for Per Item). v1 also matched past remarks,
+      so "Ongoing" listed PRs since awarded or cancelled. BAC Approved PR
+      still matches past remarks, as v1.
     - **"Last Updated"** is the latest of the PR, its stages, remarks and
       post-procurement rows, as in v1.
     - **Changes (UI)**: you can sort by PR Number, Date Receipt, ABC and Last

@@ -83,13 +83,24 @@ class ProcurementModelTest extends TestCase
         $converted = Procurement::factory()->perItem()->create();
         PrLotRemark::query()->create(['procID' => $converted->procID, 'remarks_id' => $pending->id, 'remark_history' => now()]);
 
+        // Past remarks don't count, per lot or per item.
+        $movedOn = Procurement::factory()->create();
+        PrLotRemark::query()->create(['procID' => $movedOn->procID, 'remarks_id' => $pending->id, 'remark_history' => now()->subDay()]);
+        PrLotRemark::query()->create(['procID' => $movedOn->procID, 'remarks_id' => $other->id, 'remark_history' => now()]);
+        $movedItem = PrItem::factory()->create();
+        PrItemRemark::query()->create(['procID' => $movedItem->procID, 'prItemID' => $movedItem->prItemID, 'remarks_id' => $pending->id, 'remark_history' => now()->subDay()]);
+        PrItemRemark::query()->create(['procID' => $movedItem->procID, 'prItemID' => $movedItem->prItemID, 'remarks_id' => $other->id, 'remark_history' => now()]);
+
         $matches = Procurement::query()->filterByRemark($pending->id)->pluck('procID')->all();
         sort($matches);
         $expected = [$lot->procID, $item->procID];
         sort($expected);
 
         $this->assertSame($expected, $matches);
-        $this->assertSame([], Procurement::query()->filterByRemark($other->id)->pluck('procID')->all());
+        $this->assertEqualsCanonicalizing(
+            [$movedOn->procID, $movedItem->procID],
+            Procurement::query()->filterByRemark($other->id)->pluck('procID')->all(),
+        );
     }
 
     public function test_procurement_uses_procid_as_its_key(): void

@@ -63,9 +63,12 @@ class ProcurementController extends Controller
 
         $perPage = DataTable::perPage($request, ProcurementIndexQuery::PER_PAGE_OPTIONS, ProcurementIndexQuery::DEFAULT_PER_PAGE);
 
+        // A remark filter also narrows the items shown under a Per Item PR.
+        $remark = ProcurementIndexQuery::filters($request)['remark'] ?? null;
+
         return Inertia::render('procurements/index', [
             // Lazy, so an "expanded" partial reload doesn't re-run the list query.
-            'procurements' => function () use ($request, $perPage): AnonymousResourceCollection {
+            'procurements' => function () use ($request, $perPage, $remark): AnonymousResourceCollection {
                 $page = ProcurementIndexQuery::make($request)
                     ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
                     ->withQueryString();
@@ -73,9 +76,9 @@ class ProcurementController extends Controller
                 $procurements = $page->items();
                 $bids = CurrentBids::for($procurements);
 
-                return JsonResource::collection($page->through(fn (Procurement $procurement): array => $this->row($procurement, $bids)));
+                return JsonResource::collection($page->through(fn (Procurement $procurement): array => $this->row($procurement, $bids, $remark)));
             },
-            'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
+            'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString(), $remark)),
             // The Update Status modal, open while the URL has ?status=procID.
             'status' => fn (): ?array => $this->statusDialog($request),
             // Bulk Update Status for the picked Per Lot PRs (?bulkStatus[]=procID).
@@ -334,9 +337,10 @@ class ProcurementController extends Controller
      * @param  Collection<string, BidSchedule>  $bids
      * @return array<string, mixed>
      */
-    private function row(Procurement $procurement, Collection $bids): array
+    private function row(Procurement $procurement, Collection $bids, ?string $remark): array
     {
         $perItem = $procurement->procurement_type === 'perItem';
+        $items = $perItem ? $this->itemsWithRemark($procurement, $remark) : collect();
         $lastUpdated = (string) $procurement->getAttribute('last_updated_at');
 
         return [
@@ -361,10 +365,10 @@ class ProcurementController extends Controller
             'last_updated' => $lastUpdated !== '' && $lastUpdated !== '1970-01-01 00:00:00'
                 ? Date::parse($lastUpdated)->format('M j, Y')
                 : null,
-            'items_count' => $perItem ? $procurement->pr_items->count() : 0,
+            'items_count' => $items->count(),
             // [{remark, count}] — remark is null for items without one.
             'remark_summary' => $perItem
-                ? $procurement->pr_items
+                ? $items
                     // ?? also covers a missing remark row (isset semantics on the whole chain).
                     ->countBy(fn (PrItem $item): string => $item->currentItemRemark?->remark->remarks ?? '')
                     ->map(fn (int $count, string $remark): array => [
@@ -376,11 +380,26 @@ class ProcurementController extends Controller
     }
 
     /**
+     * A Per Item PR's items, only those currently at the filtered remark when
+     * the list is filtered by one.
+     *
+     * @return Collection<int, PrItem>
+     */
+    private function itemsWithRemark(Procurement $procurement, ?string $remark): Collection
+    {
+        return $remark === null
+            ? $procurement->pr_items->toBase()
+            : $procurement->pr_items->toBase()
+                ->filter(fn (PrItem $item): bool => (string) $item->currentItemRemark?->remarks_id === $remark)
+                ->values();
+    }
+
+    /**
      * The items of one expanded Per Item PR (loaded on demand by the list).
      *
      * @return array{procID: string, items: list<array<string, mixed>>}
      */
-    private function expandedItems(string $procID): array
+    private function expandedItems(string $procID, ?string $remark): array
     {
         $procurement = $procID === ''
             ? null
@@ -392,7 +411,7 @@ class ProcurementController extends Controller
 
         $bids = CurrentBids::for([$procurement]);
 
-        $items = array_values($procurement->pr_items
+        $items = array_values($this->itemsWithRemark($procurement, $remark)
             ->map(fn (PrItem $item): array => [
                 'prItemID' => $item->prItemID,
                 'item_no' => $item->item_no,

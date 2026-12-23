@@ -459,7 +459,9 @@ class Procurement extends Model implements Auditable
     }
 
     /**
-     * Scope the lot-vs-item remark lookup by procurement_type.
+     * PRs whose current remark (the latest by remark_history) is the given
+     * one: the lot's for Per Lot, any item's for Per Item. v1 also matched
+     * past remarks.
      *
      * Converted PRs keep their pr_lot_remark rows as history, so matching on the
      * lot remark without checking the type would surface a Per Item PR under a
@@ -474,11 +476,26 @@ class Procurement extends Model implements Auditable
         return $query->where(function (Builder $q) use ($remarksId): void {
             $q->where(function (Builder $lot) use ($remarksId): void {
                 $lot->where('procurement_type', 'perLot')
-                    ->whereHas('currentLotRemark', fn (\Illuminate\Contracts\Database\Query\Builder $s) => $s->where('remarks_id', $remarksId));
+                    ->whereHas('currentLotRemark', fn (Builder $s) => self::latestRemarkIs($s, 'pr_lot_remark', 'procID', $remarksId));
             })->orWhere(function (Builder $item) use ($remarksId): void {
                 $item->where('procurement_type', 'perItem')
-                    ->whereHas('pr_items.currentItemRemark', fn (\Illuminate\Contracts\Database\Query\Builder $s) => $s->where('remarks_id', $remarksId));
+                    ->whereHas('pr_items.currentItemRemark', fn (Builder $s) => self::latestRemarkIs($s, 'pr_item_remark', 'prItemID', $remarksId));
             });
         });
+    }
+
+    /**
+     * whereHas() ignores the relation's ordering, so rule out rows that a
+     * newer one of the same owner replaced.
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    private static function latestRemarkIs(Builder $query, string $table, string $owner, int|string $remarksId): void
+    {
+        $query->where("{$table}.remarks_id", $remarksId)
+            ->whereNotExists(fn (\Illuminate\Database\Query\Builder $newer) => $newer
+                ->from("{$table} as newer")
+                ->whereColumn("newer.{$owner}", "{$table}.{$owner}")
+                ->whereColumn('newer.remark_history', '>', "{$table}.remark_history"));
     }
 }

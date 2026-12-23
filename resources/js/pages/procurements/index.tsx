@@ -249,6 +249,12 @@ export default function ProcurementsIndex({
     // Items fetched so far, by procID, so re-opening a row costs nothing.
     const [itemsCache, setItemsCache] = useState<Record<string, Item[]>>({});
 
+    // The items shown depend on the remark filter: start over when it changes.
+    useEffect(() => {
+        setExpanded(new Set());
+        setItemsCache({});
+    }, [table.filter.remark]);
+
     useEffect(() => {
         if (loadedItems) {
             setItemsCache((prev) => ({
