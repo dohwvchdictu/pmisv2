@@ -1,25 +1,27 @@
+import { StatusBadge } from '@/components/pmis/status-badge';
+import { EmptyState } from '@/components/pmis/empty-state';
 import { router } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import {
-    Building2,
-    Check,
-    CalendarClock,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    CircleCheck,
-    ClipboardList,
-    Clock,
-    ExternalLink,
-    FileText,
-    History,
-    MapPin,
-    PackageCheck,
-    Search,
-    Truck,
-    Wallet,
-    XCircle,
-} from 'lucide-react';
+    IconBuilding as Building2,
+    IconCheck as Check,
+    IconCalendarClock as CalendarClock,
+    IconChevronDown as ChevronDown,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconCircleCheck as CircleCheck,
+    IconClipboardList as ClipboardList,
+    IconClock as Clock,
+    IconExternalLink as ExternalLink,
+    IconFileText as FileText,
+    IconHistory as History,
+    IconMapPin as MapPin,
+    IconPackageExport as PackageCheck,
+    IconSearch as Search,
+    IconTruck as Truck,
+    IconWallet as Wallet,
+    IconCircleX as XCircle,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import SearchInput from '@/components/pmis/search-input';
@@ -462,7 +464,7 @@ function SectionTitle({
     icon: Icon,
     title,
 }: {
-    icon: LucideIcon;
+    icon: TablerIcon;
     title: string;
 }) {
     return (
@@ -498,10 +500,10 @@ function Field({
 const has = (value: unknown) =>
     value !== null && value !== undefined && value !== '' && value !== false;
 
-function EmptyState({ text }: { text: string }) {
+function EmptyCard({ text }: { text: string }) {
     return (
-        <Card className="py-8 text-center text-sm text-muted-foreground">
-            {text}
+        <Card className="py-0">
+            <EmptyState title={text} />
         </Card>
     );
 }
@@ -727,11 +729,11 @@ function DetailsTab({
                                     <tbody className="divide-y divide-border">
                                         {paged.shown.length === 0 ? (
                                             <tr>
-                                                <td
-                                                    colSpan={6}
-                                                    className="px-3 py-10 text-center text-muted-foreground"
-                                                >
-                                                    No items found
+                                                <td colSpan={6} className="p-0">
+                                                    <EmptyState
+                                                        compact
+                                                        title="No items found"
+                                                    />
                                                 </td>
                                             </tr>
                                         ) : (
@@ -1101,16 +1103,16 @@ function ModeHistoryItem({ row }: { row: ModeRow }) {
                         </span>
                     )}
                     {row.bidding_result && (
-                        <span
-                            className={cn(
-                                'rounded-full px-2 py-0.5 text-xs font-semibold',
+                        <StatusBadge
+                            tone={
                                 row.bidding_result === 'SUCCESSFUL'
-                                    ? 'bg-emerald-100 text-emerald-700'
-                                    : 'bg-red-100 text-red-700',
-                            )}
+                                    ? 'emerald'
+                                    : 'red'
+                            }
+                            className="shrink-0"
                         >
                             {row.bidding_result}
-                        </span>
+                        </StatusBadge>
                     )}
                 </button>
                 {open && expandable && (
@@ -1166,7 +1168,7 @@ function LotModes({ p }: { p: ViewData }) {
     const [current, ...older] = p.mop_lots;
 
     if (!current) {
-        return <EmptyState text="No mode of procurement data available" />;
+        return <EmptyCard text="No mode of procurement data available" />;
     }
 
     return (
@@ -1219,7 +1221,7 @@ function ItemModes({ p }: { p: ViewData }) {
     const paged = usePaged(list);
 
     if (groups.size === 0) {
-        return <EmptyState text="No mode of procurement data available" />;
+        return <EmptyCard text="No mode of procurement data available" />;
     }
 
     return (
@@ -1234,7 +1236,7 @@ function ItemModes({ p }: { p: ViewData }) {
                 />
             </Card>
             {paged.shown.length === 0 && (
-                <EmptyState text={`No items found matching "${search}"`} />
+                <EmptyCard text={`No items found matching "${search}"`} />
             )}
             {paged.shown.map((group) => {
                 const [current, ...older] = group;
@@ -1359,7 +1361,7 @@ function AwardFields({ award }: { award: Award }) {
 
 function LotAward({ p }: { p: ViewData }) {
     if (!p.post) {
-        return <EmptyState text="No post-procurement data available" />;
+        return <EmptyCard text="No post-procurement data available" />;
     }
 
     return (
@@ -1402,7 +1404,7 @@ function ItemAwards({ p }: { p: ViewData }) {
     const paged = usePaged(list);
 
     if (rows.length === 0) {
-        return <EmptyState text="No post-procurement data available" />;
+        return <EmptyCard text="No post-procurement data available" />;
     }
 
     return (
@@ -1417,7 +1419,7 @@ function ItemAwards({ p }: { p: ViewData }) {
                 />
             </Card>
             {paged.shown.length === 0 && (
-                <EmptyState text={`No items found matching "${search}"`} />
+                <EmptyCard text={`No items found matching "${search}"`} />
             )}
             {paged.shown.map((item) => {
                 const award = p.post_items[item.prItemID];
@@ -1516,7 +1518,7 @@ function PoDetails({ po }: { po: Po }) {
 
 function LotPmu({ p }: { p: ViewData }) {
     if (!p.post?.supplier_id) {
-        return <EmptyState text="No supplier information available" />;
+        return <EmptyCard text="No supplier information available" />;
     }
 
     return (
@@ -1559,7 +1561,7 @@ function ItemPmu({ p }: { p: ViewData }) {
     const paged = usePaged(list);
 
     if (withSupplier.length === 0) {
-        return <EmptyState text="No supplier information available" />;
+        return <EmptyCard text="No supplier information available" />;
     }
 
     return (
@@ -1575,7 +1577,7 @@ function ItemPmu({ p }: { p: ViewData }) {
                 />
             </Card>
             {paged.shown.length === 0 && (
-                <EmptyState text={`No items found matching "${search}"`} />
+                <EmptyCard text={`No items found matching "${search}"`} />
             )}
             {paged.shown.map((award) => {
                 const item = items.get(award.ref_id);

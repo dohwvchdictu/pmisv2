@@ -1,13 +1,13 @@
 import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import {
-    CheckCircle2,
-    ChevronDown,
-    ClipboardCheck,
-    Clock,
-    MoreVertical,
-    PencilLine,
-    X,
-} from 'lucide-react';
+    IconCircleCheck as CheckCircle2,
+    IconChevronDown as ChevronDown,
+    IconClipboardCheck as ClipboardCheck,
+    IconClock as Clock,
+    IconDotsVertical as MoreVertical,
+    IconEdit as PencilLine,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';

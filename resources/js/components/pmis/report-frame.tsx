@@ -1,4 +1,10 @@
-import { FileSpreadsheet, FileText, Filter, Search, X } from 'lucide-react';
+import {
+    IconFileSpreadsheet as FileSpreadsheet,
+    IconFileText as FileText,
+    IconFilter as Filter,
+    IconSearch as Search,
+    IconX as X,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
@@ -75,7 +81,7 @@ export function ReportFrame({
         filterPanel !== undefined && (showFilters || filtersActive);
 
     return (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <div className="flex items-center justify-between gap-2 border-b border-border px-6 py-3">
                 <div className="flex items-center gap-2">
                     <FileText className="size-6 text-emerald-600 dark:text-emerald-400" />
@@ -87,7 +93,7 @@ export function ReportFrame({
                     type="button"
                     onClick={onExport}
                     disabled={exporting}
-                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {exporting ? (
                         <Spinner className="size-4" />

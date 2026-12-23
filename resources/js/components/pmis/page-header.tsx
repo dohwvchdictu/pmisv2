@@ -1,4 +1,4 @@
-import type { Icon } from '@phosphor-icons/react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import {
     createContext,
     useContext,
@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 
 type HeaderState = {
     title?: string;
-    icon?: Icon;
+    icon?: TablerIcon;
     fullWidth?: boolean;
 };
 

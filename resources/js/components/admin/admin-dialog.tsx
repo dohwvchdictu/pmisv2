@@ -1,3 +1,4 @@
+import { IconCheck as Check } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,6 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 /**
@@ -89,6 +91,7 @@ export function AdminDialog({
                             form={formId}
                             disabled={processing}
                         >
+                            {processing ? <Spinner /> : <Check />}
                             {mode === 'create' ? 'Save' : 'Save changes'}
                         </Button>
                     )}

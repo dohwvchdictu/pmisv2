@@ -1,4 +1,8 @@
-import { ChevronDown, Filter, X } from 'lucide-react';
+import {
+    IconChevronDown as ChevronDown,
+    IconFilter as Filter,
+    IconX as X,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { DataTableApi } from '@/components/data-table';

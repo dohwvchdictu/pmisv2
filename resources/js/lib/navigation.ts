@@ -1,23 +1,40 @@
 import {
-    CalendarCheckIcon,
-    ChartBarIcon,
-    ClipboardTextIcon,
-    FileTextIcon,
-    HouseIcon,
-    ListChecksIcon,
-    PackageIcon,
-    ShieldCheckIcon,
-    StackIcon,
-    TableIcon,
+    IconCalendarEvent,
+    IconCalendarEventFilled,
+    IconChartDonut,
+    IconChartDonutFilled,
+    IconChartPie,
+    IconChartPieFilled,
+    IconCircleCheck,
+    IconCircleCheckFilled,
+    IconClipboardCheck,
+    IconClipboardCheckFilled,
+    IconClipboardList,
+    IconClipboardListFilled,
+    IconFileAnalytics,
+    IconFileAnalyticsFilled,
+    IconInbox,
+    IconInboxFilled,
+    IconLayoutDashboard,
+    IconLayoutDashboardFilled,
+    IconShieldCheck,
+    IconShieldCheckFilled,
+    IconStack2,
+    IconStack2Filled,
+    IconTable,
+    IconTableFilled,
+    IconTruck,
+    IconTruckFilled,
     type Icon,
-} from '@phosphor-icons/react';
-import { ClipboardCheckIcon } from '@/components/pmis/clipboard-check-icon';
+} from '@tabler/icons-react';
 
 /** One sidebar link. `href` keeps the PMIS v1 URL so bookmarks carry over. */
 export type NavLinkItem = {
     title: string;
     href: string;
     icon: Icon;
+    /** Solid version, shown while the entry is selected. */
+    activeIcon: Icon;
     /** Spatie permission v1 checks with @can; omitted = always shown. */
     permission?: string;
     /** Key of the optional shared `sidebarCounts` prop (red badge). */
@@ -30,7 +47,10 @@ export type NavLinkItem = {
 export type NavGroup = {
     title: string;
     icon: Icon;
-    items: NavLinkItem[];
+    /** Solid version, shown while the entry is selected. */
+    activeIcon: Icon;
+    /** Links, or sub-groups (the offices under Reports). */
+    items: (NavLinkItem | NavGroup)[];
     defaultOpen?: boolean;
     /** Group-level permission (e.g. v1's `view_reports`). */
     permission?: string;
@@ -39,41 +59,53 @@ export type NavGroup = {
 
 /** v1 sidebar order: plain links. */
 export const main: (NavLinkItem | NavGroup)[] = [
-    { title: 'Dashboard', href: '/dashboard', icon: HouseIcon, exact: true },
+    {
+        title: 'Dashboard',
+        href: '/dashboard',
+        icon: IconLayoutDashboard,
+        activeIcon: IconLayoutDashboardFilled,
+        exact: true,
+    },
     {
         title: 'Procurement',
         href: '/procurements',
-        icon: ClipboardTextIcon,
+        icon: IconClipboardList,
+        activeIcon: IconClipboardListFilled,
         permission: 'view_any_procurement',
     },
     {
         title: 'BAC Approved PR',
         href: '/bac-approved-pr',
-        icon: ClipboardCheckIcon,
+        icon: IconClipboardCheck,
+        activeIcon: IconClipboardCheckFilled,
         permission: 'view_any_b::a::c::approved::p::r',
     },
     {
         title: 'Schedule for PR',
         href: '/schedule-for-procurement',
-        icon: CalendarCheckIcon,
+        icon: IconCalendarEvent,
+        activeIcon: IconCalendarEventFilled,
         permission: 'view_any_schedule::for::procurement',
     },
     {
         title: 'Mode of PR',
         href: '/mode-of-procurement',
-        icon: StackIcon,
+        icon: IconStack2,
+        activeIcon: IconStack2Filled,
         permission: 'view_any_mode::of::procurement',
     },
     {
         title: 'PMU',
         href: '/pmu',
-        icon: ListChecksIcon,
+        icon: IconCircleCheck,
+        activeIcon: IconCircleCheckFilled,
         permission: 'view_any_pmu',
     },
     {
         title: 'Supply',
         href: '/supply',
-        icon: PackageIcon,
+        icon: IconTruck,
+        activeIcon: IconTruckFilled,
         permission: 'view_any_supply',
     },
 ];
@@ -81,41 +113,56 @@ export const main: (NavLinkItem | NavGroup)[] = [
 /** Below a divider. Labels are v1's. */
 export const reports: NavGroup = {
     title: 'Reports',
-    icon: ChartBarIcon,
+    icon: IconChartPie,
+    activeIcon: IconChartPieFilled,
     permission: 'view_reports',
+    // One sub-group per division; add Supply and Finance here later.
     items: [
         {
-            title: 'PMR (CAT A)',
-            href: '/reports/pmr-cat-a',
-            icon: TableIcon,
-            exact: true,
-        },
-        {
-            title: 'PMR (CAT B)',
-            href: '/reports/pmr-cat-b',
-            icon: TableIcon,
-            exact: true,
-        },
-        {
-            title: "PR's Received (A)",
-            href: '/reports/bac/prs-received',
-            icon: FileTextIcon,
-            permission: 'view_bac_reports',
-            exact: true,
-        },
-        {
-            title: "PR's Received (B)",
-            href: '/reports/bac/prs-received-b',
-            icon: FileTextIcon,
-            permission: 'view_bac_reports',
-            exact: true,
-        },
-        {
-            title: 'Procurement Status',
-            href: '/reports/bac/procurement-status',
-            icon: ChartBarIcon,
-            permission: 'view_bac_reports',
-            exact: true,
+            title: 'BAC/PMU',
+            icon: IconFileAnalytics,
+            activeIcon: IconFileAnalyticsFilled,
+            defaultOpen: true,
+            items: [
+                {
+                    title: 'PMR (CAT A)',
+                    href: '/reports/pmr-cat-a',
+                    icon: IconTable,
+                    activeIcon: IconTableFilled,
+                    exact: true,
+                },
+                {
+                    title: 'PMR (CAT B)',
+                    href: '/reports/pmr-cat-b',
+                    icon: IconTable,
+                    activeIcon: IconTableFilled,
+                    exact: true,
+                },
+                {
+                    title: "PR's Received (A)",
+                    href: '/reports/bac/prs-received',
+                    permission: 'view_bac_reports',
+                    icon: IconInbox,
+                    activeIcon: IconInboxFilled,
+                    exact: true,
+                },
+                {
+                    title: "PR's Received (B)",
+                    href: '/reports/bac/prs-received-b',
+                    permission: 'view_bac_reports',
+                    icon: IconInbox,
+                    activeIcon: IconInboxFilled,
+                    exact: true,
+                },
+                {
+                    title: 'Procurement Status',
+                    href: '/reports/bac/procurement-status',
+                    permission: 'view_bac_reports',
+                    icon: IconChartDonut,
+                    activeIcon: IconChartDonutFilled,
+                    exact: true,
+                },
+            ],
         },
     ],
 };
@@ -127,7 +174,8 @@ export const isGroup = (entry: NavLinkItem | NavGroup): entry is NavGroup =>
 export const administrator: NavLinkItem = {
     title: 'Administrator',
     href: '/administrator',
-    icon: ShieldCheckIcon,
+    icon: IconShieldCheck,
+    activeIcon: IconShieldCheckFilled,
     permission: 'view_any_administrator',
 };
 
@@ -140,12 +188,13 @@ export function isActiveUrl(
         : path === item.href || path.startsWith(`${item.href}/`);
 }
 
+/** Every link in the entries, including those inside groups. */
+export const links = (entries: (NavLinkItem | NavGroup)[]): NavLinkItem[] =>
+    entries.flatMap((e) => (isGroup(e) ? links(e.items) : [e]));
+
 /** Nav item for a URL (used for the page title's default icon). */
 export function findNavItem(path: string): NavLinkItem | undefined {
-    const flat = [
-        ...main.flatMap((e) => (isGroup(e) ? e.items : [e])),
-        ...reports.items,
-        administrator,
-    ];
-    return flat.find((i) => isActiveUrl(path, i));
+    return links([...main, reports, administrator]).find((i) =>
+        isActiveUrl(path, i),
+    );
 }

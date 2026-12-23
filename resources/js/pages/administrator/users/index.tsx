@@ -1,5 +1,9 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { Eye, Pencil, Plus } from 'lucide-react';
+import {
+    IconEye as Eye,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+} from '@tabler/icons-react';
 import { useEffect } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
@@ -99,7 +103,7 @@ export default function UsersIndex({
             cell: ({ row }) => (
                 <div className="flex flex-wrap gap-1">
                     {row.original.roles.map((role) => (
-                        <StatusBadge key={role} tone="emerald">
+                        <StatusBadge key={role} tone="emerald" dot={false}>
                             {headline(role)}
                         </StatusBadge>
                     ))}

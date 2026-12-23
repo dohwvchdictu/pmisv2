@@ -1,14 +1,14 @@
 import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import {
-    ChevronDown,
-    ChevronRight,
-    ClipboardCheck,
-    Eye,
-    Inbox,
-    MoreVertical,
-    PencilLine,
-    X,
-} from 'lucide-react';
+    IconChevronDown as ChevronDown,
+    IconChevronRight as ChevronRight,
+    IconClipboardCheck as ClipboardCheck,
+    IconEye as Eye,
+    IconInbox as Inbox,
+    IconDotsVertical as MoreVertical,
+    IconEdit as PencilLine,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';

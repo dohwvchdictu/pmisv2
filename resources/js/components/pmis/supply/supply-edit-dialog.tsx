@@ -1,5 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { ClipboardCheck, PencilLine } from 'lucide-react';
+import {
+    IconClipboardCheck as ClipboardCheck,
+    IconEdit as PencilLine,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pager, usePager } from '@/components/pmis/pmu-rows';
@@ -136,7 +139,7 @@ export function SupplyEditDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-                    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                         <div className="h-1.5 bg-emerald-600" />
                         <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-4">
                             <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-900/20">
@@ -186,7 +189,7 @@ export function SupplyEditDialog({
                         </div>
                     </div>
 
-                    <section className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+                    <section className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-xs">
                         <div>
                             <h3 className="font-semibold text-foreground">
                                 Linked PRs / Items{' '}

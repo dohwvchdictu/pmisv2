@@ -1,4 +1,8 @@
-import { Check, ClipboardCheck, Pencil } from 'lucide-react';
+import {
+    IconCheck as Check,
+    IconClipboardCheck as ClipboardCheck,
+    IconPencil as Pencil,
+} from '@tabler/icons-react';
 import { PmisTextarea } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';

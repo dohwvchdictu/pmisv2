@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Search } from 'lucide-react';
+import { IconSearch as Search } from '@tabler/icons-react';
 import { useState } from 'react';
 import { AdminIcon } from '@/components/admin/admin-icon';
 import { PageHeader } from '@/components/pmis/page-header';

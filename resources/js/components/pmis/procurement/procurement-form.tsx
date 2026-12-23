@@ -1,15 +1,15 @@
 import { useForm } from '@inertiajs/react';
 import {
-    ArrowLeft,
-    Check,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    ClipboardCheck,
-    Pencil,
-    Plus,
-    Trash2,
-} from 'lucide-react';
+    IconArrowLeft as ArrowLeft,
+    IconCheck as Check,
+    IconChevronDown as ChevronDown,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconClipboardCheck as ClipboardCheck,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconTrash as Trash2,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
@@ -134,10 +134,18 @@ const newItem = (): Item => ({
 const renumber = (items: Item[]) =>
     items.map((item, i) => ({ ...item, item_no: i + 1 }));
 
+const SectionTitle = ({ children }: { children: ReactNode }) => (
+    <h3 className="mb-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+        {children}
+    </h3>
+);
+
 const Box = ({
+    title,
     className,
     children,
 }: {
+    title: string;
     className?: string;
     children: ReactNode;
 }) => (
@@ -147,6 +155,7 @@ const Box = ({
             className,
         )}
     >
+        <SectionTitle>{title}</SectionTitle>
         {children}
     </div>
 );
@@ -334,7 +343,7 @@ export function ProcurementFormBody({
     const fields = (
         <div className="space-y-5">
             {/* Box 1: PR No. / Program / Type / Items */}
-            <Box>
+            <Box title="Purchase Request">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-10">
                     <PmisInput
                         id="pr_number"
@@ -411,11 +420,11 @@ export function ProcurementFormBody({
                     </div>
 
                     {isPerItem && showTable && (
-                        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-                                <h2 className="text-lg font-semibold text-foreground">
+                                <h4 className="text-sm font-semibold text-foreground">
                                     Item List
-                                </h2>
+                                </h4>
                                 <div className="flex flex-1 items-center justify-end gap-3">
                                     {isEdit && (
                                         <input
@@ -443,7 +452,7 @@ export function ProcurementFormBody({
                                             );
                                             setPage(1);
                                         }}
-                                        className="bg-primary text-primary-foreground hover:bg-primary/90"
+                                        variant="soft"
                                     >
                                         <Plus />
                                         Add Item
@@ -543,7 +552,7 @@ export function ProcurementFormBody({
             </Box>
 
             {/* Box 2: Receipt / Category / Codes / Division / Cluster */}
-            <Box>
+            <Box title="Classification and Office">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-8">
                     <PmisDate
                         id="date_receipt"
@@ -628,7 +637,7 @@ export function ProcurementFormBody({
             </Box>
 
             {/* Box 3: Venue / PPMP / APP */}
-            <Box className="p-6">
+            <Box title="Venue and Planning">
                 <div className="grid grid-cols-4 gap-3">
                     <PmisSelect
                         id="venue_specific_id"
@@ -680,7 +689,7 @@ export function ProcurementFormBody({
             </Box>
 
             {/* Box 4: Dates Needed / End-User / Early Procurement */}
-            <Box className="p-6">
+            <Box title="Schedule and End-User">
                 <div className="grid grid-cols-4 gap-3">
                     <div className="col-span-4 flex flex-col gap-4 sm:flex-row md:col-span-3">
                         <PmisTextarea
@@ -744,7 +753,7 @@ export function ProcurementFormBody({
             </Box>
 
             {/* Box 5: Source of Funds / Expense Class / ABC / 50k / Approved PR Document, one row */}
-            <Box>
+            <Box title="Funding and Document">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-25">
                     {/* Wider: fund source names are long. */}
                     <PmisSelect
@@ -1247,7 +1256,7 @@ function ReviewPanel({
                 </div>
             )}
 
-            <ReviewBox className="md:grid-cols-10">
+            <ReviewBox title="Purchase Request" className="md:grid-cols-10">
                 <Cell label="PR No." value={text(data.pr_number)} />
                 <Cell
                     label="Procurement Program / Project"
@@ -1307,7 +1316,10 @@ function ReviewPanel({
                     )}
             </ReviewBox>
 
-            <ReviewBox className="md:grid-cols-8">
+            <ReviewBox
+                title="Classification and Office"
+                className="md:grid-cols-8"
+            >
                 <Cell label="Date Receipt" value={date} />
                 <Cell
                     label="Category"
@@ -1337,7 +1349,7 @@ function ReviewPanel({
                 />
             </ReviewBox>
 
-            <ReviewBox className="md:grid-cols-4">
+            <ReviewBox title="Venue and Planning" className="md:grid-cols-4">
                 <Cell
                     label="Venue (Specific)"
                     value={label(
@@ -1371,7 +1383,7 @@ function ReviewPanel({
                 />
             </ReviewBox>
 
-            <ReviewBox className="md:grid-cols-4">
+            <ReviewBox title="Schedule and End-User" className="md:grid-cols-4">
                 <Cell
                     label="Immediate Date Needed"
                     value={text(data.immediate_date_needed)}
@@ -1394,7 +1406,7 @@ function ReviewPanel({
                 </div>
             </ReviewBox>
 
-            <ReviewBox className="md:grid-cols-4">
+            <ReviewBox title="Funding and Document" className="md:grid-cols-4">
                 <Cell
                     label="Source of Funds"
                     value={label(options.fund_sources, data.fund_source_id)}
@@ -1408,21 +1420,21 @@ function ReviewPanel({
 }
 
 function ReviewBox({
+    title,
     className,
     children,
 }: {
+    title: string;
     className?: string;
     children: ReactNode;
 }) {
     return (
-        <dl
-            className={cn(
-                'grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4',
-                className,
-            )}
-        >
-            {children}
-        </dl>
+        <div className="rounded-xl border border-border bg-card p-4">
+            <SectionTitle>{title}</SectionTitle>
+            <dl className={cn('grid grid-cols-2 gap-3', className)}>
+                {children}
+            </dl>
+        </div>
     );
 }
 

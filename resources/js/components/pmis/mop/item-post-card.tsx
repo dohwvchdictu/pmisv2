@@ -1,10 +1,10 @@
 import {
-    ArrowRight,
-    ChevronDown,
-    ChevronRight,
-    ExternalLink,
-    Pencil,
-} from 'lucide-react';
+    IconArrowRight as ArrowRight,
+    IconChevronDown as ChevronDown,
+    IconChevronRight as ChevronRight,
+    IconExternalLink as ExternalLink,
+    IconPencil as Pencil,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { Post } from '@/components/pmis/mop-shared';
 import type { CardItem } from '@/components/pmis/mop/item-card';
@@ -86,7 +86,7 @@ export function ItemPostCard({
     return (
         <li
             className={cn(
-                'overflow-hidden rounded-xl border bg-card shadow-md',
+                'overflow-hidden rounded-xl border bg-card shadow-xs',
                 sent && 'bg-blue-50/60 dark:bg-blue-900/10',
                 selected
                     ? 'border-emerald-400 ring-2 ring-emerald-200 dark:ring-emerald-900/40'

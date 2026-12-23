@@ -1,15 +1,15 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { Head, Link, router } from '@inertiajs/react';
 import {
-    CheckCircle2,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    CircleCheck,
-    Eye,
-    MoreVertical,
-    Pencil,
-    Plus,
-} from 'lucide-react';
+    IconChevronDown as ChevronDown,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconCircleCheck as CircleCheck,
+    IconEye as Eye,
+    IconDotsVertical as MoreVertical,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+} from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -514,9 +514,7 @@ export default function ProcurementsIndex({
                                 </span>
                             )}
                             {p.early_procurement && (
-                                <StatusBadge tone="emerald" icon={CheckCircle2}>
-                                    Early
-                                </StatusBadge>
+                                <StatusBadge tone="emerald">Early</StatusBadge>
                             )}
                         </div>
                         {(bac || p.category) && (
@@ -859,11 +857,11 @@ function ItemsPanel({ items }: { items: Item[] }) {
                         <tbody className="divide-y divide-border">
                             {shown.length === 0 ? (
                                 <tr>
-                                    <td
-                                        colSpan={6}
-                                        className="px-3 py-10 text-center text-muted-foreground"
-                                    >
-                                        No items found
+                                    <td colSpan={6} className="p-0">
+                                        <EmptyState
+                                            compact
+                                            title="No items found"
+                                        />
                                     </td>
                                 </tr>
                             ) : (

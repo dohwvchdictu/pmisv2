@@ -1,11 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import {
-    ArrowRight,
-    Banknote,
-    Check,
-    CircleHelp,
-    FileText,
-} from 'lucide-react';
+    IconArrowRight as ArrowRight,
+    IconCash as Banknote,
+    IconCheck as Check,
+    IconHelpCircle as CircleHelp,
+    IconFileText as FileText,
+} from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -692,7 +692,7 @@ export function SelectionBar({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm dark:border-emerald-600 dark:bg-emerald-900/20">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-4 shadow-xs dark:border-emerald-600 dark:bg-emerald-900/20">
             <div>
                 <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                     {count} {noun}(s) selected for bulk edit
@@ -835,7 +835,7 @@ export function ConfirmDialog({
                         className={cn(
                             'text-white',
                             ask.tone === 'blue'
-                                ? 'bg-blue-600 hover:bg-blue-700'
+                                ? 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700'
                                 : 'bg-primary hover:bg-primary/90',
                         )}
                     >

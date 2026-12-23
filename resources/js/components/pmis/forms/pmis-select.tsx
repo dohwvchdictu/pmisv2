@@ -302,7 +302,7 @@ export function PmisSelect({
                     {open && (
                         <div
                             className={cn(
-                                'absolute z-10 max-h-60 w-full overflow-auto rounded-md bg-card py-1 text-sm shadow-lg ring-1 ring-black/5 focus:outline-none',
+                                'absolute z-10 max-h-60 w-full overflow-auto rounded-md bg-card py-1 text-sm shadow-md ring-1 ring-black/5 focus:outline-none',
                                 opensUp ? 'bottom-full mb-1' : 'mt-1',
                             )}
                         >
@@ -579,7 +579,7 @@ export function PmisSearchableSelect({
             {open && (
                 <div
                     className={cn(
-                        'absolute z-50 flex max-h-60 w-full animate-in flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg duration-100 zoom-in-95 fade-in',
+                        'absolute z-50 flex max-h-60 w-full animate-in flex-col overflow-hidden rounded-lg border border-border bg-card shadow-md duration-100 zoom-in-95 fade-in',
                         opensUp ? 'bottom-full mb-1' : 'mt-1',
                     )}
                 >

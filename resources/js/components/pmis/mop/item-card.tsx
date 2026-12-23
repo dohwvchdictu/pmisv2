@@ -1,11 +1,12 @@
+import { StatusBadge } from '@/components/pmis/status-badge';
 import {
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    ExternalLink,
-    Pencil,
-    Plus,
-} from 'lucide-react';
+    IconChevronDown as ChevronDown,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconExternalLink as ExternalLink,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ModeOption } from '@/components/pmis/mop/round-form';
 import { HistoryButton, RoundSummary } from '@/components/pmis/mop/round-form';
@@ -39,8 +40,8 @@ export const STATUS_LABELS: Record<ItemStatus, string> = {
 export const STATUS_CHIP: Record<ItemStatus, string> = {
     noMode: 'bg-muted text-muted-foreground',
     inProgress:
-        'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-    ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+        'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+    ready: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
 };
 
 /**
@@ -90,7 +91,7 @@ export function StatusChip({
     return (
         <span
             className={cn(
-                'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
+                'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
                 STATUS_CHIP[status],
             )}
             title={
@@ -99,6 +100,10 @@ export function StatusChip({
                     : undefined
             }
         >
+            <span
+                className="size-1.5 shrink-0 rounded-full bg-current"
+                aria-hidden="true"
+            />
             {progress && progress.total > 0
                 ? `${progress.done}/${progress.total} required`
                 : STATUS_LABELS[status]}
@@ -297,7 +302,7 @@ export function ItemCard({
     return (
         <li
             className={cn(
-                'overflow-hidden rounded-xl border bg-card shadow-md transition-opacity',
+                'overflow-hidden rounded-xl border bg-card shadow-xs transition-opacity',
                 selected
                     ? 'border-emerald-400 ring-2 ring-emerald-200 dark:ring-emerald-900/40'
                     : 'border-border',
@@ -351,16 +356,16 @@ export function ItemCard({
                         abc={abc}
                     />
                     {row.bidding_result && (
-                        <span
-                            className={cn(
-                                'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold',
+                        <StatusBadge
+                            tone={
                                 row.bidding_result === 'SUCCESSFUL'
-                                    ? 'bg-emerald-100 text-emerald-700'
-                                    : 'bg-red-100 text-red-700',
-                            )}
+                                    ? 'emerald'
+                                    : 'red'
+                            }
+                            className="shrink-0"
                         >
                             {row.bidding_result}
-                        </span>
+                        </StatusBadge>
                     )}
                 </button>
                 {link && (

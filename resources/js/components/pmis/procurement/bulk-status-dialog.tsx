@@ -1,5 +1,10 @@
 import { useForm } from '@inertiajs/react';
-import { Check, ChevronLeft, ChevronRight, CircleCheck } from 'lucide-react';
+import {
+    IconCheck as Check,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconCircleCheck as CircleCheck,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import { PmisTextarea } from '@/components/pmis/forms/pmis-fields';

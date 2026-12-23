@@ -1,6 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+    IconLogout as LogOut,
+    IconMenu2 as Menu,
+    IconDeviceDesktop as Monitor,
+    IconMoon as Moon,
+    IconSun as Sun,
+} from '@tabler/icons-react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { useState } from 'react';
 import {
     DropdownMenu,
@@ -15,7 +21,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
 
-const THEMES: { value: Appearance; label: string; icon: LucideIcon }[] = [
+const THEMES: { value: Appearance; label: string; icon: TablerIcon }[] = [
     { value: 'light', label: 'Light theme', icon: Sun },
     { value: 'dark', label: 'Dark theme', icon: Moon },
     { value: 'system', label: 'Use system theme', icon: Monitor },
@@ -51,7 +57,7 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
     return (
         <header
             id="app-topbar"
-            className="fixed inset-x-0 top-0 z-40 h-14 bg-emerald-700 text-white shadow-sm dark:bg-emerald-900"
+            className="fixed inset-x-0 top-0 z-40 h-14 bg-emerald-700 text-white shadow-sm"
         >
             <div className="flex h-full items-center gap-3 px-3 sm:px-4">
                 <button
@@ -88,25 +94,20 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                         className="mx-1 h-7 w-px shrink-0 bg-white/50"
                     />
 
-                    <span className="hidden min-w-0 gap-0.5 lg:grid">
-                        <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">
-                            Department of Health
+                    <span className="hidden min-w-0 lg:grid">
+                        <span className="text-xs leading-4 text-white/85">
+                            Department of Health · Western Visayas Center for
+                            Health Development
                         </span>
-                        <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
-                            Western Visayas Center for Health Development
-                        </span>
-                        <span className="text-sm leading-4 font-bold tracking-tight">
+                        <span className="text-sm leading-5 font-bold tracking-tight">
                             Procurement Monitoring Information System
                         </span>
                     </span>
-                    <span className="grid gap-0.5 lg:hidden">
-                        <span className="text-[0.7rem] leading-3 font-semibold tracking-wide uppercase">
-                            DOH
+                    <span className="grid lg:hidden">
+                        <span className="text-xs leading-4 text-white/85">
+                            DOH WVCHD
                         </span>
-                        <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
-                            WVCHD
-                        </span>
-                        <span className="text-sm leading-4 font-bold tracking-tight">
+                        <span className="text-sm leading-5 font-bold tracking-tight">
                             PMIS
                         </span>
                     </span>

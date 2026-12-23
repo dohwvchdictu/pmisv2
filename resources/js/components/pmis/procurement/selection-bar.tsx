@@ -1,4 +1,7 @@
-import { CircleCheck, ClipboardCheck } from 'lucide-react';
+import {
+    IconCircleCheck as CircleCheck,
+    IconClipboardCheck as ClipboardCheck,
+} from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 
 /**

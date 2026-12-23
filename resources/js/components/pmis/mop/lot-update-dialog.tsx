@@ -1,13 +1,13 @@
 import { router, useForm } from '@inertiajs/react';
 import {
-    ArrowRight,
-    Check,
-    CircleCheck,
-    Lock,
-    Pencil,
-    Plus,
-    X,
-} from 'lucide-react';
+    IconArrowRight as ArrowRight,
+    IconCheck as Check,
+    IconCircleCheck as CircleCheck,
+    IconLock as Lock,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import type { MopProcurement, Post } from '@/components/pmis/mop-shared';
 import {
@@ -248,7 +248,7 @@ export function LotUpdateDialog({
                     {tab === 1 ? (
                         <div className="space-y-3">
                             {!current && (
-                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-md">
+                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-xs">
                                     No items available
                                 </p>
                             )}
@@ -262,7 +262,7 @@ export function LotUpdateDialog({
                             )}
 
                             {current && !isInitial && (
-                                <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                                <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                                     <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                         <div className="mb-1 flex items-center justify-between gap-4">
                                             <label
@@ -552,7 +552,7 @@ function PostTab({
     const { data, setData } = form;
 
     return (
-        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
             <SectionTitle
                 title="Post-Procurement Data"
                 text="Award information and supplier details"
@@ -587,7 +587,7 @@ function PostTab({
                 ) : canForward ? (
                     <Button
                         onClick={onForward}
-                        className="bg-blue-600 text-white hover:bg-blue-700"
+                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                     >
                         <ArrowRight />
                         Forward to PMU

@@ -1,14 +1,14 @@
 import type { Page as InertiaPage } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import {
-    ArrowRight,
-    Check,
-    CircleCheck,
-    Lock,
-    Pencil,
-    Plus,
-    X,
-} from 'lucide-react';
+    IconArrowRight as ArrowRight,
+    IconCheck as Check,
+    IconCircleCheck as CircleCheck,
+    IconLock as Lock,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import type { Post } from '@/components/pmis/mop-shared';
@@ -271,7 +271,7 @@ export function SingleItemUpdateDialog({
                     className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4"
                 >
                     {item && (
-                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-xs">
                             <span className="font-bold text-foreground tabular-nums">
                                 #{item.item_no}
                             </span>
@@ -294,7 +294,7 @@ export function SingleItemUpdateDialog({
                     {tab === 1 ? (
                         <>
                             {!current && (
-                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-md">
+                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-xs">
                                     This procurement request has no items to
                                     display.
                                 </p>
@@ -309,7 +309,7 @@ export function SingleItemUpdateDialog({
                             )}
 
                             {current && !isInitial && (
-                                <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                                <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                                     <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                         <div className="mb-1 flex items-center justify-between gap-4">
                                             <label
@@ -448,7 +448,7 @@ export function SingleItemUpdateDialog({
                                 )}
                         </>
                     ) : eligible && post ? (
-                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                             <SectionTitle
                                 title="Post-Procurement Data"
                                 text="Award information and supplier details"
@@ -483,7 +483,7 @@ export function SingleItemUpdateDialog({
                                 ) : canForward ? (
                                     <Button
                                         onClick={() => setForwarding(true)}
-                                        className="bg-blue-600 text-white hover:bg-blue-700"
+                                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                                     >
                                         <ArrowRight />
                                         Forward to PMU
@@ -541,7 +541,7 @@ export function SingleItemUpdateDialog({
                             </div>
                         </section>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-md">
+                        <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-xs">
                             This item is not ready for post-procurement: a
                             SUCCESSFUL bidding result or complete SVP data is
                             required.

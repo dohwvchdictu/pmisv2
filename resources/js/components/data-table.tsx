@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { router } from '@inertiajs/react';
 import type {
     ColumnDef,
@@ -11,15 +12,15 @@ import {
     useTable,
 } from '@tanstack/react-table';
 import {
-    ArrowDown,
-    ArrowUp,
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
-    ChevronsUpDown,
-    SearchX,
-} from 'lucide-react';
+    IconArrowDown as ArrowDown,
+    IconArrowUp as ArrowUp,
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+    IconChevronsLeft as ChevronsLeft,
+    IconChevronsRight as ChevronsRight,
+    IconSelector as ChevronsUpDown,
+    IconSearchOff as SearchX,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import {
     Fragment,
@@ -555,20 +556,20 @@ export function DataTable<T extends RowData>({
                                     className="p-0"
                                 >
                                     {/* Centred in the visible width, not the full scrolling width. */}
-                                    <div className="sticky left-0 flex w-[100cqw] flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
-                                        <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-muted">
-                                            <SearchX className="size-5" />
-                                        </span>
-                                        <p className="text-sm font-semibold text-foreground">
-                                            {hasFilters
+                                    <EmptyState
+                                        className="sticky left-0 w-[100cqw]"
+                                        icon={SearchX}
+                                        title={
+                                            hasFilters
                                                 ? 'No matching records'
-                                                : 'No records yet'}
-                                        </p>
-                                        <p className="max-w-sm text-sm">
-                                            {hasFilters
+                                                : 'No records yet'
+                                        }
+                                        message={
+                                            hasFilters
                                                 ? 'Nothing fits the current search and filters. Try removing one, or clear them all.'
-                                                : 'Records will show up here once they are added.'}
-                                        </p>
+                                                : 'Records will show up here once they are added.'
+                                        }
+                                    >
                                         {!hasFilters && emptyAction}
                                         {hasFilters && (
                                             <Button
@@ -592,7 +593,7 @@ export function DataTable<T extends RowData>({
                                                 Clear filters
                                             </Button>
                                         )}
-                                    </div>
+                                    </EmptyState>
                                 </TableCell>
                             </TableRow>
                         )}

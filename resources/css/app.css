@@ -125,7 +125,7 @@
     --card-foreground: var(--color-neutral-100);
     --popover: oklch(0.305 0 0);
     --popover-foreground: var(--color-neutral-100);
-    --primary: var(--color-emerald-600);
+    --primary: var(--color-emerald-700);
     --primary-foreground: var(--color-white);
     --secondary: var(--color-neutral-700);
     --secondary-foreground: var(--color-neutral-100);

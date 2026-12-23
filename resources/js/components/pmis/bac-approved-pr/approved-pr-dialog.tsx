@@ -1,5 +1,10 @@
 import { useForm } from '@inertiajs/react';
-import { Check, Eye, Pencil, Plus } from 'lucide-react';
+import {
+    IconCheck as Check,
+    IconEye as Eye,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+} from '@tabler/icons-react';
 import { useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';

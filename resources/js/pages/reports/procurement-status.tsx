@@ -1,5 +1,8 @@
 import { Head, router } from '@inertiajs/react';
-import { BarChart3, FileSpreadsheet } from 'lucide-react';
+import {
+    IconChartBar as BarChart3,
+    IconFileSpreadsheet as FileSpreadsheet,
+} from '@tabler/icons-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DataTableApi } from '@/components/data-table';
 import { useReportExport } from '@/components/pmis/export-progress-dialog';
@@ -308,7 +311,7 @@ export default function ProcurementStatus({
                     />
                 </div>
 
-                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-sm dark:border-emerald-800">
+                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-xs dark:border-emerald-800">
                     <StatusTable
                         rows={completed.data}
                         title="COMPLETED PROCUREMENT ACTIVITIES"
@@ -351,7 +354,7 @@ export default function ProcurementStatus({
                     </TotalsStrip>
                 </section>
 
-                <section className="overflow-hidden rounded-xl border border-amber-200 bg-card shadow-sm dark:border-amber-700">
+                <section className="overflow-hidden rounded-xl border border-amber-200 bg-card shadow-xs dark:border-amber-700">
                     <StatusTable
                         rows={ongoing.data}
                         title="ON-GOING PROCUREMENT ACTIVITIES"
@@ -694,7 +697,7 @@ function Summary({ totals }: { totals?: Totals }) {
     const pct = (n: number | undefined) => `${money.format(n ?? 0)}%`;
 
     return (
-        <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <div className="flex items-center gap-2 border-b border-border px-5 py-3">
                 <BarChart3 className="size-5 text-emerald-600 dark:text-emerald-400" />
                 <h3 className="text-sm font-bold text-foreground">

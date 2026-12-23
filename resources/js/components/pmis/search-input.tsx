@@ -1,4 +1,8 @@
-import { Loader2, Search, X } from 'lucide-react';
+import {
+    IconLoader2 as Loader2,
+    IconSearch as Search,
+    IconX as X,
+} from '@tabler/icons-react';
 import { useRef, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 

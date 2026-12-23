@@ -1,15 +1,15 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import {
-    ArrowRight,
-    CircleAlert,
-    Eye,
-    EyeOff,
-    Info,
-    Loader2,
-    LockKeyhole,
-    Mail,
-    ShieldCheck,
-} from 'lucide-react';
+    IconArrowRight as ArrowRight,
+    IconAlertCircle as CircleAlert,
+    IconEye as Eye,
+    IconEyeOff as EyeOff,
+    IconInfoCircle as Info,
+    IconLoader2 as Loader2,
+    IconLock as LockKeyhole,
+    IconMail as Mail,
+    IconShieldCheck as ShieldCheck,
+} from '@tabler/icons-react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';

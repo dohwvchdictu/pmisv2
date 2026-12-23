@@ -1,42 +1,42 @@
-import type { LucideIcon, LucideProps } from 'lucide-react';
+import type { Icon as TablerIcon, IconProps } from '@tabler/icons-react';
 import {
-    Archive,
-    ArrowDownToLine,
-    BadgeCheck,
-    Building2,
-    Clipboard,
-    ClipboardList,
-    Coins,
-    FileClock,
-    FolderOpen,
-    FolderTree,
-    Inbox,
-    KeyRound,
-    Landmark,
-    Layers,
-    Lock,
-    Layers3,
-    Map as MapIcon,
-    ListChecks,
-    MapPin,
-    MessageSquareText,
-    Network,
-    Package,
-    ShieldCheck,
-    Square,
-    Store,
-    Tags,
-    Truck,
-    UserRound,
-    Users,
-    Wallet,
-} from 'lucide-react';
+    IconArchive as Archive,
+    IconArrowBarToDown as ArrowDownToLine,
+    IconRosetteDiscountCheck as BadgeCheck,
+    IconBuilding as Building2,
+    IconClipboard as Clipboard,
+    IconClipboardList as ClipboardList,
+    IconCoins as Coins,
+    IconFileTime as FileClock,
+    IconFolderOpen as FolderOpen,
+    IconFolders as FolderTree,
+    IconInbox as Inbox,
+    IconKey as KeyRound,
+    IconBuildingBank as Landmark,
+    IconStack2 as Layers,
+    IconLock as Lock,
+    IconStack2 as Layers3,
+    IconMap as MapIcon,
+    IconListCheck as ListChecks,
+    IconMapPin as MapPin,
+    IconMessageDots as MessageSquareText,
+    IconNetwork as Network,
+    IconPackage as Package,
+    IconShieldCheck as ShieldCheck,
+    IconSquare as Square,
+    IconBuildingStore as Store,
+    IconTags as Tags,
+    IconTruck as Truck,
+    IconUser as UserRound,
+    IconUsers as Users,
+    IconWallet as Wallet,
+} from '@tabler/icons-react';
 
 /**
  * Filament heroicon names used by PMIS v1's admin resources, mapped to the
- * closest Lucide icon. Unknown names fall back to a neutral square.
+ * closest Tabler icon. Unknown names fall back to a neutral square.
  */
-const ICONS: Record<string, LucideIcon> = {
+const ICONS: Record<string, TablerIcon> = {
     'heroicon-o-building-office': Building2,
     'heroicon-o-building-office-2': Building2,
     'heroicon-o-building-library': Landmark,
@@ -75,7 +75,7 @@ const ICONS: Record<string, LucideIcon> = {
     'heroicon-o-share': Network,
 };
 
-export function AdminIcon({ name, ...props }: { name: string } & LucideProps) {
+export function AdminIcon({ name, ...props }: { name: string } & IconProps) {
     const Icon = ICONS[name] ?? Square;
 
     return <Icon aria-hidden="true" {...props} />;

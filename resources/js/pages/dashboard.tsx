@@ -1,11 +1,11 @@
 import { Deferred, Head, router } from '@inertiajs/react';
 import {
-    BuildingsIcon,
-    CalendarBlankIcon,
-    ClockIcon,
-    ArrowCounterClockwiseIcon,
-    FunnelIcon,
-} from '@phosphor-icons/react';
+    IconBuilding as Building2,
+    IconCalendar as Calendar,
+    IconClock as Clock,
+    IconFilter as Funnel,
+    IconRotate as RotateCcw,
+} from '@tabler/icons-react';
 import {
     BarRow,
     BreakdownCard,
@@ -214,7 +214,7 @@ export default function Dashboard({
             />
 
             <div className="top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/90 p-2 backdrop-blur sm:sticky">
-                <FunnelIcon className="mx-2 size-4 text-muted-foreground" />
+                <Funnel className="mx-2 size-4 text-muted-foreground" />
 
                 <Select
                     value={filters.selectedYear}
@@ -224,7 +224,7 @@ export default function Dashboard({
                         aria-label="Filter by year"
                         className="w-full sm:w-40"
                     >
-                        <CalendarBlankIcon className="size-4 text-muted-foreground" />
+                        <Calendar className="size-4 text-muted-foreground" />
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -248,7 +248,7 @@ export default function Dashboard({
                         aria-label="Filter by quarter"
                         className="w-full sm:w-44"
                     >
-                        <ClockIcon className="size-4 text-muted-foreground" />
+                        <Clock className="size-4 text-muted-foreground" />
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -270,7 +270,7 @@ export default function Dashboard({
                         aria-label="Filter by division"
                         className="w-full sm:w-56"
                     >
-                        <BuildingsIcon className="size-4 text-muted-foreground" />
+                        <Building2 className="size-4 text-muted-foreground" />
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -294,7 +294,7 @@ export default function Dashboard({
                         onClick={resetFilters}
                         className="text-muted-foreground"
                     >
-                        <ArrowCounterClockwiseIcon className="size-4" />
+                        <RotateCcw className="size-4" />
                         Reset
                     </Button>
                 )}

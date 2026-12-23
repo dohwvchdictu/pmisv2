@@ -1,5 +1,11 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import {
+    IconChevronRight as ChevronRight,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconSearch as Search,
+    IconTrash as Trash2,
+} from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
 import { AdminPage } from '@/components/admin/admin-page';
@@ -92,7 +98,7 @@ export default function RolesIndex({
             accessorKey: 'guard_name',
             header: 'Guard Name',
             cell: ({ row }) => (
-                <StatusBadge tone="amber">
+                <StatusBadge tone="amber" dot={false}>
                     {row.original.guard_name}
                 </StatusBadge>
             ),
@@ -102,7 +108,11 @@ export default function RolesIndex({
             header: 'Permissions',
             enableSorting: true,
             cell: ({ row }) => (
-                <StatusBadge tone="emerald" className="tabular-nums">
+                <StatusBadge
+                    tone="emerald"
+                    dot={false}
+                    className="tabular-nums"
+                >
                     {row.original.permissions_count}
                 </StatusBadge>
             ),

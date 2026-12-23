@@ -87,12 +87,24 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                 </aside>
 
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                    <SheetContent side="left" className="w-56 p-0">
+                    <SheetContent
+                        side="left"
+                        className="w-56 gap-0 p-0 [&>button]:top-5 [&>button]:text-white"
+                    >
                         <SheetTitle className="sr-only">Navigation</SheetTitle>
                         <SheetDescription className="sr-only">
                             Main menu
                         </SheetDescription>
-                        <div className="h-full pt-10">
+                        <div className="flex h-14 shrink-0 items-center gap-2 bg-emerald-700 px-3 text-white">
+                            <img src="/img/doh.png" alt="" className="size-7" />
+                            <img
+                                src="/img/bagongpilipinas.png"
+                                alt=""
+                                className="size-7 scale-[1.2]"
+                            />
+                            <span className="ml-1 text-sm font-bold">PMIS</span>
+                        </div>
+                        <div className="min-h-0 flex-1">
                             <PmisSidebar
                                 onNavigate={() => setMobileOpen(false)}
                             />
@@ -138,7 +150,6 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                                         {TitleIcon && (
                                             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                                                 <TitleIcon
-                                                    weight="fill"
                                                     className="size-4"
                                                     aria-hidden="true"
                                                 />

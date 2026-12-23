@@ -1,6 +1,16 @@
+import { EmptyState } from '@/components/pmis/empty-state';
 import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
-import { ArrowRight, Check, Lock, Pencil, Plus, Search, X } from 'lucide-react';
+import {
+    IconArrowRight as ArrowRight,
+    IconCheck as Check,
+    IconLock as Lock,
+    IconPencil as Pencil,
+    IconPlus as Plus,
+    IconSearch as Search,
+    IconX as X,
+    IconSearchOff,
+} from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import type {
     ConfirmAsk,
@@ -726,7 +736,7 @@ export function ItemUpdateDialog({
                 >
                     {tab === 1 ? (
                         <>
-                            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                                 <div className="space-y-3 p-4">
                                     <p className="text-sm text-muted-foreground">
                                         Select items and use Bulk Edit to update
@@ -1262,7 +1272,7 @@ function BulkDialog({
 
                     {/* For BAC decision (mode 1): only the Add button (v1; user, 2026-12-11). */}
                     {!(bulk.mode === 1 && !bulk.addForm) && (
-                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+                        <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                             <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
                                 <label
                                     htmlFor="bulk-mode"
@@ -1430,7 +1440,7 @@ function PostTab({
 
     return (
         <div className="flex flex-col gap-6">
-            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
+            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                 <div className="space-y-3 p-4">
                     <p className="text-sm text-muted-foreground">
                         {`${eligible.length} item${eligible.length === 1 ? '' : 's'} available for post-procurement`}
@@ -1445,14 +1455,14 @@ function PostTab({
                         />
                     )}
                     {eligible.length === 0 && (
-                        <p className="py-6 text-center text-sm text-muted-foreground">
-                            No items found
-                        </p>
+                        <EmptyState compact title="No items found" />
                     )}
                     {eligible.length > 0 && found.length === 0 && (
-                        <p className="py-6 text-center text-sm text-muted-foreground">
-                            {`No items match "${query.trim()}".`}
-                        </p>
+                        <EmptyState
+                            compact
+                            icon={IconSearchOff}
+                            title={`No items match "${query.trim()}".`}
+                        />
                     )}
                     {selectable.length > 0 && (
                         <>
@@ -1500,7 +1510,7 @@ function PostTab({
                                         <Button
                                             size="sm"
                                             onClick={() => onBulk()}
-                                            className="bg-primary text-primary-foreground hover:bg-primary/90"
+                                            variant="soft"
                                         >
                                             <Pencil />
                                             Edit
@@ -1511,7 +1521,7 @@ function PostTab({
                                                 onClick={() =>
                                                     onForward(selected)
                                                 }
-                                                className="bg-blue-600 text-white hover:bg-blue-700"
+                                                className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                                             >
                                                 <ArrowRight />
                                                 Forward to PMU

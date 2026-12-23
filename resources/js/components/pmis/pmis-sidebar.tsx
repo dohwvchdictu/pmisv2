@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown } from 'lucide-react';
+import { IconChevronDown as ChevronDown } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -17,6 +17,7 @@ import {
     administrator,
     isActiveUrl,
     isGroup,
+    links,
     main,
     reports,
 } from '@/lib/navigation';
@@ -61,16 +62,17 @@ function RailBadge({ count }: { count: number }) {
 }
 
 const rowBase =
-    'group/row relative flex w-full items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50';
-const rowIdle = 'text-foreground/75 hover:bg-accent hover:text-foreground';
+    'group/row relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none transition-[color,background-color,box-shadow,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-reduce:active:scale-100';
+const rowIdle =
+    'text-foreground/75 hover:text-foreground hover:bg-emerald-600/10 dark:hover:bg-white/5';
 const rowActive =
-    'bg-emerald-100/70 font-medium text-emerald-800 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300';
+    'bg-emerald-700 font-semibold text-white shadow-md shadow-emerald-700/25 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-emerald-600 dark:shadow-none';
 
 const iconClass = (active: boolean) =>
     cn(
         'shrink-0',
         active
-            ? 'text-emerald-600 dark:text-emerald-400'
+            ? 'text-white'
             : 'text-muted-foreground group-hover/row:text-foreground',
     );
 
@@ -116,17 +118,22 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
             return null;
         }
 
-        const items = g.items.filter(visible);
+        const items = g.items
+            .map((e) =>
+                isGroup(e) ? withVisibleItems(e) : visible(e) ? e : null,
+            )
+            .filter((e) => e !== null);
 
         return items.length > 0 ? { ...g, items } : null;
     };
     const mainEntries = main
         .map((e) => (isGroup(e) ? withVisibleItems(e) : visible(e) ? e : null))
         .filter((e) => e !== null);
+
     const reportsGroup = withVisibleItems(reports);
 
     const groupActive = (g: NavGroup) =>
-        g.items.some((i) => isActiveUrl(path, i));
+        links(g.items).some((i) => isActiveUrl(path, i));
     const isOpen = (g: NavGroup) =>
         groupActive(g) || (openGroups[g.title] ?? g.defaultOpen ?? false);
 
@@ -146,8 +153,8 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
         nested = false,
         inFlyout = false,
     ) => {
-        const Icon = item.icon;
         const active = isActiveUrl(path, item);
+        const Icon = active ? item.activeIcon : item.icon;
         const n = count(item.badge);
         const rail = collapsed && !nested && !inFlyout;
 
@@ -167,22 +174,21 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                         aria-label={rail ? item.title : undefined}
                         className={cn(
                             rowBase,
-                            nested ? 'h-7.5 gap-2 px-2' : 'h-8.5',
+                            nested ? 'h-8 gap-2 px-2' : 'h-9',
                             rail && 'justify-center px-0',
                             active ? rowActive : rowIdle,
                             inFlyout && 'before:hidden',
                         )}
                     >
-                        <span className="relative">
-                            <Icon
-                                weight={active ? 'fill' : 'bold'}
-                                className={cn(
-                                    iconClass(active),
-                                    nested ? 'size-3.5' : 'size-4',
-                                )}
-                            />
-                            {rail && <RailBadge count={n} />}
-                        </span>
+                        {/* Links under a group are told apart by name alone. */}
+                        {!nested && (
+                            <span className="relative">
+                                <Icon
+                                    className={cn(iconClass(active), 'size-4')}
+                                />
+                                {rail && <RailBadge count={n} />}
+                            </span>
+                        )}
                         {!rail && (
                             <>
                                 <span className="truncate">{item.title}</span>
@@ -195,11 +201,11 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
         );
     };
 
-    const renderGroup = (g: NavGroup) => {
-        const Icon = g.icon;
+    const renderGroup = (g: NavGroup, nested = false) => {
         const active = groupActive(g);
+        const Icon = active ? g.activeIcon : g.icon;
 
-        if (collapsed) {
+        if (collapsed && !nested) {
             return (
                 <li key={g.title}>
                     <HoverCard
@@ -221,18 +227,15 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                 aria-expanded={flyout === g.title}
                                 className={cn(
                                     rowBase,
-                                    'h-8.5 justify-center px-0',
-                                    active
-                                        ? 'bg-emerald-100/70 dark:bg-emerald-500/15'
-                                        : rowIdle,
+                                    'h-9 justify-center px-0',
+                                    active ? rowActive : rowIdle,
                                     flyout === g.title &&
                                         !active &&
-                                        'bg-accent',
+                                        'bg-emerald-600/10 dark:bg-white/5',
                                 )}
                             >
                                 <span className="relative">
                                     <Icon
-                                        weight="fill"
                                         className={cn(
                                             iconClass(active),
                                             'size-4',
@@ -252,8 +255,25 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                 {g.title}
                             </p>
                             <ul className="space-y-0.5">
-                                {g.items.map((item) =>
-                                    renderItem(item, true, true),
+                                {g.items.map((e) =>
+                                    isGroup(e) ? (
+                                        <li key={e.title}>
+                                            <p className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                                                {e.title}
+                                            </p>
+                                            <ul className="space-y-0.5">
+                                                {links(e.items).map((item) =>
+                                                    renderItem(
+                                                        item,
+                                                        true,
+                                                        true,
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </li>
+                                    ) : (
+                                        renderItem(e, true, true)
+                                    ),
                                 )}
                             </ul>
                         </HoverCardContent>
@@ -274,14 +294,18 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     aria-controls={panelId}
                     className={cn(
                         rowBase,
-                        'h-8.5',
+                        nested ? 'h-8 gap-2 px-2' : 'h-9',
                         rowIdle,
-                        active && 'text-foreground',
+                        active && 'font-semibold',
                     )}
                 >
                     <Icon
-                        weight="fill"
-                        className={cn(iconClass(active), 'size-4')}
+                        className={cn(
+                            'size-4 shrink-0',
+                            active
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-muted-foreground group-hover/row:text-foreground',
+                        )}
                     />
                     <span className="truncate">{g.title}</span>
                     {!open && <CountBadge count={count(g.badge)} />}
@@ -307,7 +331,11 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                 >
                     <div className="overflow-hidden">
                         <ul className="mt-0.5 ml-[1.125rem] space-y-0.5 border-l pl-2">
-                            {g.items.map((item) => renderItem(item, true))}
+                            {g.items.map((e) =>
+                                isGroup(e)
+                                    ? renderGroup(e, true)
+                                    : renderItem(e, true),
+                            )}
                         </ul>
                     </div>
                 </div>
@@ -336,7 +364,19 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                 collapsed ? 'mx-2' : 'mx-1',
                             )}
                         />
-                        <ul>{renderGroup(reportsGroup)}</ul>
+                        <div>
+                            {/* A label, not a button: its offices sit under it. */}
+                            {!collapsed && (
+                                <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
+                                    {reportsGroup.title}
+                                </p>
+                            )}
+                            <ul className="space-y-0.5">
+                                {reportsGroup.items.map((e) =>
+                                    isGroup(e) ? renderGroup(e) : renderItem(e),
+                                )}
+                            </ul>
+                        </div>
                     </>
                 )}
 
