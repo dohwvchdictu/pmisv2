@@ -8,10 +8,12 @@ use App\Models\Category;
 use App\Models\ClusterCommittee;
 use App\Models\Division;
 use App\Models\Procurement;
+use App\Models\Remarks;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
@@ -102,6 +104,26 @@ class BacApprovedPrTest extends TestCase
         $this->actingAs($this->user)
             ->get('/bac-approved-pr?filter[search]=0001')
             ->assertInertia(fn (Assert $page): Assert => $page->has('approvedPrs.data', 1));
+    }
+
+    public function test_the_remarks_filter_matches_the_current_remark_only(): void
+    {
+        $ongoing = Remarks::factory()->create(['remarks' => 'Ongoing']);
+        $awarded = Remarks::factory()->create(['remarks' => 'Awarded']);
+        $pr = Procurement::factory()->create();
+        BACApprovedPR::query()->create(['procID' => $pr->procID, 'filepath' => 'http://docs/a.pdf']);
+        foreach ([[$ongoing, '2026-01-01 00:00:00'], [$awarded, '2026-02-01 00:00:00']] as [$remark, $at]) {
+            DB::table('pr_lot_remark')->insert(['procID' => $pr->procID, 'remarks_id' => $remark->id, 'remark_history' => $at]);
+        }
+
+        $this->actingAs($this->user)
+            ->get('/bac-approved-pr?filter[remark]='.$ongoing->id)
+            ->assertInertia(fn (Assert $page): Assert => $page->has('approvedPrs.data', 0));
+        $this->actingAs($this->user)
+            ->get('/bac-approved-pr?filter[remark]='.$awarded->id)
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('approvedPrs.data', 1)
+                ->where('options.remarks', [['value' => (string) $awarded->id, 'label' => 'Awarded']]));
     }
 
     public function test_list_sorts_by_pr_number_and_abc(): void

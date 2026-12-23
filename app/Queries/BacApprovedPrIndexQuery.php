@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
  * six filters as Procurements, applied to the PR of each approved PR.
  *
  * Differences from the Procurements list, as in v1: every filter option is
- * limited to PRs that have an approved PR, and the Remarks filter matches a
- * lot remark or an item remark whatever the PR type.
+ * limited to PRs that have an approved PR. The Remarks filter matches the
+ * current remark only, as on Procurements (v1 also matched past ones).
  */
 final class BacApprovedPrIndexQuery
 {
@@ -98,10 +98,7 @@ final class BacApprovedPrIndexQuery
         }
 
         if (isset($filters['remark']) && $except !== 'remark') {
-            $remark = $filters['remark'];
-            $query->where(fn (Builder $q) => $q
-                ->whereHas('currentLotRemark', fn (Builder $s) => $s->where('remarks_id', $remark))
-                ->orWhereHas('pr_items.currentItemRemark', fn (Builder $s) => $s->where('remarks_id', $remark)));
+            $query->filterByRemark($filters['remark']);
         }
 
         if (isset($filters['early']) && $except !== 'early') {
@@ -137,9 +134,9 @@ final class BacApprovedPrIndexQuery
         $ids = fn (string $key): array => $base($key)->distinct()->pluck(self::COLUMNS[$key])->filter()->values()->all();
 
         $remarkBase = $base('remark');
-        $lot = (clone $remarkBase)->with('currentLotRemark:id,procID,remarks_id,remark_history')->get(['procID'])
+        $lot = (clone $remarkBase)->where('procurement_type', 'perLot')->with('currentLotRemark:id,procID,remarks_id,remark_history')->get(['procID'])
             ->pluck('currentLotRemark.remarks_id');
-        $item = (clone $remarkBase)->with('pr_items.currentItemRemark:id,prItemID,remarks_id,remark_history')->get(['procID'])
+        $item = (clone $remarkBase)->where('procurement_type', 'perItem')->with('pr_items.currentItemRemark:id,prItemID,remarks_id,remark_history')->get(['procID'])
             ->flatMap(fn (Procurement $p) => $p->pr_items->pluck('currentItemRemark.remarks_id'));
 
         return [
