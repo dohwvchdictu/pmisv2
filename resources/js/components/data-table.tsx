@@ -21,7 +21,15 @@ import {
     SearchX,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+    Fragment,
+    useEffect,
+    useEffectEvent,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
+import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import SearchInput from '@/components/pmis/search-input';
 import {
@@ -90,9 +98,9 @@ type Props<T extends RowData> = {
     /** Shown in the empty state when nothing is filtered, e.g. a "New …" button. */
     emptyAction?: ReactNode;
     /**
-     * Whether the page shows a title row above the table. The table's scroll
-     * area is sized to what is left of the screen, so a page without one
-     * (false) gets about 3.5rem more.
+     * Whether the page shows a title row above the table. Only used for the
+     * height guess before the screen is measured (server render); a page
+     * without one (false) gets about 3.5rem more.
      */
     hasTitleRow?: boolean;
     /**
@@ -112,9 +120,10 @@ const HEAD_BG = 'bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]';
 /** Header cells stick to the top of the table viewport, above every body cell. */
 const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--border)] ${HEAD_BG}`;
 /** Pinned header cells also stick left, above the other header cells. */
-const STICKY_HEAD = `sticky top-0 z-30 ${HEAD_BG}`;
+const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
+// Columns pin sideways from `md` up: on a phone they would fill the screen.
 const STICKY_CELL =
-    'sticky z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
+    'md:sticky md:z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -162,6 +171,47 @@ function fromSorting(sorting: SortingState): string | null {
 }
 
 /**
+ * The height that makes the table's scroll area fill what is left of the
+ * screen: the window, less everything above it and everything below it in
+ * <main> (pager, selection bar, padding). Null until measured.
+ */
+function useFillHeight() {
+    const ref = useRef<HTMLDivElement>(null);
+    const [height, setHeight] = useState<number | null>(null);
+
+    useLayoutEffect(() => {
+        const card = ref.current;
+        const box = card?.querySelector('[data-slot="table-container"]');
+        const main = card?.closest('main');
+
+        if (!box || !main) {
+            return;
+        }
+
+        const measure = () => {
+            const rect = box.getBoundingClientRect();
+            const above = rect.top + window.scrollY;
+            const below = main.getBoundingClientRect().bottom - rect.bottom;
+
+            setHeight(Math.floor(window.innerHeight - above - below));
+        };
+
+        // <main> grows when filters open, chips show or a selection bar appears.
+        const observer = new ResizeObserver(measure);
+        observer.observe(main);
+        window.addEventListener('resize', measure);
+        measure();
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, []);
+
+    return { ref, height };
+}
+
+/**
  * A table whose paging, sorting and filtering all run on the server:
  * every change is a GET with ?filter[..]&sort&page&per_page that
  * re-requests only the `only` props, so the database does the work.
@@ -194,13 +244,15 @@ export function DataTable<T extends RowData>({
             : {
                   className: cn(
                       base,
+                      'md:left-(--pin-left)',
                       columnId === lastStickyId &&
-                          'shadow-[1px_0_0_var(--border)]',
+                          'md:shadow-[1px_0_0_var(--border)]',
                   ),
-                  style: { left },
+                  style: { '--pin-left': left } as CSSProperties,
               };
     };
 
+    const fill = useFillHeight();
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState(state.filter.search ?? '');
     const lastSentSearch = useRef(state.filter.search ?? '');
@@ -317,7 +369,7 @@ export function DataTable<T extends RowData>({
                                 'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
-                                    'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-emerald-500 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=warning]/row:before:bg-amber-500',
+                                    'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-emerald-500 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-emerald-500 group-data-[tone=warning]/row:before:bg-amber-500',
                                 stickyProps(cell.column.id, STICKY_CELL)
                                     .className,
                             )}
@@ -363,18 +415,31 @@ export function DataTable<T extends RowData>({
             {/* overflow-clip (not hidden) keeps the rounded corners without
                 making the card a scroll container, so the footer can stick to
                 the viewport. */}
-            <div className="overflow-clip rounded-xl border bg-card">
+            <div
+                ref={fill.ref}
+                className="overflow-clip rounded-xl border bg-card"
+                style={
+                    fill.height === null
+                        ? undefined
+                        : ({
+                              '--table-max-h': `${fill.height}px`,
+                          } as CSSProperties)
+                }
+            >
                 {/* The table scrolls in its own viewport (about one screen tall),
                     so its horizontal scrollbar and header stay on screen. */}
                 <Table
-                    // 13px rows (v1 lists were 12px); 14px fit too few rows.
-                    className="text-[13px]"
+                    // 14px, the standard body size.
+                    className="text-sm"
                     containerClassName={cn(
+                        // min-height wins on a short screen: the page scrolls.
                         'min-h-80 overflow-auto',
-                        // Full class names, so Tailwind can see both.
-                        hasTitleRow
-                            ? 'max-h-[calc(100dvh-16.5rem)]'
-                            : 'max-h-[calc(100dvh-13.5rem)]',
+                        // Full class names, so Tailwind can see all three.
+                        fill.height !== null
+                            ? 'max-h-(--table-max-h)'
+                            : hasTitleRow
+                              ? 'max-h-[calc(100dvh-16.5rem)]'
+                              : 'max-h-[calc(100dvh-13.5rem)]',
                     )}
                 >
                     <TableHeader className="bg-muted/40">
@@ -398,7 +463,7 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-9 text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase',
+                                                'h-9 text-xs font-medium whitespace-nowrap text-muted-foreground',
                                                 direction && 'text-foreground',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
@@ -410,7 +475,7 @@ export function DataTable<T extends RowData>({
                                                 // Keep the header's bottom line on the last pinned column too.
                                                 header.column.id ===
                                                     lastStickyId &&
-                                                    'shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]',
+                                                    'md:shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]',
                                             )}
                                             aria-sort={
                                                 direction === 'asc'
@@ -424,7 +489,7 @@ export function DataTable<T extends RowData>({
                                                 <button
                                                     type="button"
                                                     className={cn(
-                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 uppercase transition-colors hover:bg-muted hover:text-foreground',
+                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground',
                                                         rightAlignedColumns?.includes(
                                                             header.column.id,
                                                         )
@@ -494,12 +559,12 @@ export function DataTable<T extends RowData>({
                                         <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-muted">
                                             <SearchX className="size-5" />
                                         </span>
-                                        <p className="text-[13px] font-semibold text-foreground">
+                                        <p className="text-sm font-semibold text-foreground">
                                             {hasFilters
                                                 ? 'No matching records'
                                                 : 'No records yet'}
                                         </p>
-                                        <p className="max-w-sm text-[13px]">
+                                        <p className="max-w-sm text-sm">
                                             {hasFilters
                                                 ? 'Nothing fits the current search and filters. Try removing one, or clear them all.'
                                                 : 'Records will show up here once they are added.'}
@@ -535,7 +600,7 @@ export function DataTable<T extends RowData>({
                 </Table>
 
                 {/* Pinned to the bottom of the screen so paging is always in reach. */}
-                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-2 text-[13px] text-muted-foreground">
+                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-2 text-sm text-muted-foreground">
                     <div>
                         {meta.total > 0 ? (
                             <>
@@ -625,7 +690,7 @@ export function DataTable<T extends RowData>({
                                             className={cn(
                                                 'size-7 text-xs tabular-nums',
                                                 p === meta.current_page &&
-                                                    'bg-emerald-600 font-semibold text-white hover:bg-emerald-600 hover:text-white',
+                                                    'bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground',
                                             )}
                                             disabled={loading}
                                             aria-current={

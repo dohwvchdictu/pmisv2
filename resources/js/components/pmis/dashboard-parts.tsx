@@ -74,9 +74,7 @@ export function SectionHeading({
         <div className="mb-3">
             <h2 className="text-base font-semibold">{title}</h2>
             {description && (
-                <p className="text-[13px] text-muted-foreground">
-                    {description}
-                </p>
+                <p className="text-sm text-muted-foreground">{description}</p>
             )}
         </div>
     );
@@ -116,7 +114,7 @@ export function StatCard({
     return (
         <div className="flex flex-col gap-1 bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-[13px] font-medium text-muted-foreground">
+                <p className="truncate text-sm font-medium text-muted-foreground">
                     {label}
                 </p>
                 {help && (
@@ -233,7 +231,7 @@ export function DonutCard({
                 {action}
             </div>
             {data.length === 0 ? (
-                <p className="flex h-56 items-center justify-center text-[13px] text-muted-foreground">
+                <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">
                     {empty}
                 </p>
             ) : (
@@ -272,7 +270,7 @@ export function DonutCard({
                             </Pie>
                         </PieChart>
                     </ChartContainer>
-                    <ul className="pmis-scrollbar grid max-h-48 gap-0.5 overflow-y-auto pr-1 text-[13px]">
+                    <ul className="pmis-scrollbar grid max-h-48 gap-0.5 overflow-y-auto pr-1 text-sm">
                         {data.map((d, i) => (
                             <li
                                 key={d.name}
@@ -437,7 +435,7 @@ export function TrendCard({
             </div>
 
             {data.length === 0 ? (
-                <p className="flex h-56 items-center justify-center text-[13px] text-muted-foreground">
+                <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">
                     No PRs received in this period
                 </p>
             ) : (
@@ -582,7 +580,7 @@ export function BarRow({
 }) {
     return (
         <li title={title} className="rounded-md px-2 py-2">
-            <div className="flex items-center gap-2 text-[13px]">
+            <div className="flex items-center gap-2 text-sm">
                 <span className="truncate font-medium">{label}</span>
                 <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
                     {right ?? number.format(value)}

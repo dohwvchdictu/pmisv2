@@ -404,7 +404,7 @@ export function ProcurementFormBody({
                             </span>
                         )}
                         {errors.procurement_type && (
-                            <span className="text-[13px] text-red-600">
+                            <span className="text-sm text-red-600">
                                 {errors.procurement_type}
                             </span>
                         )}
@@ -427,7 +427,7 @@ export function ProcurementFormBody({
                                             }}
                                             placeholder="Search items..."
                                             aria-label="Search items"
-                                            className="w-full max-w-xs rounded-lg border border-input bg-background px-3 py-1.5 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                                            className="w-full max-w-xs rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                                         />
                                     )}
                                     <Button
@@ -443,7 +443,7 @@ export function ProcurementFormBody({
                                             );
                                             setPage(1);
                                         }}
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                                     >
                                         <Plus />
                                         Add Item
@@ -838,7 +838,7 @@ export function ProcurementFormBody({
                     deletesMopData ? setConfirmingConvert(true) : submit(false)
                 }
                 disabled={form.processing}
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
                 {form.processing ? <Spinner /> : <Check />}
                 {form.processing ? 'Saving…' : 'Confirm & Save'}
@@ -860,7 +860,7 @@ export function ProcurementFormBody({
                 type="button"
                 onClick={() => submit(true)}
                 disabled={form.processing}
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
                 {form.processing ? <Spinner /> : <Check />}
                 {form.processing ? 'Checking…' : 'Save'}
@@ -962,7 +962,7 @@ export function ProcurementFormBody({
                             <ClipboardCheck className="size-5" />
                             Review before saving
                         </h2>
-                        <p className="text-[13px] text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                             {reviewIntro}
                         </p>
                     </div>
@@ -993,7 +993,7 @@ function TypeToggle({
         <div className="flex items-center gap-x-4">
             <span
                 className={cn(
-                    'text-[13px] font-medium',
+                    'text-sm font-medium',
                     clickable ? 'text-foreground/80' : 'text-muted-foreground',
                 )}
             >
@@ -1001,7 +1001,7 @@ function TypeToggle({
             </span>
             {clickable ? (
                 <div className="flex items-center gap-1">
-                    <span className="text-[13px] font-medium text-foreground/80">
+                    <span className="text-sm font-medium text-foreground/80">
                         Per Lot
                     </span>
                     <label
@@ -1023,12 +1023,12 @@ function TypeToggle({
                         <span className="absolute inset-0 rounded-full bg-blue-500 transition-colors peer-checked:bg-emerald-600" />
                         <span className="absolute start-[3px] top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-card shadow-xs transition-transform peer-checked:translate-x-5" />
                     </label>
-                    <span className="text-[13px] font-medium text-foreground/80">
+                    <span className="text-sm font-medium text-foreground/80">
                         Per Item
                     </span>
                 </div>
             ) : (
-                <span className="text-[13px] font-semibold text-foreground">
+                <span className="text-sm font-semibold text-foreground">
                     {value === 'perItem' ? 'Per Item' : 'Per Lot'}
                 </span>
             )}
@@ -1070,7 +1070,7 @@ function ItemsTable({
                         <tr>
                             <td
                                 colSpan={4}
-                                className="px-3 py-8 text-center text-[13px] text-muted-foreground"
+                                className="px-3 py-8 text-center text-sm text-muted-foreground"
                             >
                                 <p className="font-medium">
                                     No items added yet
@@ -1089,7 +1089,7 @@ function ItemsTable({
                                         value={item.item_no}
                                         disabled
                                         aria-label="Item number"
-                                        className="block w-full cursor-not-allowed rounded-lg border border-input bg-muted/40 px-3 py-1.5 text-center text-[13px] text-foreground/80"
+                                        className="block w-full cursor-not-allowed rounded-lg border border-input bg-muted/40 px-3 py-1.5 text-center text-sm text-foreground/80"
                                     />
                                 </td>
                                 <td className="px-3 py-2">
@@ -1102,7 +1102,7 @@ function ItemsTable({
                                         placeholder="Enter item description"
                                         aria-label={`Item ${item.item_no} description`}
                                         className={cn(
-                                            'w-full resize-none rounded-lg border px-3 py-1.5 text-[13px] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
+                                            'w-full resize-none rounded-lg border px-3 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
                                             errors[`items.${index}.description`]
                                                 ? 'border-red-500'
                                                 : 'border-input',
@@ -1170,7 +1170,7 @@ function AmountInput({
 
     return (
         <div className="relative">
-            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted-foreground">
+            <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
                 ₱
             </span>
             <input
@@ -1194,7 +1194,7 @@ function AmountInput({
                     onChange(amount);
                 }}
                 className={cn(
-                    'w-full rounded-lg border bg-background py-1.5 pr-3 pl-8 text-right text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
+                    'w-full rounded-lg border bg-background py-1.5 pr-3 pl-8 text-right text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
                     error ? 'border-red-500' : 'border-input',
                 )}
             />
@@ -1236,7 +1236,7 @@ function ReviewPanel({
     return (
         <div className="space-y-3">
             {converting && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-[13px] text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
                     <span className="font-semibold">
                         This PR will be converted from Per Lot to Per Item.
                     </span>{' '}
@@ -1265,11 +1265,11 @@ function ReviewPanel({
                 {data.procurement_type === 'perItem' &&
                     data.items.length > 0 && (
                         <div className="col-span-2 md:col-span-10">
-                            <h4 className="mb-2 text-[13px] font-semibold text-foreground/80">
+                            <h4 className="mb-2 text-sm font-semibold text-foreground/80">
                                 Items ({data.items.length})
                             </h4>
                             <div className="overflow-hidden rounded-lg border border-border">
-                                <table className="min-w-full divide-y divide-border text-[13px]">
+                                <table className="min-w-full divide-y divide-border text-sm">
                                     <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
                                         <tr>
                                             <th className="px-2.5 py-1.5 text-left">
@@ -1440,7 +1440,7 @@ function Cell({
             <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {label}
             </dt>
-            <dd className="mt-0.5 text-[13px] font-medium break-words whitespace-pre-line text-foreground">
+            <dd className="mt-0.5 text-sm font-medium break-words whitespace-pre-line text-foreground">
                 {value}
             </dd>
         </div>

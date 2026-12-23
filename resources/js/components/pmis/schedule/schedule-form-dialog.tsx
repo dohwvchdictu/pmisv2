@@ -274,7 +274,7 @@ export function ScheduleFormDialog({
                             <Button
                                 type="button"
                                 onClick={() => setPicking(true)}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <ListPlus />
                                 Select
@@ -313,7 +313,7 @@ export function ScheduleFormDialog({
 
                         {selected.length > 0 && (
                             <>
-                                <h3 className="text-[13px] font-semibold text-foreground/80">
+                                <h3 className="text-sm font-semibold text-foreground/80">
                                     {isLot ? 'Selected PR' : 'Selected Items'}
                                 </h3>
                                 <PickTable
@@ -359,7 +359,7 @@ export function ScheduleFormDialog({
                         type="button"
                         onClick={save}
                         disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {form.processing ? <Spinner /> : <Check />}
                         Save
@@ -401,7 +401,7 @@ function PickTable({
 }) {
     return (
         <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="min-w-full divide-y divide-border text-[13px]">
+            <table className="min-w-full divide-y divide-border text-sm">
                 <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                     <tr>
                         <th className="px-3 py-2 text-left">PR No.</th>
@@ -568,13 +568,13 @@ function PickerDialog({
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search..."
                             aria-label="Search"
-                            className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                            className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                         />
                     </div>
 
                     <div className={loading ? 'opacity-60' : ''}>
                         <div className="overflow-x-auto rounded-lg border border-border">
-                            <table className="min-w-full divide-y divide-border text-[13px]">
+                            <table className="min-w-full divide-y divide-border text-sm">
                                 <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
                                     <tr>
                                         <th className="w-10 px-2.5 py-2" />
@@ -666,7 +666,7 @@ function PickerDialog({
 
                     {chosen.length > 0 && (
                         <div className="space-y-2">
-                            <h3 className="text-[13px] font-semibold text-foreground/80">
+                            <h3 className="text-sm font-semibold text-foreground/80">
                                 Selected ({chosen.length})
                             </h3>
                             <PickTable
@@ -690,7 +690,7 @@ function PickerDialog({
                         type="button"
                         disabled={chosen.length === 0}
                         onClick={() => onSelect(chosen)}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <Check />
                         Selected ({chosen.length})

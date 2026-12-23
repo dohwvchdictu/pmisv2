@@ -129,7 +129,7 @@ export function BulkStatusDialog({
 
                 <div className="pmis-scrollbar -mx-5 min-h-0 space-y-3 overflow-y-auto px-5">
                     <div>
-                        <h3 className="mb-2 text-[13px] font-semibold text-foreground/80">
+                        <h3 className="mb-2 text-sm font-semibold text-foreground/80">
                             Selected PRs
                         </h3>
                         <div className="overflow-hidden rounded-lg border border-border">
@@ -147,12 +147,12 @@ export function BulkStatusDialog({
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-border text-[13px]">
+                                <tbody className="divide-y divide-border text-sm">
                                     {procurements
                                         .slice(offset, offset + PRS_PER_PAGE)
                                         .map((p) => (
                                             <tr key={p.procID}>
-                                                <td className="px-2.5 py-1.5 font-mono font-semibold whitespace-nowrap">
+                                                <td className="px-2.5 py-1.5 font-semibold whitespace-nowrap tabular-nums">
                                                     {p.pr_number}
                                                 </td>
                                                 <td className="px-2.5 py-1.5">
@@ -269,7 +269,7 @@ export function BulkStatusDialog({
                         type="button"
                         onClick={() => setReviewing(true)}
                         disabled={form.processing || !hasChange}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {form.processing ? <Spinner /> : <Check />}
                         Update {procurements.length} PR
@@ -293,7 +293,7 @@ export function BulkStatusDialog({
                                 {procurements.length === 1 ? '' : 's'}.
                             </DialogDescription>
                         </DialogHeader>
-                        <dl className="space-y-3 text-[13px]">
+                        <dl className="space-y-3 text-sm">
                             <ReviewRow label="Stage" value={stageLabel} />
                             <ReviewRow label="Remark" value={remarkLabel} />
                             <ReviewRow
@@ -318,7 +318,7 @@ export function BulkStatusDialog({
                                 type="button"
                                 onClick={save}
                                 disabled={form.processing}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 {form.processing ? <Spinner /> : <Check />}
                                 Confirm &amp; Save

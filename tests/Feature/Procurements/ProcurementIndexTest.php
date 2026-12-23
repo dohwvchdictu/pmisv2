@@ -50,6 +50,34 @@ class ProcurementIndexTest extends TestCase
         $this->actingAs($this->user)->get('/procurements')->assertOk();
     }
 
+    public function test_a_remark_filter_narrows_a_per_item_prs_items(): void
+    {
+        $ongoing = Remarks::factory()->create(['remarks' => 'Ongoing']);
+        $awarded = Remarks::factory()->create(['remarks' => 'Awarded']);
+        $pr = Procurement::factory()->perItem()->create();
+        foreach ([1 => $ongoing, 2 => $awarded, 3 => null] as $number => $remark) {
+            $item = PrItem::factory()->create(['procID' => $pr->procID, 'prItemID' => $pr->procID.'-'.$number, 'item_no' => (string) $number]);
+            if ($remark !== null) {
+                DB::table('pr_item_remark')->insert([
+                    'procID' => $pr->procID, 'prItemID' => $item->prItemID, 'remarks_id' => $remark->id,
+                    'remark_history' => '2026-02-01 00:00:00',
+                ]);
+            }
+        }
+
+        $this->actingAs($this->user)
+            ->get('/procurements?filter[remark]='.$ongoing->id)
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('procurements.data.0.items_count', 1)
+                ->where('procurements.data.0.remark_summary', [['remark' => 'Ongoing', 'count' => 1]]));
+
+        $this->actingAs($this->user)
+            ->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia::getVersion(), 'X-Inertia-Partial-Component' => 'procurements/index', 'X-Inertia-Partial-Data' => 'expanded'])
+            ->get('/procurements?expand='.$pr->procID.'&filter[remark]='.$ongoing->id)
+            ->assertJsonCount(1, 'props.expanded.items')
+            ->assertJsonPath('props.expanded.items.0.item_no', '1');
+    }
+
     public function test_rows_follow_v1(): void
     {
         $division = Division::factory()->create(['abbreviation' => 'LHSD']);

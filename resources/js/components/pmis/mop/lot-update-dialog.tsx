@@ -248,7 +248,7 @@ export function LotUpdateDialog({
                     {tab === 1 ? (
                         <div className="space-y-3">
                             {!current && (
-                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground shadow-md">
+                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-md">
                                     No items available
                                 </p>
                             )}
@@ -453,7 +453,7 @@ export function LotUpdateDialog({
                     <Button
                         onClick={save}
                         disabled={saving || post.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {saving || post.processing ? <Spinner /> : <Check />}
                         Save

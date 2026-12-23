@@ -118,12 +118,12 @@
 }
 
 .dark {
-    /* PMIS v1 dark: neutral-800 page, neutral-700 cards, neutral-600 borders. */
-    --background: var(--color-neutral-800);
+    /* Dark layers, darkest first: page 900, card 800, popover, muted 700, accent. */
+    --background: var(--color-neutral-900);
     --foreground: var(--color-neutral-100);
-    --card: var(--color-neutral-700);
+    --card: var(--color-neutral-800);
     --card-foreground: var(--color-neutral-100);
-    --popover: var(--color-neutral-800);
+    --popover: oklch(0.305 0 0);
     --popover-foreground: var(--color-neutral-100);
     --primary: var(--color-emerald-600);
     --primary-foreground: var(--color-white);
@@ -131,16 +131,16 @@
     --secondary-foreground: var(--color-neutral-100);
     --muted: var(--color-neutral-700);
     --muted-foreground: var(--color-neutral-400);
-    --accent: var(--color-neutral-600);
+    --accent: oklch(0.405 0 0);
     --accent-foreground: var(--color-white);
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: var(--color-neutral-600);
+    --border: oklch(0.39 0 0);
     --input: var(--color-neutral-600);
     --ring: var(--color-emerald-500);
     --chart-series-1: #3987e5;
     --chart-series-2: #d95926;
-    --chart-grid: #2c2c2a;
+    --chart-grid: #404040;
     --chart-axis: #898781;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
@@ -212,8 +212,8 @@
 .swal2-popup {
     border-radius: 0.75rem !important;
     /* SweetAlert2 sizes everything in em off this (its default is 1rem):
-       13px toasts, 24px popup titles, ~15px popup text, smaller icons. */
-    font-size: 0.8125rem;
+       14px toasts, ~26px popup titles, ~16px popup text, smaller icons. */
+    font-size: 0.875rem;
 }
 
 .swal-z-index-max {
@@ -259,4 +259,35 @@
 /* Multi-line alert text (v1 listed every validation message on its own line). */
 .swal2-html-container {
     white-space: pre-line;
+}
+
+/* Toasts: below the navbar, in the theme's colours, clickable over dialogs. */
+.swal2-container.pmis-toast-container.swal2-top-end {
+    top: 3.5rem;
+}
+
+.swal2-popup.swal2-toast.pmis-toast {
+    pointer-events: auto;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--color-blue-600);
+    box-shadow: var(--shadow-lg);
+}
+
+.swal2-popup.swal2-toast.pmis-toast-success {
+    border-left-color: var(--color-emerald-600);
+}
+
+.swal2-popup.swal2-toast.pmis-toast-error {
+    border-left-color: var(--color-red-600);
+}
+
+.swal2-popup.swal2-toast.pmis-toast-warning {
+    border-left-color: var(--color-amber-500);
+}
+
+.pmis-toast .swal2-title,
+.pmis-toast .swal2-html-container {
+    color: inherit;
 }

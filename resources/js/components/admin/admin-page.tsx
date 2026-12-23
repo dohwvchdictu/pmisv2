@@ -24,7 +24,7 @@ export function AdminPage({
             <PageHeader title={title} actions={actions} />
             <div className="space-y-4">
                 {description && (
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {description}
                     </p>
                 )}

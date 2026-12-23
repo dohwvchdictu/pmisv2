@@ -13,6 +13,10 @@ import {
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import {
+    ColumnsMenu,
+    useHiddenColumns,
+} from '@/components/pmis/column-visibility';
 import type { ProcurementFilterOptions } from '@/components/pmis/procurement-filters';
 import { ProcurementFilters } from '@/components/pmis/procurement-filters';
 import { PageHeader } from '@/components/pmis/page-header';
@@ -147,6 +151,24 @@ function closeDialog(param: DialogParam): void {
     });
 }
 
+/**
+ * Columns the user may hide, in table order; the row controls, PR Number and
+ * Procurement Program / Project always show.
+ */
+const HIDEABLE_COLUMNS = [
+    { id: 'ib_number', label: 'IB Number' },
+    { id: 'stage', label: 'Stage' },
+    { id: 'remark', label: 'Remarks' },
+    { id: 'classification', label: 'Classification' },
+    { id: 'fund_source', label: 'Source of Funds' },
+    { id: 'abc', label: 'ABC Amount' },
+    { id: 'date_receipt', label: 'Date Receipt' },
+    { id: 'last_updated_at', label: 'Last Updated' },
+];
+
+/** Hidden until the user picks their own columns. */
+const HIDDEN_BY_DEFAULT = ['abc', 'date_receipt', 'last_updated_at'];
+
 /** v1 items-per-page inside an expanded Per Item PR. */
 const ITEMS_PER_PAGE = 10;
 
@@ -164,7 +186,7 @@ function ItemsCount({
         <button
             type="button"
             onClick={onToggle}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+            className="inline-flex items-center gap-0.5 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
         >
             {count} {count === 1 ? 'item' : 'items'}
             {open ? (
@@ -212,6 +234,10 @@ export default function ProcurementsIndex({
 }: Props) {
     const can = useCan();
     const canBulk = can('update_procurement');
+    const columnVisibility = useHiddenColumns(
+        'procurementsHiddenColumns',
+        HIDDEN_BY_DEFAULT,
+    );
     // Selection for bulk Update Status: Per Lot PRs only, kept across pages.
     // (Per Item PRs bulk edit their items inside their own Update Status modal.)
     const [selected, setSelected] = useState<ProcurementRow[]>([]);
@@ -249,6 +275,12 @@ export default function ProcurementsIndex({
     // Items fetched so far, by procID, so re-opening a row costs nothing.
     const [itemsCache, setItemsCache] = useState<Record<string, Item[]>>({});
 
+    // The items shown depend on the remark filter: start over when it changes.
+    useEffect(() => {
+        setExpanded(new Set());
+        setItemsCache({});
+    }, [table.filter.remark]);
+
     useEffect(() => {
         if (loadedItems) {
             setItemsCache((prev) => ({
@@ -283,48 +315,74 @@ export default function ProcurementsIndex({
     };
 
     const columns: DataTableColumn<ProcurementRow>[] = [
-        ...(canBulk
-            ? [
-                  {
-                      id: 'select',
-                      header: () => (
-                          <div className="w-8">
-                              <input
-                                  type="checkbox"
-                                  aria-label="Select the Per Lot PRs on this page"
-                                  checked={selectAll}
-                                  onChange={() => {
-                                      setSelected(selectAll ? [] : pageRows);
-                                      setSelectAll(!selectAll);
-                                  }}
-                                  className="size-4 accent-emerald-600"
-                              />
-                          </div>
-                      ),
-                      cell: ({ row }) => (
-                          <div className="w-8">
-                              <input
-                                  type="checkbox"
-                                  aria-label={`Select ${row.original.pr_number ?? ''}`}
-                                  checked={isSelected(row.original.procID)}
-                                  disabled={
-                                      row.original.procurement_type ===
-                                      'perItem'
-                                  }
-                                  onChange={() => toggle(row.original)}
-                                  className="size-4 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-                              />
-                          </div>
-                      ),
-                  } satisfies DataTableColumn<ProcurementRow>,
-              ]
-            : []),
         {
+            // Row controls in one narrow column: expand (Per Item), bulk-select, menu.
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => (
+                <div
+                    className={cn(
+                        'flex items-center gap-1',
+                        canBulk ? 'w-20' : 'w-15',
+                    )}
+                >
+                    <span className="size-7 shrink-0" aria-hidden />
+                    {canBulk && (
+                        <input
+                            type="checkbox"
+                            aria-label="Select the Per Lot PRs on this page"
+                            checked={selectAll}
+                            onChange={() => {
+                                setSelected(selectAll ? [] : pageRows);
+                                setSelectAll(!selectAll);
+                            }}
+                            className="block size-4 accent-emerald-600"
+                        />
+                    )}
+                    <span className="sr-only">Actions</span>
+                </div>
+            ),
             // Fixed width even without permissions, so the pinned offsets hold.
             cell: ({ row }) => (
-                <div className="w-8">
+                <div
+                    className={cn(
+                        'flex items-center gap-1',
+                        canBulk ? 'w-20' : 'w-15',
+                    )}
+                >
+                    {row.original.procurement_type === 'perItem' ? (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 shrink-0"
+                            aria-expanded={expanded.has(row.original.procID)}
+                            aria-label={
+                                expanded.has(row.original.procID)
+                                    ? 'Hide items'
+                                    : 'Show items'
+                            }
+                            onClick={() => toggleExpanded(row.original.procID)}
+                        >
+                            {expanded.has(row.original.procID) ? (
+                                <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                                <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
+                            )}
+                        </Button>
+                    ) : (
+                        <span className="size-7 shrink-0" aria-hidden />
+                    )}
+                    {canBulk && (
+                        <input
+                            type="checkbox"
+                            aria-label={`Select ${row.original.pr_number ?? ''}`}
+                            checked={isSelected(row.original.procID)}
+                            disabled={
+                                row.original.procurement_type === 'perItem'
+                            }
+                            onChange={() => toggle(row.original)}
+                            className="size-4 shrink-0 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                    )}
                     <RowMenu procID={row.original.procID} can={can} />
                 </div>
             ),
@@ -339,32 +397,11 @@ export default function ProcurementsIndex({
             sortDescFirst: true,
             cell: ({ row }) => {
                 const p = row.original;
-                const isOpen = expanded.has(p.procID);
                 const chip =
-                    'inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-foreground';
 
                 return (
-                    <div className="flex items-center gap-2">
-                        {p.procurement_type === 'perItem' ? (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7 shrink-0"
-                                aria-expanded={isOpen}
-                                aria-label={
-                                    isOpen ? 'Hide items' : 'Show items'
-                                }
-                                onClick={() => toggleExpanded(p.procID)}
-                            >
-                                {isOpen ? (
-                                    <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
-                                ) : (
-                                    <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
-                                )}
-                            </Button>
-                        ) : (
-                            <span className="size-7 shrink-0" aria-hidden />
-                        )}
+                    <div>
                         {can('view_procurement') ? (
                             // A click opens the View modal here; Ctrl/Cmd/middle-click
                             // still open the link in a new tab.
@@ -385,7 +422,7 @@ export default function ProcurementsIndex({
                                 }}
                                 className={cn(
                                     chip,
-                                    'whitespace-nowrap hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
+                                    'whitespace-nowrap hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
                                 )}
                             >
                                 {p.pr_number}
@@ -401,10 +438,11 @@ export default function ProcurementsIndex({
         },
         {
             id: 'ib_number',
-            header: 'IB No.',
+            header: 'IB Number',
+            // A Per Item PR's IB numbers are on its items.
             cell: ({ row }) =>
                 row.original.procurement_type === 'perItem' ? (
-                    <Muted>See items ↓</Muted>
+                    <Muted>See items</Muted>
                 ) : (
                     <Ib value={row.original.ib_number} />
                 ),
@@ -414,7 +452,7 @@ export default function ProcurementsIndex({
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-sm leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
                     {row.original.procurement_program_project || (
@@ -454,26 +492,6 @@ export default function ProcurementsIndex({
                 ),
         },
         {
-            id: 'date_receipt',
-            accessorKey: 'date_receipt',
-            header: 'Date Receipt',
-            enableSorting: true,
-            cell: ({ row }) => {
-                const date = formatDate(row.original.date_receipt);
-
-                return date ? (
-                    <div className="leading-tight whitespace-nowrap">
-                        <div className="text-xs font-medium">{date}</div>
-                        <div className="text-[11px] text-muted-foreground">
-                            {relativeDay(date)}
-                        </div>
-                    </div>
-                ) : (
-                    <span className="text-muted-foreground">—</span>
-                );
-            },
-        },
-        {
             id: 'classification',
             header: 'Classification',
             cell: ({ row }) => {
@@ -486,18 +504,23 @@ export default function ProcurementsIndex({
                 return (
                     <div className="min-w-40 space-y-0.5 whitespace-normal">
                         <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                            <span className="text-[11px] leading-snug font-medium">
+                            <span className="text-sm leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                     <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
+                            {p.early_procurement && (
+                                <StatusBadge tone="emerald" icon={CheckCircle2}>
+                                    Early
+                                </StatusBadge>
+                            )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
                                 {bac && (
                                     <span className="font-medium">{bac}</span>
                                 )}
@@ -512,20 +535,6 @@ export default function ProcurementsIndex({
             },
         },
         {
-            id: 'early_procurement',
-            header: 'Early Procurement',
-            cell: ({ row }) =>
-                row.original.early_procurement ? (
-                    <StatusBadge tone="emerald" icon={CheckCircle2}>
-                        Yes
-                    </StatusBadge>
-                ) : (
-                    <span className="pl-2.5 text-xs text-muted-foreground">
-                        No
-                    </span>
-                ),
-        },
-        {
             id: 'fund_source',
             header: 'Source of Funds',
             cell: ({ row }) => <FundSource value={row.original.fund_source} />,
@@ -536,6 +545,26 @@ export default function ProcurementsIndex({
             header: 'ABC Amount',
             enableSorting: true,
             cell: ({ row }) => <Amount value={row.original.abc} />,
+        },
+        {
+            id: 'date_receipt',
+            accessorKey: 'date_receipt',
+            header: 'Date Receipt',
+            enableSorting: true,
+            cell: ({ row }) => {
+                const date = formatDate(row.original.date_receipt);
+
+                return date ? (
+                    <div className="leading-tight whitespace-nowrap">
+                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs text-muted-foreground">
+                            {relativeDay(date)}
+                        </div>
+                    </div>
+                ) : (
+                    <span className="text-muted-foreground">—</span>
+                );
+            },
         },
         {
             id: 'last_updated_at',
@@ -558,7 +587,9 @@ export default function ProcurementsIndex({
             <PageHeader fullWidth />
             <div className="space-y-4">
                 <DataTable
-                    columns={columns}
+                    columns={columns.filter(
+                        (c) => !columnVisibility.isHidden(c.id ?? ''),
+                    )}
                     pinnedRows={selected}
                     rowTone={(r) =>
                         isSelected(r.procID) ? 'selected' : undefined
@@ -576,22 +607,22 @@ export default function ProcurementsIndex({
                             <Button
                                 size="sm"
                                 onClick={() => openDialog('create', '1')}
-                                className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus />
                                 New Procurement
                             </Button>
                         ) : undefined
                     }
-                    // Each pinned cell is 2rem wide + 0.5rem padding each side = 3rem.
+                    // Pinned cell width plus 0.5rem padding each side: with the
+                    // checkbox 5rem + 1rem, without it 3.75rem + 1rem.
                     stickyColumns={
                         canBulk
                             ? {
-                                  select: '0',
-                                  actions: '3rem',
+                                  actions: '0',
                                   pr_number: '6rem',
                               }
-                            : { actions: '0', pr_number: '3rem' }
+                            : { actions: '0', pr_number: '4.75rem' }
                     }
                     renderSubRow={(row) => {
                         if (
@@ -606,7 +637,7 @@ export default function ProcurementsIndex({
                         return items ? (
                             <ItemsPanel items={items} />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-[13px] text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-sm text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -617,17 +648,23 @@ export default function ProcurementsIndex({
                             api={api}
                             options={options}
                             trailing={
-                                can('create_procurement') ? (
-                                    <Button
-                                        onClick={() =>
-                                            openDialog('create', '1')
-                                        }
-                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
-                                    >
-                                        <Plus />
-                                        New Procurement
-                                    </Button>
-                                ) : undefined
+                                <div className="flex items-center gap-2">
+                                    <ColumnsMenu
+                                        columns={HIDEABLE_COLUMNS}
+                                        visibility={columnVisibility}
+                                    />
+                                    {can('create_procurement') && (
+                                        <Button
+                                            onClick={() =>
+                                                openDialog('create', '1')
+                                            }
+                                            className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+                                        >
+                                            <Plus />
+                                            New Procurement
+                                        </Button>
+                                    )}
+                                </div>
                             }
                         />
                     )}
@@ -742,7 +779,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />
@@ -796,7 +833,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
             </div>
             <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-[13px]">
+                    <table className="w-full text-sm">
                         <thead className="bg-muted/40">
                             <tr className="text-xs font-medium text-muted-foreground">
                                 <th className="w-20 px-3 py-2 text-left">
@@ -836,11 +873,11 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                         className="transition-colors hover:bg-muted/40"
                                     >
                                         <td className="px-3 py-2">
-                                            <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1 py-px font-mono text-[11px] leading-4 font-semibold text-muted-foreground">
+                                            <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1 py-px text-sm leading-5 font-semibold text-muted-foreground tabular-nums">
                                                 {item.item_no}
                                             </span>
                                         </td>
-                                        <td className="max-w-md px-3 py-2 text-[13px] whitespace-normal">
+                                        <td className="max-w-md px-3 py-2 text-sm whitespace-normal">
                                             {item.description}
                                         </td>
                                         <td className="px-3 py-2">
@@ -866,7 +903,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                             <span className="text-xs font-normal text-muted-foreground">
                                                 ₱
                                             </span>{' '}
-                                            <span className="text-emerald-700 dark:text-emerald-400">
+                                            <span className="text-foreground">
                                                 {item.amount}
                                             </span>
                                         </td>

@@ -117,7 +117,7 @@ export function PrLink({
                 e.preventDefault();
                 onOpen(procID);
             }}
-            className="font-medium whitespace-nowrap text-emerald-700 hover:underline dark:text-emerald-400"
+            className="font-medium whitespace-nowrap text-foreground hover:text-emerald-700 hover:underline dark:hover:text-emerald-300"
         >
             {pr}
         </a>
@@ -182,13 +182,13 @@ export function Pager({
     }
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <label className="flex items-center gap-2">
                 Show
                 <select
                     value={pager.perPage}
                     onChange={(e) => pager.setPerPage(Number(e.target.value))}
-                    className="h-7 rounded-md border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="h-7 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                     {options.map((n) => (
                         <option key={n} value={n}>

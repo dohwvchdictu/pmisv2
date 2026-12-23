@@ -231,7 +231,7 @@ export function Header({
 }) {
     if (flat) {
         const prChip =
-            'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+            'inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1 tabular-nums text-xs font-bold text-foreground';
 
         return (
             <div className="overflow-hidden bg-card">
@@ -243,7 +243,7 @@ export function Header({
                                 <FileText className="size-4" />
                                 PR #{procurement.pr_number ?? 'N/A'}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-xs font-semibold text-foreground">
                                 <Banknote className="size-4" />
                                 ABC: ₱
                                 {procurement.abc
@@ -278,7 +278,7 @@ export function Header({
     }
 
     const chip =
-        'inline-flex items-center rounded-tl-xl rounded-br-xl bg-emerald-600 px-3 py-1.5 text-[13px] font-semibold text-white shadow-md';
+        'inline-flex items-center rounded-tl-xl rounded-br-xl border-r border-b border-border bg-muted px-3 py-1.5 text-sm font-semibold text-foreground';
 
     return (
         <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-xs">
@@ -288,7 +288,10 @@ export function Header({
                         href={`/procurements/${procurement.procID}/view`}
                         target="_blank"
                         rel="noreferrer"
-                        className={cn(chip, 'hover:bg-emerald-700')}
+                        className={cn(
+                            chip,
+                            'hover:text-emerald-700 dark:hover:text-emerald-300',
+                        )}
                     >
                         PR #{procurement.pr_number ?? 'N/A'}
                     </a>
@@ -299,7 +302,7 @@ export function Header({
                 )}
             </div>
             <div className="absolute top-0 right-0 z-10">
-                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl bg-blue-600 px-3 py-1.5 text-[13px] font-semibold text-white shadow-md">
+                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl border-b border-l border-border bg-muted px-3 py-1.5 text-sm font-semibold text-foreground">
                     ABC: ₱
                     {procurement.abc
                         ? procurement.abc.toLocaleString('en-US', {
@@ -309,7 +312,6 @@ export function Header({
                         : 'N/A'}
                 </span>
             </div>
-            <div className="h-1.5 bg-gradient-to-r from-emerald-600 to-emerald-500" />
             <div className="p-6 pt-10">
                 <p className="mb-1 text-xs text-muted-foreground">
                     Procurement Program / Project
@@ -363,9 +365,9 @@ export function Stepper({
                             >
                                 <span
                                     className={cn(
-                                        'flex size-8 items-center justify-center rounded-full text-[13px] font-semibold shadow-sm transition',
+                                        'flex size-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
                                         tab === s.n
-                                            ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                            ? 'bg-primary text-primary-foreground ring-4 ring-emerald-100 dark:ring-emerald-900/40'
                                             : s.on
                                               ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
                                               : 'bg-muted text-muted-foreground/60',
@@ -375,7 +377,7 @@ export function Stepper({
                                 </span>
                                 <span
                                     className={cn(
-                                        'text-[13px] font-semibold whitespace-nowrap',
+                                        'text-sm font-semibold whitespace-nowrap',
                                         s.on
                                             ? 'text-foreground'
                                             : 'text-muted-foreground/60',
@@ -409,9 +411,9 @@ export function Stepper({
                 disabled={!enabled}
                 aria-current={tab === n ? 'step' : undefined}
                 className={cn(
-                    'flex size-9 items-center justify-center rounded-full text-[13px] font-semibold shadow-md transition',
+                    'flex size-9 items-center justify-center rounded-full text-sm font-semibold shadow-md transition',
                     tab === n
-                        ? 'bg-emerald-600 text-white ring-3 ring-emerald-400'
+                        ? 'bg-primary text-primary-foreground ring-3 ring-emerald-400'
                         : enabled
                           ? 'bg-emerald-500 text-white hover:bg-emerald-600'
                           : 'cursor-not-allowed bg-muted text-muted-foreground',
@@ -421,7 +423,7 @@ export function Stepper({
             </button>
             <span
                 className={cn(
-                    'ml-2 text-[13px] font-semibold whitespace-nowrap',
+                    'ml-2 text-sm font-semibold whitespace-nowrap',
                     enabled || tab === n
                         ? 'text-foreground'
                         : 'text-muted-foreground',
@@ -472,7 +474,7 @@ export function SectionTitle({
 
 /** Roomier, left-aligned input for the form-card layout (per-lot dialog). */
 export const FORM_INPUT =
-    'w-full rounded-md border border-border bg-background px-3 py-1.5 text-[13px] focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
+    'w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
 
 export function FieldInput({
     field,
@@ -624,7 +626,7 @@ export function ForwardDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <label className="block">
-                    <span className="text-[13px] font-medium">
+                    <span className="text-sm font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
@@ -638,7 +640,7 @@ export function ForwardDialog({
                                 e.target.value,
                             )
                         }
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-[13px] focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                     {form.errors.actual_date_forwarded && (
                         <p className="mt-1 text-xs text-red-600">
@@ -664,7 +666,7 @@ export function ForwardDialog({
                             })
                         }
                         disabled={form.processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {form.processing ? <Spinner /> : <ArrowRight />}
                         Confirm Forward
@@ -692,7 +694,7 @@ export function SelectionBar({
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm dark:border-emerald-600 dark:bg-emerald-900/20">
             <div>
-                <p className="text-[13px] font-semibold text-emerald-800 dark:text-emerald-200">
+                <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
                     {count} {noun}(s) selected for bulk edit
                 </p>
                 <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
@@ -834,7 +836,7 @@ export function ConfirmDialog({
                             'text-white',
                             ask.tone === 'blue'
                                 ? 'bg-blue-600 hover:bg-blue-700'
-                                : 'bg-emerald-600 hover:bg-emerald-700',
+                                : 'bg-primary hover:bg-primary/90',
                         )}
                     >
                         {ask.confirmText}
@@ -916,7 +918,7 @@ export function ForwardManyDialog({
                     )}
                 </div>
                 <label className="block">
-                    <span className="text-[13px] font-medium">
+                    <span className="text-sm font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
@@ -925,7 +927,7 @@ export function ForwardManyDialog({
                         required
                         value={at}
                         onChange={(e) => setAt(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-[13px] focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                 </label>
                 <DialogFooter>
@@ -935,7 +937,7 @@ export function ForwardManyDialog({
                     <Button
                         onClick={confirm.request}
                         disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <ArrowRight />}
                         Confirm Forward

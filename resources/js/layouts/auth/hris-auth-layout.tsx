@@ -57,7 +57,7 @@ export default function HrisAuthLayout({ children }: Props) {
                             Procurement Monitoring Information System
                         </h1>
 
-                        <p className="mt-2 text-[13px] text-emerald-100/80">
+                        <p className="mt-2 text-sm text-emerald-100/80">
                             Version 2.0
                         </p>
                     </section>

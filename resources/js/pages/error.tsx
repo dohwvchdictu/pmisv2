@@ -44,7 +44,7 @@ export default function ErrorPage({ status }: Props) {
             <h1 className="mt-3 text-xl font-semibold text-gray-900 dark:text-white">
                 {message.title}
             </h1>
-            <p className="mt-2 max-w-md text-[13px] text-gray-600 dark:text-gray-400">
+            <p className="mt-2 max-w-md text-sm text-gray-600 dark:text-gray-400">
                 {message.text}
             </p>
             <div className="mt-5 flex gap-3">
@@ -54,7 +54,7 @@ export default function ErrorPage({ status }: Props) {
                 </Button>
                 <Button
                     onClick={() => router.visit(user ? '/dashboard' : '/')}
-                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                     <Home />
                     {user ? 'Dashboard' : 'Sign in'}
@@ -77,7 +77,7 @@ export default function ErrorPage({ status }: Props) {
 
 function Standalone({ children }: { children: ReactNode }) {
     return (
-        <div className="min-h-dvh bg-gray-50 text-gray-800 dark:bg-neutral-800 dark:text-neutral-200">
+        <div className="min-h-dvh bg-gray-50 text-gray-800 dark:bg-neutral-900 dark:text-neutral-200">
             {children}
         </div>
     );

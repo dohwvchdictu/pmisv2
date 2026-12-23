@@ -274,17 +274,17 @@ export function StatusDialog({
                     )}
                 >
                     <div className="flex flex-col">
-                        <span className="mb-1 text-[13px] font-medium text-muted-foreground">
+                        <span className="mb-1 text-sm font-medium text-muted-foreground">
                             Procurement Program / Project
                         </span>
-                        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-[13px]">
+                        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
                             {procurement.procurement_program_project}
                         </div>
                     </div>
 
                     {isPerItem ? (
                         <div>
-                            <h3 className="mb-2 text-[13px] font-semibold text-foreground/80">
+                            <h3 className="mb-2 text-sm font-semibold text-foreground/80">
                                 Update Item Status
                             </h3>
                             <div className="overflow-x-auto rounded-lg border border-border">
@@ -488,7 +488,7 @@ export function StatusDialog({
                             type="button"
                             onClick={save}
                             disabled={form.processing}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             {form.processing ? <Spinner /> : <Check />}
                             Save
@@ -562,11 +562,11 @@ function ItemRow({
                     className="size-3.5 accent-emerald-600"
                 />
             </td>
-            <td className="px-2.5 py-1.5 text-center text-[13px]">
+            <td className="px-2.5 py-1.5 text-center text-sm">
                 {item.item_no}
             </td>
-            <td className="px-2.5 py-1.5 text-[13px]">{item.description}</td>
-            <td className="px-2.5 py-1.5 text-right text-[13px] whitespace-nowrap">
+            <td className="px-2.5 py-1.5 text-sm">{item.description}</td>
+            <td className="px-2.5 py-1.5 text-right text-sm whitespace-nowrap">
                 {item.amount}
             </td>
             <td className="px-2.5 py-1.5">
@@ -575,7 +575,7 @@ function ItemRow({
             <td className="px-2.5 py-1.5">
                 {remark ? <RemarkBadge remark={remark} /> : <NoRemark />}
             </td>
-            <td className="px-2.5 py-1.5 text-[13px] whitespace-pre-wrap">
+            <td className="px-2.5 py-1.5 text-sm whitespace-pre-wrap">
                 {value.notes || <Muted>—</Muted>}
             </td>
         </tr>

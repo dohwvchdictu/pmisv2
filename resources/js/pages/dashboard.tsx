@@ -202,7 +202,7 @@ export default function Dashboard({
             <PageHeader
                 title="Dashboard"
                 actions={
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {new Intl.DateTimeFormat('en-PH', {
                             weekday: 'long',
                             month: 'long',
@@ -213,7 +213,7 @@ export default function Dashboard({
                 }
             />
 
-            <div className="sticky top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/90 p-2 backdrop-blur">
+            <div className="top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/90 p-2 backdrop-blur sm:sticky">
                 <FunnelIcon className="mx-2 size-4 text-muted-foreground" />
 
                 <Select
@@ -299,7 +299,7 @@ export default function Dashboard({
                     </Button>
                 )}
 
-                <p className="ml-auto hidden px-2 text-[13px] text-muted-foreground md:block">
+                <p className="ml-auto hidden px-2 text-sm text-muted-foreground md:block">
                     {periodLabel}
                 </p>
             </div>
@@ -382,7 +382,7 @@ export default function Dashboard({
                                     <h2 className="text-base font-semibold">
                                         Divisions
                                     </h2>
-                                    <p className="text-[13px] text-muted-foreground">
+                                    <p className="text-sm text-muted-foreground">
                                         Procurements per division. Select one
                                         for its cluster/committee breakdown.
                                     </p>
@@ -418,10 +418,10 @@ export default function Dashboard({
                                                         )}
                                                     >
                                                         <span className="flex items-baseline justify-between gap-3">
-                                                            <span className="truncate text-[13px] font-medium">
+                                                            <span className="truncate text-sm font-medium">
                                                                 {div.name}
                                                             </span>
-                                                            <span className="text-[13px] font-semibold tabular-nums">
+                                                            <span className="text-sm font-semibold tabular-nums">
                                                                 {div.count.toLocaleString()}
                                                             </span>
                                                         </span>
@@ -449,7 +449,7 @@ export default function Dashboard({
                                     <h2 className="text-base font-semibold">
                                         ABC by division
                                     </h2>
-                                    <p className="text-[13px] text-muted-foreground">
+                                    <p className="text-sm text-muted-foreground">
                                         Share of the combined ABC
                                     </p>
                                 </div>
@@ -520,7 +520,7 @@ export default function Dashboard({
                     </div>
                     <ul className="pmis-scrollbar grid flex-1 content-start gap-2 overflow-y-auto p-4">
                         {divisionDetail?.clusters.length === 0 && (
-                            <li className="text-[13px] text-muted-foreground">
+                            <li className="text-sm text-muted-foreground">
                                 No clusters for this period.
                             </li>
                         )}
@@ -530,14 +530,14 @@ export default function Dashboard({
                                 className="flex items-start justify-between gap-3 rounded-lg border p-3"
                             >
                                 <div className="min-w-0">
-                                    <p className="line-clamp-2 text-[13px] font-medium">
+                                    <p className="line-clamp-2 text-sm font-medium">
                                         {cluster.name}
                                     </p>
                                     <p className="mt-1 truncate text-xs text-muted-foreground">
                                         ABC ₱{cluster.totalAbc}
                                     </p>
                                 </div>
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-[13px] font-semibold text-indigo-600 tabular-nums dark:bg-indigo-500/20 dark:text-indigo-400">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-semibold text-indigo-600 tabular-nums dark:bg-indigo-500/20 dark:text-indigo-400">
                                     {cluster.count}
                                 </span>
                             </li>

@@ -625,7 +625,6 @@ export function ItemUpdateDialog({
                 icon: 'error',
                 toast: true,
                 position: 'top-end',
-                timer: 8000,
             });
 
             return;
@@ -638,7 +637,6 @@ export function ItemUpdateDialog({
                 icon: 'warning',
                 toast: true,
                 position: 'top-end',
-                timer: 5000,
             });
         }
         const dates = [
@@ -730,7 +728,7 @@ export function ItemUpdateDialog({
                         <>
                             <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                                 <div className="space-y-3 p-4">
-                                    <p className="text-[13px] text-muted-foreground">
+                                    <p className="text-sm text-muted-foreground">
                                         Select items and use Bulk Edit to update
                                         multiple records
                                     </p>
@@ -783,7 +781,7 @@ export function ItemUpdateDialog({
                                                         className={cn(
                                                             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                                                             filter === s
-                                                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                                ? 'border-primary bg-primary text-primary-foreground'
                                                                 : 'border-border bg-card text-muted-foreground hover:bg-muted',
                                                         )}
                                                     >
@@ -799,14 +797,14 @@ export function ItemUpdateDialog({
                                         </div>
                                     )}
                                     {items.length === 0 && (
-                                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                                        <p className="py-6 text-center text-sm text-muted-foreground">
                                             This procurement request has no
                                             items to display.
                                         </p>
                                     )}
                                     {items.length > 0 &&
                                         listed.length === 0 && (
-                                            <p className="py-6 text-center text-[13px] text-muted-foreground">
+                                            <p className="py-6 text-center text-sm text-muted-foreground">
                                                 {needle
                                                     ? `No items match "${query.trim()}"${filter ? ' with this status' : ''}.`
                                                     : 'No items with this status.'}
@@ -897,7 +895,7 @@ export function ItemUpdateDialog({
                                                         onClick={() =>
                                                             openBulk()
                                                         }
-                                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                                                     >
                                                         <Pencil />
                                                         Edit
@@ -1313,7 +1311,7 @@ function BulkDialog({
                             </div>
                             <div className="space-y-4 p-4">
                                 {bulk.addForm ? (
-                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
+                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                                         Choose the new mode and press Apply. Its
                                         schedule fields open here once it is
                                         saved.
@@ -1374,7 +1372,7 @@ function BulkDialog({
                     <Button
                         onClick={confirm.request}
                         disabled={busy}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <Check />}
                         Apply
@@ -1434,7 +1432,7 @@ function PostTab({
         <div className="flex flex-col gap-6">
             <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                 <div className="space-y-3 p-4">
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {`${eligible.length} item${eligible.length === 1 ? '' : 's'} available for post-procurement`}
                     </p>
                     {eligible.length > SEARCH_FROM && (
@@ -1447,12 +1445,12 @@ function PostTab({
                         />
                     )}
                     {eligible.length === 0 && (
-                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                        <p className="py-6 text-center text-sm text-muted-foreground">
                             No items found
                         </p>
                     )}
                     {eligible.length > 0 && found.length === 0 && (
-                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                        <p className="py-6 text-center text-sm text-muted-foreground">
                             {`No items match "${query.trim()}".`}
                         </p>
                     )}
@@ -1502,7 +1500,7 @@ function PostTab({
                                         <Button
                                             size="sm"
                                             onClick={() => onBulk()}
-                                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                                         >
                                             <Pencil />
                                             Edit

@@ -250,7 +250,7 @@ export function ProcurementDetails({
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-[13px] font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-sm font-bold text-foreground tabular-nums">
                             <FileText className="size-4" />
                             PR #{p.pr_number ?? 'N/A'}
                         </span>
@@ -259,7 +259,7 @@ export function ProcurementDetails({
                                 type="button"
                                 onClick={() => openHistory(null)}
                                 title="View stage history"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
                             >
                                 <ClipboardList className="size-4" />
                                 {p.stage}
@@ -269,7 +269,7 @@ export function ProcurementDetails({
                         {!isPerItem && p.remark && (
                             <span
                                 className={cn(
-                                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold',
+                                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold',
                                     remarkTone(p.remark, false),
                                 )}
                             >
@@ -345,9 +345,9 @@ export function ProcurementDetails({
                         >
                             <span
                                 className={cn(
-                                    'flex size-8 items-center justify-center rounded-full text-[13px] font-semibold shadow-sm transition',
+                                    'flex size-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
                                     tab === step.n
-                                        ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                        ? 'bg-primary text-primary-foreground ring-4 ring-emerald-100 dark:ring-emerald-900/40'
                                         : isOn
                                           ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
                                           : 'bg-muted text-muted-foreground/60',
@@ -361,7 +361,7 @@ export function ProcurementDetails({
                             </span>
                             <span
                                 className={cn(
-                                    'text-[13px] font-semibold whitespace-nowrap',
+                                    'text-sm font-semibold whitespace-nowrap',
                                     isOn
                                         ? 'text-foreground'
                                         : 'text-muted-foreground/60',
@@ -397,10 +397,10 @@ export function ProcurementDetails({
                     <SectionTitle icon={Truck} title="Supply Information" />
                     <div className="flex flex-col items-center py-6 text-center">
                         <PackageCheck className="size-12 text-emerald-500" />
-                        <p className="mt-2 text-[13px] font-medium text-foreground/80">
+                        <p className="mt-2 text-sm font-medium text-foreground/80">
                             Forwarded to Supply
                         </p>
-                        <p className="text-[13px] text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                             This procurement has been forwarded to the Supply
                             office.
                         </p>
@@ -466,7 +466,7 @@ function SectionTitle({
     title: string;
 }) {
     return (
-        <h4 className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-foreground/80">
+        <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground/80">
             <Icon className="size-4 text-emerald-600" />
             {title}
         </h4>
@@ -484,10 +484,10 @@ function Field({
 }) {
     return (
         <div className={className}>
-            <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {label}
             </p>
-            <p className="mt-1 text-[13px] font-medium break-words whitespace-pre-line text-foreground">
+            <p className="mt-1 text-sm font-medium break-words whitespace-pre-line text-foreground">
                 {value}
             </p>
         </div>
@@ -500,7 +500,7 @@ const has = (value: unknown) =>
 
 function EmptyState({ text }: { text: string }) {
     return (
-        <Card className="py-8 text-center text-[13px] text-muted-foreground">
+        <Card className="py-8 text-center text-sm text-muted-foreground">
             {text}
         </Card>
     );
@@ -558,7 +558,7 @@ function Toolbar({
                     }}
                     placeholder={placeholder}
                     aria-label="Search items"
-                    className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                    className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                 />
             </div>
             <span className="text-xs text-muted-foreground">
@@ -701,8 +701,8 @@ function DetailsTab({
                     {showTable && (
                         <>
                             <div className="overflow-x-auto rounded-lg border">
-                                <table className="min-w-full divide-y divide-border text-[13px]">
-                                    <thead className="bg-muted/40 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                                <table className="min-w-full divide-y divide-border text-sm">
+                                    <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
                                         <tr>
                                             <th className="w-20 px-3 py-2 text-left">
                                                 Item #
@@ -741,14 +741,14 @@ function DetailsTab({
                                                     className="transition-colors hover:bg-muted/40"
                                                 >
                                                     <td className="px-3 py-2">
-                                                        <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
+                                                        <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
                                                             {item.item_no}
                                                         </span>
                                                     </td>
                                                     <td className="max-w-md px-3 py-2">
                                                         {item.description}
                                                     </td>
-                                                    <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
+                                                    <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
                                                         <span className="mr-1 text-xs font-normal text-muted-foreground">
                                                             ₱
                                                         </span>
@@ -967,7 +967,7 @@ function DetailsTab({
                             <Field
                                 label="ABC Amount"
                                 value={
-                                    <span className="text-base font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                                    <span className="text-base font-semibold text-foreground tabular-nums">
                                         ₱{d.abc}
                                     </span>
                                 }
@@ -1029,7 +1029,7 @@ function ModeHeader({
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-                <h3 className="text-[13px] font-semibold text-foreground">
+                <h3 className="text-sm font-semibold text-foreground">
                     {name ?? 'N/A'}
                 </h3>
                 {result && (
@@ -1064,7 +1064,7 @@ function HistoryToggle({
             className="relative size-8 shrink-0 border-amber-300 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300"
         >
             <History />
-            <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 font-semibold text-white tabular-nums">
+            <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-xs leading-4 font-semibold text-white tabular-nums">
                 {count}
             </span>
         </Button>
@@ -1092,7 +1092,7 @@ function ModeHistoryItem({ row }: { row: ModeRow }) {
                         ) : (
                             <ChevronRight className="size-4 shrink-0" />
                         ))}
-                    <span className="truncate text-[13px] font-medium">
+                    <span className="truncate text-sm font-medium">
                         {row.mode ?? 'Unknown Mode'}
                     </span>
                     {row.bidding_number && (
@@ -1103,7 +1103,7 @@ function ModeHistoryItem({ row }: { row: ModeRow }) {
                     {row.bidding_result && (
                         <span
                             className={cn(
-                                'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                'rounded-full px-2 py-0.5 text-xs font-semibold',
                                 row.bidding_result === 'SUCCESSFUL'
                                     ? 'bg-emerald-100 text-emerald-700'
                                     : 'bg-red-100 text-red-700',
@@ -1247,11 +1247,11 @@ function ItemModes({ p }: { p: ViewData }) {
                     <Card key={current.prItemID} className="space-y-3">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="flex items-start gap-3">
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-[13px] font-bold text-foreground/80">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-foreground/80">
                                     {current.item_no}
                                 </span>
                                 <div>
-                                    <h3 className="text-[13px] font-semibold text-foreground">
+                                    <h3 className="text-sm font-semibold text-foreground">
                                         {current.description}
                                     </h3>
                                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
@@ -1368,7 +1368,7 @@ function LotAward({ p }: { p: ViewData }) {
                 <h3 className="text-lg font-semibold text-foreground">
                     Post-Procurement Details
                 </h3>
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     Award and contract information
                 </p>
             </div>
@@ -1437,11 +1437,11 @@ function ItemAwards({ p }: { p: ViewData }) {
 function ItemHeading({ item, amount }: { item: ItemRow; amount?: boolean }) {
     return (
         <div className="flex items-start gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-[13px] font-bold text-foreground/80">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-foreground/80">
                 {item.item_no}
             </span>
             <div>
-                <h3 className="text-[13px] font-semibold text-foreground">
+                <h3 className="text-sm font-semibold text-foreground">
                     {item.description ?? 'No description'}
                 </h3>
                 {amount && (
@@ -1460,7 +1460,7 @@ function PoDetails({ po }: { po: Po }) {
     return (
         <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="flex items-center gap-2 text-[13px] font-semibold text-foreground/80">
+                <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground/80">
                     <FileText className="size-4 text-emerald-600" />
                     PO / Contract Details
                 </h4>
@@ -1529,7 +1529,7 @@ function LotPmu({ p }: { p: ViewData }) {
                         value={p.supplier_names[String(p.post.supplier_id)]}
                     />
                 ) : (
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         Supplier not found
                     </p>
                 )}
@@ -1593,7 +1593,7 @@ function ItemPmu({ p }: { p: ViewData }) {
                             {supplier ? (
                                 <Field label="Supplier Name" value={supplier} />
                             ) : (
-                                <p className="text-[13px] text-muted-foreground">
+                                <p className="text-sm text-muted-foreground">
                                     Supplier information not available
                                 </p>
                             )}
@@ -1642,7 +1642,7 @@ function StageHistoryDialog({
                             <h3 className="font-semibold text-foreground">
                                 No Stage History
                             </h3>
-                            <p className="text-[13px] text-muted-foreground">
+                            <p className="text-sm text-muted-foreground">
                                 No stage transitions have been recorded yet.
                             </p>
                         </div>
@@ -1671,11 +1671,11 @@ function StageHistoryDialog({
                                             )}
                                         >
                                             <div className="flex items-center justify-between gap-2">
-                                                <span className="text-[13px] font-semibold text-foreground">
+                                                <span className="text-sm font-semibold text-foreground">
                                                     {row.stage}
                                                 </span>
                                                 {i === 0 && (
-                                                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                                                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
                                                         CURRENT
                                                     </span>
                                                 )}

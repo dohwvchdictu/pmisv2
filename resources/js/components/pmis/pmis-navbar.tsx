@@ -95,7 +95,7 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                         <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
                             Western Visayas Center for Health Development
                         </span>
-                        <span className="text-[13px] leading-4 font-bold tracking-tight xl:text-sm">
+                        <span className="text-sm leading-4 font-bold tracking-tight">
                             Procurement Monitoring Information System
                         </span>
                     </span>
@@ -106,7 +106,7 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                         <span className="text-[0.6rem] leading-3 tracking-wide uppercase">
                             WVCHD
                         </span>
-                        <span className="text-[13px] leading-4 font-bold tracking-tight">
+                        <span className="text-sm leading-4 font-bold tracking-tight">
                             PMIS
                         </span>
                     </span>
@@ -114,7 +114,7 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
 
                 <div className="ms-auto flex shrink-0 items-center gap-2 sm:gap-3">
                     {user && (
-                        <span className="hidden text-[13px] whitespace-nowrap md:inline">
+                        <span className="hidden text-sm whitespace-nowrap md:inline">
                             Hi,{' '}
                             <span className="font-semibold">{firstName}</span>
                         </span>
@@ -147,7 +147,7 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                                 <p className="text-xs text-muted-foreground">
                                     Signed in as
                                 </p>
-                                <p className="truncate text-[13px] font-medium">
+                                <p className="truncate text-sm font-medium">
                                     {user?.name}
                                 </p>
                             </DropdownMenuLabel>

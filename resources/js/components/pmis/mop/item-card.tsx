@@ -90,7 +90,7 @@ export function StatusChip({
     return (
         <span
             className={cn(
-                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
                 STATUS_CHIP[status],
             )}
             title={
@@ -128,21 +128,21 @@ export function ItemColumns({
         <>
             <span className={cn('hidden shrink-0', showIb && 'sm:inline-flex')}>
                 {ib ? (
-                    <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-xs font-semibold whitespace-nowrap text-indigo-700 dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+                    <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-indigo-700 tabular-nums dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
                         {ib}
                     </span>
                 ) : (
                     <span className="text-xs text-muted-foreground">N/A</span>
                 )}
             </span>
-            <span className="shrink-0 text-[13px] text-foreground">
+            <span className="shrink-0 text-sm text-foreground">
                 {modeName ?? (
                     <span className="text-muted-foreground">No Mode</span>
                 )}
             </span>
             <span className="hidden shrink-0 text-right whitespace-nowrap sm:block">
                 <span className="mr-1 text-xs text-muted-foreground">₱</span>
-                <span className="text-[13px] font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                <span className="text-sm font-semibold text-foreground tabular-nums">
                     {peso(amount).slice(1)}
                 </span>
             </span>
@@ -330,11 +330,11 @@ export function ItemCard({
                     ) : (
                         <span className="size-4 shrink-0" />
                     )}
-                    <span className="shrink-0 font-mono text-[13px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">
                         {title}
                     </span>
                     <span
-                        className="min-w-0 flex-1 truncate text-[13px]"
+                        className="min-w-0 flex-1 truncate text-sm"
                         title={item.description ?? ''}
                     >
                         {item.description}
@@ -353,7 +353,7 @@ export function ItemCard({
                     {row.bidding_result && (
                         <span
                             className={cn(
-                                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold',
                                 row.bidding_result === 'SUCCESSFUL'
                                     ? 'bg-emerald-100 text-emerald-700'
                                     : 'bg-red-100 text-red-700',

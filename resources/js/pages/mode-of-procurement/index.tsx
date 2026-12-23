@@ -161,7 +161,7 @@ const ITEMS_PER_PAGE_OPTIONS = [5, 10, 25, 50];
 /** The current mode as plain text (user, 2026-12-10; was a blue badge). */
 function Mode({ value }: { value: string | null }) {
     return value ? (
-        <span className="text-xs text-foreground">{value}</span>
+        <span className="text-sm text-foreground">{value}</span>
     ) : (
         <Muted>No Mode</Muted>
     );
@@ -262,56 +262,30 @@ export default function ModeOfProcurementIndex({
 
     const columns: DataTableColumn<Row>[] = [
         {
-            id: 'select',
-            header: () => (
-                <input
-                    type="checkbox"
-                    aria-label="Select the Per Lot PRs on this page"
-                    checked={selectAll}
-                    onChange={() => {
-                        setSelected(selectAll ? [] : pageLots);
-                        setSelectAll(!selectAll);
-                    }}
-                    className="size-4 accent-emerald-600"
-                />
-            ),
-            cell: ({ row }) => (
-                <input
-                    type="checkbox"
-                    aria-label={`Select ${row.original.pr_number ?? ''}`}
-                    checked={isSelected(row.original.procID)}
-                    disabled={row.original.procurement_type === 'perItem'}
-                    onChange={() => toggle(row.original)}
-                    className="size-4 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-                />
-            ),
-        },
-        {
+            // Row controls in one narrow column: expand (Per Item), bulk-select, menu.
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
-            cell: ({ row }) => (
-                <div className="w-8">
-                    {can('update_mode::of::procurement') && (
-                        <RowMenu
-                            onUpdate={() =>
-                                openDialog('update', row.original.procID)
-                            }
-                        />
-                    )}
+            header: () => (
+                <div className="flex w-20 items-center gap-1">
+                    <span className="size-7 shrink-0" aria-hidden />
+                    <input
+                        type="checkbox"
+                        aria-label="Select the Per Lot PRs on this page"
+                        checked={selectAll}
+                        onChange={() => {
+                            setSelected(selectAll ? [] : pageLots);
+                            setSelectAll(!selectAll);
+                        }}
+                        className="size-4 shrink-0 accent-emerald-600"
+                    />
+                    <span className="sr-only">Actions</span>
                 </div>
             ),
-        },
-        {
-            id: 'pr_number',
-            accessorKey: 'pr_number',
-            header: 'PR Number',
-            enableSorting: true,
             cell: ({ row }) => {
                 const p = row.original;
                 const isOpen = expanded === p.procID;
 
                 return (
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-20 items-center gap-1">
                         {p.procurement_type === 'perItem' ? (
                             <Button
                                 variant="ghost"
@@ -332,25 +306,30 @@ export default function ModeOfProcurementIndex({
                         ) : (
                             <span className="size-7 shrink-0" aria-hidden />
                         )}
-                        <PrChip row={p} canView={can('view_procurement')} />
+                        <input
+                            type="checkbox"
+                            aria-label={`Select ${p.pr_number ?? ''}`}
+                            checked={isSelected(p.procID)}
+                            disabled={p.procurement_type === 'perItem'}
+                            onChange={() => toggle(p)}
+                            className="size-4 shrink-0 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                        {can('update_mode::of::procurement') && (
+                            <RowMenu
+                                onUpdate={() => openDialog('update', p.procID)}
+                            />
+                        )}
                     </div>
                 );
             },
         },
         {
-            id: 'procurement_program_project',
-            header: 'Procurement Program / Project',
+            id: 'pr_number',
+            accessorKey: 'pr_number',
+            header: 'PR Number',
+            enableSorting: true,
             cell: ({ row }) => (
-                <div
-                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
-                    title={row.original.procurement_program_project ?? ''}
-                >
-                    {row.original.procurement_program_project || (
-                        <span className="font-normal text-muted-foreground">
-                            —
-                        </span>
-                    )}
-                </div>
+                <PrChip row={row.original} canView={can('view_procurement')} />
             ),
         },
         {
@@ -362,6 +341,22 @@ export default function ModeOfProcurementIndex({
                 ) : (
                     <Ib value={row.original.ib_number} />
                 ),
+        },
+        {
+            id: 'procurement_program_project',
+            header: 'Procurement Program / Project',
+            cell: ({ row }) => (
+                <div
+                    className="line-clamp-2 max-w-md min-w-64 text-sm leading-snug font-medium whitespace-normal text-foreground"
+                    title={row.original.procurement_program_project ?? ''}
+                >
+                    {row.original.procurement_program_project || (
+                        <span className="font-normal text-muted-foreground">
+                            —
+                        </span>
+                    )}
+                </div>
+            ),
         },
         {
             id: 'mode',
@@ -393,8 +388,8 @@ export default function ModeOfProcurementIndex({
 
                 return date ? (
                     <div className="leading-tight whitespace-nowrap">
-                        <div className="text-xs font-medium">{date}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs text-muted-foreground">
                             {relativeDay(date)}
                         </div>
                     </div>
@@ -416,18 +411,18 @@ export default function ModeOfProcurementIndex({
                 return (
                     <div className="min-w-40 space-y-0.5 whitespace-normal">
                         <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                            <span className="text-[11px] leading-snug font-medium">
+                            <span className="text-sm leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                     <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
                                 {bac && (
                                     <span className="font-medium">{bac}</span>
                                 )}
@@ -521,7 +516,7 @@ export default function ModeOfProcurementIndex({
                                 onPerPage={setItemsPerPage}
                             />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-[13px] text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-sm text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -674,7 +669,7 @@ function RowMenu({ onUpdate }: { onUpdate: () => void }) {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />
@@ -695,7 +690,7 @@ function RowMenu({ onUpdate }: { onUpdate: () => void }) {
 
 function PrChip({ row, canView }: { row: Row; canView: boolean }) {
     const chip =
-        'inline-flex items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+        'inline-flex items-center whitespace-nowrap rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-foreground';
 
     return canView ? (
         // A click opens the Procurements View Details modal over this list
@@ -718,7 +713,7 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
             }}
             className={cn(
                 chip,
-                'hover:border-emerald-400 hover:bg-emerald-100',
+                'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
             )}
         >
             {row.pr_number}
@@ -817,7 +812,7 @@ function SelectedListDialog({
                                 <Amount value={r.abc} />
                             </div>
                             <p
-                                className="line-clamp-2 text-xs leading-snug font-medium"
+                                className="line-clamp-2 text-sm leading-snug font-medium"
                                 title={r.procurement_program_project ?? ''}
                             >
                                 {r.procurement_program_project}
@@ -826,7 +821,7 @@ function SelectedListDialog({
                                 <Mode value={r.mode} />
                                 <Status value={r.status} />
                                 {odd.has(r.procID) && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
                                         <TriangleAlert className="size-3" />
                                         Different mode
                                     </span>
@@ -860,7 +855,7 @@ function SelectedListDialog({
                             onClick={onEdit}
                             disabled={!!reason}
                             title={reason ?? undefined}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             <Pencil />
                             Edit ({rows.length})
@@ -904,7 +899,7 @@ function SelectionActionBar({
                     type="button"
                     onClick={onView}
                     title="View the selected PRs"
-                    className="flex items-center gap-2 rounded-md text-[13px] font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                    className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
                 >
                     <ClipboardCheck className="size-4 text-emerald-600" />
                     {rows.length} PR{rows.length === 1 ? '' : 's'} selected
@@ -935,7 +930,7 @@ function SelectionActionBar({
                         onClick={onEdit}
                         disabled={!!reason}
                         title={reason ?? undefined}
-                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         <Pencil />
                         Edit ({rows.length})
@@ -977,7 +972,7 @@ function SelectionSummary({
         byStatus.set(key, (byStatus.get(key) ?? 0) + 1);
     }
     const chip =
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium';
+        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium';
     const reason = modeProblem(rows);
 
     return (
@@ -1086,7 +1081,7 @@ function ItemsPanel({
         <div className="sticky left-0 w-[100cqw] bg-muted/40 p-4">
             <div className="overflow-hidden rounded-lg border border-input bg-card">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-[13px]">
+                    <table className="w-full text-sm">
                         <thead className="bg-muted">
                             <tr>
                                 <th className={cn(th, 'min-w-20 text-center')}>

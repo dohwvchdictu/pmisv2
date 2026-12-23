@@ -334,9 +334,9 @@ export default function AuditsIndex({
                         aria-selected={tab === t.key}
                         onClick={() => setTab(t.key)}
                         className={cn(
-                            'inline-flex items-center gap-2 rounded-lg px-3 py-1 text-[13px] font-medium transition-colors',
+                            'inline-flex items-center gap-2 rounded-lg px-3 py-1 text-sm font-medium transition-colors',
                             tab === t.key
-                                ? 'bg-emerald-600 text-white'
+                                ? 'bg-primary text-primary-foreground'
                                 : 'text-muted-foreground hover:bg-muted',
                         )}
                     >
@@ -469,7 +469,7 @@ function MultiFilter({
                 >
                     {label}
                     {selected.length > 0 && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 text-xs text-white">
+                        <span className="rounded-full bg-primary px-1.5 text-xs text-white">
                             {selected.length}
                         </span>
                     )}
@@ -481,7 +481,7 @@ function MultiFilter({
                 className="pmis-scrollbar max-h-80 overflow-y-auto"
             >
                 {options.length === 0 && (
-                    <p className="px-2 py-1.5 text-[13px] text-muted-foreground">
+                    <p className="px-2 py-1.5 text-sm text-muted-foreground">
                         No options
                     </p>
                 )}
@@ -501,7 +501,7 @@ function MultiFilter({
                         <button
                             type="button"
                             onClick={() => onChange(null)}
-                            className="w-full px-2 py-1.5 text-left text-[13px] text-emerald-700 hover:underline dark:text-emerald-300"
+                            className="w-full px-2 py-1.5 text-left text-sm text-emerald-700 hover:underline dark:text-emerald-300"
                         >
                             Clear
                         </button>
@@ -522,13 +522,13 @@ function DateFilter({
     onChange: (value: string | null) => void;
 }) {
     return (
-        <label className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
             <span className="whitespace-nowrap">{label}</span>
             <input
                 type="date"
                 value={value ?? ''}
                 onChange={(e) => onChange(e.target.value || null)}
-                className="h-8 rounded-md border border-input bg-transparent px-2 text-[13px] dark:[color-scheme:dark]"
+                className="h-8 rounded-md border border-input bg-transparent px-2 text-sm dark:[color-scheme:dark]"
             />
         </label>
     );
@@ -575,7 +575,7 @@ function AuditDialog({
         >
             <div className="space-y-6">
                 <section>
-                    <h3 className="mb-3 border-b border-emerald-100 pb-2 text-[13px] font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
+                    <h3 className="mb-3 border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
                         Audit Information
                     </h3>
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
@@ -587,7 +587,7 @@ function AuditDialog({
                                 <dt className="text-xs font-medium text-muted-foreground">
                                     {item.label}
                                 </dt>
-                                <dd className="mt-0.5 text-[13px] text-foreground">
+                                <dd className="mt-0.5 text-sm text-foreground">
                                     {item.value}
                                 </dd>
                             </div>
@@ -597,14 +597,14 @@ function AuditDialog({
 
                 {details.changes.length > 0 && (
                     <section>
-                        <h3 className="mb-1 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <h3 className="mb-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                             Field Changes
                         </h3>
                         <p className="mb-3 text-xs text-muted-foreground">
                             Before and after values for modified fields
                         </p>
                         <div className="overflow-x-auto rounded-xl border">
-                            <table className="min-w-full divide-y divide-border text-[13px]">
+                            <table className="min-w-full divide-y divide-border text-sm">
                                 <thead className="bg-muted/40">
                                     <tr>
                                         {[
@@ -648,7 +648,7 @@ function AuditDialog({
                 )}
 
                 <details className="group rounded-xl border">
-                    <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                         Raw Data
                         <span className="ml-2 text-xs font-normal text-muted-foreground">
                             JSON representation of the audit data

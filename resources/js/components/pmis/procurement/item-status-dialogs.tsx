@@ -49,7 +49,7 @@ export function ItemSelectionBar({
     return (
         <div className="sticky bottom-20 z-20 mt-3 flex justify-center">
             <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
-                <span className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                     <ClipboardCheck className="size-4 text-emerald-600" />
                     {count} item{count === 1 ? '' : 's'} selected
                 </span>
@@ -63,7 +63,7 @@ export function ItemSelectionBar({
                 <Button
                     type="button"
                     onClick={onBulkEdit}
-                    className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                    className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                     <Pencil />
                     Bulk Edit ({count})
@@ -161,7 +161,7 @@ export function BulkEditModal({
                         type="button"
                         onClick={onReview}
                         disabled={!canReview}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         Update
                     </Button>
@@ -208,7 +208,7 @@ export function BulkReviewDialog({
                         ]}
                     />
                     <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
-                        <table className="min-w-full divide-y divide-border text-[13px]">
+                        <table className="min-w-full divide-y divide-border text-sm">
                             <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
                                 <tr>
                                     <th className="w-14 px-2.5 py-1.5 text-center">
@@ -247,7 +247,7 @@ export function BulkReviewDialog({
                         type="button"
                         onClick={onApply}
                         disabled={processing}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {processing ? <Spinner /> : <Check />}
                         Apply to {items.length} item
@@ -261,7 +261,7 @@ export function BulkReviewDialog({
 
 function ValueList({ rows }: { rows: [string, string | undefined][] }) {
     return (
-        <dl className="space-y-2 text-[13px]">
+        <dl className="space-y-2 text-sm">
             {rows.map(([label, value]) => (
                 <div key={label} className="flex gap-3">
                     <dt className="w-20 shrink-0 font-medium text-muted-foreground">

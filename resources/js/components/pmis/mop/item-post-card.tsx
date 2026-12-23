@@ -144,11 +144,11 @@ export function ItemPostCard({
                     ) : (
                         <ChevronRight className="size-4 shrink-0" />
                     )}
-                    <span className="shrink-0 font-mono text-[13px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">
                         {title}
                     </span>
                     <span
-                        className="min-w-0 flex-1 truncate text-[13px]"
+                        className="min-w-0 flex-1 truncate text-sm"
                         title={item.description ?? ''}
                     >
                         {item.description}
@@ -164,7 +164,7 @@ export function ItemPostCard({
                         </span>
                     )}
                     {sent && (
-                        <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                        <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
                             Forwarded
                         </span>
                     )}

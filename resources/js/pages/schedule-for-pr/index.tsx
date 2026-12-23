@@ -164,7 +164,7 @@ export default function ScheduleIndex({
             header: 'IB Number',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums">
                     {row.original.ib_number}
                 </span>
             ),
@@ -176,7 +176,7 @@ export default function ScheduleIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.opening_of_bids ? (
-                    <span className="text-xs font-medium whitespace-nowrap">
+                    <span className="text-sm font-medium whitespace-nowrap">
                         {row.original.opening_of_bids}
                     </span>
                 ) : (
@@ -188,7 +188,7 @@ export default function ScheduleIndex({
             header: 'Name of Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-sm leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.project_name ?? ''}
                 >
                     {row.original.project_name || (
@@ -258,7 +258,7 @@ export default function ScheduleIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.next_bidding_schedule ? (
-                    <span className="text-xs font-medium whitespace-nowrap">
+                    <span className="text-sm font-medium whitespace-nowrap">
                         {row.original.next_bidding_schedule}
                     </span>
                 ) : (
@@ -303,7 +303,7 @@ export default function ScheduleIndex({
                             <Button
                                 size="sm"
                                 onClick={() => setChoosing(true)}
-                                className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <CalendarPlus />
                                 Schedule
@@ -315,7 +315,7 @@ export default function ScheduleIndex({
                         can(`create_${PERM}`) ? (
                             <Button
                                 onClick={() => setChoosing(true)}
-                                className="ml-auto h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="ml-auto h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <CalendarPlus />
                                 Schedule
@@ -422,7 +422,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />

@@ -130,7 +130,7 @@ export default function BacApprovedPrIndex({
             enableSorting: true,
             cell: ({ row }) => {
                 const chip =
-                    'inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold whitespace-nowrap text-foreground';
                 const procID = row.original.procID;
 
                 return can('view_procurement') ? (
@@ -153,7 +153,7 @@ export default function BacApprovedPrIndex({
                         }}
                         className={cn(
                             chip,
-                            'hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
+                            'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
                         )}
                     >
                         {row.original.pr_number}
@@ -168,7 +168,7 @@ export default function BacApprovedPrIndex({
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-sm leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
                     {row.original.procurement_program_project || (
@@ -189,8 +189,8 @@ export default function BacApprovedPrIndex({
 
                 return date ? (
                     <div className="leading-tight whitespace-nowrap">
-                        <div className="text-xs font-medium">{date}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs text-muted-foreground">
                             {relativeDay(date)}
                         </div>
                     </div>
@@ -212,18 +212,18 @@ export default function BacApprovedPrIndex({
                 return (
                     <div className="min-w-40 space-y-0.5 whitespace-normal">
                         <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                            <span className="text-[11px] leading-snug font-medium">
+                            <span className="text-sm leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                     <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
                                 {bac && (
                                     <span className="font-medium">{bac}</span>
                                 )}
@@ -278,7 +278,7 @@ export default function BacApprovedPrIndex({
                             <Button
                                 size="sm"
                                 onClick={() => openDialog('create', '1')}
-                                className="mt-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <Plus />
                                 New Approved PR
@@ -296,7 +296,7 @@ export default function BacApprovedPrIndex({
                                         onClick={() =>
                                             openDialog('create', '1')
                                         }
-                                        className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
                                     >
                                         <Plus />
                                         New Approved PR
@@ -375,7 +375,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />

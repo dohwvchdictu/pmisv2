@@ -322,9 +322,9 @@ export default function ResourceIndex({
                                                   )
                                               }
                                               className={cn(
-                                                  'rounded-md px-3 py-1 text-[13px] font-medium transition-colors',
+                                                  'rounded-md px-3 py-1 text-sm font-medium transition-colors',
                                                   on
-                                                      ? 'bg-emerald-600 text-white'
+                                                      ? 'bg-primary text-primary-foreground'
                                                       : 'text-muted-foreground hover:bg-muted',
                                               )}
                                           >
@@ -536,7 +536,7 @@ function RecordDialog({
                         className="space-y-3"
                     >
                         {heading && (
-                            <legend className="mb-3 w-full border-b border-emerald-100 pb-2 text-[13px] font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
+                            <legend className="mb-3 w-full border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
                                 {heading}
                             </legend>
                         )}

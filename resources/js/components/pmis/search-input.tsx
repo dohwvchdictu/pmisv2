@@ -77,13 +77,13 @@ export default function SearchInput({
                 aria-label={label}
                 autoComplete="off"
                 spellCheck={false}
-                className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-8 text-[13px] outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-8 text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
             />
             {searching && (
                 <div className="flex shrink-0 items-center gap-1 pr-1.5">
                     {resultCount !== undefined && !loading && (
                         <span
-                            className="rounded-md bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground tabular-nums"
+                            className="rounded-md bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground tabular-nums"
                             aria-live="polite"
                         >
                             {number.format(resultCount)}{' '}

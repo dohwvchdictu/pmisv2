@@ -34,7 +34,7 @@ export function FieldLabel({
         <label
             htmlFor={htmlFor}
             className={cn(
-                'mb-0.5 block text-[13px] font-medium',
+                'mb-0.5 block text-sm font-medium',
                 viewOnly ? 'text-muted-foreground' : 'text-foreground/80',
                 className,
             )}
@@ -49,7 +49,7 @@ export function FieldLabel({
 
 export function FieldError({ message }: { message?: string | null }) {
     return message ? (
-        <span className="mt-1 text-[13px] text-red-600">{message}</span>
+        <span className="mt-1 text-sm text-red-600">{message}</span>
     ) : null;
 }
 

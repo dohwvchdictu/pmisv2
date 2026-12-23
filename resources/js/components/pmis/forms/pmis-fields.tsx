@@ -26,7 +26,7 @@ type Common = {
     error?: string | null;
 };
 
-const VIEW_VALUE = 'ms-3 text-[13px] font-semibold text-foreground';
+const VIEW_VALUE = 'ms-3 text-sm font-semibold text-foreground';
 
 /** Static class names so Tailwind generates them (no 	ext-+align strings). */
 const TEXT_ALIGN = {
@@ -81,7 +81,7 @@ export function PmisInput({
                         readOnly={readOnly}
                         required={required}
                         className={cn(
-                            'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-[13px] text-foreground',
+                            'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-sm text-foreground',
                             readOnly && 'cursor-not-allowed bg-muted',
                             textAlign && TEXT_ALIGN[textAlign],
                             borderClasses(error),
@@ -144,7 +144,7 @@ export function PmisTextarea({
                 }
             />
             {viewOnly ? (
-                <div className="ms-1 text-[13px] font-semibold text-foreground">
+                <div className="ms-1 text-sm font-semibold text-foreground">
                     {value ?? '—'}
                 </div>
             ) : (
@@ -162,7 +162,7 @@ export function PmisTextarea({
                         disabled={disabled}
                         style={{ resize: 'none', overflow: 'hidden' }}
                         className={cn(
-                            'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-[13px] text-foreground',
+                            'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-sm text-foreground',
                             (readOnly || disabled) && 'bg-muted',
                             textAlign && TEXT_ALIGN[textAlign],
                             borderClasses(error),
@@ -226,7 +226,7 @@ export function PmisDate({
                     required={required}
                     placeholder="MM/DD/YYYY"
                     className={cn(
-                        'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-center text-[13px] text-foreground dark:[color-scheme:dark]',
+                        'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-center text-sm text-foreground dark:[color-scheme:dark]',
                         borderClasses(error),
                     )}
                 />
@@ -237,7 +237,7 @@ export function PmisDate({
 }
 
 const READONLY_INPUT =
-    'mt-1 block w-full cursor-not-allowed rounded-md border border-input bg-muted px-3 py-1.5 text-[13px] text-foreground/80';
+    'mt-1 block w-full cursor-not-allowed rounded-md border border-input bg-muted px-3 py-1.5 text-sm text-foreground/80';
 
 /** x-forms.readonly-input */
 export function PmisReadonlyInput({
@@ -324,7 +324,7 @@ export function PmisReadonlySelect({
                 />
             )}
             {viewOnly ? (
-                <div className="ms-0 text-[13px] font-semibold text-foreground">
+                <div className="ms-0 text-sm font-semibold text-foreground">
                     {resolved}
                 </div>
             ) : (
@@ -335,7 +335,7 @@ export function PmisReadonlySelect({
                     readOnly
                     className={
                         inputClassName ??
-                        'mt-1 block w-full cursor-not-allowed rounded-md border border-input bg-muted px-3 py-1.5 text-[13px] text-foreground/80'
+                        'mt-1 block w-full cursor-not-allowed rounded-md border border-input bg-muted px-3 py-1.5 text-sm text-foreground/80'
                     }
                 />
             )}
@@ -367,11 +367,11 @@ export function PmisToggle({
                 <div className="flex flex-col">
                     <label
                         htmlFor={id}
-                        className="mb-1 block text-[13px] font-medium text-muted-foreground"
+                        className="mb-1 block text-sm font-medium text-muted-foreground"
                     >
                         {label}
                     </label>
-                    <div className="ms-1 text-[13px] font-semibold text-foreground">
+                    <div className="ms-1 text-sm font-semibold text-foreground">
                         {checked ? 'Yes' : 'No'}
                     </div>
                 </div>
@@ -396,7 +396,7 @@ export function PmisToggle({
                         required={required}
                     />
                     <div className="peer h-5 w-9 rounded-full bg-muted peer-checked:bg-emerald-600 peer-focus:ring-2 peer-focus:ring-emerald-300 after:absolute after:start-[2px] after:top-0.5 after:h-4 after:w-4 after:rounded-full after:border after:border-border after:bg-background after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white dark:peer-focus:ring-emerald-800" />
-                    <span className="ms-3 text-[13px] font-medium text-foreground">
+                    <span className="ms-3 text-sm font-medium text-foreground">
                         <LabelText label={label} />
                         {required && (
                             <span className="ms-1 text-red-500">*</span>
@@ -432,10 +432,10 @@ export function PmisYesNoToggle({
         return (
             <div className={colspan}>
                 <div className="flex items-center space-x-4">
-                    <label className="block text-[13px] font-medium text-muted-foreground">
+                    <label className="block text-sm font-medium text-muted-foreground">
                         {label}
                     </label>
-                    <div className="text-[13px] font-semibold text-foreground">
+                    <div className="text-sm font-semibold text-foreground">
                         {checked ? 'Yes' : 'No'}
                     </div>
                 </div>
@@ -450,7 +450,7 @@ export function PmisYesNoToggle({
                     htmlFor={id}
                     className="flex cursor-pointer items-center"
                 >
-                    <span className="mr-4 text-[13px] font-medium text-foreground/80">
+                    <span className="mr-4 text-sm font-medium text-foreground/80">
                         <LabelText label={label} />
                         {required && (
                             <span className="ml-1 text-red-500">*</span>
@@ -480,9 +480,7 @@ export function PmisYesNoToggle({
                         </span>
                     </div>
                 </label>
-                {error && (
-                    <p className="mt-1 text-[13px] text-red-600">{error}</p>
-                )}
+                {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
                 <HelpText text={helpText} />
             </div>
         </div>
@@ -564,7 +562,7 @@ export function PmisCurrencyInput({
                             }
                         }}
                         className={cn(
-                            'mt-1 block w-full rounded-md border bg-background py-1.5 pr-3 pl-8 text-right text-[13px] text-foreground',
+                            'mt-1 block w-full rounded-md border bg-background py-1.5 pr-3 pl-8 text-right text-sm text-foreground',
                             borderClasses(error),
                         )}
                     />
@@ -611,7 +609,7 @@ export function PmisFile({
             <label
                 htmlFor={id}
                 className={cn(
-                    'mb-1 block text-[13px] font-medium',
+                    'mb-1 block text-sm font-medium',
                     viewOnly ? 'text-muted-foreground' : 'text-foreground/80',
                 )}
             >
@@ -632,7 +630,7 @@ export function PmisFile({
                             onChange?.(e.target.files?.[0] ?? null)
                         }
                         className={cn(
-                            'block w-full cursor-pointer rounded-md border text-[13px] text-muted-foreground file:mr-4 file:rounded-l-md file:border-0 file:bg-muted file:px-4 file:py-2 file:text-[13px] file:font-semibold file:text-foreground/80 hover:file:bg-muted/70',
+                            'block w-full cursor-pointer rounded-md border text-sm text-muted-foreground file:mr-4 file:rounded-l-md file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-semibold file:text-foreground/80 hover:file:bg-muted/70',
                             error
                                 ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
                                 : file
@@ -641,12 +639,12 @@ export function PmisFile({
                         )}
                     />
                     {uploading && (
-                        <div className="mt-1 text-[13px] text-muted-foreground">
+                        <div className="mt-1 text-sm text-muted-foreground">
                             Uploading...
                         </div>
                     )}
                     {file && !error && !uploading && (
-                        <div className="mt-1 flex items-center text-[13px] text-green-600">
+                        <div className="mt-1 flex items-center text-sm text-green-600">
                             <svg
                                 className="mr-1 h-4 w-4"
                                 fill="none"

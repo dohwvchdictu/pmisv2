@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 const LABEL =
-    'mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase';
+    'mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase';
 
 /**
  * The frame of a v1 report page: title with Export, a toolbar (search,
@@ -87,7 +87,7 @@ export function ReportFrame({
                     type="button"
                     onClick={onExport}
                     disabled={exporting}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {exporting ? (
                         <Spinner className="size-4" />
@@ -108,7 +108,7 @@ export function ReportFrame({
                             value={text}
                             onChange={(e) => setText(e.target.value)}
                             placeholder={searchPlaceholder}
-                            className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-[13px] focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                            className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                         />
                     </label>
 
@@ -126,7 +126,7 @@ export function ReportFrame({
                                         onYear(y);
                                     }
                                 }}
-                                className="h-8 w-24 rounded-lg border border-border bg-card px-2.5 text-[13px] focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                className="h-8 w-24 rounded-lg border border-border bg-card px-2.5 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                             />
                         </label>
                     )}
@@ -145,7 +145,7 @@ export function ReportFrame({
                                     className={cn(
                                         'inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold',
                                         panelOpen
-                                            ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                                            ? 'border-emerald-600 bg-primary text-primary-foreground hover:bg-primary/90'
                                             : 'border-border bg-card text-muted-foreground hover:bg-muted',
                                     )}
                                 >
@@ -195,7 +195,7 @@ export function FilterField({
 }) {
     return (
         <div>
-            <span className="mb-1 block text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {label}
             </span>
             {children}
