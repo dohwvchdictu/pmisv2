@@ -107,7 +107,9 @@ export function Cell({
             );
         case 'money':
             return typeof value === 'number' ? (
-                <span className="whitespace-nowrap">₱ {peso.format(value)}</span>
+                <span className="whitespace-nowrap">
+                    ₱ {peso.format(value)}
+                </span>
             ) : null;
         case 'yes':
         case 'epa':

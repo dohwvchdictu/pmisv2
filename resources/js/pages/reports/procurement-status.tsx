@@ -347,10 +347,7 @@ export default function ProcurementStatus({
                             label="Contract Price"
                             value={totals?.completed_contract}
                         />
-                        <Amount
-                            label="Total Savings"
-                            value={totals?.savings}
-                        />
+                        <Amount label="Total Savings" value={totals?.savings} />
                     </TotalsStrip>
                 </section>
 
@@ -571,12 +568,7 @@ function StatusTable({
                                 >
                                     {r.end_user}
                                 </td>
-                                <td
-                                    className={cn(
-                                        cell,
-                                        'text-center',
-                                    )}
-                                >
+                                <td className={cn(cell, 'text-center')}>
                                     {r.mode}
                                 </td>
                                 {DATES.map((d) => (

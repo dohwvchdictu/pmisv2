@@ -166,10 +166,7 @@ export default function BacPrsReceived({
             <PageHeader fullWidth />
             <div className="space-y-4">
                 <DataTable
-                    columns={reportDataColumns(
-                        columns,
-                        openPr,
-                    )}
+                    columns={reportDataColumns(columns, openPr)}
                     rows={rows}
                     state={table}
                     only={ONLY}
