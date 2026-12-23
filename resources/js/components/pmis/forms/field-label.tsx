@@ -49,7 +49,9 @@ export function FieldLabel({
 
 export function FieldError({ message }: { message?: string | null }) {
     return message ? (
-        <span className="mt-1 text-sm text-red-600">{message}</span>
+        <span data-field-error className="mt-1 text-sm text-red-600">
+            {message}
+        </span>
     ) : null;
 }
 

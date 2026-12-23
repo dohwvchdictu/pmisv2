@@ -59,12 +59,24 @@ class ScheduleForPrController extends Controller
     {
         $search = trim($request->string('filter.search')->toString());
         $perPage = DataTable::perPage($request, self::PER_PAGE_OPTIONS, 10);
+        $filters = $this->filters($request);
+        $table = DataTable::state($request, '-created_at', self::PER_PAGE_OPTIONS, 10);
+        // The echoed state (chips, count) holds only the filters applied.
+        $table['filter'] = array_filter(['search' => $search, ...$filters], fn (string $v): bool => $v !== '');
 
         $schedules = ScheduleForProcurement::query()
             ->with('biddingStatus:id,name')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $search).'%';
                 $query->where(fn (Builder $q) => $q->where('ib_number', 'like', $term)->orWhere('project_name', 'like', $term));
+            })
+            ->where(function (Builder $query) use ($filters): void {
+                if (isset($filters['status'])) {
+                    $query->where('status_id', (int) $filters['status']);
+                }
+                if (isset($filters['framework'])) {
+                    $query->where('is_framework', (int) $filters['framework']);
+                }
             })
             ->when(
                 isset(self::SORTS[ltrim($request->string('sort')->toString(), '-')]),
@@ -96,13 +108,47 @@ class ScheduleForPrController extends Controller
 
         return Inertia::render('schedule-for-pr/index', [
             'schedules' => JsonResource::collection($schedules),
-            'table' => DataTable::state($request, '-created_at', self::PER_PAGE_OPTIONS, 10),
+            'table' => $table,
+            'options' => fn (): array => ['statuses' => array_map(
+                fn (array $s): array => ['value' => (string) $s['value'], 'label' => $s['label']],
+                $this->statuses(),
+            )],
             // The form modal, open while the URL has ?create=1&type=… or ?edit=id.
             'form' => fn (): ?array => $this->formDialog($request),
             // v1 SelectModal results for the open form's type: loaded when its
             // picker opens, searches or pages.
             'picker' => Inertia::optional(fn (): array => $this->picker($request, $this->dialogType($request))),
         ]);
+    }
+
+    /**
+     * The list filters in the URL; anything else is ignored:
+     * filter[status] = a bidding status id, filter[framework] = 1 | 0.
+     *
+     * @return array{status?: string, framework?: string}
+     */
+    private function filters(Request $request): array
+    {
+        $filters = [];
+        $status = $request->query('filter')['status'] ?? null;
+        $framework = $request->query('filter')['framework'] ?? null;
+
+        if (is_string($status) && ctype_digit($status)) {
+            $filters['status'] = $status;
+        }
+        if ($framework === '1' || $framework === '0') {
+            $filters['framework'] = $framework;
+        }
+
+        return $filters;
+    }
+
+    /** @return list<array{value: int, label: string}> */
+    private function statuses(): array
+    {
+        return array_values(BiddingStatus::query()->orderBy('name')->get(['id', 'name'])
+            ->map(fn (BiddingStatus $s): array => ['value' => (int) $s->getKey(), 'label' => (string) $s->getAttribute('name')])
+            ->all());
     }
 
     /**
@@ -262,9 +308,7 @@ class ScheduleForPrController extends Controller
             'type' => $type,
             'schedule' => $values,
             'selected' => $selected,
-            'statuses' => array_values(BiddingStatus::query()->get(['id', 'name'])
-                ->map(fn (BiddingStatus $s): array => ['value' => (int) $s->getKey(), 'label' => (string) $s->getAttribute('name')])
-                ->all()),
+            'statuses' => $this->statuses(),
             'actions' => array_map(fn (string $a): array => ['value' => $a, 'label' => $a], self::ACTIONS),
         ];
     }

@@ -374,6 +374,12 @@ function RoleDialog({
             formId="role-form"
             processing={form.processing}
             wide
+            // Ticking a permission off and on again reorders the list.
+            dirty={
+                form.data.name !== initial.name ||
+                [...form.data.permissions].sort().join() !==
+                    [...initial.permissions].sort().join()
+            }
             onClose={onClose}
         >
             <form

@@ -33,6 +33,7 @@ import {
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Row = {
     procID: string;
@@ -86,11 +87,7 @@ function listQuery(): Record<string, string> {
 
 /** Open a modal: the URL gets ?{param}=id and only its prop is fetched. */
 function openDialog(param: DialogParam, id: string): void {
-    router.get(
-        window.location.pathname,
-        { ...listQuery(), [param]: id },
-        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
-    );
+    openModal({ ...listQuery(), [param]: id }, [DIALOGS[param]]);
 }
 
 /** Close it: drop the param (replacing the history entry). */

@@ -11,7 +11,7 @@ import {
     IconTrash as Trash2,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import type { LotMopSummary } from '@/components/pmis/procurement/convert-per-item-dialog';
 import { ConvertPerItemDialog } from '@/components/pmis/procurement/convert-per-item-dialog';
@@ -27,17 +27,12 @@ import {
 } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
+import { focusFirstError } from '@/components/pmis/focus-first-error';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 
 type Item = {
     uid: string;
@@ -195,6 +190,14 @@ export function ProcurementFormBody({
     const [reviewing, setReviewing] = useState(false);
     const [confirmingClose, setConfirmingClose] = useState(false);
     const [confirmingConvert, setConfirmingConvert] = useState(false);
+    const formRef = useRef<HTMLDivElement>(null);
+    // Bumped by a failed save; the effect runs after the errors have rendered.
+    const [errorRound, setErrorRound] = useState(0);
+    useEffect(() => {
+        if (errorRound > 0) {
+            focusFirstError(formRef.current);
+        }
+    }, [errorRound]);
 
     // On the page, the review replaces the form: show it from the top.
     useEffect(() => {
@@ -302,6 +305,7 @@ export function ProcurementFormBody({
 
                 setConfirmingConvert(false);
                 setReviewing(false);
+                setErrorRound((n) => n + 1);
                 // v1 showed every message in one error toast.
                 showAlert({
                     title: 'ERROR!',
@@ -413,7 +417,10 @@ export function ProcurementFormBody({
                             </span>
                         )}
                         {errors.procurement_type && (
-                            <span className="text-sm text-red-600">
+                            <span
+                                data-field-error
+                                className="text-sm text-red-600"
+                            >
                                 {errors.procurement_type}
                             </span>
                         )}
@@ -909,23 +916,19 @@ export function ProcurementFormBody({
         return (
             <Dialog open onOpenChange={(open) => !open && requestCancel()}>
                 <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-7xl">
-                    <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                        <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                            {reviewing ? (
-                                <ClipboardCheck className="size-5" />
-                            ) : isEdit ? (
-                                <Pencil className="size-5" />
-                            ) : (
-                                <Plus className="size-5" />
-                            )}
-                            {reviewing
+                    <ModalHeader
+                        icon={
+                            reviewing ? ClipboardCheck : isEdit ? Pencil : Plus
+                        }
+                        title={
+                            reviewing
                                 ? 'Review before saving'
                                 : isEdit
                                   ? 'Edit Procurement'
-                                  : 'New Procurement'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {reviewing ? (
+                                  : 'New Procurement'
+                        }
+                        description={
+                            reviewing ? (
                                 reviewIntro
                             ) : isEdit ? (
                                 <>
@@ -937,19 +940,18 @@ export function ProcurementFormBody({
                                 </>
                             ) : (
                                 'Fields marked * are required.'
-                            )}
-                        </DialogDescription>
-                    </DialogHeader>
+                            )
+                        }
+                    />
                     {/* Keyed, so switching to the review (and back) starts at the top. */}
                     <div
                         key={reviewing ? 'review' : 'form'}
+                        ref={formRef}
                         className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4"
                     >
                         {reviewing ? review : fields}
                     </div>
-                    <DialogFooter className="shrink-0 border-t border-border bg-background px-5 py-3">
-                        {buttons}
-                    </DialogFooter>
+                    <ModalFooter>{buttons}</ModalFooter>
 
                     <DiscardChangesDialog
                         open={confirmingClose}
@@ -964,7 +966,7 @@ export function ProcurementFormBody({
 
     return (
         <>
-            <div className="space-y-5 pb-4">
+            <div ref={formRef} className="space-y-5 pb-4">
                 {reviewing && (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                         <h2 className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
@@ -1118,7 +1120,10 @@ function ItemsTable({
                                         )}
                                     />
                                     {errors[`items.${index}.description`] && (
-                                        <span className="text-xs text-red-600">
+                                        <span
+                                            data-field-error
+                                            className="text-xs text-red-600"
+                                        >
                                             {
                                                 errors[
                                                     `items.${index}.description`
@@ -1135,7 +1140,10 @@ function ItemsTable({
                                         error={errors[`items.${index}.amount`]}
                                     />
                                     {errors[`items.${index}.amount`] && (
-                                        <span className="text-xs text-red-600">
+                                        <span
+                                            data-field-error
+                                            className="text-xs text-red-600"
+                                        >
                                             {errors[`items.${index}.amount`]}
                                         </span>
                                     )}

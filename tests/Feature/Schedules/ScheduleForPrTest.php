@@ -155,6 +155,52 @@ class ScheduleForPrTest extends TestCase
             ->assertInertia(fn (Assert $page): Assert => $page->where('schedules.data.0.last_updated', 'Mar 5, 2026'));
     }
 
+    public function test_list_filters_by_bidding_status_and_framework(): void
+    {
+        $posted = BiddingStatus::query()->create(['name' => 'Posted']);
+        $failed = BiddingStatus::query()->create(['name' => 'Failed']);
+        foreach ([
+            ['IB-A', 'Medicines', $posted->id, true],
+            ['IB-B', 'Medicines', $failed->id, false],
+            ['IB-C', 'Vehicles', $posted->id, false],
+            ['IB-D', 'Vehicles', null, false],
+        ] as [$ib, $project, $status, $framework]) {
+            ScheduleForProcurement::query()->create([...$this->form, 'ib_number' => $ib, 'project_name' => $project, 'status_id' => $status, 'is_framework' => $framework, 'google_drive_link' => 'x', 'ABC' => 0]);
+        }
+
+        $listed = function (string $query, array $expected): void {
+            $this->actingAs($this->user)
+                ->get('/schedule-for-procurement?sort=ib_number&'.$query)
+                ->assertInertia(fn (Assert $page): Assert => $page
+                    ->where('schedules.data', fn ($rows): bool => collect($rows)->pluck('ib_number')->all() === $expected));
+        };
+
+        $listed("filter[status]={$posted->id}", ['IB-A', 'IB-C']);
+        $listed('filter[framework]=1', ['IB-A']);
+        $listed('filter[framework]=0', ['IB-B', 'IB-C', 'IB-D']);
+        $listed("filter[status]={$posted->id}&filter[framework]=0&filter[search]=Vehicles", ['IB-C']);
+        $listed("filter[status]={$posted->id}&filter[search]=Medicines", ['IB-A']);
+        // Unknown values are ignored, and no chip is echoed for them.
+        $listed('filter[status]=abc&filter[framework]=yes', ['IB-A', 'IB-B', 'IB-C', 'IB-D']);
+        $this->actingAs($this->user)
+            ->get('/schedule-for-procurement?filter[status]=abc&filter[framework]=0')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('table.filter', ['framework' => '0'])
+                ->where('options.statuses', [
+                    ['value' => (string) $failed->id, 'label' => 'Failed'],
+                    ['value' => (string) $posted->id, 'label' => 'Posted'],
+                ]));
+    }
+
+    public function test_saving_keeps_the_list_filters(): void
+    {
+        $schedule = ScheduleForProcurement::query()->create([...$this->form, 'google_drive_link' => 'x', 'ABC' => 0]);
+
+        $this->actingAs($this->user)
+            ->put("/schedule-for-procurement/{$schedule->id}?filter%5Bframework%5D=1&edit={$schedule->id}", [...$this->form, 'type' => 'perLot', 'ids' => []])
+            ->assertRedirect('/schedule-for-procurement?filter%5Bframework%5D=1');
+    }
+
     public function test_v1_validation(): void
     {
         ScheduleForProcurement::query()->create([...$this->form, 'google_drive_link' => 'x', 'ABC' => 0]);

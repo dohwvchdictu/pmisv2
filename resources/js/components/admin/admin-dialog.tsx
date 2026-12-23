@@ -1,21 +1,16 @@
 import { IconCheck as Check } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 /**
- * The administrator's create / edit / view modal: simple, with an emerald
- * accent on top, a soft emerald header, rounded corners and a plain footer
- * (Cancel / Save). The body is the form, submitted through `formId`.
+ * The administrator's create / edit / view modal: the shared header and footer
+ * (Cancel / Save). The body is the form, submitted through `formId`. With
+ * `dirty`, closing asks before discarding.
  */
 export function AdminDialog({
     title,
@@ -26,6 +21,7 @@ export function AdminDialog({
     scroll = false,
     autoFocus = true,
     wide = false,
+    dirty = false,
     onClose,
     children,
 }: {
@@ -43,13 +39,16 @@ export function AdminDialog({
     autoFocus?: boolean;
     /** Large forms (e.g. the role permissions) use a wider modal. */
     wide?: boolean;
+    /** The form holds unsaved changes. */
+    dirty?: boolean;
     onClose: () => void;
     children: ReactNode;
 }) {
     const readOnly = mode === 'view';
+    const discard = useDiscardGuard(dirty && !readOnly, onClose, processing);
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent
                 onOpenAutoFocus={
                     autoFocus ? undefined : (event) => event.preventDefault()
@@ -61,17 +60,16 @@ export function AdminDialog({
                         'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
                 )}
             >
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {description ??
-                            (readOnly
-                                ? 'Viewing this record.'
-                                : 'Fields marked * are required.')}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    title={title}
+                    description={
+                        description ??
+                        (readOnly
+                            ? 'Viewing this record.'
+                            : 'Fields marked * are required.')
+                    }
+                />
 
                 {scroll ? (
                     <div className="pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5">
@@ -81,8 +79,12 @@ export function AdminDialog({
                     children
                 )}
 
-                <DialogFooter className="-mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3">
-                    <Button variant="outline" type="button" onClick={onClose}>
+                <ModalFooter padded>
+                    <Button
+                        variant="outline"
+                        type="button"
+                        onClick={discard.requestClose}
+                    >
                         {readOnly ? 'Close' : 'Cancel'}
                     </Button>
                     {!readOnly && (
@@ -95,7 +97,8 @@ export function AdminDialog({
                             {mode === 'create' ? 'Save' : 'Save changes'}
                         </Button>
                     )}
-                </DialogFooter>
+                </ModalFooter>
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );

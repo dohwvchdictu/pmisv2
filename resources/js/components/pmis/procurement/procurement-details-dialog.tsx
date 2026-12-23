@@ -3,16 +3,11 @@ import type {
     ViewData,
 } from '@/components/pmis/procurement/procurement-details';
 import { ProcurementDetails } from '@/components/pmis/procurement/procurement-details';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 /**
- * The Procurements "View Details" modal: wide and centered, the PR card and
- * the steps stay put as the header, the step content scrolls. Shown over any
+ * The Procurements "View Details" modal: wide and centered, the title bar,
+ * project and steps stay put as the header, the step content scrolls. Shown over any
  * list that sends ProcurementViewData::modalProps() (Procurements with
  * ?view=, BAC Approved PR with ?pr=).
  */
@@ -27,13 +22,7 @@ export function ProcurementDetailsDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-7xl">
-                <DialogTitle className="sr-only">
-                    Procurement Details
-                </DialogTitle>
-                <DialogDescription className="sr-only">
-                    PR #{details.pr_number ?? 'N/A'}
-                </DialogDescription>
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-7xl">
                 <ProcurementDetails
                     key={details.procID}
                     procurement={details}

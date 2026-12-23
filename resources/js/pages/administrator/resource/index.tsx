@@ -5,8 +5,9 @@ import {
     IconPencil as Pencil,
     IconPlus as Plus,
 } from '@tabler/icons-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
+import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { AdminPage } from '@/components/admin/admin-page';
 import {
     ROW_ACTION,
@@ -389,6 +390,14 @@ function RecordDialog({
 }) {
     const readOnly = mode === 'view';
     const form = useForm<Values>(initial);
+    const formRef = useRef<HTMLFormElement>(null);
+    // Bumped by a failed save; the effect runs after the errors have rendered.
+    const [errorRound, setErrorRound] = useState(0);
+    useEffect(() => {
+        if (errorRound > 0) {
+            focusFirstError(formRef.current);
+        }
+    }, [errorRound]);
 
     const set = (name: string, value: string | number | boolean | null) => {
         const changes: Values = { [name]: value };
@@ -410,7 +419,11 @@ function RecordDialog({
             mode === 'create'
                 ? `/administrator/${resource.slug}`
                 : `/administrator/${resource.slug}/${id}`;
-        const options = { preserveScroll: true, onSuccess: () => onClose() };
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => onClose(),
+            onError: () => setErrorRound((n) => n + 1),
+        };
 
         if (mode === 'create') {
             form.post(url, options);
@@ -517,9 +530,11 @@ function RecordDialog({
             formId="resource-form"
             processing={form.processing}
             scroll={resource.fields.length > 6}
+            dirty={form.isDirty}
             onClose={onClose}
         >
             <form
+                ref={formRef}
                 id="resource-form"
                 onSubmit={(e) => {
                     e.preventDefault();

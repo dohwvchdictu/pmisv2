@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { openModal } from '@/components/pmis/modal-visit';
 
 /** Classes for the icon buttons in a table row (view / edit). */
 export const ROW_ACTION =
@@ -21,16 +22,20 @@ function withoutDialog(query: Record<string, string>): Record<string, string> {
 export function visitDialog(
     changes: Record<string, string | number> = {},
 ): void {
-    router.get(
-        window.location.pathname,
-        { ...withoutDialog(currentQuery()), ...changes },
-        {
-            only: ['dialog'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        },
-    );
+    const query = { ...withoutDialog(currentQuery()), ...changes };
+
+    if (Object.keys(changes).length > 0) {
+        openModal(query, ['dialog'], { replace: true });
+
+        return;
+    }
+
+    router.get(window.location.pathname, query, {
+        only: ['dialog'],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
 }
 
 /** Whether the URL asks for the create dialog (also v1's /create URLs). */

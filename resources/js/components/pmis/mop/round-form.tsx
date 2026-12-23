@@ -1,3 +1,4 @@
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import {
     IconCheck as Check,
@@ -20,15 +21,12 @@ import {
     useConfirm,
 } from '@/components/pmis/mop-shared';
 import { formatDate } from '@/components/pmis/cells';
-import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    sameValues,
+    useDiscardGuard,
+} from '@/components/pmis/use-discard-guard';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Tooltip,
@@ -670,6 +668,7 @@ export function EditTargets({
  */
 export function PostBulkDialog({
     data,
+    saved,
     labels,
     targets,
     noun = 'item',
@@ -682,6 +681,8 @@ export function PostBulkDialog({
     onClose,
 }: {
     data: Post;
+    /** What `data` holds when nothing was typed; a successful Apply moves it. */
+    saved: Post;
     labels: string[];
     /** Richer top card (description, amount); defaults to `labels`. */
     targets?: EditTarget[];
@@ -689,33 +690,36 @@ export function PostBulkDialog({
     note?: string;
     suppliers: { id: number; name: string }[];
     busy: boolean;
-    /** v1's "Apply Changes?" question before Apply. */
+    /** v1's "Apply Changes?" question, now "Save Changes?", before Save. */
     ask?: ConfirmAsk;
     onChange: (data: Post) => void;
     onApply: () => void;
     onClose: () => void;
 }) {
     const confirm = useConfirm(ask, onApply);
+    const discard = useDiscardGuard(!sameValues(data, saved), onClose, busy);
     const single = labels.length === 1;
     const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
     const label = (l: string) => (noun === 'item' ? `#${l}` : l);
     const shown = targets ?? labels.map((l) => ({ key: l, label: label(l) }));
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-4xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {single
+                <ModalHeader
+                    title={
+                        single
                             ? 'Edit Post Procurement'
-                            : 'Bulk Edit Post Procurement'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {single
-                            ? `${Noun} ${label(labels[0] ?? '')}`
-                            : `${labels.length} ${noun}s`}
-                    </DialogDescription>
-                </DialogHeader>
+                            : 'Bulk Edit Post Procurement'
+                    }
+                    description={
+                        <>
+                            {single
+                                ? `${Noun} ${label(labels[0] ?? '')}`
+                                : `${labels.length} ${noun}s`}
+                        </>
+                    }
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     <EditTargets
                         targets={shown}
@@ -752,8 +756,8 @@ export function PostBulkDialog({
                         </div>
                     </section>
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="outline" onClick={onClose}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Close
                     </Button>
                     <Button
@@ -762,10 +766,11 @@ export function PostBulkDialog({
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <Check />}
-                        Apply
+                        Save
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
                 {confirm.dialog}
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );
@@ -792,6 +797,12 @@ export function HistoryDialog({
     onSave: (row: MopRow) => void;
 }) {
     const [draft, setDraft] = useState<MopRow>(row);
+    const [opened] = useState<MopRow>(row);
+    const discard = useDiscardGuard(
+        !sameValues(draft, opened),
+        onClose,
+        saving,
+    );
     const mode = draft.mode_of_procurement_id;
     const fields = FIELDS.filter((f) =>
         isBidding(mode)
@@ -802,16 +813,12 @@ export function HistoryDialog({
     );
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Edit History Record
-                    </DialogTitle>
-                    <DialogDescription>
-                        Previous mode of procurement
-                    </DialogDescription>
-                </DialogHeader>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-4xl">
+                <ModalHeader
+                    title="Edit History Record"
+                    description="Previous mode of procurement"
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
                     {locked && (
                         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
@@ -844,8 +851,8 @@ export function HistoryDialog({
                         }
                     />
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="outline" onClick={onClose}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button
@@ -856,7 +863,8 @@ export function HistoryDialog({
                         {saving ? <Spinner /> : <Check />}
                         Save
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );
@@ -1064,14 +1072,12 @@ export function HistoryListDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-amber-400 p-0 sm:max-w-4xl">
-                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-5 py-3 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
-                    <DialogTitle className="text-amber-900 dark:text-amber-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription className="truncate">
-                        {description}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    tone="amber"
+                    descriptionClassName="truncate"
+                    title={title}
+                    description={description}
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
                     {rows.length === 0 ? (
                         <p className="py-6 text-center text-sm text-muted-foreground">
@@ -1097,11 +1103,11 @@ export function HistoryListDialog({
                         </ol>
                     )}
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );

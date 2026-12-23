@@ -14,14 +14,8 @@ import {
 } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 
@@ -78,7 +72,6 @@ export function ApprovedPrDialog({
     const project = isCreate
         ? (procurements.find((p) => p.value === data.pr_number)?.project ?? '')
         : record.procurement_program_project;
-    const Icon = ICONS[mode];
 
     const save = () => {
         const options = {
@@ -132,13 +125,13 @@ export function ApprovedPrDialog({
                     }
                 }}
             >
-                <DialogHeader className="rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                        <Icon className="size-5" />
-                        {TITLES[mode]}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {viewOnly ? (
+                <ModalHeader
+                    // The content has no overflow clip (dropdown), so round here.
+                    className="rounded-t-xl"
+                    icon={ICONS[mode]}
+                    title={TITLES[mode]}
+                    description={
+                        viewOnly ? (
                             'Viewing this record.'
                         ) : isCreate ? (
                             'Pick a PR without an approved PR yet. Fields marked * are required.'
@@ -150,9 +143,9 @@ export function ApprovedPrDialog({
                                 </span>{' '}
                                 · Fields marked * are required.
                             </>
-                        )}
-                    </DialogDescription>
-                </DialogHeader>
+                        )
+                    }
+                />
 
                 <div className="space-y-3 bg-muted/30 p-5">
                     <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
@@ -233,7 +226,7 @@ export function ApprovedPrDialog({
                     </div>
                 </div>
 
-                <DialogFooter className="rounded-b-2xl border-t border-border bg-background px-5 py-3">
+                <ModalFooter className="rounded-b-2xl">
                     <Button
                         type="button"
                         variant="outline"
@@ -255,7 +248,7 @@ export function ApprovedPrDialog({
                                 : 'Save'}
                         </Button>
                     )}
-                </DialogFooter>
+                </ModalFooter>
 
                 <DiscardChangesDialog
                     open={confirmingClose}

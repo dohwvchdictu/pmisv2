@@ -120,6 +120,70 @@ class SupplyTest extends TestCase
                 ->where('supplies.meta.total', 0));
     }
 
+    /** @param list<string> $expected PO numbers, sorted */
+    private function assertListed(string $query, array $expected, int $pending, int $received): void
+    {
+        $this->actingAs($this->user)
+            ->get('/supply?sort=po_contract_number&'.$query)
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('supplies.data', fn ($rows): bool => collect($rows)->pluck('po_contract_number')->all() === $expected)
+                ->where('counts', ['pending' => $pending, 'received' => $received]));
+    }
+
+    public function test_pending_dates_filter_the_forwarded_time_on_the_manila_calendar(): void
+    {
+        foreach (['PO-1' => '2026-12-04 23:30:00', 'PO-2' => '2026-12-05 15:59:59', 'PO-3' => '2026-12-05 16:00:00'] as $po => $at) {
+            $this->forwarded($po, $po);
+            PmuPo::query()->where('po_contract_number', $po)->update(['forwarded_to_supply_at' => $at]);
+        }
+        $this->forwarded('PO-9', 'PO-9', received: '2026-12-06');
+
+        // Dec 5 in Manila is Dec 4 16:00 to Dec 5 15:59:59 UTC. The other tab's count is untouched.
+        $this->assertListed('filter[tab]=pending&filter[from]=2026-12-05&filter[to]=2026-12-05', ['PO-1', 'PO-2'], pending: 2, received: 1);
+        $this->assertListed('filter[tab]=pending&filter[from]=2026-12-06', ['PO-3'], pending: 1, received: 1);
+        $this->assertListed('filter[tab]=pending&filter[to]=2026-12-04', [], pending: 0, received: 1);
+        $this->assertListed('filter[tab]=pending&filter[from]=2026-12-05&filter[to]=2026-12-05&filter[search]=PO-2', ['PO-2'], pending: 1, received: 0);
+    }
+
+    public function test_pending_dates_use_the_latest_forwarded_time(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+        $this->forwarded('PO-1', '2026-0002');
+        PmuPo::query()->orderByDesc('id')->limit(1)->update(['forwarded_to_supply_at' => '2026-12-10 01:00:00']);
+
+        $this->assertListed('filter[tab]=pending&filter[from]=2026-12-10', ['PO-1'], pending: 1, received: 0);
+        $this->assertListed('filter[tab]=pending&filter[to]=2026-12-05', [], pending: 0, received: 0);
+    }
+
+    public function test_received_dates_filter_date_received(): void
+    {
+        $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
+        $this->forwarded('PO-2', '2026-0002', received: '2026-12-08');
+        $this->forwarded('PO-3', '2026-0003');
+
+        $this->assertListed('filter[from]=2026-12-07', ['PO-2'], pending: 1, received: 1);
+        $this->assertListed('filter[to]=2026-12-07', ['PO-1'], pending: 1, received: 1);
+        $this->assertListed('filter[from]=2026-12-06&filter[to]=2026-12-06', ['PO-1'], pending: 1, received: 1);
+    }
+
+    public function test_invalid_dates_are_ignored_and_the_tab_is_kept(): void
+    {
+        $this->forwarded('PO-1', '2026-0001');
+
+        $this->actingAs($this->user)
+            ->get('/supply?filter[tab]=pending&filter[from]=2026-02-30&filter[to]=0002-01-01')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('tab', 'pending')
+                ->where('table.filter', ['tab' => 'pending'])
+                ->where('supplies.meta.total', 1));
+
+        // A search for "0" is still echoed, so paging keeps it.
+        $this->actingAs($this->user)
+            ->get('/supply?filter[tab]=pending&filter[search]=0')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('table.filter', ['tab' => 'pending', 'search' => '0']));
+    }
+
     public function test_sort_and_per_page_are_whitelisted(): void
     {
         $this->forwarded('PO-1', '2026-0001');

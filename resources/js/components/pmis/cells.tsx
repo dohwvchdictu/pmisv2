@@ -1,3 +1,7 @@
+import {
+    IconChevronDown as ChevronDown,
+    IconChevronRight as ChevronRight,
+} from '@tabler/icons-react';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { cn } from '@/lib/utils';
 
@@ -232,4 +236,30 @@ export function formatDate(value: string | null): string | null {
     const [y, m, d] = value.slice(0, 10).split('-').map(Number);
 
     return y && m && d ? DATE_FORMAT.format(new Date(y, m - 1, d)) : value;
+}
+
+/** Per Item rows: "N items" link that toggles the items panel. */
+export function ItemsCount({
+    count,
+    open,
+    onToggle,
+}: {
+    count: number;
+    open: boolean;
+    onToggle: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onToggle}
+            className="inline-flex items-center gap-0.5 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+        >
+            {count} {count === 1 ? 'item' : 'items'}
+            {open ? (
+                <ChevronDown className="size-3" />
+            ) : (
+                <ChevronRight className="size-3" />
+            )}
+        </button>
+    );
 }

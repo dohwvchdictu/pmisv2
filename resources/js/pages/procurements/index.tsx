@@ -37,6 +37,7 @@ import {
     formatDate,
     FundSource,
     Ib,
+    ItemsCount,
     LastUpdated,
     Muted,
     NoRemarkText,
@@ -56,6 +57,7 @@ import {
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Item = {
     prItemID: string;
@@ -134,11 +136,7 @@ function listQuery(): Record<string, string> {
 
 /** Open a modal: the URL gets ?{param}=id (or ?{param}[]=…) and only its prop is fetched. */
 function openDialog(param: DialogParam, id: string | string[]): void {
-    router.get(
-        window.location.pathname,
-        { ...listQuery(), [param]: id },
-        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
-    );
+    openModal({ ...listQuery(), [param]: id }, [DIALOGS[param]]);
 }
 
 /** Close it: drop the param (replacing the history entry). */
@@ -171,32 +169,6 @@ const HIDDEN_BY_DEFAULT = ['abc', 'date_receipt', 'last_updated_at'];
 
 /** v1 items-per-page inside an expanded Per Item PR. */
 const ITEMS_PER_PAGE = 10;
-
-/** Per Item rows: "N items" link that toggles the items panel. */
-function ItemsCount({
-    count,
-    open,
-    onToggle,
-}: {
-    count: number;
-    open: boolean;
-    onToggle: () => void;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onToggle}
-            className="inline-flex items-center gap-0.5 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-        >
-            {count} {count === 1 ? 'item' : 'items'}
-            {open ? (
-                <ChevronDown className="size-3" />
-            ) : (
-                <ChevronRight className="size-3" />
-            )}
-        </button>
-    );
-}
 
 /** Per Item rows: how many items sit in each remark, e.g. "2 Awarded". */
 function RemarkSummary({

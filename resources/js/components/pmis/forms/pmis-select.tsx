@@ -230,8 +230,15 @@ export function PmisSelect({
                             onMouseDown={() => {
                                 suppressOpen.current = true;
                             }}
-                            onFocus={() => {
-                                if (!suppressOpen.current) {
+                            onFocus={(e) => {
+                                // Not after a click, or when an error sent
+                                // the focus here (focus-first-error.ts).
+                                if (
+                                    !suppressOpen.current &&
+                                    !e.currentTarget.hasAttribute(
+                                        'data-quiet-focus',
+                                    )
+                                ) {
                                     setOpen(true);
                                 }
                                 suppressOpen.current = false;

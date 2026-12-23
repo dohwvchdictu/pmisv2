@@ -26,16 +26,11 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import SearchInput from '@/components/pmis/search-input';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
+import { ModalHeader } from '@/components/pmis/modal-frame';
 
 type Schedule = Record<string, string | null>;
 
@@ -235,89 +230,124 @@ export function ProcurementDetails({
     };
 
     // Header: PR number, stage, remark, last update, project.
-    const header = (
-        <div
-            className={cn(
-                'overflow-hidden bg-card',
-                !inModal && 'rounded-xl border shadow-xs',
+    const statusChips = (
+        <>
+            {!isPerItem && p.stage && (
+                <button
+                    type="button"
+                    onClick={() => openHistory(null)}
+                    title="View stage history"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                >
+                    <ClipboardList className="size-4" />
+                    {p.stage}
+                    <History className="size-3.5 opacity-60" />
+                </button>
             )}
-        >
+            {!isPerItem && p.remark && (
+                <span
+                    className={cn(
+                        'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold',
+                        remarkTone(p.remark, false),
+                    )}
+                >
+                    <RemarkIcon remark={p.remark} />
+                    {p.remark}
+                </span>
+            )}
+        </>
+    );
+    const updated = (
+        <>
+            {p.last_updated && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <CalendarClock className="size-4" />
+                    Updated {p.last_updated}
+                </span>
+            )}
+        </>
+    );
+    const prLink = (
+        <>
+            {can('view_procurement') && p.pr_file && (
+                <Button asChild variant="outline" title="View PR">
+                    <a
+                        href={p.pr_file}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <ExternalLink />
+                        View PR
+                    </a>
+                </Button>
+            )}
+        </>
+    );
+    const project = p.project ?? 'No project description available';
+
+    // Over a list: the shared green title bar, then the project.
+    const header = inModal ? (
+        <>
+            <ModalHeader
+                title="Procurement Details"
+                aside={
+                    <>
+                        {statusChips}
+                        {updated}
+                    </>
+                }
+                description={
+                    <>
+                        PR No.{' '}
+                        <span className="font-semibold text-foreground">
+                            {p.pr_number ?? 'N/A'}
+                        </span>{' '}
+                        · {isPerItem ? 'Per Item' : 'Per Lot'} · ABC ₱
+                        {p.details.abc ?? 'N/A'}
+                    </>
+                }
+            />
+            <div className="border-b bg-card px-5 py-3">
+                <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-muted-foreground">
+                            Procurement Program / Project
+                        </p>
+                        <p
+                            className="line-clamp-2 text-base leading-snug font-semibold text-foreground"
+                            title={p.project ?? undefined}
+                        >
+                            {project}
+                        </p>
+                    </div>
+                    {prLink}
+                </div>
+            </div>
+        </>
+    ) : (
+        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
-            <div
-                className={cn(
-                    inModal
-                        ? 'space-y-3 px-6 pt-4 pr-14 pb-3'
-                        : 'space-y-4 p-5 sm:p-6',
-                )}
-            >
+            <div className="space-y-4 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-sm font-bold text-foreground tabular-nums">
                             <FileText className="size-4" />
                             PR #{p.pr_number ?? 'N/A'}
                         </span>
-                        {!isPerItem && p.stage && (
-                            <button
-                                type="button"
-                                onClick={() => openHistory(null)}
-                                title="View stage history"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50"
-                            >
-                                <ClipboardList className="size-4" />
-                                {p.stage}
-                                <History className="size-3.5 opacity-60" />
-                            </button>
-                        )}
-                        {!isPerItem && p.remark && (
-                            <span
-                                className={cn(
-                                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold',
-                                    remarkTone(p.remark, false),
-                                )}
-                            >
-                                <RemarkIcon remark={p.remark} />
-                                {p.remark}
-                            </span>
-                        )}
+                        {statusChips}
                     </div>
-                    {p.last_updated && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                            <CalendarClock className="size-4" />
-                            Updated {p.last_updated}
-                        </span>
-                    )}
+                    {updated}
                 </div>
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase dark:text-muted-foreground/60">
                             Procurement Program / Project
                         </p>
-                        <h1
-                            className={cn(
-                                'mt-1 leading-snug font-semibold text-foreground',
-                                inModal
-                                    ? 'line-clamp-2 text-base md:text-lg'
-                                    : 'text-lg md:text-xl',
-                            )}
-                            title={
-                                inModal ? (p.project ?? undefined) : undefined
-                            }
-                        >
-                            {p.project ?? 'No project description available'}
+                        <h1 className="mt-1 text-lg leading-snug font-semibold text-foreground md:text-xl">
+                            {project}
                         </h1>
                     </div>
-                    {can('view_procurement') && p.pr_file && (
-                        <Button asChild variant="outline" title="View PR">
-                            <a
-                                href={p.pr_file}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                <ExternalLink />
-                                View PR
-                            </a>
-                        </Button>
-                    )}
+                    {prLink}
                 </div>
             </div>
         </div>
@@ -327,9 +357,7 @@ export function ProcurementDetails({
         <ol
             className={cn(
                 'flex flex-wrap items-center gap-y-3 bg-card',
-                inModal
-                    ? 'border-t px-6 py-3'
-                    : 'rounded-xl border px-5 py-4 shadow-xs',
+                inModal ? 'px-5 py-3' : 'rounded-xl border px-5 py-4 shadow-xs',
             )}
         >
             {STEPS.map((step, i) => {
@@ -1140,14 +1168,12 @@ function ModeHistoryDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-amber-400 p-0 sm:max-w-3xl">
-                <DialogHeader className="shrink-0 border-b border-amber-100 bg-amber-50 px-5 py-3 pr-12 dark:border-amber-500/20 dark:bg-amber-500/10">
-                    <DialogTitle className="text-amber-900 dark:text-amber-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription className="truncate">
-                        {description}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    tone="amber"
+                    title={title}
+                    description={description}
+                    descriptionClassName="truncate"
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
                     <ol className="relative ml-2 space-y-3 border-l-2 border-amber-300 pl-5 dark:border-amber-700">
                         {rows.map((row) => (
@@ -1625,14 +1651,11 @@ function StageHistoryDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {item ?? 'Stage changes of this procurement.'}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    title={title}
+                    description={item ?? 'Stage changes of this procurement.'}
+                />
 
                 <div className="pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5">
                     {rows === null ? (

@@ -24,17 +24,11 @@ import {
 } from '@/components/pmis/procurement/item-status-dialogs';
 import type { BulkValues } from '@/components/pmis/procurement/item-status-dialogs';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 
 type Option = { value: number; label: string };
 
@@ -258,19 +252,20 @@ export function StatusDialog({
                         : 'sm:max-w-4xl',
                 )}
             >
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                        <CircleCheck className="size-5" />
-                        Update Status
-                    </DialogTitle>
-                    <DialogDescription>
-                        PR No.{' '}
-                        <span className="font-semibold text-foreground">
-                            {procurement.pr_number}
-                        </span>{' '}
-                        · {isPerItem ? 'Per Item' : 'Per Lot'}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    icon={CircleCheck}
+                    title="Update Status"
+                    description={
+                        <>
+                            PR No.{' '}
+                            <span className="font-semibold text-foreground">
+                                {procurement.pr_number}
+                            </span>{' '}
+                            · {isPerItem ? 'Per Item' : 'Per Lot'}
+                        </>
+                    }
+                />
 
                 <div
                     className={cn(
@@ -474,11 +469,9 @@ export function StatusDialog({
                     )}
                 </div>
 
-                <DialogFooter
-                    className={cn(
-                        '-mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3',
-                        isPerItem && 'sticky -bottom-5',
-                    )}
+                <ModalFooter
+                    padded
+                    className={cn(isPerItem && 'sticky -bottom-5')}
                 >
                     <Button
                         type="button"
@@ -500,7 +493,7 @@ export function StatusDialog({
                             Save
                         </Button>
                     )}
-                </DialogFooter>
+                </ModalFooter>
 
                 {bulkStep === 'edit' && (
                     <BulkEditModal
