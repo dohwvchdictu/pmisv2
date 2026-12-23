@@ -301,10 +301,12 @@ before pointing users back to v1.
 `compose.yaml` publishes MySQL on `127.0.0.1:3306`, so only programs on the
 server itself can connect. **Do not open 3306 in the Windows firewall.**
 
-1. **Visual C++ Redistributable** (once): install or repair
+1. **Install classic MySQL Workbench 8.0.43**, not the newer Electron-based
+   version: that one has no Data Export in its UI.
+   It needs the **Visual C++ Redistributable** (once): install or repair
    `https://aka.ms/vs/17/release/vc_redist.x64.exe`. Windows Server does not
-   include it, and without it Workbench fails with _"mysqlsh exited before the
-   desktop bridge was ready (code=3221225781)"_ (a missing DLL).
+   include it; without it the newer Workbench fails with _"mysqlsh exited
+   before the desktop bridge was ready (code=3221225781)"_ (a missing DLL).
 2. **Check the port** (**Bash**): `bash deploy/docker/dc.sh ps` must show
    `127.0.0.1:3306->3306/tcp` on mysql. If it shows only `3306/tcp`, pull the
    latest `main` and run `bash deploy/docker/dc.sh up -d mysql` (the data stays
@@ -324,8 +326,9 @@ server itself can connect. **Do not open 3306 in the Windows firewall.**
     | Default Schema    | `pmis_db`                                                   |
     | SSL tab           | leave the default ("If available")                          |
 
-    **Test Connection**. Workbench 8.0 warns that server 8.4 is not supported:
-    click **Continue Anyway** (browsing, queries and exports work). Use `root`
+    **Test Connection**. Workbench 8.0.43 warns _"Incompatible/nonstandard
+    server version … (8.4.x)"_ on every connect: click **Continue Anyway**
+    (browsing, queries and exports work). Use `root`
     with `DB_ROOT_PASSWORD` only for admin work (users, databases).
 
 5. **Read-only user** (recommended for day-to-day viewing; **Bash**, replace the
@@ -342,6 +345,10 @@ Notes:
 - Keep **Safe Updates** on (Edit → Preferences → SQL Editor): it blocks an
   `UPDATE`/`DELETE` without a `WHERE`.
 - Before any manual change to live data, run the "PMISv2 DB Backup" task.
+- **Data Export** (one-off copies; the daily task is the real backup): tick
+  "Create Dump in a Single Transaction"; Advanced Options → `set-gtid-purged`
+  OFF, untick `column-statistics`. If it fails on the server version (its
+  `mysqldump` is 8.0), use `BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh`.
 - **"Can't connect to MySQL server on '127.0.0.1:3306' (10061)":** the port is
   not published (step 2). If `up -d mysql` says "port is already allocated",
   another MySQL is installed on the server: stop it in `services.msc`, or
