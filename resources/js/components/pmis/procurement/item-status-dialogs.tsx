@@ -6,15 +6,9 @@ import {
 import { PmisTextarea } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 
 type Option = { value: number; label: string };
 
@@ -105,19 +99,20 @@ export function BulkEditModal({
             <DialogContent
                 // The Stage select opens its list on focus: keep it closed.
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="sm:max-w-2xl"
+                className="border-t-2 border-t-emerald-600 sm:max-w-2xl"
             >
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Pencil className="size-5 text-emerald-600" />
-                        Bulk Edit
-                    </DialogTitle>
-                    <DialogDescription>
-                        Set the status of {count} selected item
-                        {count === 1 ? '' : 's'}. A blank field keeps each
-                        item's current value.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    icon={Pencil}
+                    title="Bulk Edit"
+                    description={
+                        <>
+                            Set the status of {count} selected item
+                            {count === 1 ? '' : 's'}. A blank field keeps each
+                            item's current value.
+                        </>
+                    }
+                />
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
                     <PmisSelect
                         id="bulkStage"
@@ -157,7 +152,7 @@ export function BulkEditModal({
                         colspan="md:col-span-5"
                     />
                 </div>
-                <DialogFooter>
+                <ModalFooter padded>
                     <Button type="button" variant="outline" onClick={onCancel}>
                         Cancel
                     </Button>
@@ -169,7 +164,7 @@ export function BulkEditModal({
                     >
                         Update
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );
@@ -195,14 +190,17 @@ export function BulkReviewDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && !processing && onBack()}>
-            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-2xl">
-                <DialogHeader>
-                    <DialogTitle>Review bulk edit</DialogTitle>
-                    <DialogDescription>
-                        This updates and saves {items.length} item
-                        {items.length === 1 ? '' : 's'}.
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-2xl">
+                <ModalHeader
+                    padded
+                    title="Review bulk edit"
+                    description={
+                        <>
+                            This updates and saves {items.length} item
+                            {items.length === 1 ? '' : 's'}.
+                        </>
+                    }
+                />
                 <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5">
                     <ValueList
                         rows={[
@@ -238,7 +236,7 @@ export function BulkReviewDialog({
                         </table>
                     </div>
                 </div>
-                <DialogFooter>
+                <ModalFooter padded>
                     <Button
                         type="button"
                         variant="outline"
@@ -254,10 +252,10 @@ export function BulkReviewDialog({
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {processing ? <Spinner /> : <Check />}
-                        Apply to {items.length} item
+                        Save {items.length} item
                         {items.length === 1 ? '' : 's'}
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );

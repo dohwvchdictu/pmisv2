@@ -29,8 +29,9 @@ use Illuminate\Validation\ValidationException;
  * Applying: a changed mode replaces the current row's mode in place (fields
  * of the other mode type are cleared), and every filled field is copied.
  * With add_mode (the modal's Add Mode of Procurement; user, 2026-12-10) a new
- * round is appended after the current one instead (v1 changed it in place). If the save then rejects the rows (e.g. another item has
- * no mode), nothing is saved but "Bulk Edit Applied" is still shown, as in v1.
+ * round is appended after the current one instead (v1 changed it in place).
+ * If the save then rejects the rows (e.g. another item has no mode), nothing
+ * is saved and its errors are returned.
  * When the save finds nothing to change it says "No Changes" instead.
  */
 final readonly class BulkEditItems
@@ -111,18 +112,15 @@ final readonly class BulkEditItems
             $payload[] = ['prItemID' => (string) $id, 'modes' => $modes];
         }
 
-        try {
-            $result = $this->save->handle($procurement, $payload, null);
-            // Nothing changed: say so (user, 2026-12-14; v1 always said "Bulk Edit Applied").
-            if ($result['title'] === 'No Changes') {
-                return $result;
-            }
-        } catch (ValidationException) {
-            // v1: when saveTab1() rejects the rows nothing is saved, yet its
-            // error toast is replaced by "Bulk Edit Applied" (kept, user 2026-12-07).
+        // A rejected save throws, so its own errors are shown and nothing is
+        // saved (user, 2026-12-23; v1 showed "Bulk Edit Saved").
+        $result = $this->save->handle($procurement, $payload, null);
+        // Nothing changed: say so (user, 2026-12-14; v1 always said "Bulk Edit Applied").
+        if ($result['title'] === 'No Changes') {
+            return $result;
         }
 
-        return ['title' => 'Bulk Edit Applied', 'text' => count($selected).' items updated successfully.', 'icon' => 'success'];
+        return ['title' => 'Bulk Edit Saved', 'text' => count($selected).' items updated successfully.', 'icon' => 'success'];
     }
 
     /**

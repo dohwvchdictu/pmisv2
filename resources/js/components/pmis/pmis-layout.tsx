@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/sheet';
 import { findNavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { ModalLoading } from '@/components/pmis/modal-visit';
 
 /** Same cookie the server reads into the `sidebarOpen` shared prop. */
 const SIDEBAR_COOKIE = 'sidebar_state';
@@ -168,6 +169,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                         <PageLoadingSkeleton target={loadingTarget} />
                     </main>
                 </div>
+                <ModalLoading />
             </div>
         </PageHeaderContext.Provider>
     );

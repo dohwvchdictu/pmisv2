@@ -4,7 +4,9 @@ import {
     IconEdit as PencilLine,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { focusFirstError } from '@/components/pmis/focus-first-error';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { Pager, usePager } from '@/components/pmis/pmu-rows';
 import type { SupplyRow } from '@/components/pmis/supply-rows';
 import {
@@ -13,15 +15,9 @@ import {
     TableFrame,
     th,
 } from '@/components/pmis/supply-rows';
+import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { showAlert } from '@/lib/pmis-alert';
@@ -72,7 +68,8 @@ const toast = (errs: Record<string, string>) =>
  * a modal over the Supply list (?edit=supplies.id; user, 2026-12-10). Its
  * actions return to the list with the modal still open, so `data` is always
  * the saved state. It keeps no unsaved edits of its own (they live in its
- * Edit / Remarks modals), so closing never asks.
+ * Edit / Remarks modals, which ask before discarding), so closing it never
+ * asks.
  */
 export function SupplyEditDialog({
     data: { supply, rows },
@@ -129,15 +126,13 @@ export function SupplyEditDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Update Supply
-                    </DialogTitle>
-                    <DialogDescription>
-                        PO / Contract No. {supply.po_contract_number}
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[min(110rem,96vw)]">
+                <ModalHeader
+                    title="Update Supply"
+                    description={
+                        <>PO / Contract No. {supply.po_contract_number}</>
+                    }
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                         <div className="h-1.5 bg-emerald-600" />
@@ -315,11 +310,11 @@ export function SupplyEditDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="secondary" onClick={onClose}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {editing && (
                     <BulkEditDialog
@@ -363,6 +358,7 @@ function Shell({
     children,
     footer,
     onClose,
+    nested,
 }: {
     title: string;
     description: string;
@@ -370,6 +366,8 @@ function Shell({
     children: ReactNode;
     footer: ReactNode;
     onClose: () => void;
+    /** A dialog over this one, rendered inside its DialogContent. */
+    nested?: ReactNode;
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -379,18 +377,12 @@ function Shell({
                     wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
-                </DialogHeader>
+                <ModalHeader title={title} description={description} />
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
                     {children}
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    {footer}
-                </DialogFooter>
+                <ModalFooter>{footer}</ModalFooter>
+                {nested}
             </DialogContent>
         </Dialog>
     );
@@ -412,13 +404,25 @@ function BulkEditDialog({
 }) {
     const form = useForm<Record<Field, string>>(initial);
     const { data, setData, errors } = form;
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
+    const formRef = useRef<HTMLDivElement>(null);
+    // Bumped by a failed save; the effect runs after the errors have rendered.
+    const [errorRound, setErrorRound] = useState(0);
+    useEffect(() => {
+        if (errorRound > 0) {
+            focusFirstError(formRef.current);
+        }
+    }, [errorRound]);
 
     const save = () => {
         form.transform((d) => ({ ...d, rows }));
         form.put(`/supply/${supplyId}/po`, {
             preserveScroll: true,
             onSuccess: onSaved,
-            onError: toast,
+            onError: (errs) => {
+                toast(errs);
+                setErrorRound((n) => n + 1);
+            },
         });
     };
 
@@ -434,7 +438,9 @@ function BulkEditDialog({
                 className={INPUT}
             />
             {errors[key] && (
-                <span className="text-sm text-red-600">{errors[key]}</span>
+                <span data-field-error className="text-sm text-red-600">
+                    {errors[key]}
+                </span>
             )}
         </label>
     );
@@ -444,10 +450,11 @@ function BulkEditDialog({
             wide
             title="Edit — Supply Details"
             description={`${rows.length} item(s) selected`}
-            onClose={onClose}
+            onClose={discard.requestClose}
+            nested={discard.dialog}
             footer={
                 <>
-                    <Button variant="outline" onClick={onClose}>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button
@@ -461,7 +468,10 @@ function BulkEditDialog({
                 </>
             }
         >
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div
+                ref={formRef}
+                className="grid grid-cols-1 gap-3 md:grid-cols-3"
+            >
                 <label className="block md:col-span-3">
                     <span className="text-sm font-medium text-foreground/80">
                         Description / Item(s)
@@ -474,7 +484,7 @@ function BulkEditDialog({
                         className={INPUT}
                     />
                     {errors.description && (
-                        <span className="text-sm text-red-600">
+                        <span data-field-error className="text-sm text-red-600">
                             {errors.description}
                         </span>
                     )}
@@ -502,15 +512,17 @@ function RemarksDialog({
     onClose: () => void;
 }) {
     const form = useForm({ remarks: supply.remarks ?? '' });
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
 
     return (
         <Shell
             title="Edit Remarks"
             description={supply.po_contract_number}
-            onClose={onClose}
+            onClose={discard.requestClose}
+            nested={discard.dialog}
             footer={
                 <>
-                    <Button variant="outline" onClick={onClose}>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button

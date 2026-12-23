@@ -10,16 +10,10 @@ import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import { PmisTextarea } from '@/components/pmis/forms/pmis-fields';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 
 /** Selected PRs shown per page in the modal. */
 const PRS_PER_PAGE = 5;
@@ -120,17 +114,18 @@ export function BulkStatusDialog({
                 onOpenAutoFocus={(e) => e.preventDefault()}
                 className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-4xl"
             >
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                        <CircleCheck className="size-5" />
-                        Update Status
-                    </DialogTitle>
-                    <DialogDescription>
-                        {procurements.length} Per Lot PR
-                        {procurements.length === 1 ? '' : 's'} · the same stage,
-                        remark and notes for all
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    icon={CircleCheck}
+                    title="Update Status"
+                    description={
+                        <>
+                            {procurements.length} Per Lot PR
+                            {procurements.length === 1 ? '' : 's'} · the same
+                            stage, remark and notes for all
+                        </>
+                    }
+                />
 
                 <div className="pmis-scrollbar -mx-5 min-h-0 space-y-3 overflow-y-auto px-5">
                     <div>
@@ -261,7 +256,7 @@ export function BulkStatusDialog({
                     </p>
                 </div>
 
-                <DialogFooter className="sticky -bottom-5 -mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3">
+                <ModalFooter padded className="sticky -bottom-5">
                     <Button
                         type="button"
                         variant="outline"
@@ -280,7 +275,7 @@ export function BulkStatusDialog({
                         Update {procurements.length} PR
                         {procurements.length === 1 ? '' : 's'}
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {/* Review before saving: what will be applied to how many PRs. */}
                 <Dialog
@@ -289,15 +284,18 @@ export function BulkStatusDialog({
                         !o && !form.processing && setReviewing(false)
                     }
                 >
-                    <DialogContent className="sm:max-w-md">
-                        <DialogHeader>
-                            <DialogTitle>Review changes</DialogTitle>
-                            <DialogDescription>
-                                This will update {procurements.length} Per Lot
-                                PR
-                                {procurements.length === 1 ? '' : 's'}.
-                            </DialogDescription>
-                        </DialogHeader>
+                    <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-md">
+                        <ModalHeader
+                            padded
+                            title="Review changes"
+                            description={
+                                <>
+                                    This will update {procurements.length} Per
+                                    Lot PR
+                                    {procurements.length === 1 ? '' : 's'}.
+                                </>
+                            }
+                        />
                         <dl className="space-y-3 text-sm">
                             <ReviewRow label="Stage" value={stageLabel} />
                             <ReviewRow label="Remark" value={remarkLabel} />
@@ -310,7 +308,7 @@ export function BulkStatusDialog({
                             Fields marked "unchanged" keep each PR's current
                             value.
                         </p>
-                        <DialogFooter>
+                        <ModalFooter padded>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -328,7 +326,7 @@ export function BulkStatusDialog({
                                 {form.processing ? <Spinner /> : <Check />}
                                 Confirm &amp; Save
                             </Button>
-                        </DialogFooter>
+                        </ModalFooter>
                     </DialogContent>
                 </Dialog>
 

@@ -5,9 +5,11 @@ import {
     IconEdit as PencilLine,
     IconSend as Send,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import { TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
+import { focusFirstError } from '@/components/pmis/focus-first-error';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { LockNote } from '@/components/pmis/mop/round-form';
 import {
     ISSUANCE,
@@ -17,17 +19,14 @@ import {
     usePager,
     Pager,
 } from '@/components/pmis/pmu-rows';
+import {
+    sameValues,
+    useDiscardGuard,
+} from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { manilaNow } from '@/lib/manila';
 import { showAlert } from '@/lib/pmis-alert';
@@ -122,7 +121,8 @@ const money = (value: string) =>
  * modal over the PMU list (?edit=NOA number; user, 2026-12-10). Its actions
  * return to the list with the modal still open, so `data` is always the
  * saved state. It keeps no unsaved edits of its own (they live in its Edit /
- * Forward / Remarks modals), so closing never asks.
+ * Forward / Remarks modals, which ask before discarding), so closing it never
+ * asks.
  */
 export function PmuEditDialog({
     data: { noa, noticeOfAward, dateForwarded, remarks, maxUploadMb, rows },
@@ -204,15 +204,11 @@ export function PmuEditDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Update PMU
-                    </DialogTitle>
-                    <DialogDescription>
-                        Notice of Award No. {noa}
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[min(110rem,96vw)]">
+                <ModalHeader
+                    title="Update PMU"
+                    description={<>Notice of Award No. {noa}</>}
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
                     <Card className="p-4">
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -613,11 +609,11 @@ export function PmuEditDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="secondary" onClick={onClose}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {editing && (
                     <BulkEditDialog
@@ -674,6 +670,7 @@ function Shell({
     children,
     footer,
     onClose,
+    nested,
 }: {
     title: string;
     description?: string;
@@ -681,6 +678,8 @@ function Shell({
     children: React.ReactNode;
     footer: React.ReactNode;
     onClose: () => void;
+    /** A dialog over this one, rendered inside its DialogContent. */
+    nested?: React.ReactNode;
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -690,18 +689,12 @@ function Shell({
                     wide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
                 )}
             >
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription>{description ?? ' '}</DialogDescription>
-                </DialogHeader>
+                <ModalHeader title={title} description={description ?? ' '} />
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
                     {children}
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    {footer}
-                </DialogFooter>
+                <ModalFooter>{footer}</ModalFooter>
+                {nested}
             </DialogContent>
         </Dialog>
     );
@@ -738,16 +731,34 @@ function BulkEditDialog({
     onSaved: () => void;
 }) {
     // The PO / NTP PDFs are uploaded to DMAS on Save; the link fields still carry the current links.
-    const form = useForm<Record<string, string | File | boolean | null>>({
-        ...initial,
-        po_contract_number_file: null,
-        ntp_file: null,
-        // Drop the current document's link on save (the PDF stays in DMAS).
-        remove_po_contract_number_file: false,
-        remove_ntp_file: false,
-    });
+    // What the form opened with. Not form.isDirty: the "Contract Amount
+    // Mismatch" warning saves nothing, yet counts as a success there.
+    const [opened] = useState<Record<string, string | File | boolean | null>>(
+        () => ({
+            ...initial,
+            po_contract_number_file: null,
+            ntp_file: null,
+            // Drop the current document's link on save (the PDF stays in DMAS).
+            remove_po_contract_number_file: false,
+            remove_ntp_file: false,
+        }),
+    );
+    const form = useForm(opened);
     const { data, setData, errors } = form;
+    const discard = useDiscardGuard(
+        !sameValues(data, opened),
+        onClose,
+        form.processing,
+    );
     const [amountFocused, setAmountFocused] = useState(false);
+    const formRef = useRef<HTMLDivElement>(null);
+    // Bumped by a failed save; the effect runs after the errors have rendered.
+    const [errorRound, setErrorRound] = useState(0);
+    useEffect(() => {
+        if (errorRound > 0) {
+            focusFirstError(formRef.current);
+        }
+    }, [errorRound]);
 
     const save = () => {
         // A file needs multipart, which PHP only reads on POST: Laravel treats this
@@ -765,7 +776,10 @@ function BulkEditDialog({
                     onSaved();
                 }
             },
-            onError: toast,
+            onError: (errs) => {
+                toast(errs);
+                setErrorRound((n) => n + 1);
+            },
         });
     };
 
@@ -813,7 +827,9 @@ function BulkEditDialog({
                 className={INPUT}
             />
             {errors[key] && (
-                <span className="text-sm text-red-600">{errors[key]}</span>
+                <span data-field-error className="text-sm text-red-600">
+                    {errors[key]}
+                </span>
             )}
         </label>
     );
@@ -823,10 +839,11 @@ function BulkEditDialog({
             wide
             title="Edit PO / Contract Details"
             description={`${rows.length} item(s) selected`}
-            onClose={onClose}
+            onClose={discard.requestClose}
+            nested={discard.dialog}
             footer={
                 <>
-                    <Button variant="outline" onClick={onClose}>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button
@@ -848,7 +865,10 @@ function BulkEditDialog({
                     PO Date Deadline: <strong>{fmtDate(deadline)}</strong>
                 </div>
             )}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div
+                ref={formRef}
+                className="grid grid-cols-1 gap-3 md:grid-cols-2"
+            >
                 {field('po_date', 'PO Date')}
                 {field(
                     'po_contract_number',
@@ -890,7 +910,7 @@ function BulkEditDialog({
                         />
                     </div>
                     {errors.contract_amount && (
-                        <span className="text-sm text-red-600">
+                        <span data-field-error className="text-sm text-red-600">
                             {errors.contract_amount}
                         </span>
                     )}
@@ -979,6 +999,7 @@ function ForwardDialog({
     const pending = rows.length - already;
     // Review step: check the items and the date before forwarding.
     const [reviewing, setReviewing] = useState(false);
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
 
     const submit = () => {
         form.transform((d) => ({ ...d, rows: rows.map((r) => r.key) }));
@@ -997,7 +1018,8 @@ function ForwardDialog({
         <Shell
             title="Forward to Supply"
             description={`${rows.length} item(s) selected`}
-            onClose={onClose}
+            onClose={discard.requestClose}
+            nested={discard.dialog}
             footer={
                 reviewing ? (
                     <>
@@ -1019,7 +1041,10 @@ function ForwardDialog({
                     </>
                 ) : (
                     <>
-                        <Button variant="outline" onClick={onClose}>
+                        <Button
+                            variant="outline"
+                            onClick={discard.requestClose}
+                        >
                             Cancel
                         </Button>
                         <Button
@@ -1132,15 +1157,17 @@ function RemarksDialog({
     onClose: () => void;
 }) {
     const form = useForm({ remarks });
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
 
     return (
         <Shell
             title="Edit NOA Remarks"
             description={noa}
-            onClose={onClose}
+            onClose={discard.requestClose}
+            nested={discard.dialog}
             footer={
                 <>
-                    <Button variant="outline" onClick={onClose}>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button

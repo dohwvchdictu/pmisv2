@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Row = {
     proc_id: string;
@@ -126,15 +127,10 @@ function queryWithout(...drop: string[]): Record<string, string> {
 
 /** Open a PR's View Details modal: ?pr=procID, fetching only its props. */
 function openPr(procID: string): void {
-    router.get(
-        window.location.pathname,
-        { ...queryWithout('pr', 'history'), pr: procID },
-        {
-            only: ['details', 'stageHistory'],
-            preserveState: true,
-            preserveScroll: true,
-        },
-    );
+    openModal({ ...queryWithout('pr', 'history'), pr: procID }, [
+        'details',
+        'stageHistory',
+    ]);
 }
 
 /** Close it: drop ?pr= and ?history= (replacing the history entry). */

@@ -27,14 +27,14 @@ dashboard division panel already use.
 
 ## Modules converted
 
-| Module                   | Date       | Modals                                                                               | Notes                                                                                                                                                                                                     |
-| ------------------------ | ---------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Procurements             | 2026-12-10 | Create, Edit, Update Status, View (wide)                                             | Reference implementation (below). View keeps a full-page fallback.                                                                                                                                        |
-| BAC Approved PR          | 2026-12-10 | New, Edit, View in **one** modal; PR number → Procurements View Details              | Small-module variant (section 2b) and another module's modal (2c). No View fallback (no role has `view_` without `view_any_`). PR No. locked on Edit; no autofocus.                                       |
-| Schedule for Procurement | 2026-12-10 | New, Edit in one modal (with the Select picker inside)                               | Section 2d: type chosen first, picker results served by the list. No View screen.                                                                                                                         |
-| Supply                   | 2026-12-10 | Edit (`?edit=supplies.id`)                                                           | `SupplyEditData::for()` (also builds the expanded rows); old `/supply/{id}/edit` lands on the Received tab. Same as PMU: actions keep the modal open, no discard check.                                   |
-| PMU                      | 2026-12-10 | Update (`?edit=NOA number`); View Details was already a modal (`?view=`)             | `PmuEditData::for()`; old `/pmu/{NOA}/edit` lands on the Received tab. Actions `back()` keep the modal open (v1 stayed on the page). No discard check: edits live in its Edit / Forward / Remarks modals. |
-| Mode of Procurement      | 2026-12-10 | Update per Lot / per Item in one `?update=` param; PR number → View Details (`?pr=`) | The PR's type picks the modal. Saves `back()` keep the modal open (v1 stayed on the page). Bulk Edit (Edit (N)) is a modal too (`?bulk[]=`).                                                              |
+| Module                   | Date       | Modals                                                                               | Notes                                                                                                                                                                                                                                                            |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procurements             | 2026-12-10 | Create, Edit, Update Status, View (wide)                                             | Reference implementation (below). View keeps a full-page fallback.                                                                                                                                                                                               |
+| BAC Approved PR          | 2026-12-10 | New, Edit, View in **one** modal; PR number → Procurements View Details              | Small-module variant (section 2b) and another module's modal (2c). No View fallback (no role has `view_` without `view_any_`). PR No. locked on Edit; no autofocus.                                                                                              |
+| Schedule for Procurement | 2026-12-10 | New, Edit in one modal (with the Select picker inside)                               | Section 2d: type chosen first, picker results served by the list. No View screen.                                                                                                                                                                                |
+| Supply                   | 2026-12-10 | Edit (`?edit=supplies.id`)                                                           | `SupplyEditData::for()` (also builds the expanded rows); old `/supply/{id}/edit` lands on the Received tab. Same as PMU: actions keep the modal open; the window has no discard check, its Edit / Remarks / Receive modals do (2026-12-23).                      |
+| PMU                      | 2026-12-10 | Update (`?edit=NOA number`); View Details was already a modal (`?view=`)             | `PmuEditData::for()`; old `/pmu/{NOA}/edit` lands on the Received tab. Actions `back()` keep the modal open (v1 stayed on the page). No discard check on the window: edits live in its Edit / Forward / Remarks modals, which have one (2026-12-23, as Receive). |
+| Mode of Procurement      | 2026-12-10 | Update per Lot / per Item in one `?update=` param; PR number → View Details (`?pr=`) | The PR's type picks the modal. Saves `back()` keep the modal open (v1 stayed on the page). Bulk Edit (Edit (N)) is a modal too (`?bulk[]=`).                                                                                                                     |
 
 ## 2. Reference implementation (Procurements)
 
@@ -43,7 +43,7 @@ dashboard division panel already use.
 | List page: props, `DIALOGS`, `openDialog` / `closeDialog` / `listQuery`, modals | `resources/js/pages/procurements/index.tsx`                                                              |
 | Create / Edit form (modal, review step, discard check)                          | `resources/js/components/pmis/procurement/procurement-form.tsx`                                          |
 | Small action modal (Update Status)                                              | `resources/js/components/pmis/procurement/status-dialog.tsx`                                             |
-| Read-only details body (PR card + steps as fixed header with `inModal`)         | `resources/js/components/pmis/procurement/procurement-details.tsx`                                       |
+| Read-only details body (title bar + steps as fixed header with `inModal`)       | `resources/js/components/pmis/procurement/procurement-details.tsx`                                       |
 | View Details modal wrapper (shared by every list)                               | `resources/js/components/pmis/procurement/procurement-details-dialog.tsx`                                |
 | "Discard changes?" confirm (shared, reuse as is)                                | `resources/js/components/pmis/discard-changes-dialog.tsx`                                                |
 | Server: lazy props, permission checks, redirects                                | `app/Http/Controllers/Procurements/ProcurementController.php` (`statusDialog`, `formDialog`, `editForm`) |
@@ -205,10 +205,14 @@ const DIALOGS = {
 } as const; // param -> prop
 
 function listQuery(); // current query minus every modal param (+ 'history', 'early')
-function openDialog(p, id); // router.get(path, {...listQuery(), [p]: id}, { only: [DIALOGS[p]], preserveState: true, preserveScroll: true })
+function openDialog(p, id); // openModal({...listQuery(), [p]: id}, [DIALOGS[p]])
 function closeDialog(p); // router.get(path, listQuery(), { only: [DIALOGS[p]], preserveState: true, preserveScroll: true, replace: true })
 ```
 
+- **Always open through `openModal()`** (`components/pmis/modal-visit.tsx`):
+  it makes the partial visit, shows the shared "Loading…" indicator and
+  ignores a second open. **Close with a plain `router.get`**, so closing is
+  never blocked.
 - Row-menu items call `openDialog(...)` (`DropdownMenuItem onSelect`), not
   `<Link href>`.
 - A record link that should open the modal (the PR-number chip) stays an
@@ -225,16 +229,27 @@ function closeDialog(p); // router.get(path, listQuery(), { only: [DIALOGS[p]], 
 
 ```text
 DialogContent  "flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-7xl"
-├─ DialogHeader  "shrink-0 …"                                        fixed
+├─ <ModalHeader> title, description, icon                            fixed
 ├─ <div>         "pmis-scrollbar min-h-0 flex-1 overflow-y-auto …"   scrolls
-└─ DialogFooter  "shrink-0 border-t …"                               fixed
+└─ <ModalFooter> the buttons                                         fixed
 ```
+
+- **Header and footer:** always `ModalHeader` / `ModalFooter` from
+  `components/pmis/modal-frame.tsx` (2026-12-23); pass `padded` when the
+  `DialogContent` keeps its own padding (short forms). Moved so far:
+  Procurements and the four Mode of Procurement windows (Update per Lot / per
+  Item, Bulk Edit per Lot), PMU, BAC Approved PR, Schedule for PR, Supply, the
+  smaller MOP modals and Administrator (`AdminDialog`).
+- **Long forms:** after a failed save, `focusFirstError(ref)`
+  (`components/pmis/focus-first-error.ts`) scrolls to and focuses the first
+  error; call it from an effect, once the errors have rendered. An inline
+  error needs `data-field-error` (`FieldError` has it).
 
 - Small forms (a few fields): no scrolling body, so `PmisSelect` dropdowns are
   never clipped. Only scroll when there is a long table (Per Item).
-- Read-only details: the record's header card and step bar are the modal's
-  fixed header (`ProcurementDetails inModal`), with an `sr-only`
-  `DialogTitle`/`DialogDescription` for screen readers. For a PR, just render
+- Read-only details: the shared `ModalHeader` (status chips in its `aside`),
+  the record's project line and the step bar are the modal's fixed header
+  (`ProcurementDetails inModal`). For a PR, just render
   `<ProcurementDetailsDialog>` (section 2c).
 - Width used: forms and details `sm:max-w-7xl`, Per Lot status `sm:max-w-4xl`,
   Per Item status `sm:max-w-6xl`.
@@ -384,7 +399,7 @@ asks), and update this file.
 - [ ] Old page actions redirect to the list with the param, keeping the query.
 - [ ] View: roles checked; redirect only with `view_any_*` and keep a full-page fallback, unless no role needs it.
 - [ ] Saves: review/errors `back()`; success to the list minus modal params.
-- [ ] List page: `DIALOGS`, `listQuery`, `openDialog`, `closeDialog`; menu items use `onSelect`.
+- [ ] List page: `DIALOGS`, `listQuery`, `openDialog` (via `openModal()`), `closeDialog`; menu items use `onSelect`.
 - [ ] Modal layout: fixed header/footer, scrolling body only when needed.
 - [ ] No autofocus on a `PmisSelect`; locked fields as `PmisReadonlyInput` (and ignored by the server).
 - [ ] `DiscardChangesDialog` on every form; Create/Edit review in place (only where v1 had one).
@@ -455,8 +470,10 @@ asks), and update this file.
   `BulkLotData::page()`, `update_mode::of::procurement`).
   `/mode-of-procurement/bulk-edit?items[]=` redirects to the list with
   `bulk[]=` and the rest of the query. Its actions return `back()` and keep
-  the modal open, as Update does. It has no "Discard changes?": its own
-  page keeps no unsaved edits (they live in its Edit modals). `listQuery()`
+  the modal open, as Update does. It asks "Discard
+  changes?" for unsaved values in its Edit form, as its Post and Forward
+  modals do (`useDiscardGuard` in `use-discard-guard.tsx`, 2026-12-23).
+  `listQuery()`
   strips array params by their base name (`bulk[]`), and the list's
   legacy-filter redirect keeps `update` / `bulk` / `pr`.
 - The list's **Current Mode** column is plain text (was a blue badge).

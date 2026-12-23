@@ -19,16 +19,11 @@ import {
     PmisTextarea,
     PmisYesNoToggle,
 } from '@/components/pmis/forms/pmis-fields';
+import { focusFirstError } from '@/components/pmis/focus-first-error';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 
@@ -109,6 +104,14 @@ export function ScheduleFormDialog({
     const [picking, setPicking] = useState(false);
     const [page, setPage] = useState(1);
     const [confirmingClose, setConfirmingClose] = useState(false);
+    const formRef = useRef<HTMLDivElement>(null);
+    // Bumped by a failed save; the effect runs after the errors have rendered.
+    const [errorRound, setErrorRound] = useState(0);
+    useEffect(() => {
+        if (errorRound > 0) {
+            focusFirstError(formRef.current);
+        }
+    }, [errorRound]);
 
     // Unsaved changes: the fields, or a different set of PRs / items.
     const selectionChanged =
@@ -139,14 +142,16 @@ export function ScheduleFormDialog({
         const options = {
             preserveScroll: true,
             preserveState: true,
-            onError: (errs: Record<string, string>) =>
+            onError: (errs: Record<string, string>) => {
                 showAlert({
                     title: 'ERROR!',
                     text: Object.values(errs).join('\n'),
                     icon: 'error',
                     toast: true,
                     position: 'top-end',
-                }),
+                });
+                setErrorRound((n) => n + 1);
+            },
         };
 
         if (isEdit) {
@@ -156,32 +161,33 @@ export function ScheduleFormDialog({
         }
     };
 
-    const Icon = isEdit ? Pencil : CalendarPlus;
-
     return (
         <Dialog open onOpenChange={(open) => !open && requestClose()}>
             <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-                        <Icon className="size-5" />
-                        {isEdit ? 'Edit Schedule' : 'New Schedule'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {isLot ? 'Per Lot' : 'Per Item'}
-                        {isEdit && schedule.ib_number && (
-                            <>
-                                {' '}
-                                · IB No.{' '}
-                                <span className="font-semibold text-foreground">
-                                    {schedule.ib_number}
-                                </span>
-                            </>
-                        )}{' '}
-                        · Fields marked * are required.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    icon={isEdit ? Pencil : CalendarPlus}
+                    title={isEdit ? 'Edit Schedule' : 'New Schedule'}
+                    description={
+                        <>
+                            {isLot ? 'Per Lot' : 'Per Item'}
+                            {isEdit && schedule.ib_number && (
+                                <>
+                                    {' '}
+                                    · IB No.{' '}
+                                    <span className="font-semibold text-foreground">
+                                        {schedule.ib_number}
+                                    </span>
+                                </>
+                            )}{' '}
+                            · Fields marked * are required.
+                        </>
+                    }
+                />
 
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4">
+                <div
+                    ref={formRef}
+                    className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4"
+                >
                     <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
                         <span className="mb-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                             {isLot ? 'Per Lot' : 'Per Item'}
@@ -347,7 +353,7 @@ export function ScheduleFormDialog({
                     </div>
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border bg-background px-5 py-3">
+                <ModalFooter>
                     <Button
                         type="button"
                         variant="outline"
@@ -365,7 +371,7 @@ export function ScheduleFormDialog({
                         {form.processing ? <Spinner /> : <Check />}
                         Save
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {/* Nested dialogs stay inside this one's content (Radix children). */}
                 {picking && (
@@ -549,16 +555,15 @@ function PickerDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-5xl">
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Select
-                    </DialogTitle>
-                    <DialogDescription>
-                        {isLot
+                <ModalHeader
+                    padded
+                    title="Select"
+                    description={
+                        isLot
                             ? 'Tick the Per Lot PRs to schedule.'
-                            : 'Tick the Per Item items to schedule.'}
-                    </DialogDescription>
-                </DialogHeader>
+                            : 'Tick the Per Item items to schedule.'
+                    }
+                />
 
                 <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5">
                     <div className="relative">
@@ -685,7 +690,7 @@ function PickerDialog({
                     )}
                 </div>
 
-                <DialogFooter className="sticky -bottom-5 -mx-5 -mb-5 rounded-b-2xl border-t border-border bg-background px-5 py-3">
+                <ModalFooter padded className="sticky -bottom-5">
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
@@ -698,7 +703,7 @@ function PickerDialog({
                         <Check />
                         Selected ({chosen.length})
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );

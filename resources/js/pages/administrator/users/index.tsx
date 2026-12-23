@@ -303,6 +303,7 @@ function UserDialog({
             formId="user-form"
             autoFocus={false}
             processing={form.processing}
+            dirty={form.isDirty}
             onClose={onClose}
         >
             <form

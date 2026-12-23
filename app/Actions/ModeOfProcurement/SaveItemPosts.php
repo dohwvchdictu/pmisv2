@@ -152,7 +152,7 @@ final readonly class SaveItemPosts
             }
         });
 
-        return ['title' => 'Post Procurement Bulk Edit Applied', 'text' => count($selected).' items updated successfully.', 'icon' => 'success'];
+        return ['title' => 'Post Procurement Bulk Edit Saved', 'text' => count($selected).' items updated successfully.', 'icon' => 'success'];
     }
 
     /**

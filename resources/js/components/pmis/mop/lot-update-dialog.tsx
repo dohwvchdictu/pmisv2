@@ -1,3 +1,4 @@
+import { ModalFooter } from '@/components/pmis/modal-frame';
 import { router, useForm } from '@inertiajs/react';
 import {
     IconArrowRight as ArrowRight,
@@ -29,14 +30,7 @@ import {
     RoundFields,
 } from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Tooltip,
@@ -219,19 +213,9 @@ export function LotUpdateDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestCancel()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>Update Mode of Procurement</DialogTitle>
-                    <DialogDescription>
-                        PR Number: {procurement.pr_number ?? 'N/A'}
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
-                    <Header
-                        flat
-                        procurement={procurement}
-                        canView={can('view_procurement')}
-                    />
+                    <Header procurement={procurement} type="Per Lot" />
 
                     <Stepper
                         flat
@@ -446,8 +430,8 @@ export function LotUpdateDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="secondary" onClick={requestCancel}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={requestCancel}>
                         Cancel
                     </Button>
                     <Button
@@ -458,7 +442,7 @@ export function LotUpdateDialog({
                         {saving || post.processing ? <Spinner /> : <Check />}
                         Save
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {showHistory && (
                     <HistoryListDialog

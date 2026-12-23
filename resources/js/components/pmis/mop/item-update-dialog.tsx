@@ -1,3 +1,4 @@
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { EmptyState } from '@/components/pmis/empty-state';
 import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
@@ -43,16 +44,13 @@ import {
     HistoryListDialog,
     PostBulkDialog,
 } from '@/components/pmis/mop/round-form';
+import {
+    sameValues,
+    useDiscardGuard,
+} from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Tooltip,
@@ -111,14 +109,14 @@ type Props = ItemUpdateData;
  */
 export const ASK: Record<'bulk' | 'postBulk' | 'forward', ConfirmAsk> = {
     bulk: {
-        title: 'Apply Changes?',
-        text: 'Apply changes to selected items?',
-        confirmText: 'Yes, Apply',
+        title: 'Save Changes?',
+        text: 'Save changes to selected items?',
+        confirmText: 'Yes, Save',
     },
     postBulk: {
-        title: 'Apply Changes?',
-        text: 'Apply post-procurement changes to selected items?',
-        confirmText: 'Yes, Apply',
+        title: 'Save Changes?',
+        text: 'Save post-procurement changes to selected items?',
+        confirmText: 'Yes, Save',
     },
     forward: {
         title: 'Forward to PMU?',
@@ -706,21 +704,9 @@ export function ItemUpdateDialog({
     // is saved by its own Edit / History / Forward dialog (user, 2026-12-11).
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>
-                        Update Mode of Procurement - Per Item
-                    </DialogTitle>
-                    <DialogDescription>
-                        PR Number: {procurement.pr_number ?? 'N/A'}
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
-                    <Header
-                        flat
-                        procurement={procurement}
-                        canView={can('view_procurement')}
-                    />
+                    <Header procurement={procurement} type="Per Item" />
 
                     <Stepper
                         flat
@@ -1044,13 +1030,13 @@ export function ItemUpdateDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     {/* No Save: the cards are read-only and every change is
                         saved by its own Edit / Forward dialog (user, 2026-12-11). */}
-                    <Button variant="secondary" onClick={onClose}>
+                    <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {historyItem && (
                     <HistoryListDialog
@@ -1132,6 +1118,7 @@ export function ItemUpdateDialog({
                             .filter((i) => postBulkIds.includes(i.prItemID))
                             .map(toTarget)}
                         suppliers={suppliers}
+                        saved={saved.posts[postBulkIds[0] ?? ''] ?? postBulk}
                         busy={busy}
                         ask={ASK.postBulk}
                         onChange={setPostBulk}
@@ -1224,6 +1211,16 @@ function BulkDialog({
     // Add Mode button shows (click + first) (user, 2026-12-10: follow v1).
     const lockMode = disableInputs || disableMode || showAdd;
     const confirm = useConfirm(ASK.bulk, onApply);
+    // Unsaved changes: against the items' saved values, which a successful
+    // Apply reloads. The add form holds only the newly picked mode.
+    const savedMode =
+        rows.find((r) => r.mode_of_procurement_id !== null)
+            ?.mode_of_procurement_id ?? null;
+    const dirty = bulk.addForm
+        ? bulk.mode !== null
+        : bulk.mode !== savedMode ||
+          !sameValues(bulk.values, bulkValues(rows, bulk.mode, abc));
+    const discard = useDiscardGuard(dirty, onClose, busy);
     const required = postRequiredFields(bulk.mode, abc);
 
     const single = picked.length === 1 ? picked[0] : undefined;
@@ -1241,18 +1238,18 @@ function BulkDialog({
         });
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        {title}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {single
-                            ? `Item #${single.item_no ?? ''}`
-                            : `${picked.length} items`}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    title={title}
+                    description={
+                        <>
+                            {single
+                                ? `Item #${single.item_no ?? ''}`
+                                : `${picked.length} items`}
+                        </>
+                    }
+                />
 
                 <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     <EditTargets
@@ -1322,7 +1319,7 @@ function BulkDialog({
                             <div className="space-y-4 p-4">
                                 {bulk.addForm ? (
                                     <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-                                        Choose the new mode and press Apply. Its
+                                        Choose the new mode and press Save. Its
                                         schedule fields open here once it is
                                         saved.
                                     </p>
@@ -1375,8 +1372,8 @@ function BulkDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="outline" onClick={onClose}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Close
                     </Button>
                     <Button
@@ -1385,10 +1382,11 @@ function BulkDialog({
                         className="bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                         {busy ? <Spinner /> : <Check />}
-                        Apply
+                        Save
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
                 {confirm.dialog}
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );

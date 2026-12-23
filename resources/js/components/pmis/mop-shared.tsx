@@ -1,12 +1,12 @@
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { useForm } from '@inertiajs/react';
 import {
     IconArrowRight as ArrowRight,
-    IconCash as Banknote,
     IconCheck as Check,
     IconHelpCircle as CircleHelp,
-    IconFileText as FileText,
 } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
+import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -219,109 +219,51 @@ export const errorToast = (errors: Record<string, string>) =>
         Object.values(errors).join(' '),
     );
 
+/**
+ * The single-PR windows' header: the shared green title bar with the PR, then
+ * the Procurement Program / Project (the steps go below it).
+ */
 export function Header({
     procurement,
-    canView,
-    flat = false,
+    type,
 }: {
     procurement: MopProcurement;
-    canView: boolean;
-    /** Modal-header look, as the Procurements View modal: flush strip, no card. */
-    flat?: boolean;
+    type: 'Per Lot' | 'Per Item';
 }) {
-    if (flat) {
-        const prChip =
-            'inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1 tabular-nums text-xs font-bold text-foreground';
-
-        return (
-            <div className="overflow-hidden bg-card">
-                <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
-                <div className="space-y-3 px-6 pt-4 pr-14 pb-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className={prChip}>
-                                <FileText className="size-4" />
-                                PR #{procurement.pr_number ?? 'N/A'}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-xs font-semibold text-foreground">
-                                <Banknote className="size-4" />
-                                ABC: ₱
-                                {procurement.abc
-                                    ? procurement.abc.toLocaleString('en-US', {
-                                          minimumFractionDigits: 2,
-                                          maximumFractionDigits: 2,
-                                      })
-                                    : 'N/A'}
-                            </span>
-                        </div>
-                    </div>
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase dark:text-muted-foreground/60">
-                                Procurement Program / Project
-                            </p>
-                            <h1
-                                className="mt-1 line-clamp-2 text-base leading-snug font-semibold text-foreground md:text-lg"
-                                title={
-                                    procurement.procurement_program_project ??
-                                    undefined
-                                }
-                            >
-                                {procurement.procurement_program_project ??
-                                    'No project description available'}
-                            </h1>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    const chip =
-        'inline-flex items-center rounded-tl-xl rounded-br-xl border-r border-b border-border bg-muted px-3 py-1.5 text-sm font-semibold text-foreground';
+    const abc = procurement.abc
+        ? procurement.abc.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+          })
+        : 'N/A';
 
     return (
-        <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-            <div className="absolute top-0 left-0 z-10">
-                {canView ? (
-                    <a
-                        href={`/procurements/${procurement.procID}/view`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={cn(
-                            chip,
-                            'hover:text-emerald-700 dark:hover:text-emerald-300',
-                        )}
-                    >
-                        PR #{procurement.pr_number ?? 'N/A'}
-                    </a>
-                ) : (
-                    <span className={chip}>
-                        PR #{procurement.pr_number ?? 'N/A'}
-                    </span>
-                )}
-            </div>
-            <div className="absolute top-0 right-0 z-10">
-                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl border-b border-l border-border bg-muted px-3 py-1.5 text-sm font-semibold text-foreground">
-                    ABC: ₱
-                    {procurement.abc
-                        ? procurement.abc.toLocaleString('en-US', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                          })
-                        : 'N/A'}
-                </span>
-            </div>
-            <div className="p-6 pt-10">
-                <p className="mb-1 text-xs text-muted-foreground">
+        <>
+            <ModalHeader
+                title="Update Mode of Procurement"
+                description={
+                    <>
+                        PR No.{' '}
+                        <span className="font-semibold text-foreground">
+                            {procurement.pr_number ?? 'N/A'}
+                        </span>{' '}
+                        · {type} · ABC ₱{abc}
+                    </>
+                }
+            />
+            <div className="border-b bg-card px-5 py-3">
+                <p className="text-xs font-medium text-muted-foreground">
                     Procurement Program / Project
                 </p>
-                <h1 className="text-lg font-bold text-foreground md:text-xl">
+                <p
+                    className="line-clamp-2 text-base leading-snug font-semibold text-foreground"
+                    title={procurement.procurement_program_project ?? undefined}
+                >
                     {procurement.procurement_program_project ??
                         'No project description available'}
-                </h1>
+                </p>
             </div>
-        </div>
+        </>
     );
 }
 
@@ -344,7 +286,7 @@ export function Stepper({
         ];
 
         return (
-            <ol className="flex flex-wrap items-center gap-y-3 border-t bg-card px-6 py-3">
+            <ol className="flex flex-wrap items-center gap-y-3 bg-card px-5 py-3">
                 {steps.map((s, i) => {
                     const done = i === 0 && s.n !== tab && s.on && available;
 
@@ -613,18 +555,16 @@ export function ForwardDialog({
     onClose: () => void;
 }) {
     const form = useForm({ actual_date_forwarded: initial });
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Forward to PMU
-                    </DialogTitle>
-                    <DialogDescription>
-                        PR Number: {prNumber ?? 'N/A'}
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    title="Forward to PMU"
+                    description={<>PR Number: {prNumber ?? 'N/A'}</>}
+                />
                 <label className="block">
                     <span className="text-sm font-medium">
                         Actual Date &amp; Time Forwarded{' '}
@@ -648,8 +588,8 @@ export function ForwardDialog({
                         </p>
                     )}
                 </label>
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>
+                <ModalFooter padded>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button
@@ -671,7 +611,8 @@ export function ForwardDialog({
                         {form.processing ? <Spinner /> : <ArrowRight />}
                         Confirm Forward
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );
@@ -894,16 +835,16 @@ export function ForwardManyDialog({
 }) {
     const [at, setAt] = useState(initial);
     const confirm = useConfirm(ask, () => onConfirm(at));
+    const discard = useDiscardGuard(at !== initial, onClose, busy);
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-lg">
-                <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Forward to PMU
-                    </DialogTitle>
-                    <DialogDescription>{subtitle}</DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    padded
+                    title="Forward to PMU"
+                    description={subtitle}
+                />
                 <div className="flex flex-wrap gap-2 text-xs">
                     {forwardedCount > 0 && (
                         <span className="rounded-full bg-blue-100 px-2 py-1 text-blue-800">
@@ -930,8 +871,8 @@ export function ForwardManyDialog({
                         className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                 </label>
-                <DialogFooter>
-                    <Button variant="outline" onClick={onClose}>
+                <ModalFooter padded>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Cancel
                     </Button>
                     <Button
@@ -942,8 +883,9 @@ export function ForwardManyDialog({
                         {busy ? <Spinner /> : <ArrowRight />}
                         Confirm Forward
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
                 {confirm.dialog}
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );

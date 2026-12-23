@@ -1,3 +1,4 @@
+import { ModalFooter } from '@/components/pmis/modal-frame';
 import type { Page as InertiaPage } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import {
@@ -31,14 +32,7 @@ import {
     RoundFields,
 } from '@/components/pmis/mop/round-form';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Tooltip,
@@ -243,21 +237,9 @@ export function SingleItemUpdateDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestCancel()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>
-                        Update Mode of Procurement - Per Item
-                    </DialogTitle>
-                    <DialogDescription>
-                        PR Number: {procurement.pr_number ?? 'N/A'}
-                    </DialogDescription>
-                </DialogHeader>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
-                    <Header
-                        flat
-                        procurement={procurement}
-                        canView={can('view_procurement')}
-                    />
+                    <Header procurement={procurement} type="Per Item" />
                     <Stepper
                         flat
                         tab={tab}
@@ -549,8 +531,8 @@ export function SingleItemUpdateDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="secondary" onClick={requestCancel}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={requestCancel}>
                         Cancel
                     </Button>
                     <Button
@@ -561,7 +543,7 @@ export function SingleItemUpdateDialog({
                         {busy ? <Spinner /> : <Check />}
                         Save
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
 
                 {forwarding && (
                     <ForwardManyDialog

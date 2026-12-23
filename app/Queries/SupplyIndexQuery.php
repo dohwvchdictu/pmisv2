@@ -3,9 +3,11 @@
 namespace App\Queries;
 
 use App\Models\Supply;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +20,9 @@ use Illuminate\Support\Facades\DB;
 final class SupplyIndexQuery
 {
     public const int STAGE = 14;
+
+    /** The calendar users see; the database stores UTC. */
+    public const string TIMEZONE = 'Asia/Manila';
 
     public const array PER_PAGE_OPTIONS = [5, 10, 25, 50];
 
@@ -33,20 +38,16 @@ final class SupplyIndexQuery
     /**
      * Pending (no date_received) or received records, with the latest PMU
      * "forwarded to supply" time, searched by PO / Contract No. or remarks.
+     * `$from` / `$to` (Y-m-d, both included) filter the tab's own date: Date
+     * Received, or for Pending the forwarded time on the Manila calendar.
      *
      * @return Builder<Supply>
      */
-    public static function make(string $search, bool $received, ?string $sort = null): Builder
+    public static function make(string $search, bool $received, ?string $sort = null, ?string $from = null, ?string $to = null): Builder
     {
         $query = Supply::query()
             ->select('supplies.*')
-            ->selectSub(
-                DB::table('pmu_po')
-                    ->selectRaw('MAX(pmu_po.forwarded_to_supply_at)')
-                    ->whereColumn('pmu_po.po_contract_number', 'supplies.po_contract_number')
-                    ->whereNull('pmu_po.deleted_at'),
-                'forwarded_to_supply_at',
-            )
+            ->selectSub(self::latestForwarded(), 'forwarded_to_supply_at')
             ->whereExists(fn (QueryBuilder $q) => $q->selectRaw('1')
                 ->from('pmu_po')
                 ->whereColumn('pmu_po.po_contract_number', 'supplies.po_contract_number')
@@ -67,6 +68,14 @@ final class SupplyIndexQuery
                     ->orWhere('supplies.remarks', 'like', $like));
             });
 
+        if ($received) {
+            $query->when($from, fn (Builder $q) => $q->where('supplies.date_received', '>=', $from))
+                ->when($to, fn (Builder $q) => $q->where('supplies.date_received', '<=', $to));
+        } else {
+            $query->when($from, fn (Builder $q) => $q->where(self::latestForwarded(), '>=', self::manilaMidnight((string) $from)))
+                ->when($to, fn (Builder $q) => $q->where(self::latestForwarded(), '<', self::manilaMidnight((string) $to, addDays: 1)));
+        }
+
         $column = self::SORTS[ltrim((string) $sort, '-')] ?? null;
         if ($column !== null) {
             return ($received ? $query->whereNotNull('supplies.date_received') : $query->whereNull('supplies.date_received'))
@@ -77,6 +86,21 @@ final class SupplyIndexQuery
         return $received
             ? $query->whereNotNull('supplies.date_received')->orderByDesc('supplies.date_received')->orderByDesc('supplies.id')
             : $query->whereNull('supplies.date_received')->latest('forwarded_to_supply_at')->orderByDesc('supplies.id');
+    }
+
+    /** The list row's latest PMU "forwarded to supply" time (UTC), as a subquery. */
+    private static function latestForwarded(): Closure
+    {
+        return fn (QueryBuilder $q) => $q->from('pmu_po')
+            ->selectRaw('MAX(pmu_po.forwarded_to_supply_at)')
+            ->whereColumn('pmu_po.po_contract_number', 'supplies.po_contract_number')
+            ->whereNull('pmu_po.deleted_at');
+    }
+
+    /** The start of a Manila calendar day, as the UTC time the database stores. */
+    private static function manilaMidnight(string $date, int $addDays = 0): string
+    {
+        return Date::parse($date, self::TIMEZONE)->addDays($addDays)->utc()->format('Y-m-d H:i:s');
     }
 
     /**

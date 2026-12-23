@@ -252,7 +252,7 @@ class PerItemTest extends TestCase
             'bidding_number' => '1', 'ib_number' => 'IB-9', 'pre_proc_conference' => '2026-02-01',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('Bulk Edit Applied', $this->flash());
+        $this->assertSame('Bulk Edit Saved', $this->flash());
         $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-9']);
         $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id('B'), 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-9']);
     }
@@ -294,7 +294,7 @@ class PerItemTest extends TestCase
             'bidding_number' => '1', 'ib_number' => 'IB-ADD', 'pre_proc_conference' => '2026-02-01',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('Bulk Edit Applied', $this->flash());
+        $this->assertSame('Bulk Edit Saved', $this->flash());
         foreach (['A', 'B'] as $suffix) {
             // The Pending round stays as history; the new round is order 2 with uid MOP-{mode}-{order}.
             $this->assertDatabaseHas('mop_item', ['prItemID' => $this->id($suffix), 'uid' => 'MOP-1-1', 'mode_order' => 1]);
@@ -385,18 +385,17 @@ class PerItemTest extends TestCase
         $this->assertDatabaseHas('bid_schedules', ['ref_id' => $this->id('A'), 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-CHANGED']);
     }
 
-    public function test_bulk_edit_reports_applied_even_when_the_save_is_rejected(): void
+    public function test_a_rejected_bulk_edit_shows_the_saves_error(): void
     {
         $this->mop('A', 'MOP-2-2', 2, 2);
         $this->mop('B', 'MOP-2-2', 2, 2);
-        // Another item without a mode makes v1's saveTab1() reject the whole PR.
+        // Another item without a mode makes the save reject the whole PR.
         PrItem::factory()->create(['procID' => $this->pr->procID, 'prItemID' => $this->id('C'), 'item_no' => 'Item 3']);
 
         $this->actingAs($this->user)->put($this->url('/bulk'), [
             'items' => [$this->id('A'), $this->id('B')], 'mode_of_procurement_id' => 2, 'ib_number' => 'IB-9', 'pre_proc_conference' => '2026-02-01',
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasErrors(['modes' => 'Item Item 3: Mode of Procurement is required.']);
 
-        $this->assertSame('Bulk Edit Applied', $this->flash());
         $this->assertDatabaseMissing('bid_schedules', ['ib_number' => 'IB-9']);
     }
 

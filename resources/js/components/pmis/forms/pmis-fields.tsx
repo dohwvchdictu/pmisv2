@@ -480,7 +480,11 @@ export function PmisYesNoToggle({
                         </span>
                     </div>
                 </label>
-                {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+                {error && (
+                    <p data-field-error className="mt-1 text-sm text-red-600">
+                        {error}
+                    </p>
+                )}
                 <HelpText text={helpText} />
             </div>
         </div>

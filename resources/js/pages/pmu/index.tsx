@@ -20,18 +20,13 @@ import type {
 } from '@/components/pmis/procurement/procurement-details';
 import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import type { PmuEditData } from '@/components/pmis/pmu/pmu-edit-dialog';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { PmuEditDialog } from '@/components/pmis/pmu/pmu-edit-dialog';
 import type { Badge, PmuRow } from '@/components/pmis/pmu-rows';
 import { Pill, PmuRowsTable } from '@/components/pmis/pmu-rows';
+import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -44,6 +39,7 @@ import { manilaNow, manilaToday } from '@/lib/manila';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Tab = 'pending' | 'received';
 
@@ -102,15 +98,10 @@ const listQuery = () => queryWithout('edit', 'pr', 'history');
  * and ?edit= is kept, so the Update modal survives a reload.
  */
 function openPr(procID: string): void {
-    router.get(
-        window.location.pathname,
-        { ...queryWithout('pr', 'history'), pr: procID },
-        {
-            only: ['details', 'stageHistory'],
-            preserveState: true,
-            preserveScroll: true,
-        },
-    );
+    openModal({ ...queryWithout('pr', 'history'), pr: procID }, [
+        'details',
+        'stageHistory',
+    ]);
 }
 
 /** Close it: drop ?pr= and ?history= only (replacing the history entry). */
@@ -125,11 +116,7 @@ function closePr(): void {
 
 /** Open the NOA's Update modal: ?edit=NOA, fetching only that prop. */
 function openEdit(noa: string): void {
-    router.get(
-        window.location.pathname,
-        { ...listQuery(), edit: noa },
-        { only: ['edit'], preserveState: true, preserveScroll: true },
-    );
+    openModal({ ...listQuery(), edit: noa }, ['edit']);
 }
 
 /** Close it: drop the param (replacing the history entry). */
@@ -322,49 +309,55 @@ export default function PmuIndex({
             ? [
                   {
                       id: 'select',
+                      // Fixed width, so the pinned offset holds.
                       header: () => (
-                          <input
-                              type="checkbox"
-                              aria-label="Select all on this page"
-                              checked={allSelected}
-                              onChange={() =>
-                                  setSelected((s) =>
-                                      allSelected
-                                          ? s.filter(
-                                                (n) =>
-                                                    !pageRows.some(
-                                                        (g) => g.noa === n,
-                                                    ),
-                                            )
-                                          : [
-                                                ...new Set([
-                                                    ...s,
-                                                    ...pageRows.map(
-                                                        (g) => g.noa,
-                                                    ),
-                                                ]),
-                                            ],
-                                  )
-                              }
-                              className="size-4 accent-emerald-600"
-                          />
+                          <div className="flex w-4">
+                              <input
+                                  type="checkbox"
+                                  aria-label="Select all on this page"
+                                  checked={allSelected}
+                                  onChange={() =>
+                                      setSelected((s) =>
+                                          allSelected
+                                              ? s.filter(
+                                                    (n) =>
+                                                        !pageRows.some(
+                                                            (g) => g.noa === n,
+                                                        ),
+                                                )
+                                              : [
+                                                    ...new Set([
+                                                        ...s,
+                                                        ...pageRows.map(
+                                                            (g) => g.noa,
+                                                        ),
+                                                    ]),
+                                                ],
+                                      )
+                                  }
+                                  className="size-4 accent-emerald-600"
+                              />
+                          </div>
                       ),
                       cell: ({ row }) => (
-                          <input
-                              type="checkbox"
-                              checked={selected.includes(row.original.noa)}
-                              aria-label={`Select ${row.original.noa}`}
-                              onChange={() =>
-                                  setSelected((s) =>
-                                      s.includes(row.original.noa)
-                                          ? s.filter(
-                                                (n) => n !== row.original.noa,
-                                            )
-                                          : [...s, row.original.noa],
-                                  )
-                              }
-                              className="size-4 accent-emerald-600"
-                          />
+                          <div className="flex w-4">
+                              <input
+                                  type="checkbox"
+                                  checked={selected.includes(row.original.noa)}
+                                  aria-label={`Select ${row.original.noa}`}
+                                  onChange={() =>
+                                      setSelected((s) =>
+                                          s.includes(row.original.noa)
+                                              ? s.filter(
+                                                    (n) =>
+                                                        n !== row.original.noa,
+                                                )
+                                              : [...s, row.original.noa],
+                                      )
+                                  }
+                                  className="size-4 accent-emerald-600"
+                              />
+                          </div>
                       ),
                   } satisfies DataTableColumn<NoaRow>,
               ]
@@ -602,13 +595,17 @@ export default function PmuIndex({
                             </p>
                         ) : undefined
                     }
+                    // Pinned offsets: a cell is its content plus 0.5rem padding each side
+                    // (checkbox column 2rem, actions column 3rem).
                     stickyColumns={
                         tab === 'pending'
                             ? canReceive
-                                ? { select: '0' }
+                                ? {
+                                      select: '0',
+                                      notice_of_award_number: '2rem',
+                                  }
                                 : { notice_of_award_number: '0' }
-                            : // Actions cell is 2rem wide + 0.5rem padding each side = 3rem.
-                              { actions: '0', notice_of_award_number: '3rem' }
+                            : { actions: '0', notice_of_award_number: '3rem' }
                     }
                     toolbar={(api) => (
                         <>
@@ -751,14 +748,10 @@ export default function PmuIndex({
             {viewing !== null && (
                 <Dialog open onOpenChange={(open) => !open && setViewing(null)}>
                     <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[96vw]">
-                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                            <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                                Notice of Award No. {viewing}
-                            </DialogTitle>
-                            <DialogDescription>
-                                Linked PRs / Items
-                            </DialogDescription>
-                        </DialogHeader>
+                        <ModalHeader
+                            title={<>Notice of Award No. {viewing}</>}
+                            description="Linked PRs / Items"
+                        />
                         {!noaDetails || noaDetails.noa !== viewing ? (
                             <div className="flex justify-center py-10">
                                 <Spinner />
@@ -838,14 +831,10 @@ function SelectedNoasDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-2xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Selected NOAs ({noas.length})
-                    </DialogTitle>
-                    <DialogDescription>
-                        Remove a NOA to take it out of the selection.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    title={<>Selected NOAs ({noas.length})</>}
+                    description="Remove a NOA to take it out of the selection."
+                />
                 <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     {noas.map((g) => (
                         <li
@@ -884,7 +873,7 @@ function SelectedNoasDialog({
                         </li>
                     ))}
                 </ul>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     <Button
                         variant="outline"
                         onClick={onClear}
@@ -892,7 +881,7 @@ function SelectedNoasDialog({
                     >
                         Clear all
                     </Button>
-                    <Button variant="secondary" onClick={onClose}>
+                    <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
                     <Button
@@ -902,7 +891,7 @@ function SelectedNoasDialog({
                         <Inbox />
                         Receive ({noas.length})
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );
@@ -923,6 +912,7 @@ function ReceiveDialog({
     const form = useForm({ date_received: manilaNow(), remarks: '' });
     // Review step: check the date and remarks before saving.
     const [reviewing, setReviewing] = useState(false);
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
 
     const submit = () => {
         form.transform((d) => ({ ...d, noas }));
@@ -944,16 +934,14 @@ function ReceiveDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-lg">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Mark as Received
-                    </DialogTitle>
-                    <DialogDescription>
-                        {noas.length} NOA(s) selected for receipt.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    title="Mark as Received"
+                    description={
+                        <>{noas.length} NOA(s) selected for receipt.</>
+                    }
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
                     {reviewing && (
                         <div className="space-y-4">
@@ -1066,7 +1054,7 @@ function ReceiveDialog({
                         </label>
                     </div>
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     <span className="mr-auto self-center text-xs text-muted-foreground">
                         {noas.length} record(s) will be updated
                     </span>
@@ -1090,7 +1078,10 @@ function ReceiveDialog({
                         </>
                     ) : (
                         <>
-                            <Button variant="outline" onClick={onClose}>
+                            <Button
+                                variant="outline"
+                                onClick={discard.requestClose}
+                            >
                                 Cancel
                             </Button>
                             <Button
@@ -1105,7 +1096,8 @@ function ReceiveDialog({
                             </Button>
                         </>
                     )}
-                </DialogFooter>
+                </ModalFooter>
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );

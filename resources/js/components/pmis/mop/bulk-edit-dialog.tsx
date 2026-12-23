@@ -1,8 +1,8 @@
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
 import {
     IconCheck as Check,
-    IconStack2 as Layers,
     IconLock as Lock,
     IconPencil as Pencil,
     IconPlus as Plus,
@@ -20,6 +20,10 @@ import {
     useConfirm,
 } from '@/components/pmis/mop-shared';
 import type { EditTarget } from '@/components/pmis/mop/round-form';
+import {
+    sameValues,
+    useDiscardGuard,
+} from '@/components/pmis/use-discard-guard';
 import type { CardItem } from '@/components/pmis/mop/item-card';
 import { ItemCard, ItemsFooter } from '@/components/pmis/mop/item-card';
 import {
@@ -34,14 +38,7 @@ import {
 } from '@/components/pmis/mop/round-form';
 import { ItemPostCard } from '@/components/pmis/mop/item-post-card';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Tooltip,
@@ -91,9 +88,9 @@ type Props = BulkEditData;
 
 /** v1's question before both modals' Apply (confirmBulkEditSave / confirmPostBulkEditSave). */
 const APPLY_ASK: ConfirmAsk = {
-    title: 'Apply Changes?',
-    text: 'Apply changes to selected items?',
-    confirmText: 'Yes, Apply',
+    title: 'Save Changes?',
+    text: 'Save changes to selected items?',
+    confirmText: 'Yes, Save',
 };
 
 /** v1's toast title and icon for each kind of server error. */
@@ -287,8 +284,8 @@ const FORWARD_KEYS = [
  * v1 ModeOfProcurementBulkEditPerLotPage, as a modal over the Mode of
  * Procurement list (?bulk[]=procID; user, 2026-12-10). Its actions return
  * to the list with the modal still open, so `data` is always the saved state.
- * The page itself keeps no unsaved edits (they live in its Edit modals), so
- * closing never asks.
+ * Closing asks "Discard changes?" while the Edit form on tab 1 holds values
+ * that are not saved.
  */
 export function BulkEditDialog({
     data: props,
@@ -361,7 +358,7 @@ export function BulkEditDialog({
     const rowsOf = (list: Group[], ids: string[]) =>
         list.filter((g) => ids.includes(g.procID));
 
-    // v1 asks "Apply Changes?" first; the dialog does that (APPLY_ASK).
+    // v1 asks "Save Changes?" first; the dialog does that (APPLY_ASK).
     const applyBulk = () => {
         if (!bulk) {
             return;
@@ -489,6 +486,18 @@ export function BulkEditDialog({
     const pickedRows = pickedGroups.map(current);
     const historyGroup = groups.find((g) => g.procID === history);
     const confirmApply = useConfirm(APPLY_ASK, applyBulk);
+    // Unsaved changes: the Edit form against the PRs' saved values (null when
+    // it can't be shown). The add form starts blank, so picking a mode is the
+    // first change.
+    const savedBulk = freshBulk(groups, modes);
+    const dirty =
+        !!bulk &&
+        !!savedBulk &&
+        (bulk.addForm
+            ? bulk.mode !== null
+            : bulk.mode !== savedBulk.mode ||
+              !sameValues(bulk.values, savedBulk.values));
+    const discard = useDiscardGuard(dirty, onClose, busy);
     const canApply =
         tab === 1 &&
         !!bulk &&
@@ -505,30 +514,13 @@ export function BulkEditDialog({
     );
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
-                <DialogHeader className="sr-only">
-                    <DialogTitle>Bulk Edit Mode of Procurement</DialogTitle>
-                    <DialogDescription>
-                        {groups.length} procurement(s) picked on the list.
-                    </DialogDescription>
-                </DialogHeader>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
-                    {/* As the single-PR modals' header, for the whole pick. */}
-                    <div className="overflow-hidden bg-card">
-                        <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
-                        <div className="flex flex-wrap items-center gap-2 px-6 pt-4 pr-14 pb-3">
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-sm font-bold text-foreground">
-                                <Layers className="size-4" />
-                                Bulk Edit Mode of Procurement
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
-                                {groups.length} PR
-                                {groups.length === 1 ? '' : 's'} picked on the
-                                list
-                            </span>
-                        </div>
-                    </div>
+                    <ModalHeader
+                        title="Bulk Edit Mode of Procurement"
+                        description={`${groups.length} PR${groups.length === 1 ? '' : 's'} selected`}
+                    />
                     <Stepper
                         flat
                         tab={tab}
@@ -617,8 +609,8 @@ export function BulkEditDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 border-t border-border p-3">
-                    <Button variant="secondary" onClick={onClose}>
+                <ModalFooter>
+                    <Button variant="outline" onClick={discard.requestClose}>
                         Close
                     </Button>
                     {canApply && (
@@ -628,11 +620,12 @@ export function BulkEditDialog({
                             className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
                             {busy ? <Spinner /> : <Check />}
-                            Apply
+                            Save
                         </Button>
                     )}
-                </DialogFooter>
+                </ModalFooter>
                 {confirmApply.dialog}
+                {discard.dialog}
 
                 {historyGroup && (
                     <HistoryListDialog
@@ -650,6 +643,7 @@ export function BulkEditDialog({
                 {postBulk && (
                     <PostBulkDialog
                         data={postBulk}
+                        saved={prefill(posts, postBulkIds)}
                         labels={eligibleGroups
                             .filter((g) => postBulkIds.includes(g.procID))
                             .map((g) => g.pr_number ?? '')}

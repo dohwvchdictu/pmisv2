@@ -64,6 +64,14 @@ kept for the policies.
   `$fillable` matters. Keep it: Rector's
   `EmptyGuardedPropertyToUnguardedAttributeRector` is skipped for this reason.
 
+## Opening a modal over a list
+
+- **Changed (user, 2026-12-23): loading indicator.** Opening a modal over a
+  list or report (View, Create, Edit, Update, the PR number) shows
+  "Loading…" if the server takes longer than 150 ms, and a second click is
+  ignored until the first open has finished (before, it cancelled the first
+  request and sent another). Closing is unchanged.
+
 ## Dashboard (Phase 3)
 
 - **Year filter uses the PR-number prefix** (`pr_number LIKE '2026-%'`), not the
@@ -149,9 +157,35 @@ kept for the policies.
       view page (`/audits/{id}`) opens the details modal.
     - **No Excel export** on Users, as in v1. The v2 starter export was removed;
       the background-export feature stays for later reports (its `/exports` page was removed 2026-12-14: see Reports).
+- **Changed (user, 2026-12-23): admin modals.** Shared header and footer. A
+  create / edit modal with unsaved changes asks "Discard changes?" on X, Esc,
+  an outside click or Cancel. A rejected save on a record form scrolls to and
+  focuses the first field with an error.
 
 ## Procurements (Phase 5)
 
+- **Changed (user, 2026-12-23): one modal header and footer.** Every
+  Procurements modal (the review and Bulk Edit dialogs too) has the light
+  green header and the same footer. The Mode of Procurement
+  history stays amber.
+- **Changed (user, 2026-12-23): View Details modal header.** The same green
+  title bar as the other modals ("Procurement Details", "PR No. · type ·
+  ABC") with the stage (opens its history), remark and last update at its
+  right, then the project and View PR, then the steps. It replaces the chip
+  header, on every list that opens the modal.
+  The full-page View is unchanged.
+- **Changed (user, 2026-12-23): jump to the first error.** A rejected save on
+  New / Edit Procurement scrolls to and focuses the first field with an error
+  (a dropdown stays closed). The error toast is unchanged.
+- **Changed (user, 2026-12-23): "Save", not "Apply".** "Apply to N items" is
+  now "Save N items". In Mode of Procurement the Apply buttons are "Save" and
+  the question is "Save Changes?" / "Yes, Save". The toasts are
+  "Bulk Edit Saved" and "Post Procurement Bulk Edit Saved" (v1 said
+  "Applied").
+- **Changed (user, 2026-12-23): Mode of Procurement window header.** Update
+  per Lot / per Item and Bulk Edit per Lot have the same green title bar as
+  the other modals, with "PR No. · type · ABC" (or "N PRs selected"), in
+  place of the chips; the project name and the steps are below it.
 - **Index**:
     - **Edit link**: shown to users with `edit_procurement`, but the Edit form
       itself needs `update_procurement` (as in v1). A BAC Encoder has
@@ -257,6 +291,10 @@ kept for the policies.
       the PR type (unlike the Procurements list). Kept.
     - **Edit**: only the document URL and remarks can change, as in v1.
 - **Schedule for PR**:
+    - **Changed (user, 2026-12-23): list filters and columns.** New Bidding
+      Status and Framework (Yes / No) filters (`filter[status]`,
+      `filter[framework]`; other values are ignored), and a "Columns" menu with
+      2%, 5% and 30% hidden by default (remembered in the browser).
     - **Picker search**: v1 adds the search with an ungrouped `OR`, so a project
       (Per Lot) or PR-number (Per Item) search can also list PRs or items of
       the other type. Kept.
@@ -362,6 +400,23 @@ kept for the policies.
       (layout only). The Edit — Supply Details and Edit Remarks dialogs use
       the fixed emerald header / scrolling body / fixed footer layout, with
       rounded bottom corners (the old layout left them square).
+    - **Changed (user, 2026-12-23): date filter.** A From / To range beside
+      the tabs filters the open tab's own date: Date Forwarded from PMU on
+      Pending (Manila calendar days), Date Received on Received. Both ends are
+      included and either may be blank (`filter[from]`, `filter[to]`). Only
+      the open tab's count follows it, and switching tabs clears it.
+    - **Changed (user, 2026-12-23): pinned columns.** On the Pending tab the
+      PO / Contract No. now stays put beside the checkbox when the table scrolls sideways
+      (tablet width up).
+    - **Changed (user, 2026-12-23): unsaved-changes warning.** The Edit —
+      Supply Details, Edit Remarks and Bulk Mark as Received dialogs ask
+      "Discard changes?" on X, Esc, an outside click or Cancel when something
+      was typed or changed (the prefilled date alone does not count). Not
+      while a save is running; a successful save closes without asking.
+    - **Changed (user, 2026-12-23): Supply modals.** All use the shared header
+      and footer; Close buttons are outlined like Cancel. A rejected save on
+      Edit — Supply Details also scrolls to and focuses the first field with an
+      error. The error toast is unchanged.
 - **Reports (Phase 8)**:
     - **Exports run in the background**: v1 built the Excel file while the
       user waited. v2 queues it; the report page shows a loading overlay
@@ -437,6 +492,12 @@ kept for the policies.
     - **Parity (2026-12-07, dev data)**: PMR A, PMR B, PMR A mode=2 and PR's
       Received A/B (all, Mar–Jun, mode=2) exports are cell-for-cell identical to
       v1's export classes (sorted rows).
+- **Changed (user, 2026-12-23): BAC Approved PR modal.** New, Edit and View
+  use the shared header and footer.
+- **Changed (user, 2026-12-23): Schedule for PR modals.** New / Edit Schedule,
+  Select and Select Procurement Type use the shared header and footer. A
+  rejected save also scrolls to and focuses the first field with an error. The
+  error toast is unchanged.
 
 ## PMU
 
@@ -540,6 +601,21 @@ kept for the policies.
   prop is now `noaDetails` (`details` is the PR modal, from
   `ProcurementViewData::modalProps`). Tests:
   `PmuTest::test_the_pr_number_opens_the_procurements_view_details_modal`.
+- **Changed (user, 2026-12-23): unsaved-changes warning.** The Edit PO /
+  Contract Details, Edit NOA Remarks, Forward to Supply and Mark as Received
+  dialogs ask "Discard changes?" on X, Esc, an outside click or Cancel when
+  something was typed, changed or a PDF was picked (prefilled dates alone do
+  not count). Not while a save is running; a successful save closes without
+  asking. A save refused with "Contract Amount Mismatch" still counts as
+  unsaved.
+
+- **Changed (user, 2026-12-23): pinned columns.** On the Pending tab the
+  Notice of Award Number now stays put beside the checkbox when the table scrolls sideways
+  (tablet width up).
+- **Changed (user, 2026-12-23): PMU modals.** All use the shared header and
+  footer; Close buttons are outlined like Cancel. A rejected save on Edit PO /
+  Contract Details also scrolls to and focuses the first field with an error.
+  The error toast is unchanged.
 
 ## Mode of Procurement (Phase 9)
 
@@ -583,8 +659,9 @@ kept for the policies.
   Procurement still uses `/bulk` with `add_mode`.
 - **Update per Item, Bulk Edit "No Changes" (user, 2026-12-14)**: when the
   save finds nothing to change, Bulk Edit says "No Changes" (v1 always said
-  "Bulk Edit Applied"). A rejected save still says "Bulk Edit Applied" (kept,
-  user 2026-12-07).
+  "Bulk Edit Applied"). A rejected save shows its own error and keeps the
+  window open (changed, user, 2026-12-23; v1 and v2 before said "Bulk Edit
+  Saved").
 - **Update per Item, per-card Edit (user, 2026-12-11)**: each item card has
   an Edit button that opens Bulk Edit for that item only (For BAC decision
   items show Add Mode of Procurement, which opens Bulk Edit's add form), and
@@ -713,6 +790,8 @@ kept for the policies.
     - **Award details "Prerequisites not met"**: checked against the saved
       modes (v1 used the page's unsaved rows); toast titled "Validation
       Failed" (v1: "Invalid Action"). Kept.
+- **Changed (user, 2026-12-23):** "Apply" is now "Save" (buttons and the
+  questions below: "Save Changes?" / "Yes, Save").
 - **Confirm questions, v1 (user, 2026-12-10)**: Bulk Edit per Lot asks
   "Apply Changes?" before both modals' Apply; Update per Item asks "Apply
   Changes?" (Bulk Edit), "Apply Changes?" / "Apply post-procurement changes
@@ -777,8 +856,35 @@ kept for the policies.
       v1 only shows the pencil to edit_mode::of::procurement.
     - Post Bulk Edit saves its values unchecked.
     - When Bulk Edit's save is rejected (e.g. another item has no mode),
-      nothing is saved but "Bulk Edit Applied" is still shown.
+      nothing is saved but "Bulk Edit Saved" is still shown (v1; changed in v2,
+      user, 2026-12-23: the save's own error is shown).
     - Items are paged 10 / 20 / 50 / 100, as in v1.
+
+### List columns
+
+- **Changed (user, 2026-12-23):** the row controls and PR Number stay pinned
+  while the list scrolls sideways; a "Columns" menu hides columns (hidden by
+  default: Date Receipt, Early Procurement, Source of Funds, Last Updated;
+  remembered in the browser). A Per Item PR shows "N items" under Current
+  Mode, which opens its items, and "—" under IB Number and Status (v1
+  repeated "See items ↓" in all three).
+
+### Modal header and footer
+
+- **Changed (user, 2026-12-23):** every MOP window uses the shared header and
+  footer (the confirm popups are unchanged); Close / Cancel buttons are all
+  outlined.
+
+### Unsaved changes
+
+- **Changed (user, 2026-12-23): unsaved-changes warning.** These dialogs ask
+  "Discard changes?" on X, Esc, an outside click or Cancel / Close when
+  something was changed and not saved: Update per Item's Edit / Add Mode of
+  Procurement, Post Bulk Edit (also from Bulk Edit per Lot), Edit History
+  Record, both Forward to PMU dialogs (a changed date), and the Bulk Edit per
+  Lot window itself (its Edit form). After a successful Apply / Save they do
+  not ask; after a rejected one they do. Not while a save is running. The
+  Update per Item list window still never asks (nothing is edited in it).
 
 ### Bulk Edit per Lot
 

@@ -9,22 +9,23 @@ import { useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { Amount, LastUpdated } from '@/components/pmis/cells';
+import {
+    ColumnsMenu,
+    useHiddenColumns,
+} from '@/components/pmis/column-visibility';
+import type { FilterOption } from '@/components/pmis/filter-panel';
+import { FilterPanel } from '@/components/pmis/filter-panel';
 import { PageHeader } from '@/components/pmis/page-header';
 import type {
     ScheduleFormData,
     SchedulePicker,
 } from '@/components/pmis/schedule/schedule-form-dialog';
+import { ModalHeader } from '@/components/pmis/modal-frame';
 import { ScheduleFormDialog } from '@/components/pmis/schedule/schedule-form-dialog';
 import type { StatusTone } from '@/components/pmis/status-badge';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -34,6 +35,7 @@ import {
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Row = {
     id: number;
@@ -55,6 +57,7 @@ type Row = {
 type Props = {
     schedules: Paginated<Row>;
     table: TableState;
+    options: { statuses: FilterOption[] };
     /** The form modal, while the URL has ?create=1&type=… or ?edit=id. */
     form: ScheduleFormData | null;
     /** Its Select picker's results, loaded on demand. */
@@ -62,6 +65,31 @@ type Props = {
 };
 
 const PERM = 'schedule::for::procurement';
+
+/**
+ * Columns the user may hide, in table order; the row menu, IB Number and Name
+ * of Project always show.
+ */
+const HIDEABLE_COLUMNS = [
+    { id: 'opening_of_bids', label: 'Opening of Bids' },
+    { id: 'is_framework', label: 'Framework' },
+    { id: 'status', label: 'Bidding Status' },
+    { id: 'abc', label: 'ABC Amount' },
+    { id: 'two_percent', label: '2%' },
+    { id: 'five_percent', label: '5%' },
+    { id: 'thirty_percent', label: '30%' },
+    { id: 'action_taken', label: 'Action Taken' },
+    { id: 'next_bidding_schedule', label: 'Next Bidding' },
+    { id: 'last_updated_at', label: 'Last Updated' },
+];
+
+/** Hidden until the user picks their own columns. */
+const HIDDEN_BY_DEFAULT = ['two_percent', 'five_percent', 'thirty_percent'];
+
+const FRAMEWORK_OPTIONS = [
+    { value: '1', label: 'Yes' },
+    { value: '0', label: 'No' },
+];
 
 /** URL param that opens a modal over the list, and the prop it fills. */
 const DIALOGS = { edit: 'form', create: 'form' } as const;
@@ -93,11 +121,7 @@ function openDialog(
     id: string,
     extra: Record<string, string> = {},
 ): void {
-    router.get(
-        window.location.pathname,
-        { ...listQuery(), [param]: id, ...extra },
-        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
-    );
+    openModal({ ...listQuery(), [param]: id, ...extra }, [DIALOGS[param]]);
 }
 
 /** Close it: drop the param (replacing the history entry). */
@@ -136,10 +160,15 @@ function statusTone(status: string): StatusTone {
 export default function ScheduleIndex({
     schedules,
     table,
+    options,
     form,
     picker,
 }: Props) {
     const can = useCan();
+    const columnVisibility = useHiddenColumns(
+        'scheduleForPrHiddenColumns',
+        HIDDEN_BY_DEFAULT,
+    );
     const [choosing, setChoosing] = useState(false);
 
     const columns: DataTableColumn<Row>[] = [
@@ -281,7 +310,9 @@ export default function ScheduleIndex({
             <PageHeader fullWidth />
             <div className="space-y-4">
                 <DataTable
-                    columns={columns}
+                    columns={columns.filter(
+                        (c) => !columnVisibility.isHidden(c.id ?? ''),
+                    )}
                     rows={schedules}
                     state={table}
                     only={['schedules', 'table']}
@@ -307,32 +338,53 @@ export default function ScheduleIndex({
                         ) : undefined
                     }
                     stickyColumns={{ actions: '0', ib_number: '3rem' }}
-                    toolbar={() =>
-                        can(`create_${PERM}`) ? (
-                            <Button
-                                onClick={() => setChoosing(true)}
-                                className="ml-auto h-8 bg-primary text-primary-foreground hover:bg-primary/90"
-                            >
-                                <CalendarPlus />
-                                Schedule
-                            </Button>
-                        ) : null
-                    }
+                    toolbar={(api) => (
+                        <FilterPanel
+                            api={api}
+                            fields={[
+                                {
+                                    key: 'status',
+                                    label: 'Bidding Status',
+                                    type: 'select',
+                                    options: options.statuses,
+                                },
+                                {
+                                    key: 'framework',
+                                    label: 'Framework',
+                                    type: 'segmented',
+                                    options: FRAMEWORK_OPTIONS,
+                                },
+                            ]}
+                            trailing={
+                                <div className="flex items-center gap-2">
+                                    <ColumnsMenu
+                                        columns={HIDEABLE_COLUMNS}
+                                        visibility={columnVisibility}
+                                    />
+                                    {can(`create_${PERM}`) && (
+                                        <Button
+                                            onClick={() => setChoosing(true)}
+                                            className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+                                        >
+                                            <CalendarPlus />
+                                            Schedule
+                                        </Button>
+                                    )}
+                                </div>
+                            }
+                        />
+                    )}
                 />
             </div>
 
             {/* v1: choose the procurement type before scheduling. */}
             <Dialog open={choosing} onOpenChange={setChoosing}>
                 <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-md">
-                    <DialogHeader className="-mx-5 -mt-5 rounded-t-xl border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                        <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                            Select Procurement Type
-                        </DialogTitle>
-                        <DialogDescription>
-                            Please choose the type of procurement you are
-                            creating schedule for.
-                        </DialogDescription>
-                    </DialogHeader>
+                    <ModalHeader
+                        padded
+                        title="Select Procurement Type"
+                        description="Please choose the type of procurement you are creating schedule for."
+                    />
                     {/* The choice opens the New modal for that type. */}
                     <div className="grid grid-cols-2 gap-3">
                         {(

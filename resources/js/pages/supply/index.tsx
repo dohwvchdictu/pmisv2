@@ -8,7 +8,7 @@ import {
     IconEdit as PencilLine,
     IconX as X,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { PageHeader } from '@/components/pmis/page-header';
@@ -18,19 +18,14 @@ import type {
 } from '@/components/pmis/procurement/procurement-details';
 import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import type { SupplyEditData } from '@/components/pmis/supply/supply-edit-dialog';
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { SupplyEditDialog } from '@/components/pmis/supply/supply-edit-dialog';
 import { Pill } from '@/components/pmis/pmu-rows';
 import type { SupplyRow } from '@/components/pmis/supply-rows';
 import { SupplyRowsTable } from '@/components/pmis/supply-rows';
+import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -43,6 +38,7 @@ import { manilaToday } from '@/lib/manila';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Supply = {
     id: number;
@@ -89,15 +85,10 @@ const listQuery = () => queryWithout('edit', 'pr', 'history');
  * and ?edit= is kept, so the Edit modal survives a reload.
  */
 function openPr(procID: string): void {
-    router.get(
-        window.location.pathname,
-        { ...queryWithout('pr', 'history'), pr: procID },
-        {
-            only: ['details', 'stageHistory'],
-            preserveState: true,
-            preserveScroll: true,
-        },
-    );
+    openModal({ ...queryWithout('pr', 'history'), pr: procID }, [
+        'details',
+        'stageHistory',
+    ]);
 }
 
 /** Close it: drop ?pr= and ?history= only (replacing the history entry). */
@@ -112,11 +103,7 @@ function closePr(): void {
 
 /** Open a record's Edit modal: ?edit=id, fetching only that prop. */
 function openEdit(id: number): void {
-    router.get(
-        window.location.pathname,
-        { ...listQuery(), edit: id },
-        { only: ['edit'], preserveState: true, preserveScroll: true },
-    );
+    openModal({ ...listQuery(), edit: id }, ['edit']);
 }
 
 /** Close it: drop the param (replacing the history entry). */
@@ -133,6 +120,70 @@ const INPUT =
     'mt-1 w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
 const ONLY = ['supplies', 'table', 'tab', 'counts'];
+
+const DATE =
+    'h-8 w-36 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+
+/** Blank, or a date whose year is fully typed (typing 2026 starts at 0002). */
+const isComplete = (date: string) => date === '' || date >= '1000';
+
+/**
+ * From / To for the open tab's own date. It keeps its own values, so typing
+ * isn't reset while the list reloads and both dates are always sent together.
+ */
+function DateRange({
+    label,
+    from,
+    to,
+    onChange,
+}: {
+    label: string;
+    from: string;
+    to: string;
+    onChange: (from: string, to: string) => void;
+}) {
+    const [range, setRange] = useState({ from, to });
+    // Follow the server's values (Clear all, Back, a shared link).
+    useEffect(() => setRange({ from, to }), [from, to]);
+
+    const change = (next: { from: string; to: string }) => {
+        setRange(next);
+
+        if (isComplete(next.from) && isComplete(next.to)) {
+            onChange(next.from, next.to);
+        }
+    };
+
+    return (
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
+            {label}
+            <input
+                type="date"
+                aria-label={`${label} from`}
+                value={range.from}
+                onChange={(e) => change({ ...range, from: e.target.value })}
+                className={DATE}
+            />
+            to
+            <input
+                type="date"
+                aria-label={`${label} to`}
+                value={range.to}
+                onChange={(e) => change({ ...range, to: e.target.value })}
+                className={DATE}
+            />
+            {(range.from || range.to) && (
+                <Button
+                    variant="ghost"
+                    onClick={() => change({ from: '', to: '' })}
+                    className="h-8 rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                    Clear dates
+                </Button>
+            )}
+        </div>
+    );
+}
 
 const dash = <span className="text-muted-foreground">—</span>;
 
@@ -198,7 +249,8 @@ export default function SupplyIndex({
             return;
         }
 
-        const { tab: _tab, ...filter } = table.filter;
+        // The dates belong to the open tab's own column: don't carry them over.
+        const { tab: _tab, from: _from, to: _to, ...filter } = table.filter;
 
         // Ticks belong to the Pending tab only; don't bring them back later.
         setSelected([]);
@@ -256,43 +308,50 @@ export default function SupplyIndex({
             ? [
                   {
                       id: 'select',
+                      // Fixed width, so the pinned offset holds.
                       header: () => (
-                          <input
-                              type="checkbox"
-                              aria-label="Select all on this page"
-                              checked={allSelected}
-                              onChange={() =>
-                                  setSelected((list) =>
-                                      allSelected
-                                          ? list.filter(
-                                                (x) =>
-                                                    !pageRows.some(
-                                                        (s) => s.id === x.id,
-                                                    ),
-                                            )
-                                          : [
-                                                ...list,
-                                                ...pageRows.filter(
-                                                    (s) =>
-                                                        !list.some(
-                                                            (x) =>
-                                                                x.id === s.id,
+                          <div className="flex w-4">
+                              <input
+                                  type="checkbox"
+                                  aria-label="Select all on this page"
+                                  checked={allSelected}
+                                  onChange={() =>
+                                      setSelected((list) =>
+                                          allSelected
+                                              ? list.filter(
+                                                    (x) =>
+                                                        !pageRows.some(
+                                                            (s) =>
+                                                                s.id === x.id,
                                                         ),
-                                                ),
-                                            ],
-                                  )
-                              }
-                              className="size-4 accent-emerald-600"
-                          />
+                                                )
+                                              : [
+                                                    ...list,
+                                                    ...pageRows.filter(
+                                                        (s) =>
+                                                            !list.some(
+                                                                (x) =>
+                                                                    x.id ===
+                                                                    s.id,
+                                                            ),
+                                                    ),
+                                                ],
+                                      )
+                                  }
+                                  className="size-4 accent-emerald-600"
+                              />
+                          </div>
                       ),
                       cell: ({ row }) => (
-                          <input
-                              type="checkbox"
-                              checked={isSelected(row.original)}
-                              aria-label={`Select ${row.original.po_contract_number}`}
-                              onChange={() => toggle(row.original)}
-                              className="size-4 accent-emerald-600"
-                          />
+                          <div className="flex w-4">
+                              <input
+                                  type="checkbox"
+                                  checked={isSelected(row.original)}
+                                  aria-label={`Select ${row.original.po_contract_number}`}
+                                  onChange={() => toggle(row.original)}
+                                  className="size-4 accent-emerald-600"
+                              />
+                          </div>
                       ),
                   } satisfies DataTableColumn<Supply>,
               ]
@@ -430,15 +489,16 @@ export default function SupplyIndex({
                             </p>
                         )
                     }
+                    // Pinned offsets: a cell is its content plus 0.5rem padding each side
+                    // (checkbox column 2rem, actions column 3rem).
                     stickyColumns={
                         tab === 'pending'
                             ? canUpdate
-                                ? { select: '0' }
+                                ? { select: '0', po_contract_number: '2rem' }
                                 : { po_contract_number: '0' }
-                            : // Actions cell is 2rem wide + 0.5rem padding each side = 3rem.
-                              { actions: '0', po_contract_number: '3rem' }
+                            : { actions: '0', po_contract_number: '3rem' }
                     }
-                    toolbar={() => (
+                    toolbar={(api) => (
                         <>
                             <div
                                 role="tablist"
@@ -483,6 +543,19 @@ export default function SupplyIndex({
                                     </button>
                                 ))}
                             </div>
+                            <DateRange
+                                key={tab}
+                                label={
+                                    tab === 'pending'
+                                        ? 'Date forwarded'
+                                        : 'Date received'
+                                }
+                                from={table.filter.from ?? ''}
+                                to={table.filter.to ?? ''}
+                                onChange={(from, to) =>
+                                    api.setFilters({ from, to })
+                                }
+                            />
                         </>
                     )}
                 />
@@ -523,14 +596,10 @@ export default function SupplyIndex({
             {openPo !== null && (
                 <Dialog open onOpenChange={(open) => !open && setOpenPo(null)}>
                     <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[96vw]">
-                        <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                            <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                                PO / Contract No. {openPo}
-                            </DialogTitle>
-                            <DialogDescription>
-                                Linked PRs / Items
-                            </DialogDescription>
-                        </DialogHeader>
+                        <ModalHeader
+                            title={<>PO / Contract No. {openPo}</>}
+                            description="Linked PRs / Items"
+                        />
                         {loadingPo || !expanded ? (
                             <div className="flex justify-center py-10">
                                 <Spinner />
@@ -617,14 +686,10 @@ function SelectedSuppliesDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-2xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Selected PO / Contracts ({supplies.length})
-                    </DialogTitle>
-                    <DialogDescription>
-                        Remove a PO / Contract to take it out of the selection.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    title={<>Selected PO / Contracts ({supplies.length})</>}
+                    description="Remove a PO / Contract to take it out of the selection."
+                />
                 <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
                     {supplies.map((s) => (
                         <li
@@ -649,7 +714,7 @@ function SelectedSuppliesDialog({
                         </li>
                     ))}
                 </ul>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     <Button
                         variant="outline"
                         onClick={onClear}
@@ -657,7 +722,7 @@ function SelectedSuppliesDialog({
                     >
                         Clear all
                     </Button>
-                    <Button variant="secondary" onClick={onClose}>
+                    <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
                     <Button
@@ -667,7 +732,7 @@ function SelectedSuppliesDialog({
                         <CheckCircle2 />
                         Receive ({supplies.length})
                     </Button>
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );
@@ -688,6 +753,7 @@ function ReceiveDialog({
     const form = useForm({ date_received: manilaToday(), remarks: '' });
     // Review step: check the date and remarks before saving.
     const [reviewing, setReviewing] = useState(false);
+    const discard = useDiscardGuard(form.isDirty, onClose, form.processing);
 
     const submit = () => {
         form.transform((d) => ({ ...d, ids: supplies.map((s) => s.id) }));
@@ -709,16 +775,14 @@ function ReceiveDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-lg">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Bulk Mark as Received
-                    </DialogTitle>
-                    <DialogDescription>
-                        {supplies.length} record(s) selected for receipt.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    title="Bulk Mark as Received"
+                    description={
+                        <>{supplies.length} record(s) selected for receipt.</>
+                    }
+                />
                 <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
                     {reviewing && (
                         <div className="space-y-4">
@@ -828,7 +892,7 @@ function ReceiveDialog({
                         </label>
                     </div>
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     <span className="mr-auto self-center text-xs text-muted-foreground">
                         {supplies.length} record(s) will be updated
                     </span>
@@ -854,7 +918,10 @@ function ReceiveDialog({
                         </>
                     ) : (
                         <>
-                            <Button variant="outline" onClick={onClose}>
+                            <Button
+                                variant="outline"
+                                onClick={discard.requestClose}
+                            >
                                 Cancel
                             </Button>
                             <Button
@@ -869,7 +936,8 @@ function ReceiveDialog({
                             </Button>
                         </>
                     )}
-                </DialogFooter>
+                </ModalFooter>
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );

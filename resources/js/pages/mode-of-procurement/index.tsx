@@ -1,3 +1,4 @@
+import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { EmptyState } from '@/components/pmis/empty-state';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -10,6 +11,10 @@ import {
     IconAlertTriangle as TriangleAlert,
     IconX as X,
 } from '@tabler/icons-react';
+import {
+    ColumnsMenu,
+    useHiddenColumns,
+} from '@/components/pmis/column-visibility';
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
@@ -18,6 +23,7 @@ import {
     formatDate,
     FundSource,
     Ib,
+    ItemsCount,
     LastUpdated,
     Muted,
     relativeDay,
@@ -38,14 +44,7 @@ import type {
 import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import {
     DropdownMenu,
@@ -56,6 +55,7 @@ import {
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { openModal } from '@/components/pmis/modal-visit';
 
 type Item = {
     prItemID: string;
@@ -136,11 +136,7 @@ function listQuery(): Record<string, string> {
 
 /** Open a modal: the URL gets ?{param}=procID (or bulk[]=…) and only its prop is fetched. */
 function openDialog(param: DialogParam, procID: string | string[]): void {
-    router.get(
-        window.location.pathname,
-        { ...listQuery(), [param]: procID },
-        { only: [DIALOGS[param]], preserveState: true, preserveScroll: true },
-    );
+    openModal({ ...listQuery(), [param]: procID }, [DIALOGS[param]]);
 }
 
 /** Close it: drop the param (replacing the history entry). */
@@ -152,6 +148,30 @@ function closeDialog(param: DialogParam): void {
         replace: true,
     });
 }
+
+/**
+ * Columns the user may hide, in table order; the row controls, PR Number,
+ * Procurement Program / Project and Current Mode (it holds a Per Item PR's
+ * item count) always show.
+ */
+const HIDEABLE_COLUMNS = [
+    { id: 'ib_number', label: 'IB Number' },
+    { id: 'status', label: 'Status' },
+    { id: 'date_receipt', label: 'Date Receipt' },
+    { id: 'classification', label: 'Classification' },
+    { id: 'early_procurement', label: 'Early Procurement' },
+    { id: 'fund_source', label: 'Source of Funds' },
+    { id: 'abc', label: 'ABC Amount' },
+    { id: 'last_updated_at', label: 'Last Updated' },
+];
+
+/** Hidden until the user picks their own columns. */
+const HIDDEN_BY_DEFAULT = [
+    'date_receipt',
+    'early_procurement',
+    'fund_source',
+    'last_updated_at',
+];
 
 /** v1's expanded Per Item table: 10 per page by default. */
 const ITEMS_PER_PAGE = 10;
@@ -188,6 +208,10 @@ export default function ModeOfProcurementIndex({
     bulk,
 }: Props) {
     const can = useCan();
+    const columnVisibility = useHiddenColumns(
+        'modeOfProcurementHiddenColumns',
+        HIDDEN_BY_DEFAULT,
+    );
     const [expanded, setExpanded] = useState<string | null>(null);
     // Items fetched so far, by procID, so re-opening a row costs nothing.
     const [itemsCache, setItemsCache] = useState<Record<string, Item[]>>({});
@@ -329,7 +353,7 @@ export default function ModeOfProcurementIndex({
             header: 'IB Number',
             cell: ({ row }) =>
                 row.original.procurement_type === 'perItem' ? (
-                    <Muted>See items ↓</Muted>
+                    <Muted>—</Muted>
                 ) : (
                     <Ib value={row.original.ib_number} />
                 ),
@@ -355,7 +379,11 @@ export default function ModeOfProcurementIndex({
             header: 'Current Mode',
             cell: ({ row }) =>
                 row.original.procurement_type === 'perItem' ? (
-                    <Muted>See items ↓</Muted>
+                    <ItemsCount
+                        count={row.original.items_count}
+                        open={expanded === row.original.procID}
+                        onToggle={() => toggleExpanded(row.original.procID)}
+                    />
                 ) : (
                     <Mode value={row.original.mode} />
                 ),
@@ -365,7 +393,7 @@ export default function ModeOfProcurementIndex({
             header: 'Status',
             cell: ({ row }) =>
                 row.original.procurement_type === 'perItem' ? (
-                    <Muted>See items ↓</Muted>
+                    <Muted>—</Muted>
                 ) : (
                     <Status value={row.original.status} />
                 ),
@@ -472,7 +500,9 @@ export default function ModeOfProcurementIndex({
             <PageHeader fullWidth />
             <div className="space-y-4">
                 <DataTable
-                    columns={columns}
+                    columns={columns.filter(
+                        (c) => !columnVisibility.isHidden(c.id ?? ''),
+                    )}
                     pinnedRows={selected}
                     rowTone={(r) =>
                         isSelected(r.procID)
@@ -489,6 +519,8 @@ export default function ModeOfProcurementIndex({
                     getRowId={(row) => row.procID}
                     hasTitleRow={false}
                     rightAlignedColumns={['abc']}
+                    // Pinned cell: 5rem of controls plus 0.5rem each side.
+                    stickyColumns={{ actions: '0', pr_number: '6rem' }}
                     renderSubRow={(row) => {
                         if (
                             row.procurement_type !== 'perItem' ||
@@ -515,6 +547,12 @@ export default function ModeOfProcurementIndex({
                     toolbar={(api) => (
                         <FilterPanel
                             api={api}
+                            trailing={
+                                <ColumnsMenu
+                                    columns={HIDEABLE_COLUMNS}
+                                    visibility={columnVisibility}
+                                />
+                            }
                             fields={[
                                 {
                                     key: 'bac',
@@ -768,14 +806,10 @@ function SelectedListDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-3xl">
-                <DialogHeader className="shrink-0 border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
-                        Selected PRs ({rows.length})
-                    </DialogTitle>
-                    <DialogDescription>
-                        Remove a PR to take it out of the selection.
-                    </DialogDescription>
-                </DialogHeader>
+                <ModalHeader
+                    title={<>Selected PRs ({rows.length})</>}
+                    description="Remove a PR to take it out of the selection."
+                />
                 <div
                     className={cn(
                         'shrink-0 border-b',
@@ -829,7 +863,7 @@ function SelectedListDialog({
                         </li>
                     ))}
                 </ul>
-                <DialogFooter className="shrink-0 border-t border-border p-3">
+                <ModalFooter>
                     <Button
                         variant="outline"
                         onClick={onClear}
@@ -837,7 +871,7 @@ function SelectedListDialog({
                     >
                         Clear all
                     </Button>
-                    <Button variant="secondary" onClick={onClose}>
+                    <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
                     {onEdit && (
@@ -851,7 +885,7 @@ function SelectedListDialog({
                             Edit ({rows.length})
                         </Button>
                     )}
-                </DialogFooter>
+                </ModalFooter>
             </DialogContent>
         </Dialog>
     );
