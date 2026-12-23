@@ -272,7 +272,7 @@ export function SingleItemUpdateDialog({
                 >
                     {item && (
                         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
-                            <span className="font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+                            <span className="font-bold text-foreground tabular-nums">
                                 #{item.item_no}
                             </span>
                             <span

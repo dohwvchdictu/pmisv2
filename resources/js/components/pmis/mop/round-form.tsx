@@ -616,7 +616,7 @@ export function EditTargets({
     if (single) {
         return (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
-                <span className="font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+                <span className="font-bold text-foreground tabular-nums">
                     {single.label}
                 </span>
                 {single.description && (
@@ -650,7 +650,7 @@ export function EditTargets({
                     <span
                         key={t.key}
                         title={t.description ?? undefined}
-                        className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
+                        className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs font-semibold text-foreground tabular-nums"
                     >
                         {t.label}
                     </span>

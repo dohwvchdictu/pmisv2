@@ -71,7 +71,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
 
     return (
         <PageHeaderContext.Provider value={ctx}>
-            <div className="min-h-dvh bg-muted/40 text-foreground">
+            <div className="min-h-dvh bg-muted/40 text-foreground dark:bg-background">
                 <PmisNavbar
                     onToggleSidebar={toggleSidebar}
                     sidebarExpanded={!collapsed}

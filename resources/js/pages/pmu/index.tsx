@@ -411,12 +411,7 @@ export default function PmuIndex({
                         type="button"
                         onClick={() => openDetails(g.noa)}
                         title="View the PRs / items of this NOA"
-                        className={cn(
-                            'inline-flex items-center rounded-md border px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap tabular-nums',
-                            tab === 'pending'
-                                ? 'border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-400 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
-                        )}
+                        className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
                     >
                         {g.noa}
                     </button>
@@ -974,7 +969,7 @@ function ReceiveDialog({
                                         {noas.map((noa) => (
                                             <span
                                                 key={noa}
-                                                className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                                className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground"
                                             >
                                                 {noa}
                                             </span>
@@ -1012,7 +1007,7 @@ function ReceiveDialog({
                                 {noas.map((noa) => (
                                     <span
                                         key={noa}
-                                        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                        className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground"
                                     >
                                         {noa}
                                         <button
@@ -1135,7 +1130,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label={`Actions for ${noa}`}
                 >
                     <MoreVertical />

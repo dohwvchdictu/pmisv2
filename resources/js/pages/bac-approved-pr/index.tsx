@@ -130,7 +130,7 @@ export default function BacApprovedPrIndex({
             enableSorting: true,
             cell: ({ row }) => {
                 const chip =
-                    'inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px tabular-nums text-sm leading-5 font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold whitespace-nowrap text-foreground';
                 const procID = row.original.procID;
 
                 return can('view_procurement') ? (
@@ -153,7 +153,7 @@ export default function BacApprovedPrIndex({
                         }}
                         className={cn(
                             chip,
-                            'hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
+                            'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
                         )}
                     >
                         {row.original.pr_number}
@@ -375,7 +375,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />

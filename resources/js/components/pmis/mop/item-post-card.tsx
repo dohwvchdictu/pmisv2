@@ -144,7 +144,7 @@ export function ItemPostCard({
                     ) : (
                         <ChevronRight className="size-4 shrink-0" />
                     )}
-                    <span className="shrink-0 text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+                    <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">
                         {title}
                     </span>
                     <span

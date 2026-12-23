@@ -142,7 +142,7 @@ export function ItemColumns({
             </span>
             <span className="hidden shrink-0 text-right whitespace-nowrap sm:block">
                 <span className="mr-1 text-xs text-muted-foreground">₱</span>
-                <span className="text-sm font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                <span className="text-sm font-semibold text-foreground tabular-nums">
                     {peso(amount).slice(1)}
                 </span>
             </span>
@@ -330,7 +330,7 @@ export function ItemCard({
                     ) : (
                         <span className="size-4 shrink-0" />
                     )}
-                    <span className="shrink-0 text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+                    <span className="shrink-0 text-sm font-bold text-foreground tabular-nums">
                         {title}
                     </span>
                     <span

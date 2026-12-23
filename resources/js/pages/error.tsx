@@ -77,7 +77,7 @@ export default function ErrorPage({ status }: Props) {
 
 function Standalone({ children }: { children: ReactNode }) {
     return (
-        <div className="min-h-dvh bg-gray-50 text-gray-800 dark:bg-neutral-800 dark:text-neutral-200">
+        <div className="min-h-dvh bg-gray-50 text-gray-800 dark:bg-neutral-900 dark:text-neutral-200">
             {children}
         </div>
     );

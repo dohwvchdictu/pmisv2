@@ -250,7 +250,7 @@ export function ProcurementDetails({
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700 tabular-nums dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-sm font-bold text-foreground tabular-nums">
                             <FileText className="size-4" />
                             PR #{p.pr_number ?? 'N/A'}
                         </span>
@@ -748,7 +748,7 @@ function DetailsTab({
                                                     <td className="max-w-md px-3 py-2">
                                                         {item.description}
                                                     </td>
-                                                    <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
+                                                    <td className="px-3 py-2 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
                                                         <span className="mr-1 text-xs font-normal text-muted-foreground">
                                                             ₱
                                                         </span>
@@ -967,7 +967,7 @@ function DetailsTab({
                             <Field
                                 label="ABC Amount"
                                 value={
-                                    <span className="text-base font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                                    <span className="text-base font-semibold text-foreground tabular-nums">
                                         ₱{d.abc}
                                     </span>
                                 }

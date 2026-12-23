@@ -231,7 +231,7 @@ export function Header({
 }) {
     if (flat) {
         const prChip =
-            'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 tabular-nums text-xs font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+            'inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1 tabular-nums text-xs font-bold text-foreground';
 
         return (
             <div className="overflow-hidden bg-card">
@@ -243,7 +243,7 @@ export function Header({
                                 <FileText className="size-4" />
                                 PR #{procurement.pr_number ?? 'N/A'}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1 text-xs font-semibold text-foreground">
                                 <Banknote className="size-4" />
                                 ABC: ₱
                                 {procurement.abc
@@ -278,7 +278,7 @@ export function Header({
     }
 
     const chip =
-        'inline-flex items-center rounded-tl-xl rounded-br-xl bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md';
+        'inline-flex items-center rounded-tl-xl rounded-br-xl border-r border-b border-border bg-muted px-3 py-1.5 text-sm font-semibold text-foreground';
 
     return (
         <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-xs">
@@ -288,7 +288,10 @@ export function Header({
                         href={`/procurements/${procurement.procID}/view`}
                         target="_blank"
                         rel="noreferrer"
-                        className={cn(chip, 'hover:bg-emerald-700')}
+                        className={cn(
+                            chip,
+                            'hover:text-emerald-700 dark:hover:text-emerald-300',
+                        )}
                     >
                         PR #{procurement.pr_number ?? 'N/A'}
                     </a>
@@ -299,7 +302,7 @@ export function Header({
                 )}
             </div>
             <div className="absolute top-0 right-0 z-10">
-                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-md">
+                <span className="inline-flex items-center rounded-tr-xl rounded-bl-xl border-b border-l border-border bg-muted px-3 py-1.5 text-sm font-semibold text-foreground">
                     ABC: ₱
                     {procurement.abc
                         ? procurement.abc.toLocaleString('en-US', {
@@ -309,7 +312,6 @@ export function Header({
                         : 'N/A'}
                 </span>
             </div>
-            <div className="h-1.5 bg-gradient-to-r from-emerald-600 to-emerald-500" />
             <div className="p-6 pt-10">
                 <p className="mb-1 text-xs text-muted-foreground">
                     Procurement Program / Project

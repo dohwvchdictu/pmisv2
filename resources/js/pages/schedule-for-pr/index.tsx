@@ -164,7 +164,7 @@ export default function ScheduleIndex({
             header: 'IB Number',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-emerald-700 tabular-nums dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums">
                     {row.original.ib_number}
                 </span>
             ),
@@ -422,7 +422,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />

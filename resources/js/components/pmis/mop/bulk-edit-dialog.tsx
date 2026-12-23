@@ -513,7 +513,7 @@ export function BulkEditDialog({
                     <div className="overflow-hidden bg-card">
                         <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
                         <div className="flex flex-wrap items-center gap-2 px-6 pt-4 pr-14 pb-3">
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-sm font-bold text-foreground">
                                 <Layers className="size-4" />
                                 Bulk Edit Mode of Procurement
                             </span>

@@ -291,7 +291,7 @@ export default function SupplyIndex({
                               checked={isSelected(row.original)}
                               aria-label={`Select ${row.original.po_contract_number}`}
                               onChange={() => toggle(row.original)}
-                              className="size-3.5 accent-emerald-600"
+                              className="size-4 accent-emerald-600"
                           />
                       ),
                   } satisfies DataTableColumn<Supply>,
@@ -327,7 +327,7 @@ export default function SupplyIndex({
                     type="button"
                     onClick={() => openPoModal(row.original.po_contract_number)}
                     title="View the PRs / items of this PO / Contract"
-                    className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-emerald-700 tabular-nums hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                    className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
                 >
                     {row.original.po_contract_number}
                 </button>
@@ -631,7 +631,7 @@ function SelectedSuppliesDialog({
                             key={s.id}
                             className="relative space-y-1.5 rounded-lg border bg-card p-3 pr-10 shadow-xs"
                         >
-                            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 tabular-nums dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs font-bold text-foreground tabular-nums">
                                 {s.po_contract_number}
                             </span>
                             <p className="text-xs text-muted-foreground">
@@ -734,7 +734,7 @@ function ReceiveDialog({
                                         {supplies.map((s) => (
                                             <span
                                                 key={s.id}
-                                                className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                                className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground"
                                             >
                                                 {s.po_contract_number}
                                             </span>
@@ -769,7 +769,7 @@ function ReceiveDialog({
                                 {supplies.map((s) => (
                                     <span
                                         key={s.id}
-                                        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                        className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground"
                                     >
                                         {s.po_contract_number}
                                         <button
@@ -882,7 +882,7 @@ function RowMenu({ po, onEdit }: { po: string; onEdit: () => void }) {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label={`Actions for ${po}`}
                 >
                     <MoreVertical />

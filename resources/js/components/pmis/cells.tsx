@@ -93,7 +93,7 @@ export function Muted({ children }: { children: string }) {
 /** The current mode's IB number (Mode of Procurement), or a muted N/A. */
 export function Ib({ value }: { value: string | null }) {
     return value ? (
-        <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-px text-sm leading-5 font-semibold whitespace-nowrap text-indigo-700 tabular-nums dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+        <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-semibold whitespace-nowrap text-foreground tabular-nums">
             {value}
         </span>
     ) : (
@@ -201,7 +201,7 @@ export function Amount({ value }: { value: number }) {
     const [whole, cents] = AMOUNT_FORMAT.format(value).split('.');
 
     return (
-        <div className="text-right whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
+        <div className="text-right whitespace-nowrap text-foreground tabular-nums">
             <span className="mr-0.5 text-xs text-muted-foreground">₱</span>
             <span className="text-sm font-semibold">{whole}</span>
             <span className="text-xs opacity-70">.{cents}</span>

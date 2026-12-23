@@ -262,56 +262,30 @@ export default function ModeOfProcurementIndex({
 
     const columns: DataTableColumn<Row>[] = [
         {
-            id: 'select',
-            header: () => (
-                <input
-                    type="checkbox"
-                    aria-label="Select the Per Lot PRs on this page"
-                    checked={selectAll}
-                    onChange={() => {
-                        setSelected(selectAll ? [] : pageLots);
-                        setSelectAll(!selectAll);
-                    }}
-                    className="size-4 accent-emerald-600"
-                />
-            ),
-            cell: ({ row }) => (
-                <input
-                    type="checkbox"
-                    aria-label={`Select ${row.original.pr_number ?? ''}`}
-                    checked={isSelected(row.original.procID)}
-                    disabled={row.original.procurement_type === 'perItem'}
-                    onChange={() => toggle(row.original)}
-                    className="size-4 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-                />
-            ),
-        },
-        {
+            // Row controls in one narrow column: expand (Per Item), bulk-select, menu.
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
-            cell: ({ row }) => (
-                <div className="w-8">
-                    {can('update_mode::of::procurement') && (
-                        <RowMenu
-                            onUpdate={() =>
-                                openDialog('update', row.original.procID)
-                            }
-                        />
-                    )}
+            header: () => (
+                <div className="flex w-20 items-center gap-1">
+                    <span className="size-7 shrink-0" aria-hidden />
+                    <input
+                        type="checkbox"
+                        aria-label="Select the Per Lot PRs on this page"
+                        checked={selectAll}
+                        onChange={() => {
+                            setSelected(selectAll ? [] : pageLots);
+                            setSelectAll(!selectAll);
+                        }}
+                        className="size-4 shrink-0 accent-emerald-600"
+                    />
+                    <span className="sr-only">Actions</span>
                 </div>
             ),
-        },
-        {
-            id: 'pr_number',
-            accessorKey: 'pr_number',
-            header: 'PR Number',
-            enableSorting: true,
             cell: ({ row }) => {
                 const p = row.original;
                 const isOpen = expanded === p.procID;
 
                 return (
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-20 items-center gap-1">
                         {p.procurement_type === 'perItem' ? (
                             <Button
                                 variant="ghost"
@@ -332,10 +306,41 @@ export default function ModeOfProcurementIndex({
                         ) : (
                             <span className="size-7 shrink-0" aria-hidden />
                         )}
-                        <PrChip row={p} canView={can('view_procurement')} />
+                        <input
+                            type="checkbox"
+                            aria-label={`Select ${p.pr_number ?? ''}`}
+                            checked={isSelected(p.procID)}
+                            disabled={p.procurement_type === 'perItem'}
+                            onChange={() => toggle(p)}
+                            className="size-4 shrink-0 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                        {can('update_mode::of::procurement') && (
+                            <RowMenu
+                                onUpdate={() => openDialog('update', p.procID)}
+                            />
+                        )}
                     </div>
                 );
             },
+        },
+        {
+            id: 'pr_number',
+            accessorKey: 'pr_number',
+            header: 'PR Number',
+            enableSorting: true,
+            cell: ({ row }) => (
+                <PrChip row={row.original} canView={can('view_procurement')} />
+            ),
+        },
+        {
+            id: 'ib_number',
+            header: 'IB Number',
+            cell: ({ row }) =>
+                row.original.procurement_type === 'perItem' ? (
+                    <Muted>See items ↓</Muted>
+                ) : (
+                    <Ib value={row.original.ib_number} />
+                ),
         },
         {
             id: 'procurement_program_project',
@@ -352,16 +357,6 @@ export default function ModeOfProcurementIndex({
                     )}
                 </div>
             ),
-        },
-        {
-            id: 'ib_number',
-            header: 'IB Number',
-            cell: ({ row }) =>
-                row.original.procurement_type === 'perItem' ? (
-                    <Muted>See items ↓</Muted>
-                ) : (
-                    <Ib value={row.original.ib_number} />
-                ),
         },
         {
             id: 'mode',
@@ -674,7 +669,7 @@ function RowMenu({ onUpdate }: { onUpdate: () => void }) {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />
@@ -695,7 +690,7 @@ function RowMenu({ onUpdate }: { onUpdate: () => void }) {
 
 function PrChip({ row, canView }: { row: Row; canView: boolean }) {
     const chip =
-        'inline-flex items-center whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+        'inline-flex items-center whitespace-nowrap rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-foreground';
 
     return canView ? (
         // A click opens the Procurements View Details modal over this list
@@ -718,7 +713,7 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
             }}
             className={cn(
                 chip,
-                'hover:border-emerald-400 hover:bg-emerald-100',
+                'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
             )}
         >
             {row.pr_number}

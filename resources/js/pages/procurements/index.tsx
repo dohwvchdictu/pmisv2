@@ -283,48 +283,74 @@ export default function ProcurementsIndex({
     };
 
     const columns: DataTableColumn<ProcurementRow>[] = [
-        ...(canBulk
-            ? [
-                  {
-                      id: 'select',
-                      header: () => (
-                          <div className="w-8">
-                              <input
-                                  type="checkbox"
-                                  aria-label="Select the Per Lot PRs on this page"
-                                  checked={selectAll}
-                                  onChange={() => {
-                                      setSelected(selectAll ? [] : pageRows);
-                                      setSelectAll(!selectAll);
-                                  }}
-                                  className="size-4 accent-emerald-600"
-                              />
-                          </div>
-                      ),
-                      cell: ({ row }) => (
-                          <div className="w-8">
-                              <input
-                                  type="checkbox"
-                                  aria-label={`Select ${row.original.pr_number ?? ''}`}
-                                  checked={isSelected(row.original.procID)}
-                                  disabled={
-                                      row.original.procurement_type ===
-                                      'perItem'
-                                  }
-                                  onChange={() => toggle(row.original)}
-                                  className="size-4 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-                              />
-                          </div>
-                      ),
-                  } satisfies DataTableColumn<ProcurementRow>,
-              ]
-            : []),
         {
+            // Row controls in one narrow column: expand (Per Item), bulk-select, menu.
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => (
+                <div
+                    className={cn(
+                        'flex items-center gap-1',
+                        canBulk ? 'w-20' : 'w-15',
+                    )}
+                >
+                    <span className="size-7 shrink-0" aria-hidden />
+                    {canBulk && (
+                        <input
+                            type="checkbox"
+                            aria-label="Select the Per Lot PRs on this page"
+                            checked={selectAll}
+                            onChange={() => {
+                                setSelected(selectAll ? [] : pageRows);
+                                setSelectAll(!selectAll);
+                            }}
+                            className="block size-4 accent-emerald-600"
+                        />
+                    )}
+                    <span className="sr-only">Actions</span>
+                </div>
+            ),
             // Fixed width even without permissions, so the pinned offsets hold.
             cell: ({ row }) => (
-                <div className="w-8">
+                <div
+                    className={cn(
+                        'flex items-center gap-1',
+                        canBulk ? 'w-20' : 'w-15',
+                    )}
+                >
+                    {row.original.procurement_type === 'perItem' ? (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 shrink-0"
+                            aria-expanded={expanded.has(row.original.procID)}
+                            aria-label={
+                                expanded.has(row.original.procID)
+                                    ? 'Hide items'
+                                    : 'Show items'
+                            }
+                            onClick={() => toggleExpanded(row.original.procID)}
+                        >
+                            {expanded.has(row.original.procID) ? (
+                                <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                                <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
+                            )}
+                        </Button>
+                    ) : (
+                        <span className="size-7 shrink-0" aria-hidden />
+                    )}
+                    {canBulk && (
+                        <input
+                            type="checkbox"
+                            aria-label={`Select ${row.original.pr_number ?? ''}`}
+                            checked={isSelected(row.original.procID)}
+                            disabled={
+                                row.original.procurement_type === 'perItem'
+                            }
+                            onChange={() => toggle(row.original)}
+                            className="size-4 shrink-0 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                    )}
                     <RowMenu procID={row.original.procID} can={can} />
                 </div>
             ),
@@ -332,80 +358,62 @@ export default function ProcurementsIndex({
         {
             id: 'pr_number',
             accessorKey: 'pr_number',
-            header: 'PR / IB Number',
+            header: 'PR Number',
             enableSorting: true,
             // The list defaults to pr_number DESC; without this a click on the
             // already-descending header would "remove" the sort (a no-op).
             sortDescFirst: true,
             cell: ({ row }) => {
                 const p = row.original;
-                const isOpen = expanded.has(p.procID);
                 const chip =
-                    'inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-foreground';
 
                 return (
-                    <div className="flex items-center gap-2">
-                        {p.procurement_type === 'perItem' ? (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7 shrink-0"
-                                aria-expanded={isOpen}
-                                aria-label={
-                                    isOpen ? 'Hide items' : 'Show items'
-                                }
-                                onClick={() => toggleExpanded(p.procID)}
-                            >
-                                {isOpen ? (
-                                    <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
-                                ) : (
-                                    <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
+                    <div>
+                        {can('view_procurement') ? (
+                            // A click opens the View modal here; Ctrl/Cmd/middle-click
+                            // still open the link in a new tab.
+                            <a
+                                href={`/procurements?view=${encodeURIComponent(p.procID)}`}
+                                onClick={(e) => {
+                                    if (
+                                        e.button !== 0 ||
+                                        e.ctrlKey ||
+                                        e.metaKey ||
+                                        e.shiftKey ||
+                                        e.altKey
+                                    ) {
+                                        return;
+                                    }
+                                    e.preventDefault();
+                                    openDialog('view', p.procID);
+                                }}
+                                className={cn(
+                                    chip,
+                                    'whitespace-nowrap hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
                                 )}
-                            </Button>
+                            >
+                                {p.pr_number}
+                            </a>
                         ) : (
-                            <span className="size-7 shrink-0" aria-hidden />
+                            <span className={cn(chip, 'whitespace-nowrap')}>
+                                {p.pr_number}
+                            </span>
                         )}
-                        <div className="flex flex-col items-start gap-0.5">
-                            {can('view_procurement') ? (
-                                // A click opens the View modal here; Ctrl/Cmd/middle-click
-                                // still open the link in a new tab.
-                                <a
-                                    href={`/procurements?view=${encodeURIComponent(p.procID)}`}
-                                    onClick={(e) => {
-                                        if (
-                                            e.button !== 0 ||
-                                            e.ctrlKey ||
-                                            e.metaKey ||
-                                            e.shiftKey ||
-                                            e.altKey
-                                        ) {
-                                            return;
-                                        }
-                                        e.preventDefault();
-                                        openDialog('view', p.procID);
-                                    }}
-                                    className={cn(
-                                        chip,
-                                        'whitespace-nowrap hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
-                                    )}
-                                >
-                                    {p.pr_number}
-                                </a>
-                            ) : (
-                                <span className={cn(chip, 'whitespace-nowrap')}>
-                                    {p.pr_number}
-                                </span>
-                            )}
-                            {p.procurement_type === 'perLot' && p.ib_number && (
-                                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                                    IB
-                                    <Ib value={p.ib_number} />
-                                </span>
-                            )}
-                        </div>
                     </div>
                 );
             },
+        },
+        {
+            id: 'ib_number',
+            header: 'IB Number',
+            // A Per Item PR's IB numbers are on its items.
+            cell: ({ row }) =>
+                row.original.procurement_type === 'perItem' ? (
+                    <Muted>See items</Muted>
+                ) : (
+                    <Ib value={row.original.ib_number} />
+                ),
         },
         {
             id: 'procurement_program_project',
@@ -572,15 +580,15 @@ export default function ProcurementsIndex({
                             </Button>
                         ) : undefined
                     }
-                    // Each pinned cell is 2rem wide + 0.5rem padding each side = 3rem.
+                    // Pinned cell width plus 0.5rem padding each side: with the
+                    // checkbox 5rem + 1rem, without it 3.75rem + 1rem.
                     stickyColumns={
                         canBulk
                             ? {
-                                  select: '0',
-                                  actions: '3rem',
+                                  actions: '0',
                                   pr_number: '6rem',
                               }
-                            : { actions: '0', pr_number: '3rem' }
+                            : { actions: '0', pr_number: '4.75rem' }
                     }
                     renderSubRow={(row) => {
                         if (
@@ -731,7 +739,7 @@ function RowMenu({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                    className="size-7 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                     aria-label="Row actions"
                 >
                     <MoreVertical />
@@ -855,7 +863,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                             <span className="text-xs font-normal text-muted-foreground">
                                                 ₱
                                             </span>{' '}
-                                            <span className="text-emerald-700 dark:text-emerald-400">
+                                            <span className="text-foreground">
                                                 {item.amount}
                                             </span>
                                         </td>
