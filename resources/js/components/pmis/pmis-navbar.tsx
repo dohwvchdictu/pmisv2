@@ -5,7 +5,6 @@ import {
     IconDeviceDesktop as Monitor,
     IconMoon as Moon,
     IconSun as Sun,
-    IconUser as User,
 } from '@tabler/icons-react';
 import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -21,7 +20,6 @@ import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
-import { edit } from '@/routes/profile';
 
 const THEMES: { value: Appearance; label: string; icon: TablerIcon }[] = [
     { value: 'light', label: 'Light theme', icon: Sun },
@@ -97,20 +95,20 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                     />
 
                     <span className="hidden min-w-0 lg:grid">
-                        <span className="text-sm leading-5 font-bold tracking-tight">
-                            Procurement Monitoring Information System
-                        </span>
                         <span className="text-xs leading-4 text-white/85">
                             Department of Health · Western Visayas Center for
                             Health Development
                         </span>
+                        <span className="text-sm leading-5 font-bold tracking-tight">
+                            Procurement Monitoring Information System
+                        </span>
                     </span>
                     <span className="grid lg:hidden">
-                        <span className="text-sm leading-5 font-bold tracking-tight">
-                            PMIS
-                        </span>
                         <span className="text-xs leading-4 text-white/85">
                             DOH WVCHD
+                        </span>
+                        <span className="text-sm leading-5 font-bold tracking-tight">
+                            PMIS
                         </span>
                     </span>
                 </Link>
@@ -182,12 +180,6 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
                                 ))}
                             </div>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                                <Link href={edit()}>
-                                    <User />
-                                    Profile
-                                </Link>
-                            </DropdownMenuItem>
                             <DropdownMenuItem
                                 onSelect={() => router.post(logout())}
                             >

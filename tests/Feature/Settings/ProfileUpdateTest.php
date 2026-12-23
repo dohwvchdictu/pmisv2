@@ -5,7 +5,6 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
-use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -17,19 +16,13 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_page_shows_the_users_details_read_only(): void
+    public function test_there_is_no_profile_page(): void
     {
-        $user = User::factory()->create(['name' => 'Juan Dela Cruz', 'email' => 'juan@doh.test']);
+        $this->assertFalse(Route::has('profile.edit'));
 
-        $this->actingAs($user)
-            ->get(route('profile.edit'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('settings/profile')
-                ->where('profile.name', 'Juan Dela Cruz')
-                ->where('profile.email', 'juan@doh.test')
-                ->has('profile.hris_id'),
-            );
+        $this->actingAs(User::factory()->create())
+            ->get('/settings/profile')
+            ->assertNotFound();
     }
 
     public function test_profile_cannot_be_updated(): void
