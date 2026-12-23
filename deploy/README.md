@@ -208,6 +208,19 @@ the hostname, HTTPS, DMAS credentials, off-server backup copies.
 
 Merge to `main` first. Then, on the server in **Bash**:
 
+> ⚠️ **One time, for the 20 MB PDF limit:** before you run the commands below,
+> open `C:\PMIS\app\.env` and set these two lines (add any that is missing):
+>
+> ```
+> DMAS_MAX_UPLOAD_KB=20480
+> DMAS_TIMEOUT=120
+> ```
+>
+> The server's `.env` overrides the code, so an old `DMAS_MAX_UPLOAD_KB=3072`
+> keeps the limit at 3 MB. After saving in Notepad, run `sed -i 's/\r$//' .env`.
+> `deploy.sh` then applies the new PHP upload limits by rebuilding the image.
+> Check: the upload field in PMIS says "PDF, up to 20 MB". Delete this note once done.
+
 ```
 cd /c/PMIS/app
 BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh
@@ -376,7 +389,7 @@ again.
 
 ## Prerequisites (once)
 
-- **PHP 8.5** (Thread Safe x64 build for Apache) installed in Laragon (the project requires `^8.5`), with `pdo_mysql`, `mbstring`, `intl`, `zip`, `gd`, `fileinfo`, `openssl`, `curl` and `opcache` enabled. Set `upload_max_filesize`/`post_max_size` to at least 4M (DMAS PDFs go up to 3 MB). Point Apache's PHP at it.
+- **PHP 8.5** (Thread Safe x64 build for Apache) installed in Laragon (the project requires `^8.5`), with `pdo_mysql`, `mbstring`, `intl`, `zip`, `gd`, `fileinfo`, `openssl`, `curl` and `opcache` enabled. Set `upload_max_filesize` to at least 21M, `post_max_size` to 42M and `memory_limit` to 512M (DMAS PDFs go up to 20 MB). Point Apache's PHP at it.
 - Apache and MySQL registered as Windows services (`deploy.ps1` restarts Apache by service name).
 - Composer 2, Node 22+ (for `npm run build`; or build elsewhere and copy `public\build`).
 - [WinSW](https://github.com/winsw/winsw/releases) executables.

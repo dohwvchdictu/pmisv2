@@ -270,13 +270,32 @@ class ProcurementSaveTest extends TestCase
         $this->assertDatabaseMissing('procurements', ['pr_number' => '2026-0042']);
     }
 
+    public function test_the_pdf_size_limit_is_20_mb(): void
+    {
+        config(['dmas.max_upload_kb' => 20480]);
+        $pdf = fn (int $kb): UploadedFile => UploadedFile::fake()->create('signed.pdf', $kb, 'application/pdf');
+
+        // "Save" (review) only validates, so DMAS is not called.
+        $this->actingAs($this->user)
+            ->from('/procurements?create=1')
+            ->post('/procurements?create=1', [...$this->form, 'review' => true, 'document' => $pdf(20481)])
+            ->assertSessionHasErrors('document');
+
+        $this->actingAs($this->user)
+            ->from('/procurements?create=1')
+            ->post('/procurements?create=1', [...$this->form, 'review' => true, 'document' => $pdf(20480)])
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_edit_replaces_or_adds_the_bac_approved_pr_link_and_shows_the_current_one(): void
     {
+        config(['dmas.max_upload_kb' => 20480]);
+
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0042']);
         $id = $procurement->procID;
 
         $this->actingAs($this->user)->get("/procurements?edit={$id}")
-            ->assertInertia(fn (Assert $page): Assert => $page->where('form.approvedPrUrl', null)->where('form.maxUploadMb', 3));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('form.approvedPrUrl', null)->where('form.maxUploadMb', 20));
 
         // No file: nothing is created or changed (DMAS not called).
         $this->actingAs($this->user)->put("/procurements/{$id}", $this->form)->assertSessionHasNoErrors();
