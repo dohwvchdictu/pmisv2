@@ -169,7 +169,6 @@ export function PmuEditDialog({
                 icon: 'error',
                 toast: true,
                 position: 'top-end',
-                timer: 5000,
             });
 
             return;

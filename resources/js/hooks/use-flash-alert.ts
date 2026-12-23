@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
-import { showAlert } from '@/lib/pmis-alert';
+import { dismissErrorAlert, showAlert } from '@/lib/pmis-alert';
 import type { PmisAlert } from '@/lib/pmis-alert';
 
 /**
@@ -15,6 +15,23 @@ export function useFlashAlert(): void {
 
                 if (alert?.title) {
                     showAlert(alert);
+                }
+            }),
+        [],
+    );
+
+    // A save or a move to another page makes an earlier error stale. Reloads
+    // of the same page (e.g. polling) leave it open.
+    useEffect(
+        () =>
+            router.on('start', (event) => {
+                const { method, url } = event.detail.visit;
+
+                if (
+                    method !== 'get' ||
+                    url.pathname !== window.location.pathname
+                ) {
+                    dismissErrorAlert();
                 }
             }),
         [],

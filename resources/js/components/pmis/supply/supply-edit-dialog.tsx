@@ -111,7 +111,6 @@ export function SupplyEditDialog({
                 icon: 'error',
                 toast: true,
                 position: 'top-end',
-                timer: 5000,
             });
 
             return;

@@ -625,7 +625,6 @@ export function ItemUpdateDialog({
                 icon: 'error',
                 toast: true,
                 position: 'top-end',
-                timer: 8000,
             });
 
             return;
@@ -638,7 +637,6 @@ export function ItemUpdateDialog({
                 icon: 'warning',
                 toast: true,
                 position: 'top-end',
-                timer: 5000,
             });
         }
         const dates = [

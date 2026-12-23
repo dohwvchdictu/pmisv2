@@ -260,3 +260,34 @@
 .swal2-html-container {
     white-space: pre-line;
 }
+
+/* Toasts: below the navbar, in the theme's colours, clickable over dialogs. */
+.swal2-container.pmis-toast-container.swal2-top-end {
+    top: 3.5rem;
+}
+
+.swal2-popup.swal2-toast.pmis-toast {
+    pointer-events: auto;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--color-blue-600);
+    box-shadow: var(--shadow-lg);
+}
+
+.swal2-popup.swal2-toast.pmis-toast-success {
+    border-left-color: var(--color-emerald-600);
+}
+
+.swal2-popup.swal2-toast.pmis-toast-error {
+    border-left-color: var(--color-red-600);
+}
+
+.swal2-popup.swal2-toast.pmis-toast-warning {
+    border-left-color: var(--color-amber-500);
+}
+
+.pmis-toast .swal2-title,
+.pmis-toast .swal2-html-container {
+    color: inherit;
+}

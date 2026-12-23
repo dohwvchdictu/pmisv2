@@ -448,7 +448,6 @@ export function BulkEditDialog({
                 icon: 'error',
                 toast: true,
                 position: 'top-end',
-                timer: 8000,
             });
 
             return;
@@ -464,7 +463,6 @@ export function BulkEditDialog({
                 icon: all ? 'error' : 'warning',
                 toast: true,
                 position: 'top-end',
-                timer: 6000,
             });
             if (all) {
                 return;

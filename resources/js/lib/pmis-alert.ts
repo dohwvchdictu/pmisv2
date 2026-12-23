@@ -2,9 +2,9 @@ import Swal from 'sweetalert2';
 import type { SweetAlertIcon, SweetAlertPosition } from 'sweetalert2';
 
 /**
- * PMIS v1's alerts: SweetAlert2 through Livewire Alert, with v1's
- * config/livewire-alert.php defaults (centre, 3s, no buttons, backdrop).
- * Most v1 calls are `->toast()->position('top-end')`.
+ * Alerts (SweetAlert2), shown as toasts in the top-right corner. An error
+ * stays until it is closed; the rest close by themselves (v1 closed all of
+ * them after 3 seconds). SweetAlert2 shows one at a time.
  */
 export type PmisAlert = {
     title: string;
@@ -12,6 +12,7 @@ export type PmisAlert = {
     icon?: SweetAlertIcon;
     toast?: boolean;
     position?: SweetAlertPosition;
+    /** Milliseconds; ignored for errors. */
     timer?: number | null;
 };
 
@@ -19,9 +20,9 @@ export function showAlert({
     title,
     text = null,
     icon,
-    toast = false,
-    position = 'center',
-    timer = 3000,
+    toast = true,
+    position = 'top-end',
+    timer,
 }: PmisAlert): void {
     void Swal.fire({
         title,
@@ -29,13 +30,32 @@ export function showAlert({
         icon,
         toast,
         position,
-        timer: timer ?? undefined,
-        timerProgressBar: false,
+        timer:
+            icon === 'error'
+                ? undefined
+                : (timer ?? (icon === 'warning' ? 8000 : 4000)),
+        timerProgressBar: true,
+        showCloseButton: true,
         showConfirmButton: false,
         showCancelButton: false,
         backdrop: !toast,
-        customClass: { container: 'swal-z-index-max' },
+        customClass: {
+            container: 'swal-z-index-max pmis-toast-container',
+            popup: `pmis-toast pmis-toast-${icon ?? 'info'}`,
+        },
+        // Reading a toast keeps it open.
+        didOpen: (popup) => {
+            popup.onmouseenter = Swal.stopTimer;
+            popup.onmouseleave = Swal.resumeTimer;
+        },
     });
+}
+
+/** Closes an error toast that no longer applies; other popups are left alone. */
+export function dismissErrorAlert(): void {
+    if (Swal.getPopup()?.classList.contains('pmis-toast-error')) {
+        Swal.close();
+    }
 }
 
 /**
