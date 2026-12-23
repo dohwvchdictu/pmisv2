@@ -141,7 +141,6 @@ export default function Pmr({
                 <DataTable
                     columns={reportDataColumns(
                         columns,
-                        category === 'B' ? 'blue' : 'emerald',
                         openPr,
                     )}
                     rows={rows}

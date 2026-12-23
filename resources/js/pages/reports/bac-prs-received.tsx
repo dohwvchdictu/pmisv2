@@ -168,7 +168,6 @@ export default function BacPrsReceived({
                 <DataTable
                     columns={reportDataColumns(
                         columns,
-                        category === 'B' ? 'blue' : 'emerald',
                         openPr,
                     )}
                     rows={rows}

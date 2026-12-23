@@ -342,21 +342,14 @@ export default function ProcurementStatus({
                         <Amount
                             label="Total Allotted Budget"
                             value={totals?.completed_abc}
-                            className="text-emerald-700 dark:text-emerald-300"
                         />
                         <Amount
                             label="Contract Price"
                             value={totals?.completed_contract}
-                            className="text-blue-700 dark:text-blue-300"
                         />
                         <Amount
                             label="Total Savings"
                             value={totals?.savings}
-                            className={
-                                (totals?.savings ?? 0) >= 0
-                                    ? 'text-teal-700 dark:text-teal-300'
-                                    : 'text-red-600 dark:text-red-400'
-                            }
                         />
                     </TotalsStrip>
                 </section>
@@ -394,7 +387,6 @@ export default function ProcurementStatus({
                         <Amount
                             label="Total Allotted Budget of On-Going Procurement Activities"
                             value={totals?.ongoing_abc}
-                            className="text-amber-700 dark:text-amber-300"
                         />
                     </TotalsStrip>
                 </section>
@@ -430,7 +422,7 @@ function StatusTable({
         tone === 'emerald' ? 'border-emerald-900' : 'border-amber-900',
     );
     const cell = 'border border-border px-1.5 py-1.5';
-    const dash = <span className="text-muted-foreground/50">—</span>;
+    const dash = '—';
     const amount = (n: number | null, hideZero = false) =>
         n === null || (hideZero && n === 0) ? dash : money.format(n);
 
@@ -562,21 +554,19 @@ function StatusTable({
                                                 e.preventDefault();
                                                 openPr(r.proc_id);
                                             }}
-                                            className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700 tabular-nums hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                            className="hover:underline"
                                         >
                                             {r.code_pap}
                                         </a>
                                     ) : (
-                                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700 tabular-nums dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                                            {r.code_pap}
-                                        </span>
+                                        <>{r.code_pap}</>
                                     )}
                                 </td>
                                 <td className={cell}>{r.project}</td>
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center whitespace-nowrap text-muted-foreground',
+                                        'text-center whitespace-nowrap',
                                     )}
                                 >
                                     {r.end_user}
@@ -584,7 +574,7 @@ function StatusTable({
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center text-muted-foreground',
+                                        'text-center',
                                     )}
                                 >
                                     {r.mode}
@@ -603,7 +593,7 @@ function StatusTable({
                                 <td
                                     className={cn(
                                         cell,
-                                        'text-center whitespace-nowrap text-muted-foreground',
+                                        'text-center whitespace-nowrap',
                                     )}
                                 >
                                     {r.fund_source}
@@ -689,11 +679,9 @@ function TotalsStrip({
 function Amount({
     label,
     value,
-    className,
 }: {
     label: string;
     value: number | undefined;
-    className: string;
 }) {
     return (
         <span className="text-xs text-muted-foreground">
@@ -701,9 +689,9 @@ function Amount({
             {value === undefined ? (
                 <Spinner className="ml-2 inline size-3" />
             ) : (
-                <strong className={cn('ml-1 tabular-nums', className)}>
+                <span className="ml-1 text-foreground tabular-nums">
                     {peso(value)}
-                </strong>
+                </span>
             )}
         </span>
     );
@@ -744,32 +732,25 @@ function Summary({ totals }: { totals?: Totals }) {
                                 totals.completed_abc,
                                 totals.pct_completed,
                                 'bg-emerald-500',
-                                'text-emerald-600 dark:text-emerald-400',
                             ],
                             [
                                 'On-Going',
                                 totals.ongoing_abc,
                                 totals.pct_ongoing,
                                 'bg-amber-400',
-                                'text-amber-500 dark:text-amber-400',
                             ],
                         ] as const
-                    ).map(([label, amount, share, bar, text]) => (
+                    ).map(([label, amount, share, bar]) => (
                         <div key={label} className="space-y-1">
                             <div className="flex items-center justify-between gap-3">
                                 <span className="text-xs font-semibold text-foreground/80">
                                     {label}
                                 </span>
                                 <span className="flex items-center gap-3">
-                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                    <span className="text-xs tabular-nums">
                                         {peso(amount)}
                                     </span>
-                                    <span
-                                        className={cn(
-                                            'w-14 text-right text-xs font-bold tabular-nums',
-                                            text,
-                                        )}
-                                    >
+                                    <span className="w-14 text-right text-xs tabular-nums">
                                         {pct(share)}
                                     </span>
                                 </span>
@@ -787,10 +768,10 @@ function Summary({ totals }: { totals?: Totals }) {
                             Total ABC (PhP)
                         </span>
                         <span className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+                            <span className="text-xs tabular-nums">
                                 {peso(totals.total_abc)}
                             </span>
-                            <span className="w-14 text-right text-xs font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                            <span className="w-14 text-right text-xs tabular-nums">
                                 {pct(totals.pct_completed + totals.pct_ongoing)}
                             </span>
                         </span>
