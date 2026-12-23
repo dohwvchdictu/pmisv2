@@ -106,7 +106,7 @@ const DATE_LABELS = [
 ];
 
 const SELECT =
-    'h-8 rounded-lg border border-input bg-background px-3 text-[13px] text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+    'h-8 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
 
 /** The current query without the PR modal's params. */
 function queryWithout(...drop: string[]): Record<string, string> {
@@ -524,7 +524,7 @@ function StatusTable({
                         <tr>
                             <td
                                 colSpan={23}
-                                className="px-6 py-8 text-center text-[13px] text-muted-foreground"
+                                className="px-6 py-8 text-center text-sm text-muted-foreground"
                             >
                                 {empty}
                             </td>
@@ -562,12 +562,12 @@ function StatusTable({
                                                 e.preventDefault();
                                                 openPr(r.proc_id);
                                             }}
-                                            className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                            className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700 tabular-nums hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
                                         >
                                             {r.code_pap}
                                         </a>
                                     ) : (
-                                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-xs text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700 tabular-nums dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                                             {r.code_pap}
                                         </span>
                                     )}
@@ -701,7 +701,7 @@ function Amount({
             {value === undefined ? (
                 <Spinner className="ml-2 inline size-3" />
             ) : (
-                <strong className={cn('ml-1 font-mono', className)}>
+                <strong className={cn('ml-1 tabular-nums', className)}>
                     {peso(value)}
                 </strong>
             )}
@@ -761,12 +761,12 @@ function Summary({ totals }: { totals?: Totals }) {
                                     {label}
                                 </span>
                                 <span className="flex items-center gap-3">
-                                    <span className="font-mono text-xs text-muted-foreground">
+                                    <span className="text-xs text-muted-foreground tabular-nums">
                                         {peso(amount)}
                                     </span>
                                     <span
                                         className={cn(
-                                            'w-14 text-right font-mono text-xs font-bold',
+                                            'w-14 text-right text-xs font-bold tabular-nums',
                                             text,
                                         )}
                                     >
@@ -787,10 +787,10 @@ function Summary({ totals }: { totals?: Totals }) {
                             Total ABC (PhP)
                         </span>
                         <span className="flex items-center gap-3">
-                            <span className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                            <span className="text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
                                 {peso(totals.total_abc)}
                             </span>
-                            <span className="w-14 text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="w-14 text-right text-xs font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 {pct(totals.pct_completed + totals.pct_ongoing)}
                             </span>
                         </span>

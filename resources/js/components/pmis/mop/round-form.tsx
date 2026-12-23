@@ -221,18 +221,18 @@ export function RoundFields({
             )}
 
             {!saved ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                     Select a mode and press Save to unlock the schedule fields
                     for it.
                 </p>
             ) : sections.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                     This mode has no schedule fields.
                 </p>
             ) : (
                 sections.map((s) => (
                     <fieldset key={s.title} className="min-w-0">
-                        <legend className="mb-2 w-full border-b border-border pb-1 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                        <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                             {s.title}
                         </legend>
                         <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-12">
@@ -309,7 +309,7 @@ export function FieldSections({
 
     if (sections.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
+            <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                 Select a mode to edit its schedule fields.
             </p>
         );
@@ -319,7 +319,7 @@ export function FieldSections({
         <>
             {sections.map((s) => (
                 <fieldset key={s.title} className="min-w-0">
-                    <legend className="mb-2 w-full border-b border-border pb-1 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                         {s.title}
                     </legend>
                     <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-12">
@@ -390,7 +390,7 @@ export function PostFields({
         <>
             {POST_GROUPS.map((g) => (
                 <fieldset key={g.title} className="min-w-0">
-                    <legend className="mb-2 w-full border-b border-border pb-1 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                         {g.title}
                     </legend>
                     <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -453,7 +453,7 @@ export function PostFields({
                                         </select>
                                     ) : f.type === 'amount' ? (
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[13px] text-muted-foreground">
+                                            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
                                                 ₱
                                             </span>
                                             <input
@@ -567,7 +567,7 @@ export function PostSummary({
                                     </dt>
                                     <dd
                                         className={cn(
-                                            'text-[13px] wrap-break-word',
+                                            'text-sm wrap-break-word',
                                             empty
                                                 ? required
                                                     ? 'text-amber-600 italic dark:text-amber-400'
@@ -615,8 +615,8 @@ export function EditTargets({
 
     if (single) {
         return (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-[13px] shadow-md">
-                <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+                <span className="font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
                     {single.label}
                 </span>
                 {single.description && (
@@ -650,7 +650,7 @@ export function EditTargets({
                     <span
                         key={t.key}
                         title={t.description ?? undefined}
-                        className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
+                        className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300"
                     >
                         {t.label}
                     </span>
@@ -816,7 +816,7 @@ export function HistoryDialog({
                         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
                             <Lock className="mt-0.5 size-4" />
                             <div>
-                                <p className="text-[13px] font-medium">
+                                <p className="text-sm font-medium">
                                     Bidding Result Locked
                                 </p>
                                 <p className="text-xs">
@@ -885,7 +885,7 @@ export function RoundSummary({
 
     if (sections.length === 0) {
         return (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
                 This mode has no schedule fields.
             </p>
         );
@@ -924,7 +924,7 @@ export function RoundSummary({
                                     </dt>
                                     <dd
                                         className={cn(
-                                            'text-[13px] wrap-break-word',
+                                            'text-sm wrap-break-word',
                                             field.type === 'textarea' &&
                                                 'whitespace-pre-line',
                                             empty
@@ -988,7 +988,7 @@ export function HistoryItem({
                             ) : (
                                 <ChevronRight className="size-4 shrink-0" />
                             ))}
-                        <span className="truncate text-[13px] font-medium">
+                        <span className="truncate text-sm font-medium">
                             {modeName}
                         </span>
                         {row.bidding_number && (
@@ -999,7 +999,7 @@ export function HistoryItem({
                         {row.bidding_result && (
                             <span
                                 className={cn(
-                                    'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                    'rounded-full px-2 py-0.5 text-xs font-semibold',
                                     row.bidding_result === 'SUCCESSFUL'
                                         ? 'bg-emerald-100 text-emerald-700'
                                         : 'bg-red-100 text-red-700',
@@ -1073,7 +1073,7 @@ export function HistoryListDialog({
                 </DialogHeader>
                 <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
                     {rows.length === 0 ? (
-                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                        <p className="py-6 text-center text-sm text-muted-foreground">
                             No earlier modes.
                         </p>
                     ) : (
@@ -1132,7 +1132,7 @@ export function HistoryButton({
                     className="relative size-8 shrink-0 border-amber-300 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300"
                 >
                     <History />
-                    <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-[10px] leading-4 font-semibold text-white tabular-nums">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-amber-500 px-1 text-xs leading-4 font-semibold text-white tabular-nums">
                         {count}
                     </span>
                 </Button>

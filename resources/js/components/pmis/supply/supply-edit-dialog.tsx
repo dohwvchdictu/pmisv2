@@ -53,7 +53,7 @@ export type SupplyEditData = {
 };
 
 const INPUT =
-    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-[13px] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
+    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
 
 const toast = (errs: Record<string, string>) =>
     showAlert({
@@ -180,7 +180,7 @@ export function SupplyEditDialog({
                                         </button>
                                     )}
                                 </div>
-                                <p className="mt-0.5 text-[13px] whitespace-pre-line text-foreground">
+                                <p className="mt-0.5 text-sm whitespace-pre-line text-foreground">
                                     {supply.remarks || '—'}
                                 </p>
                             </div>
@@ -246,7 +246,7 @@ export function SupplyEditDialog({
                                     <tr>
                                         <td
                                             colSpan={SUPPLY_COLUMNS.length + 1}
-                                            className="px-2.5 py-6 text-center text-[13px] text-muted-foreground"
+                                            className="px-2.5 py-6 text-center text-sm text-muted-foreground"
                                         >
                                             No linked procurement records found.
                                         </td>
@@ -290,7 +290,7 @@ export function SupplyEditDialog({
                     {selected.length > 0 && (
                         <div className="sticky bottom-0 z-20 flex justify-center">
                             <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
-                                <span className="flex items-center gap-2 text-[13px] font-semibold text-emerald-800 dark:text-emerald-300">
+                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                                     <ClipboardCheck className="size-4 text-emerald-600" />
                                     {selected.length} item(s) selected
                                 </span>
@@ -347,7 +347,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div>
             <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="mt-0.5 text-[13px] font-semibold text-foreground">
+            <p className="mt-0.5 text-sm font-semibold text-foreground">
                 {children}
             </p>
         </div>
@@ -422,7 +422,7 @@ function BulkEditDialog({
 
     const field = (key: Field, label: string, type = 'date') => (
         <label className="block">
-            <span className="text-[13px] font-medium text-foreground/80">
+            <span className="text-sm font-medium text-foreground/80">
                 {label}
             </span>
             <input
@@ -432,7 +432,7 @@ function BulkEditDialog({
                 className={INPUT}
             />
             {errors[key] && (
-                <span className="text-[13px] text-red-600">{errors[key]}</span>
+                <span className="text-sm text-red-600">{errors[key]}</span>
             )}
         </label>
     );
@@ -461,7 +461,7 @@ function BulkEditDialog({
         >
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <label className="block md:col-span-3">
-                    <span className="text-[13px] font-medium text-foreground/80">
+                    <span className="text-sm font-medium text-foreground/80">
                         Description / Item(s)
                     </span>
                     <textarea
@@ -472,7 +472,7 @@ function BulkEditDialog({
                         className={INPUT}
                     />
                     {errors.description && (
-                        <span className="text-[13px] text-red-600">
+                        <span className="text-sm text-red-600">
                             {errors.description}
                         </span>
                     )}
@@ -529,7 +529,7 @@ function RemarksDialog({
             }
         >
             <label className="block">
-                <span className="text-[13px] font-medium">
+                <span className="text-sm font-medium">
                     Remarks{' '}
                     <span className="text-muted-foreground">(optional)</span>
                 </span>
@@ -541,7 +541,7 @@ function RemarksDialog({
                     className={INPUT}
                 />
                 {form.errors.remarks && (
-                    <span className="text-[13px] text-red-600">
+                    <span className="text-sm text-red-600">
                         {form.errors.remarks}
                     </span>
                 )}

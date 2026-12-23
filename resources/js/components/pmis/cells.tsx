@@ -48,7 +48,7 @@ export function RemarkBadge({ remark }: { remark: string }) {
 /** A PR (or item) with no remark yet: a dashed, empty-looking pill. */
 export function NoRemark({ children = 'No Remark' }: { children?: string }) {
     return (
-        <span className="inline-flex min-w-20 items-center justify-center rounded-full border border-dashed px-1.5 py-px text-[11px] leading-3.5 text-muted-foreground">
+        <span className="inline-flex min-w-20 items-center justify-center rounded-full border border-dashed px-1.5 py-px text-xs leading-3.5 text-muted-foreground">
             {children}
         </span>
     );
@@ -65,7 +65,7 @@ export function RemarkText({ remark }: { remark: string }) {
             : 'text-foreground/80';
 
     return (
-        <span className={cn('text-[11px] font-medium whitespace-nowrap', tone)}>
+        <span className={cn('text-sm font-medium whitespace-nowrap', tone)}>
             {remark}
         </span>
     );
@@ -78,7 +78,7 @@ export function NoRemarkText({
     children?: string;
 }) {
     return (
-        <span className="text-[11px] whitespace-nowrap text-muted-foreground">
+        <span className="text-xs whitespace-nowrap text-muted-foreground">
             {children}
         </span>
     );
@@ -86,16 +86,14 @@ export function NoRemarkText({
 
 export function Muted({ children }: { children: string }) {
     return (
-        <span className="text-[11px] text-muted-foreground italic">
-            {children}
-        </span>
+        <span className="text-xs text-muted-foreground italic">{children}</span>
     );
 }
 
 /** The current mode's IB number (Mode of Procurement), or a muted N/A. */
 export function Ib({ value }: { value: string | null }) {
     return value ? (
-        <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-px font-mono text-[11px] leading-4 font-semibold whitespace-nowrap text-indigo-700 dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+        <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-px text-sm leading-5 font-semibold whitespace-nowrap text-indigo-700 tabular-nums dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
             {value}
         </span>
     ) : (
@@ -110,7 +108,7 @@ export function Ib({ value }: { value: string | null }) {
  */
 export function StageBadge({ stage }: { stage: string }) {
     return (
-        <span className="flex min-w-40 items-start gap-1.5 text-left text-xs leading-snug whitespace-normal">
+        <span className="flex min-w-40 items-start gap-1.5 text-left text-sm leading-snug whitespace-normal">
             <span
                 className="mt-1.25 size-1.5 shrink-0 rounded-full bg-blue-500"
                 aria-hidden
@@ -123,7 +121,7 @@ export function StageBadge({ stage }: { stage: string }) {
 /** The stage as plain wrapping text, no dot (Procurements list). */
 export function StageText({ stage }: { stage: string }) {
     return (
-        <span className="block min-w-40 text-left text-[11px] leading-snug whitespace-normal text-foreground/80">
+        <span className="block min-w-40 text-left text-sm leading-snug whitespace-normal text-foreground/80">
             {stage}
         </span>
     );
@@ -177,11 +175,11 @@ export function LastUpdated({ value }: { value: string }) {
 
     return (
         <div className="leading-tight whitespace-nowrap">
-            <div className="text-xs text-muted-foreground">{value}</div>
+            <div className="text-sm text-muted-foreground">{value}</div>
             {ago && (
                 <div
                     className={cn(
-                        'text-[11px]',
+                        'text-xs',
                         ago === 'Today'
                             ? 'font-medium text-emerald-600 dark:text-emerald-400'
                             : 'text-muted-foreground/70',
@@ -204,9 +202,9 @@ export function Amount({ value }: { value: number }) {
 
     return (
         <div className="text-right whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-400">
-            <span className="mr-0.5 text-[11px] text-muted-foreground">₱</span>
-            <span className="text-xs font-semibold">{whole}</span>
-            <span className="text-[11px] opacity-70">.{cents}</span>
+            <span className="mr-0.5 text-xs text-muted-foreground">₱</span>
+            <span className="text-sm font-semibold">{whole}</span>
+            <span className="text-xs opacity-70">.{cents}</span>
         </div>
     );
 }
@@ -221,7 +219,7 @@ export function FundSource({ value }: { value: string }) {
 
     return (
         <span
-            className="block min-w-24 text-[11px] whitespace-normal"
+            className="block min-w-24 text-sm whitespace-normal"
             title={value}
         >
             <span className="font-medium">{match ? match[1] : value}</span>

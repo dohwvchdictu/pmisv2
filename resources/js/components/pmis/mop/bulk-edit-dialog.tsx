@@ -513,11 +513,11 @@ export function BulkEditDialog({
                     <div className="overflow-hidden bg-card">
                         <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
                         <div className="flex flex-wrap items-center gap-2 px-6 pt-4 pr-14 pb-3">
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[13px] font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                                 <Layers className="size-4" />
                                 Bulk Edit Mode of Procurement
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-900/30 dark:text-blue-300">
                                 {groups.length} PR
                                 {groups.length === 1 ? '' : 's'} picked on the
                                 list
@@ -741,7 +741,7 @@ function PostList({
     return (
         <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
             <div className="space-y-3 p-4">
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     {`${groups.length} PR${groups.length === 1 ? '' : 's'} available for post-procurement`}
                 </p>
                 {groups.length > SEARCH_FROM && (
@@ -755,12 +755,12 @@ function PostList({
                     />
                 )}
                 {groups.length === 0 && (
-                    <p className="py-6 text-center text-[13px] text-muted-foreground">
+                    <p className="py-6 text-center text-sm text-muted-foreground">
                         No PR is ready for post-procurement yet.
                     </p>
                 )}
                 {groups.length > 0 && found.length === 0 && (
-                    <p className="py-6 text-center text-[13px] text-muted-foreground">
+                    <p className="py-6 text-center text-sm text-muted-foreground">
                         {`No PRs match "${query.trim()}".`}
                     </p>
                 )}

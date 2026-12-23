@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 const LABEL =
-    'mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase';
+    'mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase';
 
 /**
  * The frame of a v1 report page: title with Export, a toolbar (search,
@@ -108,7 +108,7 @@ export function ReportFrame({
                             value={text}
                             onChange={(e) => setText(e.target.value)}
                             placeholder={searchPlaceholder}
-                            className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-[13px] focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                            className="h-8 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                         />
                     </label>
 
@@ -126,7 +126,7 @@ export function ReportFrame({
                                         onYear(y);
                                     }
                                 }}
-                                className="h-8 w-24 rounded-lg border border-border bg-card px-2.5 text-[13px] focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                className="h-8 w-24 rounded-lg border border-border bg-card px-2.5 text-sm focus:border-transparent focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                             />
                         </label>
                     )}
@@ -195,7 +195,7 @@ export function FilterField({
 }) {
     return (
         <div>
-            <span className="mb-1 block text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {label}
             </span>
             {children}

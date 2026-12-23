@@ -41,7 +41,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
 
             <div className="space-y-4">
                 {groups.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">
+                    <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
                         You don't have access to any administrator tables.
                     </p>
                 )}
@@ -64,7 +64,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                 )}
 
                 {term !== '' && visible.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-5 text-center text-[13px] text-muted-foreground">
+                    <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
                         No tables match "{query.trim()}".
                     </p>
                 )}
@@ -88,7 +88,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                                         />
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[13px] font-medium">
+                                        <span className="block truncate text-sm font-medium">
                                             {tile.label}
                                         </span>
                                     </span>

@@ -66,6 +66,8 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
     // With neither a trail nor a title the header is empty; hide it so it
     // doesn't leave a gap above the page (main's space-y still counts it).
     const hasHeader = crumbs.length > 1 || Boolean(title);
+    // List pages show no title; screen readers still get one, from the trail.
+    const hiddenTitle = title ? undefined : crumbs.at(-1)?.label;
 
     return (
         <PageHeaderContext.Provider value={ctx}>
@@ -112,6 +114,15 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                             crumbs.length > 1 && 'lg:pt-1.5',
                         )}
                     >
+                        {hiddenTitle && (
+                            // Drops out when the page brings its own h1.
+                            <h1
+                                data-fallback-title
+                                className="sr-only [main:has(h1:not([data-fallback-title]))_&]:hidden"
+                            >
+                                {hiddenTitle}
+                            </h1>
+                        )}
                         <header
                             className={cn('space-y-1', !hasHeader && 'hidden')}
                         >

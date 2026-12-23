@@ -4,10 +4,10 @@ import { X } from 'lucide-react';
 export const THEAD = 'bg-muted/40';
 export const TH =
     'h-9 px-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground';
-export const TD = 'px-2.5 py-2 text-[13px]';
+export const TD = 'px-2.5 py-2 text-sm';
 export const TROW =
     'border-b transition-colors last:border-0 hover:bg-muted/40';
-export const EMPTY = 'px-3 py-8 text-center text-[13px] text-muted-foreground';
+export const EMPTY = 'px-3 py-8 text-center text-sm text-muted-foreground';
 
 export type FilterChip = {
     key: string;

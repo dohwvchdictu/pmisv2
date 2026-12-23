@@ -44,7 +44,7 @@ export default function ErrorPage({ status }: Props) {
             <h1 className="mt-3 text-xl font-semibold text-gray-900 dark:text-white">
                 {message.title}
             </h1>
-            <p className="mt-2 max-w-md text-[13px] text-gray-600 dark:text-gray-400">
+            <p className="mt-2 max-w-md text-sm text-gray-600 dark:text-gray-400">
                 {message.text}
             </p>
             <div className="mt-5 flex gap-3">

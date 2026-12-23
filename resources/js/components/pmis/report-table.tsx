@@ -118,7 +118,7 @@ export function Cell({
     const canViewPr = useCan()('view_procurement');
     const text = value === null || value === false ? '' : String(value);
     const chip =
-        'inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs whitespace-nowrap';
+        'inline-flex items-center rounded-md border px-2 py-0.5 tabular-nums text-xs whitespace-nowrap';
 
     if (
         text === '' &&
@@ -175,7 +175,7 @@ export function Cell({
             );
         case 'pr': {
             const chipClass = cn(
-                'inline-flex items-center rounded-md border px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap',
+                'inline-flex items-center rounded-md border px-1.5 py-px text-xs leading-4 font-bold whitespace-nowrap tabular-nums',
                 TONE[tone].chip,
             );
 
@@ -244,7 +244,7 @@ export function Cell({
                 <span
                     title={text}
                     className={cn(
-                        'inline-flex items-center rounded-full border px-1.5 py-px text-[11px] leading-3.5 font-semibold',
+                        'inline-flex items-center rounded-full border px-1.5 py-px text-xs leading-3.5 font-semibold',
                         remarkTone(text),
                     )}
                 >
@@ -361,7 +361,7 @@ export function ReportTable({
                             >
                                 <div className="sticky left-0 flex w-[min(100%,90vw)] flex-col items-center gap-3">
                                     <FileText className="size-12 text-muted-foreground/50" />
-                                    <p className="text-[13px] font-medium">
+                                    <p className="text-sm font-medium">
                                         {empty}
                                     </p>
                                     <p className="text-xs text-muted-foreground">

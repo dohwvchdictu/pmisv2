@@ -164,7 +164,7 @@ function ItemsCount({
         <button
             type="button"
             onClick={onToggle}
-            className="inline-flex items-center gap-0.5 text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+            className="inline-flex items-center gap-0.5 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
         >
             {count} {count === 1 ? 'item' : 'items'}
             {open ? (
@@ -332,7 +332,7 @@ export default function ProcurementsIndex({
         {
             id: 'pr_number',
             accessorKey: 'pr_number',
-            header: 'PR Number',
+            header: 'PR / IB Number',
             enableSorting: true,
             // The list defaults to pr_number DESC; without this a click on the
             // already-descending header would "remove" the sort (a no-op).
@@ -341,7 +341,7 @@ export default function ProcurementsIndex({
                 const p = row.original;
                 const isOpen = expanded.has(p.procID);
                 const chip =
-                    'inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+                    'inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
 
                 return (
                     <div className="flex items-center gap-2">
@@ -365,56 +365,54 @@ export default function ProcurementsIndex({
                         ) : (
                             <span className="size-7 shrink-0" aria-hidden />
                         )}
-                        {can('view_procurement') ? (
-                            // A click opens the View modal here; Ctrl/Cmd/middle-click
-                            // still open the link in a new tab.
-                            <a
-                                href={`/procurements?view=${encodeURIComponent(p.procID)}`}
-                                onClick={(e) => {
-                                    if (
-                                        e.button !== 0 ||
-                                        e.ctrlKey ||
-                                        e.metaKey ||
-                                        e.shiftKey ||
-                                        e.altKey
-                                    ) {
-                                        return;
-                                    }
-                                    e.preventDefault();
-                                    openDialog('view', p.procID);
-                                }}
-                                className={cn(
-                                    chip,
-                                    'whitespace-nowrap hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
-                                )}
-                            >
-                                {p.pr_number}
-                            </a>
-                        ) : (
-                            <span className={cn(chip, 'whitespace-nowrap')}>
-                                {p.pr_number}
-                            </span>
-                        )}
+                        <div className="flex flex-col items-start gap-0.5">
+                            {can('view_procurement') ? (
+                                // A click opens the View modal here; Ctrl/Cmd/middle-click
+                                // still open the link in a new tab.
+                                <a
+                                    href={`/procurements?view=${encodeURIComponent(p.procID)}`}
+                                    onClick={(e) => {
+                                        if (
+                                            e.button !== 0 ||
+                                            e.ctrlKey ||
+                                            e.metaKey ||
+                                            e.shiftKey ||
+                                            e.altKey
+                                        ) {
+                                            return;
+                                        }
+                                        e.preventDefault();
+                                        openDialog('view', p.procID);
+                                    }}
+                                    className={cn(
+                                        chip,
+                                        'whitespace-nowrap hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50',
+                                    )}
+                                >
+                                    {p.pr_number}
+                                </a>
+                            ) : (
+                                <span className={cn(chip, 'whitespace-nowrap')}>
+                                    {p.pr_number}
+                                </span>
+                            )}
+                            {p.procurement_type === 'perLot' && p.ib_number && (
+                                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                                    IB
+                                    <Ib value={p.ib_number} />
+                                </span>
+                            )}
+                        </div>
                     </div>
                 );
             },
-        },
-        {
-            id: 'ib_number',
-            header: 'IB No.',
-            cell: ({ row }) =>
-                row.original.procurement_type === 'perItem' ? (
-                    <Muted>See items ↓</Muted>
-                ) : (
-                    <Ib value={row.original.ib_number} />
-                ),
         },
         {
             id: 'procurement_program_project',
             header: 'Procurement Program / Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-sm leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.procurement_program_project ?? ''}
                 >
                     {row.original.procurement_program_project || (
@@ -463,8 +461,8 @@ export default function ProcurementsIndex({
 
                 return date ? (
                     <div className="leading-tight whitespace-nowrap">
-                        <div className="text-xs font-medium">{date}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-sm font-medium">{date}</div>
+                        <div className="text-xs text-muted-foreground">
                             {relativeDay(date)}
                         </div>
                     </div>
@@ -486,18 +484,23 @@ export default function ProcurementsIndex({
                 return (
                     <div className="min-w-40 space-y-0.5 whitespace-normal">
                         <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                            <span className="text-[11px] leading-snug font-medium">
+                            <span className="text-sm leading-snug font-medium">
                                 {p.cluster || '—'}
                             </span>
                             {p.division && (
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                     <span aria-hidden="true">&middot; </span>
                                     {p.division}
                                 </span>
                             )}
+                            {p.early_procurement && (
+                                <StatusBadge tone="emerald" icon={CheckCircle2}>
+                                    Early
+                                </StatusBadge>
+                            )}
                         </div>
                         {(bac || p.category) && (
-                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
                                 {bac && (
                                     <span className="font-medium">{bac}</span>
                                 )}
@@ -510,20 +513,6 @@ export default function ProcurementsIndex({
                     </div>
                 );
             },
-        },
-        {
-            id: 'early_procurement',
-            header: 'Early Procurement',
-            cell: ({ row }) =>
-                row.original.early_procurement ? (
-                    <StatusBadge tone="emerald" icon={CheckCircle2}>
-                        Yes
-                    </StatusBadge>
-                ) : (
-                    <span className="pl-2.5 text-xs text-muted-foreground">
-                        No
-                    </span>
-                ),
         },
         {
             id: 'fund_source',
@@ -606,7 +595,7 @@ export default function ProcurementsIndex({
                         return items ? (
                             <ItemsPanel items={items} />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-[13px] text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-sm text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -796,7 +785,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
             </div>
             <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-[13px]">
+                    <table className="w-full text-sm">
                         <thead className="bg-muted/40">
                             <tr className="text-xs font-medium text-muted-foreground">
                                 <th className="w-20 px-3 py-2 text-left">
@@ -836,11 +825,11 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                         className="transition-colors hover:bg-muted/40"
                                     >
                                         <td className="px-3 py-2">
-                                            <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1 py-px font-mono text-[11px] leading-4 font-semibold text-muted-foreground">
+                                            <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1 py-px text-sm leading-5 font-semibold text-muted-foreground tabular-nums">
                                                 {item.item_no}
                                             </span>
                                         </td>
-                                        <td className="max-w-md px-3 py-2 text-[13px] whitespace-normal">
+                                        <td className="max-w-md px-3 py-2 text-sm whitespace-normal">
                                             {item.description}
                                         </td>
                                         <td className="px-3 py-2">

@@ -43,7 +43,7 @@ export function ServerPager({
     const next = page.current_page >= page.last_page;
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2 text-sm">
             <p className="text-muted-foreground">
                 Showing{' '}
                 <span className="font-medium text-foreground">
@@ -65,7 +65,7 @@ export function ServerPager({
                     <select
                         value={perPage}
                         onChange={(e) => onPerPage(Number(e.target.value))}
-                        className="h-7 rounded-md border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="h-7 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                         {options.map((n) => (
                             <option key={n} value={n}>

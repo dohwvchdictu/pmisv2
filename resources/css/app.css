@@ -212,8 +212,8 @@
 .swal2-popup {
     border-radius: 0.75rem !important;
     /* SweetAlert2 sizes everything in em off this (its default is 1rem):
-       13px toasts, 24px popup titles, ~15px popup text, smaller icons. */
-    font-size: 0.8125rem;
+       14px toasts, ~26px popup titles, ~16px popup text, smaller icons. */
+    font-size: 0.875rem;
 }
 
 .swal-z-index-max {

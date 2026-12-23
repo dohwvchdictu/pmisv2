@@ -730,7 +730,7 @@ export function ItemUpdateDialog({
                         <>
                             <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                                 <div className="space-y-3 p-4">
-                                    <p className="text-[13px] text-muted-foreground">
+                                    <p className="text-sm text-muted-foreground">
                                         Select items and use Bulk Edit to update
                                         multiple records
                                     </p>
@@ -799,14 +799,14 @@ export function ItemUpdateDialog({
                                         </div>
                                     )}
                                     {items.length === 0 && (
-                                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                                        <p className="py-6 text-center text-sm text-muted-foreground">
                                             This procurement request has no
                                             items to display.
                                         </p>
                                     )}
                                     {items.length > 0 &&
                                         listed.length === 0 && (
-                                            <p className="py-6 text-center text-[13px] text-muted-foreground">
+                                            <p className="py-6 text-center text-sm text-muted-foreground">
                                                 {needle
                                                     ? `No items match "${query.trim()}"${filter ? ' with this status' : ''}.`
                                                     : 'No items with this status.'}
@@ -1313,7 +1313,7 @@ function BulkDialog({
                             </div>
                             <div className="space-y-4 p-4">
                                 {bulk.addForm ? (
-                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground">
+                                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                                         Choose the new mode and press Apply. Its
                                         schedule fields open here once it is
                                         saved.
@@ -1434,7 +1434,7 @@ function PostTab({
         <div className="flex flex-col gap-6">
             <section className="overflow-hidden rounded-xl border border-border bg-card shadow-md">
                 <div className="space-y-3 p-4">
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                         {`${eligible.length} item${eligible.length === 1 ? '' : 's'} available for post-procurement`}
                     </p>
                     {eligible.length > SEARCH_FROM && (
@@ -1447,12 +1447,12 @@ function PostTab({
                         />
                     )}
                     {eligible.length === 0 && (
-                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                        <p className="py-6 text-center text-sm text-muted-foreground">
                             No items found
                         </p>
                     )}
                     {eligible.length > 0 && found.length === 0 && (
-                        <p className="py-6 text-center text-[13px] text-muted-foreground">
+                        <p className="py-6 text-center text-sm text-muted-foreground">
                             {`No items match "${query.trim()}".`}
                         </p>
                     )}

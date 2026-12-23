@@ -132,7 +132,7 @@ export default function Login({ status, error }: Props) {
                         <p className="text-lg font-semibold tracking-tight">
                             Welcome back
                         </p>
-                        <p className="flex items-center justify-center gap-2 text-[13px] text-emerald-100/90">
+                        <p className="flex items-center justify-center gap-2 text-sm text-emerald-100/90">
                             <Loader2 className="size-3.5 animate-spin" />
                             Loading your dashboard…
                         </p>

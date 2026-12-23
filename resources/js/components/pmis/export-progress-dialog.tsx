@@ -177,7 +177,7 @@ export function ExportProgressDialog({
                             <Spinner className="size-8 text-emerald-600" />
                         )}
                     </span>
-                    <p className="text-[13px] font-semibold">{label}</p>
+                    <p className="text-sm font-semibold">{label}</p>
                     {!failed && (
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                             <FileSpreadsheet className="size-3.5" />

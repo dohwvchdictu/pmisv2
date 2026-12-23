@@ -164,7 +164,7 @@ export default function ScheduleIndex({
             header: 'IB Number',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px font-mono text-[11px] leading-4 font-bold whitespace-nowrap text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-emerald-700 tabular-nums dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                     {row.original.ib_number}
                 </span>
             ),
@@ -176,7 +176,7 @@ export default function ScheduleIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.opening_of_bids ? (
-                    <span className="text-xs font-medium whitespace-nowrap">
+                    <span className="text-sm font-medium whitespace-nowrap">
                         {row.original.opening_of_bids}
                     </span>
                 ) : (
@@ -188,7 +188,7 @@ export default function ScheduleIndex({
             header: 'Name of Project',
             cell: ({ row }) => (
                 <div
-                    className="line-clamp-2 max-w-md min-w-64 text-xs leading-snug font-medium whitespace-normal text-foreground"
+                    className="line-clamp-2 max-w-md min-w-64 text-sm leading-snug font-medium whitespace-normal text-foreground"
                     title={row.original.project_name ?? ''}
                 >
                     {row.original.project_name || (
@@ -258,7 +258,7 @@ export default function ScheduleIndex({
             enableSorting: true,
             cell: ({ row }) =>
                 row.original.next_bidding_schedule ? (
-                    <span className="text-xs font-medium whitespace-nowrap">
+                    <span className="text-sm font-medium whitespace-nowrap">
                         {row.original.next_bidding_schedule}
                     </span>
                 ) : (

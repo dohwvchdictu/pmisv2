@@ -271,8 +271,8 @@ export function SingleItemUpdateDialog({
                     className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4"
                 >
                     {item && (
-                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-[13px] shadow-md">
-                            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-md">
+                            <span className="font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
                                 #{item.item_no}
                             </span>
                             <span
@@ -294,7 +294,7 @@ export function SingleItemUpdateDialog({
                     {tab === 1 ? (
                         <>
                             {!current && (
-                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground shadow-md">
+                                <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-md">
                                     This procurement request has no items to
                                     display.
                                 </p>
@@ -541,7 +541,7 @@ export function SingleItemUpdateDialog({
                             </div>
                         </section>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-[13px] text-muted-foreground shadow-md">
+                        <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-md">
                             This item is not ready for post-procurement: a
                             SUCCESSFUL bidding result or complete SVP data is
                             required.
