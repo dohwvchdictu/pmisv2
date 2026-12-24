@@ -9,6 +9,7 @@ use App\Support\QueuedExports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -142,5 +143,33 @@ class ExportsTest extends TestCase
             'file_path' => $path,
             'file_name' => 'users-test.xlsx',
         ]);
+    }
+
+    public function test_text_starting_with_equals_is_not_exported_as_a_formula(): void
+    {
+        User::factory()->create(['name' => '=1+1']);
+        QueuedExports::start(
+            user: $this->admin,
+            type: 'users',
+            baseName: 'users',
+            query: [],
+            rowCount: 2,
+            makeExport: fn (int $exportId): UsersExport => new UsersExport($exportId, []),
+        );
+        $export = Export::query()->sole();
+
+        $sheet = IOFactory::load(Storage::disk('local')->path((string) $export->file_path))->getActiveSheet();
+        $formulas = [];
+        $found = false;
+
+        foreach ($sheet->getRowIterator() as $row) {
+            foreach ($row->getCellIterator() as $cell) {
+                $formulas[] = $cell->getDataType() === DataType::TYPE_FORMULA;
+                $found = $found || $cell->getValue() === '=1+1';
+            }
+        }
+
+        $this->assertTrue($found);
+        $this->assertNotContains(true, $formulas);
     }
 }

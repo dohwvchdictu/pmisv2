@@ -24,7 +24,7 @@ const MESSAGES: Record<number, { title: string; text: string }> = {
     },
     500: {
         title: 'Something went wrong',
-        text: 'The system hit an unexpected problem. Your work was not lost; please try again, and tell your administrator if it keeps happening.',
+        text: 'The system hit an unexpected problem. Please try again, and tell your administrator if it keeps happening.',
     },
     503: {
         title: 'Back in a moment',

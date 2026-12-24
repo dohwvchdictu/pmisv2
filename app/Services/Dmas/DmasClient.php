@@ -32,7 +32,11 @@ class DmasClient
 
         try {
             $this->send('UploadDocument3', $path, $contents);
-        } catch (DmasException) {
+        } catch (DmasException $e) {
+            // An unreachable server or a failed sign-in won't get better by retrying, and each
+            // retry holds the save open (and may lock the shared account).
+            throw_unless($e->refused, $e);
+
             // Most likely a folder (e.g. a new year) doesn't exist yet: create the missing ones
             // from the top, then retry once. Folders that already exist are skipped over (DMAS
             // refuses them, which is ignored); if the retry fails, its error is the useful one.
@@ -55,8 +59,9 @@ class DmasClient
                     'NewFolderName' => $segments[$depth - 1],
                     'Description' => '',
                 ], withTicket: true);
-            } catch (DmasException) {
+            } catch (DmasException $e) {
                 // Already there, or not allowed: the upload retry tells which.
+                throw_unless($e->refused, $e);
             }
         }
     }
@@ -195,7 +200,13 @@ class DmasClient
             throw new DmasException('DMAS is not configured (set DMAS_USER and DMAS_PASSWORD).');
         }
 
-        $response = $this->request('AuthenticateUser', ['UID' => $user, 'PWD' => $password]);
+        try {
+            $response = $this->request('AuthenticateUser', ['UID' => $user, 'PWD' => $password]);
+        } catch (DmasException $e) {
+            // A refused sign-in is not a refused operation.
+            throw new DmasException($e->getMessage(), $e->dmasCode);
+        }
+
         $ticket = null;
         foreach ($response->attributes() ?? [] as $name => $value) {
             if (in_array(strtolower($name), ['ticket', 'authenticationticket'], true)) {
@@ -239,7 +250,9 @@ class DmasClient
         $response = $xml === false ? [] : $xml->xpath('//*[local-name()="response"]');
 
         if (! is_array($response) || $response === []) {
-            throw new DmasException('DMAS returned an unexpected answer (HTTP '.$http->status().').');
+            // DMAS was reached, so this counts as a refusal: an upload into a missing folder
+            // may answer this way (a SOAP fault), and the folder must still be created.
+            throw new DmasException('DMAS returned an unexpected answer (HTTP '.$http->status().').', refused: true);
         }
 
         $node = $response[0];
@@ -247,7 +260,7 @@ class DmasClient
             $error = (string) $node['error'];
             $code = preg_match('/^\[(\d+)\]/', $error, $m) === 1 ? $m[1] : null;
 
-            throw new DmasException('DMAS: '.(trim((string) preg_replace('/^\[\d+\]/', '', $error)) ?: 'the request failed.'), $code);
+            throw new DmasException('DMAS: '.(trim((string) preg_replace('/^\[\d+\]/', '', $error)) ?: 'the request failed.'), $code, refused: true);
         }
 
         return $node;

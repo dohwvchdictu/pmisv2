@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Policies\PermissionPolicy;
 use App\Policies\RolePolicy;
+use App\Support\Excel\FormulaSafeValueBinder;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Events\QueryExecuted;
@@ -29,6 +30,13 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureAuthorization();
         $this->configurePerformanceLogging();
+        $this->configureExports();
+    }
+
+    /** Every Excel export, including the queued chunks, stores "=..." text as text. */
+    protected function configureExports(): void
+    {
+        config(['excel.value_binder.default' => FormulaSafeValueBinder::class]);
     }
 
     /**

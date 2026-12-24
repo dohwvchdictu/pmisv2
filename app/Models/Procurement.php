@@ -127,13 +127,19 @@ class Procurement extends Model implements Auditable
             // The row was ensured just above; this only guards the type.
             throw_if($counter === null, \RuntimeException::class, "pr_counters row for {$year} is missing.");
 
-            $next = $counter->last_number + 1;
+            // Numbers can also be typed by hand, which doesn't move the counter, so skip
+            // any already taken (soft-deleted PRs keep theirs).
+            $next = $counter->last_number;
+
+            do {
+                $number = sprintf('%s-%04d', $year, ++$next);
+            } while (self::withTrashed()->where('pr_number', $number)->exists());
 
             DB::table('pr_counters')
                 ->where('year', $year)
                 ->update(['last_number' => $next]);
 
-            return sprintf('%s-%04d', $year, $next);
+            return $number;
         });
     }
 

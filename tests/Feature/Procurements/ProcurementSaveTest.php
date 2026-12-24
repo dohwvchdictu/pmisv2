@@ -555,8 +555,9 @@ class ProcurementSaveTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-1', 'item_no' => '1', 'description' => 'Second (edited)']);
-        // New item: "{procID}-{item_no}" after renumbering, so it takes over "-2" (v1).
-        $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-2', 'item_no' => '2', 'description' => 'Third']);
+        // New item: the next unused suffix (v1 reused "-2" here).
+        $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-3', 'item_no' => '2', 'description' => 'Third']);
+        $this->assertDatabaseMissing('pr_items', ['prItemID' => $id.'-2']);
         $this->assertDatabaseCount('pr_items', 2);
         $this->assertSame('50.00', (string) $procurement->fresh()?->abc);
     }
@@ -574,5 +575,36 @@ class ProcurementSaveTest extends TestCase
             ->assertSessionHasErrors(['items.0.amount' => 'Item Amount is required']);
 
         $this->assertDatabaseHas('pr_items', ['prItemID' => $id.'-1', 'amount' => 10]);
+    }
+
+    public function test_a_new_item_does_not_take_over_another_items_id(): void
+    {
+        $procurement = Procurement::factory()->perItem()->create(['pr_number' => '2026-0042']);
+        $id = $procurement->procID;
+        foreach ([1, 2, 3] as $n) {
+            PrItem::factory()->create(['procID' => $id, 'prItemID' => "{$id}-{$n}", 'item_no' => (string) $n, 'description' => "Item {$n}", 'amount' => 10]);
+        }
+        $row = fn (int $n): array => ['uid' => "{$id}-{$n}", 'prItemID' => "{$id}-{$n}", 'item_no' => $n, 'description' => "Item {$n}", 'amount' => '10'];
+
+        // "Item 2" is removed and a new one added at position 3, where v1 overwrote "Item 3".
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}", [...$this->form, 'procurement_type' => 'perItem', 'items' => [
+                $row(1), $row(3),
+                ['uid' => 'new', 'prItemID' => null, 'item_no' => 3, 'description' => 'New', 'amount' => '5'],
+            ]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pr_items', ['prItemID' => "{$id}-3", 'description' => 'Item 3']);
+        $this->assertDatabaseHas('pr_items', ['prItemID' => "{$id}-4", 'description' => 'New']);
+        $this->assertDatabaseCount('pr_items', 3);
+    }
+
+    public function test_a_generated_pr_number_skips_ones_already_used(): void
+    {
+        DB::table('pr_counters')->insert(['year' => 2026, 'last_number' => 7]);
+        Procurement::factory()->create(['pr_number' => '2026-0008']);
+        Procurement::factory()->create(['pr_number' => '2026-0009'])->delete();
+
+        $this->assertSame('2026-0010', Procurement::generatePrNumber());
     }
 }

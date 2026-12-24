@@ -347,7 +347,7 @@ function ReviewRow({ label, value }: { label: string; value?: string }) {
             <dt className="w-20 shrink-0 font-medium text-muted-foreground">
                 {label}
             </dt>
-            <dd className="min-w-0 wrap-break-word whitespace-pre-wrap">
+            <dd className="max-h-[30dvh] min-w-0 overflow-y-auto wrap-break-word whitespace-pre-wrap">
                 {value ?? (
                     <span className="text-muted-foreground italic">
                         unchanged

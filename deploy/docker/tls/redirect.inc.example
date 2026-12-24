@@ -1,0 +1,13 @@
+# Copy to C:\PMIS\config\tls\redirect.inc once HTTPS works, to send plain HTTP
+# visitors to HTTPS. /up (the container health check) and /api/ (read by other
+# systems) stay on HTTP as before.
+#
+# Add it only AFTER pmis.dohwv.net points at this server (README, section E):
+# before that, the name is still the live PMIS v1.
+RewriteEngine On
+# Only the visitor's own request: .htaccess rewrites it to /index.php, and
+# these rules run again on that internal step.
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteCond %{REQUEST_URI} !^/up$
+RewriteCond %{REQUEST_URI} !^/api(/|$)
+RewriteRule ^ https://pmis.dohwv.net%{REQUEST_URI} [R=302,L]

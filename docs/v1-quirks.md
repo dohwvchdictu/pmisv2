@@ -420,7 +420,7 @@ kept for the policies.
 - **Reports (Phase 8)**:
     - **Exports run in the background**: v1 built the Excel file while the
       user waited. v2 queues it; the report page shows a loading overlay
-      ("Preparing your export", with Hide) and downloads the file as soon as it
+      ("Preparing your export"; it can only be closed if it fails or has not started after 15 s) and downloads the file as soon as it
       is ready (changed, user, 2026-12-14: it used to redirect to an Exports
       page; that page and `/exports` are gone; `GET /exports/{id}/status` and
       `/download` remain, owner only). The queue worker needs about 200 MB for the
@@ -924,3 +924,25 @@ kept for the policies.
   (`personal_access_tokens` had 0 rows on 2026-12-10) and the stateful-SPA
   middleware is commented out in v1's `app/Http/Kernel.php`, so it always
   answered 401. v2 has no Sanctum; the URL is a 404.
+
+## Changed before go-live (2026-12-24, user approved)
+
+These differ from v1, or add a safeguard v1 never needed.
+
+- **Procurement edit, new items:** a new item gets the highest used
+  `{procID}-n` suffix plus one, counting rows left behind by removed items. v1
+  (and v2 until now) used `{procID}-{item_no}`, which could overwrite another
+  item. Replaces the "New items … Kept" note above.
+- **Generated PR number:** numbers already used by a PR (typed by hand, or
+  soft-deleted) are skipped. v1 took the counter's next number as it was.
+- **PMU PO edit:** rows that are not part of the Notice of Award are ignored,
+  and a row forwarded to Supply keeps its PO / Contract document link unless a
+  new PDF is uploaded.
+- **DMAS upload:** folders are created and the upload retried only when DMAS
+  refuses it; an unreachable server or a failed sign-in fails at once.
+- **HRIS directory:** an empty employee list counts as HRIS being unavailable.
+- **Excel exports:** text starting with `=` is stored as text, not a formula.
+- **Not changed:** the Per Lot "edit mode" check still looks at the submitted
+  rows, as v1's `canModifySuccessfulBids()` does.
+- **Server error while saving:** a signed-in user stays on the form with their
+  typed values and a "Not saved" toast, instead of the 500 page.

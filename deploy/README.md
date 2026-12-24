@@ -249,9 +249,39 @@ bash deploy/docker/dc.sh exec -u www-data app php artisan up
 
 Leave RDP by closing the window, never "Sign out" (that stops Docker Desktop and PMIS).
 
-`deploy.sh` builds the new image, puts the site in maintenance mode, recreates the
-containers (OPcache starts fresh, so no Apache restart), runs `migrate --force`,
-restarts the queue and takes the site back up (also if a step fails).
+`deploy.sh` keeps the current image as `pmisv2:previous`, builds the new one, puts
+the site in maintenance mode, backs up the database to `C:\PMIS\backups`,
+recreates the containers (OPcache starts fresh, so no Apache restart), runs
+`migrate --force`, restarts the queue and takes the site back up. If the
+migration fails, or the new container does not start, **the site stays in
+maintenance mode**; a failure before that brings the old version back up. Each
+successful deploy adds its commit to `C:\PMIS\backups\deployed.log`. Because the
+script backs up by itself, step 2 above is only needed for an extra copy.
+
+**Before the first deploy that brings in HTTPS:** check that nothing on the
+server uses port 443 (**PS** `Get-NetTCPConnection -LocalPort 443 -State Listen`
+should find nothing). A conflict stops `app` from starting and leaves the site in
+maintenance mode. Also note `git rev-parse HEAD` **before** pulling:
+`deployed.log` has no earlier entry to roll back to on that first run.
+
+**The first deploy that brings in a new `deploy.sh`:** run `git pull --ff-only`,
+then `bash deploy/docker/deploy.sh --no-pull`, so the new script is the one that
+runs.
+
+**Rollback** (go back to the last version that worked):
+
+```
+docker tag pmisv2:previous pmisv2:latest
+docker tag pmisv2:previous pmisv2:good       # so the next deploy keeps this one
+bash deploy/docker/dc.sh up -d --no-build
+bash deploy/docker/dc.sh exec -u www-data app php artisan up
+```
+
+The migrations only add to the database, so the old code runs on it. If data was
+damaged, restore the newest dump in `C:\PMIS\backups` (B.8). Do not run
+`deploy.sh` again until the cause is fixed. If a release changed the files in
+`deploy/docker`, also `git checkout` the previous commit (`deployed.log`) before
+`up -d`, and `git checkout main` before the next pull.
 
 After changing `.env` only: `bash deploy/docker/dc.sh up -d` (containers read it
 when they are created; the entrypoint rebuilds the config cache). After editing
@@ -265,29 +295,101 @@ unplanned reboot needs nothing: the containers come back on their own.
 
 ## D. HTTPS
 
-1. Put `server.crt` and `server.key` in `C:\PMIS\config\tls\`.
-2. Dockerfile: change `a2enmod rewrite headers` to `a2enmod rewrite headers ssl`.
-   `deploy/docker/apache-vhost.conf`: uncomment the `*:443` host. `compose.yaml`:
-   uncomment `443:443` and add `- C:/PMIS/config/tls:/etc/ssl/pmisv2:ro` to the app volumes.
+No tracked file needs editing: HTTPS is switched on by files in
+`C:\PMIS\config\tls`.
+
+1. PMIS v1 already serves `pmis.dohwv.net` with a **self-signed** certificate, and
+   PMISv2 does the same. Copy v1's certificate and key from the old server (the
+   `SSLCertificateFile` and `SSLCertificateKeyFile` lines in its Apache config)
+   into that folder as `server.crt` and `server.key`; users then see what they
+   see today. Or make a new one (**Bash**):
+    ```
+    MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+      -subj "/CN=pmis.dohwv.net" -addext "subjectAltName=DNS:pmis.dohwv.net" \
+      -keyout /c/PMIS/config/tls/server.key -out /c/PMIS/config/tls/server.crt
+    ```
+2. **Bash:** `cp deploy/docker/tls/vhost.conf.example /c/PMIS/config/tls/vhost.conf`
 3. Firewall (**PS**): the same rule as A.8 with `-LocalPort 443` and the name "PMISv2 HTTPS".
-4. `.env`: `APP_URL=https://<hostname>`, `SESSION_SECURE_COOKIE=true`.
-5. `bash deploy/docker/deploy.sh`.
+4. `.env`: `APP_URL=https://pmis.dohwv.net`, `SESSION_SECURE_COOKIE=true`. From
+   then on, signing in over `http://<server IP>` no longer works: until the DNS
+   change, each pilot PC needs the hosts-file line in step 6.
+5. `bash deploy/docker/dc.sh up -d --force-recreate app` (restarts Apache and
+   re-reads `.env`).
+6. Before the DNS change, test from one PC: add `<server IP> pmis.dohwv.net` to
+   `C:\Windows\System32\drivers\etc\hosts` and open `https://pmis.dohwv.net`.
+   A self-signed
+   certificate shows "Not secure" until the PC trusts it; anything else (the page
+   not opening) is a fault. Remove the line afterwards.
+
+**Do not turn on the HTTP redirect yet.** It sends visitors to
+`https://pmis.dohwv.net`, which until the DNS change is **the live PMIS v1**:
+someone testing on the server's IP would land there and enter test data. It is
+turned on in section E.
+
+If `app` keeps restarting after step 5, the certificate or key is wrong or
+missing: `bash deploy/docker/dc.sh logs --tail 20 app`; removing `vhost.conf`
+brings the HTTP site back.
 
 ## E. Cutover and rollback (Docker)
 
-Cutover: announce a window, stop PMIS v1 users from entering data, take the
-final dump there (B.5), and here:
+PMISv2 on this server takes over `pmis.dohwv.net`. **Rehearse the whole import
+first** (now, while DNS still points at the old server), then repeat it on the
+day with the final dump.
 
-1. Take a backup (`BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh`).
-2. Empty the database:
-   `bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE pmis_db; CREATE DATABASE pmis_db"'`
-3. Import the final dump as in B.5, then `bash deploy/docker/deploy.sh --sync-permissions`.
-4. Fill in the DMAS credentials (and `APP_URL`/HTTPS), `bash deploy/docker/dc.sh up -d`.
-5. Point users at the PMISv2 hostname.
+**Beforehand:** set up HTTPS (D), lower the DNS TTL, and check v1's access logs
+for systems that call its API by IP address (a DNS change will not move them).
+
+**Import** (rehearsal and cutover day):
+
+1. Cutover day only: put PMIS v1 into maintenance mode (`php artisan down`, no
+   code change) **before** the dump, and leave it there, so a cached DNS entry
+   cannot write to v1.
+2. Back up this server, then stop the application and empty its database. Do the
+   drop with these commands only, **never in Workbench**: the old live server is
+   open there too.
+    ```
+    BACKUP_DIR=/c/PMIS/backups bash deploy/docker/backup-db.sh
+    bash deploy/docker/dc.sh stop app queue scheduler
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE pmis_db; CREATE DATABASE pmis_db"'
+    ```
+3. Export `wvchdpmis_db` from the old server and import it into `pmis_db` as in
+   B.5 ("Include Create Schema" **off**, `DEFINER` removed). If you import with
+   Workbench (Server → Data Import), use a **root** connection and pick
+   `pmis_db` as the target schema.
+4. Check, then migrate:
+    ```
+    bash deploy/docker/dc.sh up -d app
+    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend          # only create/add
+    bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run # 0 missing
+    bash deploy/docker/deploy.sh --no-pull --sync-permissions
+    ```
+5. Compare row counts (procurements, users, permissions) with the old server,
+   check `mop_groups` and `mops` are empty, look at what the `User` role may do,
+   and look for accounts with a password and no `hris_id` (they sign in without
+   HRIS).
+
+**Rehearsal only**, after the import:
+
+- Load a dump of this database (`backup-db.sh`) into a scratch database on the
+  **old** server's MySQL. The rollback to PMIS v1 depends on it.
+- With DMAS pointed at **test** folders, upload a PDF of nearly 20 MB, including
+  one into a year folder that doesn't exist yet.
+- Run a full-year PMR export and note how long it takes.
+
+**Switch** (cutover day): set the real DMAS credentials and folders in `.env`,
+`bash deploy/docker/dc.sh up -d`, test through a hosts-file entry (D.6), point
+`pmis.dohwv.net` at this server, and copy the backups to another machine.
+
+**After the switch**, once `pmis.dohwv.net` is confirmed to reach this server
+(from a PC with no hosts-file line), send plain HTTP to HTTPS:
+`cp deploy/docker/tls/redirect.inc.example /c/PMIS/config/tls/redirect.inc` and
+`bash deploy/docker/dc.sh restart app`. `/up` and `/api/` stay on HTTP.
 
 Rollback: PMIS v1 is untouched on the old server. If v2 has already taken
 writes, dump this database (`backup-db.sh`) and load it into the old server
-before pointing users back to v1.
+first. Then bring v1 out of maintenance mode (`php artisan up` there), point
+`pmis.dohwv.net` back, and remove `C:\PMIS\config\tls\redirect.inc` here
+(restart `app`).
 
 ## F. Troubleshooting (Docker)
 
@@ -304,7 +406,8 @@ before pointing users back to v1.
   endings; run `sed -i 's/\r$//' .env` and `dc.sh up -d`.
 - **HRIS SSL error:** check the certificate with the two commands in B.2.
 - **Client IPs in logs are all the same:** expected, Docker Desktop forwards the
-  port. Login throttling is per username + IP and still works.
+  port. Login throttling is per username + IP and still works. The Audit Trail's
+  IP addresses are not useful on this setup either.
 - **Table not found after the import:** the MySQL volume was created without
   `--lower-case-table-names=1`. It can only be set on a new volume: back up,
   `dc.sh down`, `docker volume rm pmisv2_mysql-data`, start mysql again and re-import.

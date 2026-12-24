@@ -202,7 +202,7 @@ export default function Login({ status, error }: Props) {
                                 <p
                                     id="email-error"
                                     role="alert"
-                                    className="text-xs text-destructive"
+                                    className="text-xs text-destructive-foreground"
                                 >
                                     {emailError}
                                 </p>
@@ -258,7 +258,7 @@ export default function Login({ status, error }: Props) {
                                 <p
                                     id="password-error"
                                     role="alert"
-                                    className="text-xs text-destructive"
+                                    className="text-xs text-destructive-foreground"
                                 >
                                     {passwordError}
                                 </p>

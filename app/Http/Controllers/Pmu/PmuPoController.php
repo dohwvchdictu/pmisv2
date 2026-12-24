@@ -63,8 +63,14 @@ class PmuPoController extends Controller
             'notice_to_proceed_date.date' => 'Notice to proceed date must be a valid date.',
         ]);
 
+        // Only this Notice of Award's own PRs / items.
+        $own = PmuIndexQuery::rows($id)->pluck('row_key')->map(fn (mixed $key): string => (string) $key)->all();
         /** @var list<string> $rowKeys */
-        $rowKeys = array_values(array_map(strval(...), $data['rows']));
+        $rowKeys = array_values(array_intersect(array_unique(array_map(strval(...), $data['rows'])), $own));
+
+        if ($rowKeys === []) {
+            return back()->withErrors(['rows' => 'Please select at least one item.']);
+        }
 
         // v1: the contract amount must equal each selected row's awarded amount.
         if (($data['contract_amount'] ?? null) !== null && $data['contract_amount'] !== '') {
@@ -93,7 +99,7 @@ class PmuPoController extends Controller
             $data['ntp_link'] = null;
         }
 
-        $count = $save->handle($pmu, $rowKeys, $data);
+        $count = $save->handle($pmu, $rowKeys, $data, $request->hasFile('po_contract_number_file'));
         Alert::success('Saved!', "PO / Contract details saved for {$count} item(s).");
 
         return back();

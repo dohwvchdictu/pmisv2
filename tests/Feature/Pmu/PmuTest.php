@@ -504,4 +504,34 @@ class PmuTest extends TestCase
         $this->actingAs($this->user)->from('/pmu?edit=NOA-1')->put('/pmu/NOA-1/remarks', ['remarks' => 'OK'])
             ->assertRedirect('/pmu?edit=NOA-1');
     }
+
+    public function test_po_edit_ignores_rows_of_another_noa(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $other = $this->forwardedLot('NOA-2', '2026-0002', 5000, '2026-12-02 03:00:00');
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID, $other->procID, 'NOPE'], 'po_contract_number' => 'PO-9'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('pmu_po', 1);
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID]);
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$other->procID], 'po_contract_number' => 'PO-9'])
+            ->assertSessionHasErrors('rows');
+    }
+
+    public function test_a_forwarded_po_document_is_only_changed_by_an_upload(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');
+        $this->po('NOA-1', $a->procID, ['manual_status' => 'forwarded_to_supply', 'po_contract_number_link' => 'http://docs/signed.pdf']);
+
+        foreach (['', 'http://docs/other.pdf'] as $link) {
+            $this->actingAs($this->user)
+                ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'po_contract_number_link' => $link])
+                ->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'po_contract_number' => 'PO-9', 'po_contract_number_link' => 'http://docs/signed.pdf']);
+        }
+    }
 }
