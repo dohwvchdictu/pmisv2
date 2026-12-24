@@ -195,7 +195,7 @@ class HrisClient
     {
         $cached = Cache::get(self::DIRECTORY_KEY);
 
-        if (is_array($cached)) {
+        if (is_array($cached) && $cached !== []) {
             return array_values($cached);
         }
 
@@ -209,7 +209,8 @@ class HrisClient
 
         $list = $response->ok() ? $response->json('employeesList') : null;
 
-        if (! is_array($list)) {
+        // An empty list would read as "everyone left" and sign every HRIS user out.
+        if (! is_array($list) || $list === []) {
             Log::warning('HRIS directory lookup failed', ['status' => $response->status()]);
 
             return null;

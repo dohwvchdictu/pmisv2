@@ -117,4 +117,17 @@ class HrisSessionTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_an_empty_directory_signs_nobody_out(): void
+    {
+        Http::fake(['hris.test/auth/get-all-employees' => Http::response(['employeesList' => []])]);
+
+        $this->visitDashboard([
+            HrisSession::SIGNED_IN_AT => time(),
+            HrisSession::REVALIDATED_AT => time() - 16 * 60,
+        ])->assertOk();
+
+        $this->assertAuthenticated();
+        $this->assertNull(Cache::get(HrisClient::DIRECTORY_KEY));
+    }
 }

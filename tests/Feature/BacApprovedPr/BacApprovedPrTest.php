@@ -11,6 +11,7 @@ use App\Models\Procurement;
 use App\Models\Remarks;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -421,5 +422,60 @@ class BacApprovedPrTest extends TestCase
         $this->actingAs($viewer)->get("/bac-approved-pr/{$procurement->procID}/edit")->assertForbidden();
         $this->actingAs($viewer)->get("/bac-approved-pr?edit={$procurement->procID}")->assertForbidden();
         $this->actingAs($this->user)->get('/bac-approved-pr?edit=NOPE')->assertNotFound();
+    }
+
+    public function test_a_refused_dmas_sign_in_is_not_retried(): void
+    {
+        $pending = Procurement::factory()->create(['pr_number' => '2026-0006']);
+        Http::fake(['dmas.test/srv.asmx' => Http::response($this->soap('AuthenticateUser', '<response success="false" error="[2]Invalid password" xmlns="" />'))]);
+
+        $this->actingAs($this->user)
+            ->post('/bac-approved-pr', ['pr_number' => $pending->procID, 'document' => $this->pdf()])
+            ->assertSessionHasErrors(['document' => 'DMAS: Invalid password']);
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_an_unreachable_dmas_is_not_retried(): void
+    {
+        Cache::put('dmas.ticket', 'T-1', 600);
+        $pending = Procurement::factory()->create(['pr_number' => '2026-0007']);
+        $calls = 0;
+        Http::fake(['dmas.test/srv.asmx' => function () use (&$calls): never {
+            $calls++;
+
+            throw new ConnectionException('timed out');
+        }]);
+
+        $this->actingAs($this->user)
+            ->post('/bac-approved-pr', ['pr_number' => $pending->procID, 'document' => $this->pdf()])
+            ->assertSessionHasErrors('document');
+
+        $this->assertSame(1, $calls);
+    }
+
+    public function test_a_soap_fault_on_upload_still_creates_the_folder(): void
+    {
+        $pending = Procurement::factory()->create(['pr_number' => '2027-0002']);
+        $uploads = 0;
+        Http::fake(['dmas.test/srv.asmx' => function ($request) use (&$uploads) {
+            $body = $request->body();
+            if (str_contains($body, '<AuthenticateUser')) {
+                return Http::response($this->soap('AuthenticateUser', '<response success="true" error="" ticket="T-1" xmlns="" />'));
+            }
+            if (str_contains($body, '<CreateFolder1')) {
+                return Http::response($this->soap('CreateFolder1', '<response success="true" error="" xmlns="" />'));
+            }
+
+            return ++$uploads === 1
+                ? Http::response('<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultstring>Path not found</faultstring></soap:Fault></soap:Body></soap:Envelope>', 500)
+                : Http::response($this->soap('UploadDocument3', '<response success="true" error="" xmlns="" />'));
+        }]);
+
+        $this->actingAs($this->user)
+            ->post('/bac-approved-pr', ['pr_number' => $pending->procID, 'document' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $uploads);
     }
 }

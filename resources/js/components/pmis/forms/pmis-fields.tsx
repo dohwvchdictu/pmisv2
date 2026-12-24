@@ -95,7 +95,11 @@ export function PmisInput({
     );
 }
 
-/** x-forms.textarea (with v1's optional auto-resize) */
+/**
+ * x-forms.textarea (with v1's optional auto-resize). A resized box stops at
+ * about a fifth of the screen and then scrolls, so long text can't push a
+ * dialog's buttons off it.
+ */
 export function PmisTextarea({
     id,
     label,
@@ -129,6 +133,11 @@ export function PmisTextarea({
         if (autoResize && ref.current) {
             ref.current.style.height = 'auto';
             ref.current.style.height = `${ref.current.scrollHeight}px`;
+            // Only past the max height (the 2px is the border).
+            ref.current.style.overflowY =
+                ref.current.scrollHeight > ref.current.clientHeight + 2
+                    ? 'auto'
+                    : 'hidden';
         }
     }, [autoResize, value]);
 
@@ -144,7 +153,12 @@ export function PmisTextarea({
                 }
             />
             {viewOnly ? (
-                <div className="ms-1 text-sm font-semibold text-foreground">
+                <div
+                    className={cn(
+                        'ms-1 text-sm font-semibold text-foreground',
+                        autoResize && 'max-h-[22dvh] overflow-y-auto',
+                    )}
+                >
                     {value ?? '—'}
                 </div>
             ) : (
@@ -163,6 +177,7 @@ export function PmisTextarea({
                         style={{ resize: 'none', overflow: 'hidden' }}
                         className={cn(
                             'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-sm text-foreground',
+                            autoResize && 'max-h-[22dvh]',
                             (readOnly || disabled) && 'bg-muted',
                             textAlign && TEXT_ALIGN[textAlign],
                             borderClasses(error),

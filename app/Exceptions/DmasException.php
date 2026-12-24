@@ -10,7 +10,8 @@ class DmasException extends RuntimeException
     /** DMAS's "Session expired or Invalid ticket" error code. */
     public const string INVALID_TICKET = '901';
 
-    public function __construct(string $message, public readonly ?string $dmasCode = null)
+    /** @param bool $refused DMAS was reached and did not do the operation (not a connection or sign-in failure). */
+    public function __construct(string $message, public readonly ?string $dmasCode = null, public readonly bool $refused = false)
     {
         parent::__construct($message);
     }

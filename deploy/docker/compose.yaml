@@ -3,11 +3,19 @@
 # for ${...} values:   bash deploy/docker/dc.sh up -d
 name: pmisv2
 
+# Container logs (docker compose logs) are capped, so they cannot fill the disk.
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: '10m'
+        max-file: '5'
+
 x-app: &app
     image: pmisv2:latest
     pull_policy: never
     env_file: ../../.env
     restart: unless-stopped
+    logging: *logging
     volumes:
         # Shared by web, queue and scheduler: exports are written by the queue and
         # downloaded through the web.
@@ -28,9 +36,13 @@ services:
             CACHE_VIEWS: 'true'
         ports:
             - '80:80'
-            # - "443:443"
-        # volumes for HTTPS (add to the list above when enabling it):
-        #   - C:/PMIS/config/tls:/etc/ssl/pmisv2:ro
+            - '443:443'
+        # This list replaces the shared one above, so it repeats it. The last
+        # entry is the HTTPS folder (deploy/README.md, section D); it may be empty.
+        volumes:
+            - storage:/var/www/html/storage
+            - ${HRIS_CA_FILE:?Set HRIS_CA_FILE in .env to the DOHWV root CA PEM on this server}:/etc/ssl/dohwv/root-ca.pem:ro
+            - ${TLS_DIR:-C:/PMIS/config/tls}:/etc/apache2/pmisv2-tls:ro
         healthcheck:
             test:
                 [
@@ -50,13 +62,15 @@ services:
         <<: *app
         user: www-data
         # Recycles hourly or at 512 MB; Docker restarts it (restart: unless-stopped).
-        command:
-            [
+        command: [
                 'php',
                 'artisan',
                 'queue:work',
                 '--sleep=3',
                 '--tries=3',
+                # Excel export chunks can run longer than the 60 s default. Keep it
+                # below the queue's retry_after (config/queue.php).
+                '--timeout=600',
                 '--max-time=3600',
                 '--memory=512',
             ]
@@ -70,6 +84,7 @@ services:
     mysql:
         image: mysql:8.4
         restart: unless-stopped
+        logging: *logging
         environment:
             MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
             MYSQL_DATABASE: ${DB_DATABASE}

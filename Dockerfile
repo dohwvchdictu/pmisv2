@@ -48,7 +48,7 @@ FROM base AS runtime
 
 COPY deploy/docker/php.ini /usr/local/etc/php/conf.d/zz-pmisv2.ini
 COPY deploy/docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
-RUN a2enmod rewrite headers \
+RUN a2enmod rewrite headers ssl \
     && { echo 'ServerName localhost'; echo 'ServerTokens Prod'; echo 'ServerSignature Off'; } > /etc/apache2/conf-enabled/zz-pmisv2.conf
 
 WORKDIR /var/www/html

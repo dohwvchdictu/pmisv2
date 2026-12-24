@@ -625,7 +625,7 @@ function PickerDialog({
                                             <tr
                                                 key={row.id}
                                                 onClick={() => toggle(row)}
-                                                className="cursor-pointer hover:bg-emerald-50"
+                                                className="cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
                                             >
                                                 <td className="px-2.5 py-2">
                                                     <input

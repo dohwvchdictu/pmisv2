@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\DB;
  *   po_date        kept only when a PO / Contract No. is given
  *   manual_status  '' leaves each row's status alone; 'auto' clears it (but
  *                  never clears Forwarded to Supply); otherwise it is set
+ *
+ * A forwarded row keeps its PO / Contract document unless a new PDF was
+ * uploaded (v2; v1 had no upload).
  */
 final class SavePmuPo
 {
@@ -21,7 +24,7 @@ final class SavePmuPo
      * @param  list<string>  $rowKeys  procID (Per Lot) or prItemID (Per Item)
      * @param  array<string, mixed>  $form
      */
-    public function handle(Pmu $pmu, array $rowKeys, array $form): int
+    public function handle(Pmu $pmu, array $rowKeys, array $form, bool $documentUploaded = false): int
     {
         $blank = fn (string $key): mixed => ($form[$key] ?? '') === '' ? null : $form[$key];
 
@@ -43,7 +46,7 @@ final class SavePmuPo
             $data['manual_status'] = $status === 'auto' ? null : $status;
         }
 
-        DB::transaction(function () use ($pmu, $rowKeys, $data): void {
+        DB::transaction(function () use ($pmu, $rowKeys, $data, $documentUploaded): void {
             foreach ($rowKeys as $rowKey) {
                 $po = PmuPo::query()->where('ref_id', $rowKey)->where('pmu_id', $pmu->getKey())->first();
 
@@ -52,6 +55,10 @@ final class SavePmuPo
                     if (array_key_exists('manual_status', $rowData) && $rowData['manual_status'] === null
                         && $po->manual_status === 'forwarded_to_supply') {
                         unset($rowData['manual_status']);
+                    }
+                    if (! $documentUploaded && $po->manual_status === 'forwarded_to_supply'
+                        && filled($po->po_contract_number_link)) {
+                        unset($rowData['po_contract_number_link']);
                     }
                     $po->update($rowData);
                 } else {

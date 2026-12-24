@@ -60,10 +60,13 @@ final class UpdateProcurement
 
                 $existing = $procurement->pr_items()->pluck('prItemID')->all();
                 $submitted = [];
+                $suffix = $this->highestItemSuffix((string) $procID);
 
                 foreach ($items as $i => $item) {
                     $itemNo = $i + 1;
-                    $prItemID = empty($item['prItemID']) ? "{$procID}-{$itemNo}" : (string) $item['prItemID'];
+                    // v1 used "{procID}-{item_no}" for a new item, which could be another
+                    // item's ID after a removal and overwrote it.
+                    $prItemID = empty($item['prItemID']) ? "{$procID}-".++$suffix : (string) $item['prItemID'];
                     $submitted[] = $prItemID;
 
                     $prItem = $procurement->pr_items()->updateOrCreate(
@@ -90,6 +93,42 @@ final class UpdateProcurement
 
             return $procurement;
         });
+    }
+
+    /**
+     * The highest "{procID}-{n}" suffix in any table that stores item IDs: rows of a
+     * removed item stay behind, and a new item must not take them over.
+     */
+    private function highestItemSuffix(string $procID): int
+    {
+        $columns = [
+            'pr_items' => 'prItemID',
+            'mop_item' => 'prItemID',
+            'pr_item_prstage' => 'prItemID',
+            'pr_item_remark' => 'prItemID',
+            'mop_group_pr_item' => 'pr_item_id',
+            'pr_svps' => 'ref_id',
+            'bid_schedules' => 'ref_id',
+            'ntf_bid_schedules' => 'ref_id',
+            'post_procurements' => 'ref_id',
+            'pmu_po' => 'ref_id',
+            'supply_po' => 'ref_id',
+        ];
+
+        $highest = 0;
+        $prefix = "{$procID}-";
+
+        foreach ($columns as $table => $column) {
+            foreach (DB::table($table)->where($column, 'like', "{$prefix}%")->pluck($column) as $id) {
+                $suffix = substr((string) $id, strlen($prefix));
+
+                if (ctype_digit($suffix)) {
+                    $highest = max($highest, (int) $suffix);
+                }
+            }
+        }
+
+        return $highest;
     }
 
     /**

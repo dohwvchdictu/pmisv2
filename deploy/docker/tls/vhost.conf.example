@@ -1,0 +1,21 @@
+# Copy to C:\PMIS\config\tls\vhost.conf, next to server.crt and server.key.
+# server.crt must hold the full chain (the site certificate first, then the
+# intermediates). Then: bash deploy/docker/dc.sh restart app
+<VirtualHost *:443>
+    ServerName pmis.dohwv.net
+    DocumentRoot /var/www/html/public
+
+    SSLEngine on
+    SSLCertificateFile    /etc/apache2/pmisv2-tls/server.crt
+    SSLCertificateKeyFile /etc/apache2/pmisv2-tls/server.key
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+
+    <Directory /var/www/html/public>
+        AllowOverride All
+        Require all granted
+        Options -Indexes +FollowSymLinks
+    </Directory>
+
+    ErrorLog /proc/self/fd/2
+    CustomLog /proc/self/fd/1 combined
+</VirtualHost>

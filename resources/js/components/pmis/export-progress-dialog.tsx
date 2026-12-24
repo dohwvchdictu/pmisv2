@@ -66,7 +66,7 @@ const STALLED_MS = 15_000;
  * A loading overlay while a queued export is generated. It shows the status
  * (Queued, then Processing) and the time taken, downloads the file as soon as
  * it is ready and closes. It can't be dismissed while the export runs; it
- * only gets a Close button if the export fails.
+ * gets a Close button if the export fails or doesn't start.
  */
 export function ExportProgressDialog({
     exportId,
@@ -95,24 +95,39 @@ export function ExportProgressDialog({
                     headers: { Accept: 'application/json' },
                     credentials: 'same-origin',
                 });
-                const body = (await response.json()) as Progress;
 
-                if (stopped) {
+                if (response.ok) {
+                    const body = (await response.json()) as Progress;
+
+                    if (stopped) {
+                        return;
+                    }
+
+                    setProgress(body);
+
+                    if (body.status === 'completed' && body.download) {
+                        window.location.assign(body.download);
+                        onClose();
+
+                        return;
+                    }
+
+                    if (body.status === 'failed') {
+                        return;
+                    }
+                } else if (
+                    response.status >= 400 &&
+                    response.status < 500 &&
+                    response.status !== 429
+                ) {
+                    // Signed out, no access or gone: polling again won't help.
+                    if (!stopped) {
+                        setProgress((p) => ({ ...p, status: 'failed' }));
+                    }
+
                     return;
                 }
-
-                setProgress(body);
-
-                if (body.status === 'completed' && body.download) {
-                    window.location.assign(body.download);
-                    onClose();
-
-                    return;
-                }
-
-                if (body.status === 'failed') {
-                    return;
-                }
+                // A server error or a restart: try again on the next tick.
             } catch {
                 // A network blip: try again on the next tick.
             }
@@ -141,6 +156,7 @@ export function ExportProgressDialog({
 
     const stalled =
         progress.status === 'queued' && seconds * 1000 >= STALLED_MS;
+    const closable = failed || stalled;
     const label = failed
         ? 'The export failed'
         : progress.status === 'processing'
@@ -149,14 +165,14 @@ export function ExportProgressDialog({
     const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
     return (
-        <Dialog open onOpenChange={(open) => !open && failed && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && closable && onClose()}>
             <DialogContent
                 // Not dismissable while it runs (no X, Esc or outside click).
-                onEscapeKeyDown={(e) => !failed && e.preventDefault()}
-                onInteractOutside={(e) => !failed && e.preventDefault()}
+                onEscapeKeyDown={(e) => !closable && e.preventDefault()}
+                onInteractOutside={(e) => !closable && e.preventDefault()}
                 className={cn(
                     'gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-md',
-                    !failed && '[&>button]:hidden',
+                    !closable && '[&>button]:hidden',
                 )}
             >
                 <DialogHeader className="border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
@@ -198,11 +214,11 @@ export function ExportProgressDialog({
                         <p className="max-w-xs rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
                             Still waiting to start. The background worker
                             (queue) may not be running; ask the administrator to
-                            start it.
+                            start it. You can close this and export again later.
                         </p>
                     )}
                 </div>
-                {failed && (
+                {closable && (
                     <DialogFooter className="border-t border-border p-3">
                         <Button variant="secondary" onClick={onClose}>
                             Close

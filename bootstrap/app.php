@@ -46,6 +46,23 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $status = $response->getStatusCode();
 
+            // A server error while saving: stay on the form with what was typed,
+            // instead of replacing it with the error page. The errors matter:
+            // without them Inertia treats the redirect as a successful save.
+            // Guests (sign-in) get the error page: they have no toast to show.
+            if ($status === 500 && ! app()->hasDebugModeEnabled() && ! $request->isMethodSafe() && $request->header('X-Inertia')) {
+                try {
+                    if ($request->user() !== null) {
+                        $message = __('Something went wrong on the server and your changes may not have been saved. Please try again.');
+                        Alert::error(__('Not saved'), $message);
+
+                        return back(303)->withErrors(['server' => $message]);
+                    }
+                } catch (Throwable) {
+                    // Fall through to the error page.
+                }
+            }
+
             // Branded error pages. Only with APP_DEBUG off, so local stack traces stay.
             if ($status !== 419) {
                 if (app()->hasDebugModeEnabled() || ! in_array($status, [403, 404, 429, 500, 503], true)) {
