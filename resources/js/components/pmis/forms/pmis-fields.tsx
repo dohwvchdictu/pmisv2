@@ -549,44 +549,49 @@ export function PmisCurrencyInput({
             {viewOnly ? (
                 <div className={VIEW_VALUE}>₱ {formatPeso(numeric)}</div>
             ) : (
-                <div className="relative">
-                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
-                        ₱
-                    </span>
-                    <input
-                        type="text"
-                        id={id}
-                        inputMode="decimal"
-                        required={required}
-                        placeholder="0.00"
-                        value={display}
-                        onFocus={() => {
-                            editing.current = true;
-                        }}
-                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            setDisplay(e.target.value.replace(/[^0-9.]/g, ''))
-                        }
-                        onBlur={() => {
-                            editing.current = false;
-                            const num = Number.parseFloat(
-                                display.replace(/,/g, ''),
-                            );
-
-                            if (Number.isNaN(num)) {
-                                setDisplay('');
-                                onChange?.(null);
-                            } else {
-                                setDisplay(formatPeso(num));
-                                onChange?.(num);
+                <>
+                    {/* Only the input in here, so the ₱ stays centred on it. */}
+                    <div className="relative mt-1">
+                        <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                            ₱
+                        </span>
+                        <input
+                            type="text"
+                            id={id}
+                            inputMode="decimal"
+                            required={required}
+                            placeholder="0.00"
+                            value={display}
+                            onFocus={() => {
+                                editing.current = true;
+                            }}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                                setDisplay(
+                                    e.target.value.replace(/[^0-9.]/g, ''),
+                                )
                             }
-                        }}
-                        className={cn(
-                            'mt-1 block w-full rounded-md border bg-background py-1.5 pr-3 pl-8 text-right text-sm text-foreground',
-                            borderClasses(error),
-                        )}
-                    />
+                            onBlur={() => {
+                                editing.current = false;
+                                const num = Number.parseFloat(
+                                    display.replace(/,/g, ''),
+                                );
+
+                                if (Number.isNaN(num)) {
+                                    setDisplay('');
+                                    onChange?.(null);
+                                } else {
+                                    setDisplay(formatPeso(num));
+                                    onChange?.(num);
+                                }
+                            }}
+                            className={cn(
+                                'block w-full rounded-md border bg-background py-1.5 pr-3 pl-8 text-right text-sm text-foreground',
+                                borderClasses(error),
+                            )}
+                        />
+                    </div>
                     <FieldError message={error} />
-                </div>
+                </>
             )}
         </div>
     );

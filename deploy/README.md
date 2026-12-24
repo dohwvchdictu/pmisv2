@@ -306,7 +306,7 @@ No tracked file needs editing: HTTPS is switched on by files in
     ```
     MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
       -subj "/CN=pmis.dohwv.net" -addext "subjectAltName=DNS:pmis.dohwv.net" \
-      -keyout /c/PMIS/config/tls/server.key -out /c/PMIS/config/tls/server.crt
+      -keyout C:/PMIS/config/tls/server.key -out C:/PMIS/config/tls/server.crt
     ```
 2. **Bash:** `cp deploy/docker/tls/vhost.conf.example /c/PMIS/config/tls/vhost.conf`
 3. Firewall (**PS**): the same rule as A.8 with `-LocalPort 443` and the name "PMISv2 HTTPS".
