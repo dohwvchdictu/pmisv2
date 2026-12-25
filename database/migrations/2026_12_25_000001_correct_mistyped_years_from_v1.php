@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Left for a person to check: 0001-01-01, which looks like a placeholder, and
  * any record saved in 2027 or later, whose mistyped year may not be 2026.
+ *
+ * No down(): the mistyped values are not kept. Restore a backup to get them.
  */
 return new class extends Migration
 {
@@ -43,7 +45,4 @@ return new class extends Migration
             }
         });
     }
-
-    /** The mistyped values are not kept: restore a backup to get them back. */
-    public function down(): void {}
 };

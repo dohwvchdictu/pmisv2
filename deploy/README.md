@@ -147,7 +147,7 @@ multi-line blocks one line at a time.
       database, "Dump Structure and Data"; tick Dump Stored Procedures and
       Functions, Dump Events, Dump Triggers; "Export to Self-Contained File";
       "Create Dump in a Single Transaction"; **untick "Include Create Schema"**;
-      Advanced Options → `set-gtid-purged` OFF, untick `column-statistics` **and\n      `tz-utc`**.
+      Advanced Options → `set-gtid-purged` OFF, untick `column-statistics` **and\n `tz-utc`**.
     - Or `mysqldump` in **cmd** (not PowerShell: its `>` changes the encoding):
       `mysqldump.exe -u root -p --single-transaction --routines --triggers --no-tablespaces --skip-tz-utc --default-character-set=utf8mb4 --result-file=C:\pmis_db.sql wvchdpmis_db`
 
@@ -372,8 +372,8 @@ for systems that call its API by IP address (a DNS change will not move them).
     bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run # 0 missing
     bash deploy/docker/deploy.sh --no-pull --sync-permissions
     ```
-   `migrate` also sets v1's mistyped years (`0026`, `0206`) to 2026. It skips
-   `0001-01-01` and records saved in 2027 or later: correct those by hand.
+    `migrate` also sets v1's mistyped years (`0026`, `0206`) to 2026. It skips
+    `0001-01-01` and records saved in 2027 or later: correct those by hand.
 5. Check the times in Workbench: `SELECT @@session.time_zone, NOW();` shows
    `+08:00` and the local time, and
    `SELECT HOUR(created_at) h, COUNT(*) FROM pr_lot_prstage GROUP BY h ORDER BY h;`
