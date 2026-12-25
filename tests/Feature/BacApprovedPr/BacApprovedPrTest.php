@@ -349,6 +349,39 @@ class BacApprovedPrTest extends TestCase
         ]);
     }
 
+    public function test_replacing_an_existing_document_checks_it_out_then_releases_it(): void
+    {
+        $procurement = Procurement::factory()->create(['pr_number' => '2026-0012']);
+        BACApprovedPR::query()->create(['procID' => $procurement->procID, 'filepath' => 'http://docs/a.pdf']);
+        $calls = [];
+        Http::fake(['dmas.test/srv.asmx' => function ($request) use (&$calls) {
+            $body = $request->body();
+            if (str_contains($body, '<AuthenticateUser')) {
+                return Http::response($this->soap('AuthenticateUser', '<response success="true" error="" ticket="T-1" xmlns="" />'));
+            }
+            if (str_contains($body, '<UnLock')) {
+                $calls[] = 'unlock';
+
+                return Http::response($this->soap('UnLock', '<response success="true" error="" xmlns="" />'));
+            }
+
+            $checkout = str_contains($body, '<Checkout>true</Checkout>');
+            $calls[] = $checkout ? 'upload with check-out' : 'upload';
+
+            return Http::response($this->soap('UploadDocument3', $checkout
+                ? '<response success="true" error="" xmlns="" />'
+                : '<response success="false" error="[4000]This document has not been checked out." xmlns="" />'));
+        }]);
+
+        $this->actingAs($this->user)
+            ->put("/bac-approved-pr/{$procurement->procID}", ['document' => $this->pdf()])
+            ->assertSessionHasNoErrors();
+
+        // No folder calls: the document is there, so only the check-out was missing.
+        $this->assertSame(['upload', 'upload with check-out', 'unlock'], $calls);
+        $this->assertDatabaseMissing('bac_approved_prs', ['filepath' => 'http://docs/a.pdf']);
+    }
+
     public function test_the_document_cannot_be_removed_only_replaced(): void
     {
         $procurement = Procurement::factory()->create(['pr_number' => '2026-0008']);
