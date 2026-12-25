@@ -937,6 +937,9 @@ These differ from v1, or add a safeguard v1 never needed.
   new PDF is uploaded.
 - **DMAS upload:** folders are created and the upload retried only when DMAS
   refuses it; an unreachable server or a failed sign-in fails at once.
+- **DMAS replace:** an existing document takes a new version only when checked
+  out, so a refused upload is retried with check-out and then released (someone
+  else's check-out is never forced).
 - **HRIS directory:** an empty employee list counts as HRIS being unavailable.
 - **Excel exports:** text starting with `=` is stored as text, not a formula.
 - **Not changed:** the Per Lot "edit mode" check still looks at the submitted

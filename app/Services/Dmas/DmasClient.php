@@ -31,20 +31,53 @@ class DmasClient
         $path = '/'.ltrim($path, '/');
 
         try {
-            $this->send('UploadDocument3', $path, $contents);
+            $this->send($path, $contents);
         } catch (DmasException $e) {
             // An unreachable server or a failed sign-in won't get better by retrying, and each
             // retry holds the save open (and may lock the shared account).
             throw_unless($e->refused, $e);
 
+            if ($this->needsCheckout($e)) {
+                $this->replace($path, $contents);
+
+                return $this->url($path);
+            }
+
             // Most likely a folder (e.g. a new year) doesn't exist yet: create the missing ones
             // from the top, then retry once. Folders that already exist are skipped over (DMAS
             // refuses them, which is ignored); if the retry fails, its error is the useful one.
             $this->createFolders(dirname($path));
-            $this->send('UploadDocument3', $path, $contents);
+            $this->send($path, $contents);
         }
 
         return $this->url($path);
+    }
+
+    /** DMAS takes a new version of an existing document only from whoever has it checked out. */
+    private function needsCheckout(DmasException $e): bool
+    {
+        // 4092 on current infoRouter; older releases answer the generic 4000, so the text counts too.
+        return $e->dmasCode === '4092' || preg_match('/not (been )?checked out/i', $e->getMessage()) === 1;
+    }
+
+    /**
+     * Add a new version to an existing document: upload with check-out, then release it so it
+     * isn't left locked to the service account. A document someone else has checked out is
+     * refused by DMAS; their lock is never forced.
+     */
+    private function replace(string $path, string $contents): void
+    {
+        $this->send($path, $contents, checkout: true);
+
+        try {
+            $this->call('UnLock', ['Path' => $path, 'force' => 'false'], withTicket: true);
+        } catch (DmasException $e) {
+            // The new version is saved either way. "Not checked out" means DMAS already
+            // released it; anything else may have left it locked, so record it.
+            if (! $this->needsCheckout($e)) {
+                report($e);
+            }
+        }
     }
 
     /** Create $folder and its parents below the library (the library itself must exist). */
@@ -152,13 +185,13 @@ class DmasClient
         return config('dmas.base_url').'/docs/'.implode('/', $segments);
     }
 
-    private function send(string $operation, string $path, string $contents): void
+    private function send(string $path, string $contents, bool $checkout = false): void
     {
-        $this->call($operation, [
+        $this->call('UploadDocument3', [
             'Path' => $path,
             'FileContent' => base64_encode($contents),
             'VersionComment' => 'Uploaded from PMISv2',
-            'Checkout' => 'false',
+            'Checkout' => $checkout ? 'true' : 'false',
         ], withTicket: true);
     }
 
