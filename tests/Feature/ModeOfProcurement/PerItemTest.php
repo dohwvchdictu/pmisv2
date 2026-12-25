@@ -339,7 +339,7 @@ class PerItemTest extends TestCase
 
         $this->actingAs($this->user)->post($this->url('/forward'), ['items' => [$this->id('B')], 'actual_date_forwarded' => '2026-02-20T10:00'])
             ->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'stage_history' => '17', 'actual_date_forwarded' => '2026-02-20 02:00:00']);
+        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'stage_history' => '17', 'actual_date_forwarded' => '2026-02-20 10:00:00']);
         $this->assertDatabaseHas('pr_item_remark', ['prItemID' => $this->id('B'), 'remarks_id' => 1]);
         // v1 per item writes the 10-day date to po_date (Feb 23).
         $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->id('B'), 'po_date' => '2026-02-23']);
@@ -348,7 +348,7 @@ class PerItemTest extends TestCase
         $this->actingAs($this->user)->post($this->url('/forward'), ['items' => [$this->id('B')], 'actual_date_forwarded' => '2026-02-21T10:00'])
             ->assertSessionHasNoErrors();
         $this->assertSame('Forwarded date updated for 1 procurement(s).', session('inertia.flash_data')['alert']['text'] ?? null);
-        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 02:00:00']);
+        $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 10:00:00']);
     }
 
     public function test_a_failed_forward_is_reported_like_v1(): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Supply;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supply;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class ReceiveSupplyController extends Controller
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
-            'date_received' => ['required', 'date'],
+            'date_received' => ['required', 'date', new ReasonableDate],
             'remarks' => ['nullable', 'string', 'max:1000'],
         ], [
             'ids.required' => 'Please select at least one record.',

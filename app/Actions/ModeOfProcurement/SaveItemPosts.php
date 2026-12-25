@@ -5,6 +5,7 @@ namespace App\Actions\ModeOfProcurement;
 use App\Models\ModeOfProcurement;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
+use App\Rules\ReasonableDate;
 use App\Support\Mop\ItemData;
 use App\Support\Mop\MopRules;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,7 @@ final readonly class SaveItemPosts
 
         $rules = [];
         $messages = [];
+        $attributes = [];
         foreach ($current as $id => $row) {
             $post = $posts[$id] ?? [];
             if (! MopRules::hasAny($post, self::VALIDATED_WHEN)) {
@@ -67,15 +69,18 @@ final readonly class SaveItemPosts
             $key = 'posts.'.$id;
             $rules += [
                 "{$key}.resolution_award_number" => ['required', 'string', 'max:255'],
-                "{$key}.resolution_award_date" => ['nullable', 'date'],
+                "{$key}.resolution_award_date" => ['nullable', 'date', new ReasonableDate],
                 "{$key}.notice_of_award_number" => ['nullable', 'string', 'max:255'],
-                "{$key}.notice_of_award" => ['nullable', 'date'],
+                "{$key}.notice_of_award" => ['nullable', 'date', new ReasonableDate],
                 "{$key}.awarded_amount" => ['nullable', 'regex:/^[0-9,]+\.?[0-9]{0,2}$/'],
                 "{$key}.philgeps_notice_of_award_no" => ['nullable', 'string', 'max:255'],
-                "{$key}.philgeps_posting_of_award" => ['nullable', 'date'],
+                "{$key}.philgeps_posting_of_award" => ['nullable', 'date', new ReasonableDate],
                 "{$key}.supplier_id" => ['nullable', 'integer', 'exists:suppliers,id'],
-                "{$key}.date_receipt_of_supplier_noa" => ['nullable', 'date'],
+                "{$key}.date_receipt_of_supplier_noa" => ['nullable', 'date', new ReasonableDate],
             ];
+            foreach (['resolution_award_date' => 'Resolution Award Date', 'notice_of_award' => 'Notice of Award', 'philgeps_posting_of_award' => 'PhilGEPS Posting of Award', 'date_receipt_of_supplier_noa' => 'Date Receipt of Supplier (NOA)'] as $field => $name) {
+                $attributes["{$key}.{$field}"] = "{$label}: {$name}";
+            }
             $messages += [
                 "{$key}.resolution_award_number.required" => "{$label}: Resolution Award Number is required.",
                 "{$key}.awarded_amount.regex" => "{$label}: Awarded Amount must be a valid number with up to 2 decimal places.",
@@ -89,7 +94,7 @@ final readonly class SaveItemPosts
             return ['title' => 'No Changes', 'text' => 'No post-procurement data to save.', 'icon' => 'info'];
         }
 
-        Validator::make(['posts' => $posts], $rules, $messages)->validate();
+        Validator::make(['posts' => $posts], $rules, $messages, $attributes)->validate();
         $this->checkAbc($procurement, $items, $current);
 
         $flags = ['added' => false, 'updated' => false];

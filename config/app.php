@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'UTC'),
+    // Fixed, not from .env: the stored dates and times are Manila time.
+    'timezone' => 'Asia/Manila',
 
     /*
     |--------------------------------------------------------------------------

@@ -7,14 +7,13 @@ YYYY-MM-DD)_ if one is ever changed.
 
 ## Timezone (applies everywhere)
 
-- **The shared database stores UTC.** v1 doesn't set `APP_TIMEZONE`, so it
-  runs on Laravel's default, UTC (activity in the data peaks between 23:00 and
-  10:00, which is 07:00–18:00 in Manila). v2 must run on UTC too
-  (`APP_TIMEZONE=UTC`, also in production), or v1 and v2 would read and write
-  times 8 hours apart. v2 was briefly set to Asia/Manila; corrected on
-  2026-12-07 before any v2 write path existed.
-- Like v1, screens show stored times as they are (UTC), except where v1
-  converted to Manila: the Audit Trail.
+_Changed (user, 2026-12-25)_: PMISv2 stores **Manila time**, because the
+database is queried and corrected directly in MySQL Workbench. v1 stored UTC
+and is retired at the same cutover, so the two can't share a database.
+`config/app.php` (`Asia/Manila`) and `config/database.php` (`+08:00`) are fixed
+values, not `.env` settings. The v1 data is converted by the import steps in
+`deploy/README.md` B.5 and the migration
+`2026_12_25_000000_convert_utc_datetimes_to_manila_time`.
 
 ## Models (Phase 1)
 
@@ -898,10 +897,8 @@ kept for the policies.
 ## Reports: dates in the Excel exports
 
 - "Date Forwarded to PMU" and "Date Forwarded to Supply" are printed as the
-  stored UTC date (`M d, Y`), with no Manila conversion, exactly as in v1's
-  export classes (none of them converts a timezone). Kept (user, 2026-12-09):
-  the date can be a day earlier than Manila's for a forward made after 16:00
-  Manila time.
+  stored date (`M d, Y`). _Fixed (2026-12-25)_: the stored value is now Manila
+  time, so these are Manila dates.
 
 ## API
 

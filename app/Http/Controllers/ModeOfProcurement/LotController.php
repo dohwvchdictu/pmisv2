@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Procurement;
 use App\Models\User;
 use App\Support\Alert;
-use App\Support\Mop\LotData;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,8 +17,6 @@ use Illuminate\Http\Request;
  */
 class LotController extends Controller
 {
-    public const string TIMEZONE = LotData::TIMEZONE;
-
     /**
      * v1's page URL: Update per Lot now opens as a modal over the list
      * (?update=procID, docs/modal-pattern.md; user, 2026-12-10). The list's

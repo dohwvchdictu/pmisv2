@@ -23,8 +23,6 @@ use Illuminate\Support\Facades\Date;
  */
 final class ItemData
 {
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * The Update per Item modal's data for one Per Item PR (v1
      * ModeOfProcurementPerItemPage mount()): the items with their modes, the
@@ -51,7 +49,7 @@ final class ItemData
             'withPost' => $posts->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
             'canForward' => $posts->filter(fn (PostProcurement $p): bool => self::canForward($p))->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
             'forwarded' => self::forwarded($procID, $ids),
-            'now' => now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'now' => now()->format('Y-m-d\TH:i'),
             'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
                 ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
             'suppliers' => Supplier::query()->get(['id', 'name'])
@@ -155,7 +153,7 @@ final class ItemData
     }
 
     /**
-     * When each forwarded item was forwarded to PMU, in Manila time
+     * When each forwarded item was forwarded to PMU
      * (display and datetime-local input).
      *
      * @param  list<string>  $prItemIDs
@@ -167,7 +165,7 @@ final class ItemData
         $stages = PrItemPrstage::query()->where('procID', $procID)->whereIn('prItemID', $prItemIDs)
             ->where('pr_stage_id', 7)->whereNotNull('actual_date_forwarded')->orderBy('id')->get();
         foreach ($stages as $stage) {
-            $at = Date::parse((string) $stage->getRawOriginal('actual_date_forwarded'), 'UTC')->setTimezone(self::TIMEZONE);
+            $at = Date::parse((string) $stage->getRawOriginal('actual_date_forwarded'));
             // The latest stage 7 wins (v1 orders by id desc).
             $out[(string) $stage->prItemID] = ['at' => $at->format('F d, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
         }

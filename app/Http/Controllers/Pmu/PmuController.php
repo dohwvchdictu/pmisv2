@@ -10,7 +10,6 @@ use App\Support\DataTable;
 use App\Support\PmuEditData;
 use App\Support\PmuPoStatus;
 use App\Support\ProcurementViewData;
-use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,9 +25,6 @@ use Inertia\Response;
  */
 class PmuController extends Controller
 {
-    /** v1 shows and takes these dates in Manila time; the database is UTC. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * Two lists in one table: `filter[tab]` picks Received (default; user,
      * 2026-12-14, v1 opened on Pending) with the PO Status / PO Issuance
@@ -61,7 +57,7 @@ class PmuController extends Controller
                 return [
                     ...$this->noa($g),
                     'count' => (int) ($s->total_count ?? $g->procurement_count),
-                    'date_received' => $this->manila($g->date_received),
+                    'date_received' => $this->dateTime($g->date_received),
                     'remarks' => $g->received_remarks,
                     'po_status' => $this->statusBadges($s),
                     'po_issuance' => $this->issuanceBadges($w),
@@ -153,29 +149,16 @@ class PmuController extends Controller
     {
         return [
             'noa' => (string) $g->notice_of_award_number,
-            'date_forwarded' => $this->manila($g->date_forwarded),
+            'date_forwarded' => $this->dateTime($g->date_forwarded),
             'notice_of_award' => $this->date($g->notice_of_award),
         ];
     }
 
-    /**
-     * pmus.date_forwarded as v1 read it: the model casts it to a date, so
-     * the time of day is dropped (midnight UTC, 08:00 AM in Manila).
-     */
-    private function castDate(mixed $value): ?CarbonInterface
-    {
-        if ($value instanceof CarbonInterface) {
-            return $value->copy();
-        }
-
-        return is_string($value) && $value !== '' ? Date::parse($value, 'UTC')->startOfDay() : null;
-    }
-
-    /** v1: "M d, Y h:i A" in Manila time. */
-    private function manila(mixed $value): ?string
+    /** v1: "M d, Y h:i A" (stored in Manila time). */
+    private function dateTime(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y h:i A')
+            ? Date::parse($value)->format('M d, Y h:i A')
             : null;
     }
 
@@ -293,7 +276,7 @@ class PmuController extends Controller
 
         return [
             'noa' => $noa,
-            'date_forwarded' => $this->castDate($pmu?->date_forwarded)?->setTimezone(self::TIMEZONE)->format('M d, Y h:i A'),
+            'date_forwarded' => $pmu?->date_forwarded?->format('M d, Y h:i A'),
             'notice_of_award' => $this->date($post?->notice_of_award),
             'rows' => $this->rows($noa),
         ];

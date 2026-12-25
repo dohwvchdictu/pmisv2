@@ -29,8 +29,6 @@ use Inertia\Response;
  */
 class AuditController extends Controller
 {
-    public const string DISPLAY_TIMEZONE = 'Asia/Manila';
-
     private const array EVENTS = ['created' => 'Created', 'updated' => 'Updated', 'deleted' => 'Deleted', 'restored' => 'Restored'];
 
     private const array TABS = ['all', 'today', 'this_week', 'this_month', 'created', 'updated', 'deleted'];
@@ -62,7 +60,7 @@ class AuditController extends Controller
                 'model' => $this->modelName((string) $audit->getAttribute('auditable_type')),
                 'auditable_id' => (string) $audit->getAttribute('auditable_id'),
                 'browser' => $this->browser($audit->getAttribute('user_agent')),
-                'created_at' => $this->manila($audit->created_at, 'M d, Y h:i A'),
+                'created_at' => $this->dateTime($audit->created_at, 'M d, Y h:i A'),
             ]);
 
         return Inertia::render('administrator/audits/index', [
@@ -211,7 +209,7 @@ class AuditController extends Controller
             'id' => (int) $audit->getKey(),
             'user' => $this->userName($audit),
             'event' => (string) $audit->getAttribute('event'),
-            'created_at' => $this->manila($audit->created_at, 'M d, Y h:i:s A'),
+            'created_at' => $this->dateTime($audit->created_at, 'M d, Y h:i:s A'),
             'model' => $this->modelName((string) $audit->getAttribute('auditable_type')),
             'auditable_id' => (string) $audit->getAttribute('auditable_id'),
             'ip_address' => $audit->getAttribute('ip_address'),
@@ -231,9 +229,9 @@ class AuditController extends Controller
         return $user instanceof User ? $user->name : 'System';
     }
 
-    private function manila(?CarbonInterface $date, string $format): ?string
+    private function dateTime(?CarbonInterface $date, string $format): ?string
     {
-        return $date?->copy()->setTimezone(self::DISPLAY_TIMEZONE)->format($format);
+        return $date?->format($format);
     }
 
     /** v1: "App\Models\PmuPo" -> "PmuPo". */

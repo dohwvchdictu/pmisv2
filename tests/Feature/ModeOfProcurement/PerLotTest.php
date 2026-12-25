@@ -208,17 +208,17 @@ class PerLotTest extends TestCase
             ->where('update.canForward', true)
             ->where('update.post.awarded_amount', '140,000.50'));
 
-        // 10:00 in Manila is 02:00 UTC; the PO deadline is 10 days after receipt
+        // Stored as entered; the PO deadline is 10 days after receipt
         // (Feb 23, a Monday).
         $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'stage_history' => '17', 'actual_date_forwarded' => '2026-02-20 02:00:00']);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'stage_history' => '17', 'actual_date_forwarded' => '2026-02-20 10:00:00']);
         $this->assertDatabaseHas('pr_lot_remark', ['procID' => $this->pr->procID, 'remarks_id' => 1]);
         $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1']);
         $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->pr->procID, 'po_date_deadline' => '2026-02-23']);
 
         // v1 does not check edit_mode::of::procurement on the server when the date is changed again.
         $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-21T10:00'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 02:00:00']);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 10:00:00']);
     }
 
     public function test_a_row_without_a_mode_gets_v1s_message(): void
@@ -262,9 +262,9 @@ class PerLotTest extends TestCase
             ->assertSessionHasErrors('actual_date_forwarded');
 
         // Already forwarded: v1's pencil changes the date whatever the award details are now.
-        DB::table('pr_lot_prstage')->insert(['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-19 02:00:00', 'created_at' => '2026-02-19 02:00:00']);
+        DB::table('pr_lot_prstage')->insert(['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-19 10:00:00', 'created_at' => '2026-02-19 10:00:00']);
         $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-20 02:00:00']);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-20 10:00:00']);
     }
 
     public function test_an_svp_row_reads_its_svp_fields_from_pr_svps_only(): void

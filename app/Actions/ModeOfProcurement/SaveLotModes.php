@@ -8,6 +8,7 @@ use App\Models\MopLot;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\PrSvp;
+use App\Rules\ReasonableDate;
 use App\Support\Mop\MopRules;
 use App\Support\Mop\SaveFailure;
 use Illuminate\Database\Eloquent\Model;
@@ -141,6 +142,8 @@ final readonly class SaveLotModes
             if (! $hasBidding && str_starts_with($uid, 'temp_')) {
                 continue;
             }
+
+            $errors = [...$errors, ...ReasonableDate::rowErrors($name, $row, MopRules::DATE_FIELDS)];
 
             if (MopRules::isBidding($modeId)) {
                 $existing = BidSchedule::query()->where('ref_id', $procID)->where('mop_uid', $uid)->first();

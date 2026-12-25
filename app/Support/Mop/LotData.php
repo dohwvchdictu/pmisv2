@@ -19,8 +19,6 @@ use Illuminate\Support\Facades\Date;
  */
 final class LotData
 {
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * The Update per Lot modal's data for one Per Lot PR (v1
      * ModeOfProcurementPerLotPage mount()): the modes, the award details and
@@ -46,9 +44,9 @@ final class LotData
             'hasPost' => $post instanceof PostProcurement,
             'canForward' => self::canForward($post),
             'forwarded' => (clone $stage7)->whereNotNull('actual_date_forwarded')->exists(),
-            'forwardedAt' => self::manila((clone $stage7)->latest()->value('actual_date_forwarded'), 'F d, Y g:i A'),
-            'forwardDefault' => self::manila((clone $stage7)->value('actual_date_forwarded'), 'Y-m-d\TH:i')
-                ?? now(self::TIMEZONE)->format('Y-m-d\TH:i'),
+            'forwardedAt' => self::dateTime((clone $stage7)->latest()->value('actual_date_forwarded'), 'F d, Y g:i A'),
+            'forwardDefault' => self::dateTime((clone $stage7)->value('actual_date_forwarded'), 'Y-m-d\TH:i')
+                ?? now()->format('Y-m-d\TH:i'),
             'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
                 ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
             'suppliers' => Supplier::query()->get(['id', 'name'])
@@ -56,9 +54,9 @@ final class LotData
         ];
     }
 
-    private static function manila(mixed $utc, string $format): ?string
+    private static function dateTime(mixed $value, string $format): ?string
     {
-        return is_string($utc) && $utc !== '' ? Date::parse($utc, 'UTC')->setTimezone(self::TIMEZONE)->format($format) : null;
+        return is_string($value) && $value !== '' ? Date::parse($value)->format($format) : null;
     }
 
     /**

@@ -17,9 +17,6 @@ use Illuminate\Support\Facades\Date;
  */
 final class SupplyEditData
 {
-    /** v1 shows the PMU forwarding time in Manila time; the database is UTC. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * @return array<string, mixed>
      */
@@ -31,9 +28,8 @@ final class SupplyEditData
             'supply' => [
                 'id' => $supply->id,
                 'po_contract_number' => $supply->po_contract_number,
-                // The list's timestamp, as a Manila date; v1 showed supplies.date_forwarded,
-                // the UTC date, which can be a day earlier than the list.
-                'date_forwarded' => self::manilaDate(SupplyIndexQuery::forwardedAt($supply->po_contract_number))
+                // The list's timestamp, as a date.
+                'date_forwarded' => self::date(SupplyIndexQuery::forwardedAt($supply->po_contract_number))
                     ?? self::castDate($supply->date_forwarded)?->format('M d, Y'),
                 'date_received' => self::castDate($supply->date_received)?->format('M d, Y'),
                 'remarks' => $supply->remarks,
@@ -98,11 +94,6 @@ final class SupplyEditData
         }
 
         return is_string($value) && $value !== '' ? Date::parse($value) : null;
-    }
-
-    private static function manilaDate(?string $value): ?string
-    {
-        return $value !== null ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y') : null;
     }
 
     private static function date(mixed $value): ?string

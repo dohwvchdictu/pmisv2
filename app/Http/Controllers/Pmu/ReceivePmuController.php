@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pmu;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pmu;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,14 +24,14 @@ class ReceivePmuController extends Controller
         $data = $request->validate([
             'noas' => ['required', 'array', 'min:1'],
             'noas.*' => ['string'],
-            'date_received' => ['required', 'date'],
+            'date_received' => ['required', 'date', new ReasonableDate],
             'remarks' => ['nullable', 'string', 'max:1000'],
         ], [
             'date_received.required' => 'Received date is required.',
             'date_received.date' => 'Please enter a valid date.',
         ]);
 
-        $at = Date::parse($data['date_received'], PmuController::TIMEZONE)->utc();
+        $at = Date::parse($data['date_received']);
 
         foreach ($data['noas'] as $noa) {
             Pmu::query()->where('notice_of_award_number', $noa)->first()?->update([

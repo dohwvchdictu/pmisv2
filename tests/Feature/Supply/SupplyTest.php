@@ -32,7 +32,7 @@ class SupplyTest extends TestCase
         parent::setUp();
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
-        Date::setTestNow('2026-12-07 02:00:00'); // 10:00 in Manila
+        Date::setTestNow('2026-12-07 10:00:00');
         $this->user = User::factory()->create();
         foreach (['view_any_supply', 'update_supply'] as $name) {
             $this->user->givePermissionTo(Permission::findOrCreate($name, 'web'));
@@ -66,7 +66,7 @@ class SupplyTest extends TestCase
         $pmu = Pmu::query()->create(['notice_of_award_number' => $noa, 'date_forwarded' => '2026-12-01 01:30:00', 'date_received' => '2026-12-02 01:30:00']);
         PmuPo::query()->create([
             'pmu_id' => $pmu->id, 'ref_id' => $procID, 'po_contract_number' => $po, 'contract_amount' => 1234.5,
-            'date_po_receipt_by_supplier' => '2026-12-03', 'forwarded_to_supply_at' => '2026-12-05 06:15:00',
+            'date_po_receipt_by_supplier' => '2026-12-03', 'forwarded_to_supply_at' => '2026-12-05 14:15:00',
         ]);
         Supply::query()->firstOrCreate(['po_contract_number' => $po], ['date_forwarded' => '2026-12-05', 'date_received' => $received]);
 
@@ -93,7 +93,7 @@ class SupplyTest extends TestCase
                 ->where('counts', ['pending' => 1, 'received' => 1])
                 ->where('supplies.meta.total', 1)
                 ->where('supplies.data.0.po_contract_number', 'PO-1')
-                // Stored in UTC, shown in Manila time.
+                // Stored and shown in Manila time.
                 ->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
                 ->where('table.sort', '-forwarded_at'));
 
@@ -132,13 +132,13 @@ class SupplyTest extends TestCase
 
     public function test_pending_dates_filter_the_forwarded_time_on_the_manila_calendar(): void
     {
-        foreach (['PO-1' => '2026-12-04 23:30:00', 'PO-2' => '2026-12-05 15:59:59', 'PO-3' => '2026-12-05 16:00:00'] as $po => $at) {
+        foreach (['PO-1' => '2026-12-05 07:30:00', 'PO-2' => '2026-12-05 23:59:59', 'PO-3' => '2026-12-06 00:00:00'] as $po => $at) {
             $this->forwarded($po, $po);
             PmuPo::query()->where('po_contract_number', $po)->update(['forwarded_to_supply_at' => $at]);
         }
         $this->forwarded('PO-9', 'PO-9', received: '2026-12-06');
 
-        // Dec 5 in Manila is Dec 4 16:00 to Dec 5 15:59:59 UTC. The other tab's count is untouched.
+        // Dec 5 runs from 00:00 to 23:59:59. The other tab's count is untouched.
         $this->assertListed('filter[tab]=pending&filter[from]=2026-12-05&filter[to]=2026-12-05', ['PO-1', 'PO-2'], pending: 2, received: 1);
         $this->assertListed('filter[tab]=pending&filter[from]=2026-12-06', ['PO-3'], pending: 1, received: 1);
         $this->assertListed('filter[tab]=pending&filter[to]=2026-12-04', [], pending: 0, received: 1);
@@ -351,8 +351,8 @@ class SupplyTest extends TestCase
     public function test_edit_header_date_matches_the_list(): void
     {
         $this->forwarded('PO-1', '2026-0001', received: '2026-12-06');
-        // Forwarded at 07:30 on Dec 05 in Manila: Dec 04 in UTC.
-        PmuPo::query()->update(['forwarded_to_supply_at' => '2026-12-04 23:30:00']);
+        // Forwarded early on Dec 05, which UTC storage showed as Dec 04.
+        PmuPo::query()->update(['forwarded_to_supply_at' => '2026-12-05 07:30:00']);
         Supply::query()->update(['date_forwarded' => '2026-12-04']);
         $id = Supply::query()->value('id');
 

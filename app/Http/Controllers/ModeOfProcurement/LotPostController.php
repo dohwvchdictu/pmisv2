@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ModeOfProcurement;
 use App\Actions\ModeOfProcurement\SaveLotPost;
 use App\Http\Controllers\Controller;
 use App\Models\Procurement;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
 use App\Support\Mop\MopRules;
@@ -31,14 +32,14 @@ class LotPostController extends Controller
         // v1: once any award field is entered, the award resolution number and date are required.
         $data = $request->validate([
             'resolution_award_number' => [$any ? 'required' : 'nullable', 'string', 'max:255'],
-            'resolution_award_date' => [$any ? 'required' : 'nullable', 'date'],
+            'resolution_award_date' => [$any ? 'required' : 'nullable', 'date', new ReasonableDate],
             'notice_of_award_number' => ['nullable', 'string', 'max:255'],
-            'notice_of_award' => ['nullable', 'date'],
+            'notice_of_award' => ['nullable', 'date', new ReasonableDate],
             'awarded_amount' => ['nullable', 'regex:/^[0-9,]+\.?[0-9]{0,2}$/'],
             'philgeps_notice_of_award_no' => ['nullable', 'string', 'max:255'],
-            'philgeps_posting_of_award' => ['nullable', 'date'],
+            'philgeps_posting_of_award' => ['nullable', 'date', new ReasonableDate],
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
-            'date_receipt_of_supplier_noa' => ['nullable', 'date'],
+            'date_receipt_of_supplier_noa' => ['nullable', 'date', new ReasonableDate],
         ], [
             'resolution_award_number.required' => 'Resolution Award Number is required when entering post-procurement data.',
             'resolution_award_date.required' => 'Resolution Award Date is required when entering post-procurement data.',
