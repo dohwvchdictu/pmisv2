@@ -66,7 +66,7 @@ class SupplyController extends Controller
                 'id' => $s->id,
                 'po_contract_number' => $s->po_contract_number,
                 'forwarded_at' => $this->dateTime($s->getAttribute('forwarded_to_supply_at')),
-                'date_received' => $this->castDate($s->date_received)?->format('M d, Y'),
+                'date_received' => $this->castDate($s->date_received)?->format('M j, Y'),
                 'remarks' => $s->remarks,
             ])),
             'table' => $table,
@@ -160,12 +160,12 @@ class SupplyController extends Controller
     }
 
     /**
-     * pmu_po.forwarded_to_supply_at (stored in Manila time), "M d, Y g:i A".
+     * pmu_po.forwarded_to_supply_at (stored in Manila time), "M j, Y g:i A".
      */
     private function dateTime(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value)->format('M d, Y g:i A')
+            ? Date::parse($value)->format('M j, Y g:i A')
             : null;
     }
 }

@@ -167,7 +167,7 @@ final class ItemData
         foreach ($stages as $stage) {
             $at = Date::parse((string) $stage->getRawOriginal('actual_date_forwarded'));
             // The latest stage 7 wins (v1 orders by id desc).
-            $out[(string) $stage->prItemID] = ['at' => $at->format('F d, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
+            $out[(string) $stage->prItemID] = ['at' => $at->format('M j, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
         }
 
         return $out;

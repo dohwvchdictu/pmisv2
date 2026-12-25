@@ -159,7 +159,7 @@ final class BulkLotData
                 continue;
             }
             $at = Date::parse((string) $stage->actual_date_forwarded);
-            $forwarded[$key] = ['at' => $at->format('F d, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
+            $forwarded[$key] = ['at' => $at->format('M j, Y g:i A'), 'input' => $at->format('Y-m-d\TH:i')];
         }
 
         return $forwarded;

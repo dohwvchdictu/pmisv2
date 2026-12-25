@@ -219,7 +219,7 @@ class ResourceController extends Controller
                 : data_get($record, $column->path);
             $row[$column->key()] = match ($column->type) {
                 'boolean' => (bool) $value,
-                'datetime' => $value instanceof \DateTimeInterface ? $value->format('M j, Y H:i:s') : $value,
+                'datetime' => $value instanceof \DateTimeInterface ? $value->format('M j, Y g:i A') : $value,
                 default => $value,
             };
         }

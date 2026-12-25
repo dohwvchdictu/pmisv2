@@ -94,7 +94,7 @@ class SupplyTest extends TestCase
                 ->where('supplies.meta.total', 1)
                 ->where('supplies.data.0.po_contract_number', 'PO-1')
                 // Stored and shown in Manila time.
-                ->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 2:15 PM')
+                ->where('supplies.data.0.forwarded_at', 'Dec 5, 2026 2:15 PM')
                 ->where('table.sort', '-forwarded_at'));
 
         // No filter[tab]: Received (v1 opened on Pending; user, 2026-12-14).
@@ -104,7 +104,7 @@ class SupplyTest extends TestCase
                 ->where('tab', 'received')
                 ->where('supplies.meta.total', 1)
                 ->where('supplies.data.0.po_contract_number', 'PO-2')
-                ->where('supplies.data.0.date_received', 'Dec 06, 2026')
+                ->where('supplies.data.0.date_received', 'Dec 6, 2026')
                 ->where('table.sort', '-date_received'));
     }
 
@@ -228,8 +228,8 @@ class SupplyTest extends TestCase
                     ->where('expanded.0.description', 'Project 2026-0001')
                     ->where('expanded.0.items', '10 boxes')
                     ->where('expanded.0.contract_amount', '₱ 1,234.50')
-                    ->where('expanded.0.date_po_receipt_by_supplier', 'Dec 03, 2026')
-                    ->where('expanded.0.date_of_acceptance', 'Dec 06, 2026')));
+                    ->where('expanded.0.date_po_receipt_by_supplier', 'Dec 3, 2026')
+                    ->where('expanded.0.date_of_acceptance', 'Dec 6, 2026')));
     }
 
     public function test_bulk_receive(): void
@@ -341,7 +341,7 @@ class SupplyTest extends TestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('supply/index')
                 ->where('edit.supply.po_contract_number', 'PO-1')
-                ->where('edit.supply.date_forwarded', 'Dec 05, 2026')
+                ->where('edit.supply.date_forwarded', 'Dec 5, 2026')
                 ->has('edit.rows', 1)
                 ->where('edit.rows.0.key', $aID)
                 ->where('edit.rows.0.spo.deadline', '2026-12-20')
@@ -358,10 +358,10 @@ class SupplyTest extends TestCase
 
         $this->actingAs($this->user)
             ->get('/supply?filter[tab]=received')
-            ->assertInertia(fn (Assert $page): Assert => $page->where('supplies.data.0.forwarded_at', 'Dec 05, 2026 7:30 AM'));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('supplies.data.0.forwarded_at', 'Dec 5, 2026 7:30 AM'));
         $this->actingAs($this->user)
             ->get("/supply?edit={$id}")
-            ->assertInertia(fn (Assert $page): Assert => $page->where('edit.supply.date_forwarded', 'Dec 05, 2026'));
+            ->assertInertia(fn (Assert $page): Assert => $page->where('edit.supply.date_forwarded', 'Dec 5, 2026'));
     }
 
     public function test_remarks(): void

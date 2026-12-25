@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import { formatDateTime } from '@/components/pmis/cells';
 import { FilterPanel } from '@/components/pmis/filter-panel';
 import { PageHeader } from '@/components/pmis/page-header';
 import type {
@@ -196,7 +197,7 @@ function forwardProgress(
 }
 
 /**
- * Whole days (Manila calendar) since a "M d, Y h:i A" date the server sent;
+ * Whole days (Manila calendar) since a "M j, Y g:i A" date the server sent;
  * null when it can't be read.
  */
 function daysSince(value: string | null): number | null {
@@ -969,9 +970,8 @@ function ReceiveDialog({
                                         Date Received
                                     </dt>
                                     <dd className="font-semibold">
-                                        {form.data.date_received.replace(
-                                            'T',
-                                            ' ',
+                                        {formatDateTime(
+                                            form.data.date_received,
                                         )}
                                     </dd>
                                 </div>

@@ -11,6 +11,7 @@ import {
     IconTrash as Trash2,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import { formatDate } from '@/components/pmis/cells';
 import { useEffect, useRef, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
 import type { LotMopSummary } from '@/components/pmis/procurement/convert-per-item-dialog';
@@ -1240,15 +1241,7 @@ function ReviewPanel({
     );
     const text = (v: string | null | undefined) => (v ? v : '—');
     const yesNo = (v: boolean) => (v ? 'Yes' : 'No');
-    const date = data.date_receipt
-        ? new Date(
-              `${data.date_receipt.slice(0, 10)}T00:00:00`,
-          ).toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-          })
-        : '—';
+    const date = formatDate(data.date_receipt) ?? '—';
 
     return (
         <div className="space-y-3">

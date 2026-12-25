@@ -93,7 +93,7 @@ class ScheduleForPrController extends Controller
             ->through(fn (ScheduleForProcurement $s): array => [
                 'id' => (int) $s->getKey(),
                 'ib_number' => $s->ib_number,
-                'opening_of_bids' => $this->date($s->opening_of_bids, 'M d, Y'),
+                'opening_of_bids' => $this->date($s->opening_of_bids, 'M j, Y'),
                 'project_name' => $s->project_name,
                 'is_framework' => (bool) $s->is_framework,
                 'status' => $s->biddingStatus->name ?? '',
@@ -102,7 +102,7 @@ class ScheduleForPrController extends Controller
                 'five_percent' => (float) $s->five_percent,
                 'thirty_percent' => (float) $s->thirty_percent,
                 'action_taken' => $s->action_taken,
-                'next_bidding_schedule' => $this->date($s->next_bidding_schedule, 'M d, Y'),
+                'next_bidding_schedule' => $this->date($s->next_bidding_schedule, 'M j, Y'),
                 'google_drive_link' => $s->google_drive_link,
                 'last_updated' => $this->date($s->updated_at, 'M j, Y'),
             ]);

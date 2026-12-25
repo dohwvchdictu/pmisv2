@@ -49,10 +49,11 @@ final class ProcurementViewData
         'date_returned_of_canvass', 'abstract_of_canvass_date',
     ];
 
-    /** Fields v1 formats as "M j, Y". */
+    /** Date fields, shown as "M j, Y". */
     private const array DATE_FIELDS = [
         'pre_proc_conference', 'ads_post_ib', 'pre_bid_conf', 'eligibility_check', 'sub_open_bids',
         'bid_evaluation_date', 'post_qualification_date', 'bidding_date', 'canvass_date',
+        'obsrvr_prebid_conf', 'obsrvr_eligibility', 'obsrvr_sub_open_of_bid', 'obsrvr_bid', 'obsrvr_post_qual',
         'date_returned_of_canvass', 'abstract_of_canvass_date',
     ];
 
@@ -200,7 +201,7 @@ final class ProcurementViewData
             $history[] = [
                 'stage' => $stage ?? 'N/A',
                 'user' => $user instanceof User ? (($user->name ?: $user->email) ?? 'System') : 'System',
-                'date' => $date?->format('M j, Y h:i A') ?? 'N/A',
+                'date' => $date?->format('M j, Y g:i A') ?? 'N/A',
                 'timestamp' => $date?->getTimestamp() ?? 0,
             ];
         }
@@ -432,7 +433,7 @@ final class ProcurementViewData
         return [$awards[$procurement->procID] ?? null, [], $pmus[$procurement->procID] ?? null, []];
     }
 
-    /** v1 formatDate(): "M j, Y", or the text unchanged when it isn't a date. */
+    /** "M j, Y", or the text unchanged when it isn't a date. */
     public static function formatDate(mixed $value): ?string
     {
         if ($value instanceof CarbonInterface) {
@@ -450,14 +451,14 @@ final class ProcurementViewData
         }
     }
 
-    /** PMU dates: v1 shows them as "M d, Y". */
+    /** PMU dates: "M j, Y". */
     private static function poDate(mixed $date): ?string
     {
         if ($date instanceof CarbonInterface) {
-            return $date->format('M d, Y');
+            return $date->format('M j, Y');
         }
 
-        return is_string($date) && $date !== '' ? Date::parse($date)->format('M d, Y') : null;
+        return is_string($date) && $date !== '' ? Date::parse($date)->format('M j, Y') : null;
     }
 
     /** v1 computeLastUpdatedAt(). */

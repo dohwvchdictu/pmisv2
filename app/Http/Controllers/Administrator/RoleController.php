@@ -59,7 +59,7 @@ class RoleController extends Controller
                 'name' => (string) $role->getAttribute('name'),
                 'guard_name' => (string) $role->getAttribute('guard_name'),
                 'permissions_count' => (int) $role->getAttribute('permissions_count'),
-                'updated_at' => $role->updated_at?->format('M j, Y H:i:s'),
+                'updated_at' => $role->updated_at?->format('M j, Y g:i A'),
             ]);
 
         return Inertia::render('administrator/roles/index', [

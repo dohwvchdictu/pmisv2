@@ -394,18 +394,18 @@ final class Pmr
             : PmuPo::query()->whereIn('ref_id', $refs)->get()->keyBy(fn (PmuPo $po): string => (string) $po->ref_id);
     }
 
-    /** v1's $fmt: "M d, Y", or the value itself when it isn't a date. */
+    /** v1's $fmt, as "M j, Y": or the value itself when it isn't a date. */
     public static function date(mixed $value): ?string
     {
         if (in_array($value, [null, '', false], true)) {
             return null;
         }
         if ($value instanceof \DateTimeInterface) {
-            return $value->format('M d, Y');
+            return $value->format('M j, Y');
         }
 
         try {
-            return Date::parse((string) $value)->format('M d, Y');
+            return Date::parse((string) $value)->format('M j, Y');
         } catch (\Throwable) {
             return is_scalar($value) ? (string) $value : null;
         }

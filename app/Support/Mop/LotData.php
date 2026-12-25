@@ -44,7 +44,7 @@ final class LotData
             'hasPost' => $post instanceof PostProcurement,
             'canForward' => self::canForward($post),
             'forwarded' => (clone $stage7)->whereNotNull('actual_date_forwarded')->exists(),
-            'forwardedAt' => self::dateTime((clone $stage7)->latest()->value('actual_date_forwarded'), 'F d, Y g:i A'),
+            'forwardedAt' => self::dateTime((clone $stage7)->latest()->value('actual_date_forwarded'), 'M j, Y g:i A'),
             'forwardDefault' => self::dateTime((clone $stage7)->value('actual_date_forwarded'), 'Y-m-d\TH:i')
                 ?? now()->format('Y-m-d\TH:i'),
             'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
