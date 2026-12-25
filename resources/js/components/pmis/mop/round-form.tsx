@@ -16,11 +16,13 @@ import {
     fieldShown,
     FORM_INPUT,
     money,
+    moneyTyped,
     POST_FIELDS,
     SectionTitle,
     useConfirm,
 } from '@/components/pmis/mop-shared';
 import { formatDate } from '@/components/pmis/cells';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import {
     sameValues,
     useDiscardGuard,
@@ -466,7 +468,7 @@ export function PostFields({
                                                 onChange={(e) =>
                                                     onChange(
                                                         'awarded_amount',
-                                                        money(e.target.value),
+                                                        moneyTyped(e.target),
                                                     )
                                                 }
                                                 className={cn(
@@ -475,11 +477,26 @@ export function PostFields({
                                                 )}
                                             />
                                         </div>
+                                    ) : f.type === 'date' ? (
+                                        <DateInput
+                                            id={id}
+                                            disabled={disabled}
+                                            value={
+                                                (data?.[f.key] as
+                                                    | string
+                                                    | null
+                                                    | undefined) ?? ''
+                                            }
+                                            onChange={(e) =>
+                                                onChange(f.key, e.target.value)
+                                            }
+                                            className={FORM_INPUT}
+                                        />
                                     ) : (
                                         <input
                                             id={id}
                                             disabled={disabled}
-                                            type={f.type}
+                                            type="text"
                                             placeholder={f.placeholder}
                                             value={
                                                 (data?.[f.key] as

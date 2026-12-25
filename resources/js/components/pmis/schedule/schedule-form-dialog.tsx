@@ -22,6 +22,7 @@ import {
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { PmisSelect } from '@/components/pmis/forms/pmis-select';
+import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
@@ -198,6 +199,7 @@ export function ScheduleFormDialog({
                                 label="IB Number"
                                 value={data.ib_number}
                                 onChange={(v) => setData('ib_number', v)}
+                                maxLength={255}
                                 required
                                 error={errors.ib_number}
                             />
@@ -214,6 +216,7 @@ export function ScheduleFormDialog({
                                 label="Project Name"
                                 value={data.project_name}
                                 onChange={(v) => setData('project_name', v)}
+                                maxLength={1000}
                                 required
                                 rows={1}
                                 autoResize
@@ -519,6 +522,13 @@ function PickerDialog({
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [chosen, setChosen] = useState<Pick[]>(initial);
+    // Ticks not yet confirmed with "Selected" are asked about before closing.
+    const ids = (rows: Pick[]) =>
+        rows
+            .map((r) => r.id)
+            .sort((a, b) => a - b)
+            .join();
+    const discard = useDiscardGuard(ids(chosen) !== ids(initial), onClose);
     const sent = useRef<string | null>(null);
 
     const load = (searchText: string, page: number) => {
@@ -553,7 +563,7 @@ function PickerDialog({
         );
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
             <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-5xl">
                 <ModalHeader
                     padded
@@ -691,7 +701,11 @@ function PickerDialog({
                 </div>
 
                 <ModalFooter padded className="sticky -bottom-5">
-                    <Button type="button" variant="outline" onClick={onClose}>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={discard.requestClose}
+                    >
                         Cancel
                     </Button>
                     <Button
@@ -704,6 +718,7 @@ function PickerDialog({
                         Selected ({chosen.length})
                     </Button>
                 </ModalFooter>
+                {discard.dialog}
             </DialogContent>
         </Dialog>
     );

@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { formatDate } from '@/components/pmis/cells';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import { PageHeader } from '@/components/pmis/page-header';
 import type {
     HistoryRow,
@@ -158,19 +159,19 @@ function DateRange({
     return (
         <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
             {label}
-            <input
-                type="date"
+            <DateInput
                 aria-label={`${label} from`}
                 value={range.from}
                 onChange={(e) => change({ ...range, from: e.target.value })}
+                wrapperClassName="w-36"
                 className={DATE}
             />
             to
-            <input
-                type="date"
+            <DateInput
                 aria-label={`${label} to`}
                 value={range.to}
                 onChange={(e) => change({ ...range, to: e.target.value })}
+                wrapperClassName="w-36"
                 className={DATE}
             />
             {(range.from || range.to) && (
@@ -853,8 +854,7 @@ function ReceiveDialog({
                                 Date Received{' '}
                                 <span className="text-red-500">*</span>
                             </span>
-                            <input
-                                type="date"
+                            <DateInput
                                 value={form.data.date_received}
                                 onChange={(e) =>
                                     form.setData(
@@ -862,7 +862,8 @@ function ReceiveDialog({
                                         e.target.value,
                                     )
                                 }
-                                className={INPUT}
+                                wrapperClassName="mt-1"
+                                className={cn(INPUT, 'mt-0')}
                             />
                             {form.errors.date_received && (
                                 <p className="mt-1 text-sm text-red-600">

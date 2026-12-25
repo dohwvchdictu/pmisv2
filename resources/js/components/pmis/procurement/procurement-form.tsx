@@ -210,6 +210,23 @@ export function ProcurementFormBody({
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
     const [search, setSearch] = useState('');
+    // Where the cursor goes once the item list has changed: a row, or '' for
+    // the Add Item button.
+    const pendingFocus = useRef<string | null>(null);
+    const addButton = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        const uid = pendingFocus.current;
+
+        if (uid === null) {
+            return;
+        }
+
+        pendingFocus.current = null;
+        const row = formRef.current?.querySelector<HTMLElement>(
+            `[data-item="${uid}"]`,
+        );
+        (row ?? addButton.current)?.focus();
+    }, [data.items]);
 
     const isPerItem = data.procurement_type === 'perItem';
     const category = options.categories.find(
@@ -448,16 +465,18 @@ export function ProcurementFormBody({
                                         />
                                     )}
                                     <Button
+                                        ref={addButton}
                                         type="button"
                                         size="sm"
                                         onClick={() => {
+                                            const item = newItem();
+                                            pendingFocus.current = item.uid;
                                             setData(
                                                 'items',
-                                                renumber([
-                                                    ...data.items,
-                                                    newItem(),
-                                                ]),
+                                                renumber([...data.items, item]),
                                             );
+                                            // A search would hide the new row.
+                                            setSearch('');
                                             setPage(1);
                                         }}
                                         variant="soft"
@@ -479,7 +498,15 @@ export function ProcurementFormBody({
                                 onAmount={(index, value) =>
                                     updateItem(index, { amount: value })
                                 }
-                                onRemove={(index) =>
+                                onRemove={(index) => {
+                                    // To the row that takes its place, or
+                                    // the one above the last.
+                                    const at = indexed.findIndex(
+                                        (row) => row.index === index,
+                                    );
+                                    pendingFocus.current =
+                                        (indexed[at + 1] ?? indexed[at - 1])
+                                            ?.item.uid ?? '';
                                     setData(
                                         'items',
                                         renumber(
@@ -487,8 +514,8 @@ export function ProcurementFormBody({
                                                 (_, i) => i !== index,
                                             ),
                                         ),
-                                    )
-                                }
+                                    );
+                                }}
                             />
 
                             {indexed.length > 0 && (
@@ -600,6 +627,7 @@ export function ProcurementFormBody({
                         label="DTRACK #"
                         value={data.dtrack_no}
                         onChange={(v) => setData('dtrack_no', v)}
+                        maxLength={255}
                         error={errors.dtrack_no}
                     />
                     <PmisInput
@@ -607,6 +635,7 @@ export function ProcurementFormBody({
                         label="UniCode"
                         value={data.unicode}
                         onChange={(v) => setData('unicode', v)}
+                        maxLength={255}
                         required
                         colspan="col-span-2"
                         error={errors.unicode}
@@ -708,7 +737,7 @@ export function ProcurementFormBody({
                                 setData('immediate_date_needed', v)
                             }
                             required
-                            maxLength={500}
+                            maxLength={255}
                             rows={4}
                             autoResize
                             colspan="flex-1"
@@ -720,7 +749,7 @@ export function ProcurementFormBody({
                             value={data.date_needed}
                             onChange={(v) => setData('date_needed', v)}
                             required
-                            maxLength={500}
+                            maxLength={255}
                             rows={4}
                             autoResize
                             colspan="flex-1"
@@ -784,6 +813,7 @@ export function ProcurementFormBody({
                         label="Expense Class"
                         value={data.expense_class}
                         onChange={(v) => setData('expense_class', v)}
+                        maxLength={255}
                         textAlign="right"
                         colspan="col-span-1 md:col-span-4"
                         error={errors.expense_class}
@@ -1106,6 +1136,7 @@ function ItemsTable({
                                 </td>
                                 <td className="px-3 py-2">
                                     <textarea
+                                        data-item={item.uid}
                                         value={item.description ?? ''}
                                         onChange={(e) =>
                                             onDescription(index, e.target.value)
@@ -1153,6 +1184,9 @@ function ItemsTable({
                                     <button
                                         type="button"
                                         onClick={() => onRemove(index)}
+                                        // Out of the Tab order: Tab then Enter
+                                        // must not delete a row by accident.
+                                        tabIndex={-1}
                                         title="Remove item"
                                         aria-label={`Remove item ${item.item_no}`}
                                         className="inline-flex size-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"

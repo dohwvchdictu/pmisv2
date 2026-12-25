@@ -6,6 +6,7 @@ import {
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { Pager, usePager } from '@/components/pmis/pmu-rows';
 import type { SupplyRow } from '@/components/pmis/supply-rows';
@@ -426,16 +427,21 @@ function BulkEditDialog({
         });
     };
 
-    const field = (key: Field, label: string, type = 'date') => (
+    const field = (
+        key: Field,
+        label: string,
+        type: 'date' | 'datetime-local' = 'date',
+    ) => (
         <label className="block">
             <span className="text-sm font-medium text-foreground/80">
                 {label}
             </span>
-            <input
+            <DateInput
                 type={type}
                 value={data[key]}
                 onChange={(e) => setData(key, e.target.value)}
-                className={INPUT}
+                wrapperClassName="mt-1"
+                className={cn(INPUT, 'mt-0')}
             />
             {errors[key] && (
                 <span data-field-error className="text-sm text-red-600">

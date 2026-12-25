@@ -16,6 +16,7 @@ import { AdminPage } from '@/components/admin/admin-page';
 import { visitDialog } from '@/components/admin/dialog-routing';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import type { StatusTone } from '@/components/pmis/status-badge';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
@@ -514,11 +515,11 @@ function DateFilter({
     return (
         <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
             <span className="whitespace-nowrap">{label}</span>
-            <input
-                type="date"
+            <DateInput
                 value={value ?? ''}
                 onChange={(e) => onChange(e.target.value || null)}
-                className="h-8 rounded-md border border-input bg-transparent px-2 text-sm dark:[color-scheme:dark]"
+                wrapperClassName="w-36"
+                className="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
             />
         </label>
     );

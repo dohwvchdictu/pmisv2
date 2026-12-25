@@ -96,6 +96,8 @@ export default function SearchInput({
                     )}
                     <button
                         type="button"
+                        // Esc clears from the keyboard.
+                        tabIndex={-1}
                         onClick={() => {
                             onChange('');
                             input.current?.focus();

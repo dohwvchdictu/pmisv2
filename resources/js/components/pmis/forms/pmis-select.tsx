@@ -75,7 +75,9 @@ function HighlightedLabel({
 /**
  * x-forms.select: v1's searchable select (Alpine), or a plain <select> when
  * `searchable` is false. "Select" is the blank option; the clear button
- * empties the value; arrows/Enter/Escape work as in v1.
+ * empties the value; arrows/Enter/Escape work as in v1. Tab also takes the
+ * highlighted option, but only after a search or an arrow key, so tabbing
+ * past a field never fills it.
  */
 export function PmisSelect({
     id,
@@ -102,13 +104,14 @@ export function PmisSelect({
 }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
-    const [debounced, setDebounced] = useState('');
     const [highlight, setHighlight] = useState(0);
     const root = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const searchInput = useRef<HTMLInputElement>(null);
     const list = useRef<HTMLUListElement>(null);
     const suppressOpen = useRef(false);
+    // Whether the highlight is the encoder's own choice (searched or arrowed).
+    const picking = useRef(false);
     const listboxId = `${id}-listbox`;
     const opensUp = useOpensUp(open, root);
 
@@ -120,29 +123,28 @@ export function PmisSelect({
         options.find((o) => hasValue && String(o.value) === String(value))
             ?.label ?? 'Select';
 
-    // v1 debounces the search by 300ms.
-    useEffect(() => {
-        const t = window.setTimeout(() => setDebounced(search), 300);
-
-        return () => window.clearTimeout(t);
-    }, [search]);
-
+    // Filtered as typed: a delay here would let a fast Enter or Tab take an
+    // option from the old list.
     const filtered = useMemo(
         () =>
-            debounced === ''
+            search === ''
                 ? options
                 : options.filter((o) =>
                       String(o.label)
                           .toLowerCase()
-                          .includes(debounced.toLowerCase()),
+                          .includes(search.toLowerCase()),
                   ),
-        [debounced, options],
+        [search, options],
     );
 
-    useEffect(() => setHighlight(0), [debounced]);
+    const close = () => {
+        setOpen(false);
+        setSearch('');
+    };
 
     // When the panel opens: highlight the current value and focus the search.
     const onOpened = useEffectEvent(() => {
+        picking.current = false;
         const i = filtered.findIndex((o) => isSelected(o));
         setHighlight(i >= 0 ? i : 0);
         searchInput.current?.focus();
@@ -158,7 +160,7 @@ export function PmisSelect({
         list.current
             ?.querySelector(`[data-index="${highlight}"]`)
             ?.scrollIntoView({ block: 'nearest' });
-    }, [highlight]);
+    }, [open, highlight]);
 
     useEffect(() => {
         if (!open) {
@@ -167,7 +169,7 @@ export function PmisSelect({
 
         const onDown = (e: MouseEvent) => {
             if (root.current && !root.current.contains(e.target as Node)) {
-                setOpen(false);
+                close();
             }
         };
         document.addEventListener('mousedown', onDown);
@@ -177,9 +179,7 @@ export function PmisSelect({
 
     const select = (option: SelectOption | null) => {
         onChange?.(option ? option.value : null);
-        setOpen(false);
-        setSearch('');
-        setDebounced('');
+        close();
         setHighlight(0);
         suppressOpen.current = true;
         window.setTimeout(() => trigger.current?.focus(), 0);
@@ -189,8 +189,16 @@ export function PmisSelect({
         const count = filtered.length;
 
         if (count > 0) {
+            picking.current = true;
             setHighlight((h) => (h + direction + count) % count);
         }
+    };
+
+    // Back to the closed field, without its focus opening the list again.
+    const returnToTrigger = () => {
+        suppressOpen.current = true;
+        trigger.current?.focus();
+        close();
     };
 
     return (
@@ -212,9 +220,14 @@ export function PmisSelect({
                 <div
                     ref={root}
                     className="relative mt-1"
+                    data-dropdown-open={open || undefined}
                     onBlur={(e) => {
-                        if (!root.current?.contains(e.relatedTarget as Node)) {
-                            setOpen(false);
+                        // Switching to another window keeps it open.
+                        if (
+                            document.hasFocus() &&
+                            !root.current?.contains(e.relatedTarget as Node)
+                        ) {
+                            close();
                         }
                     }}
                 >
@@ -243,11 +256,21 @@ export function PmisSelect({
                                 }
                                 suppressOpen.current = false;
                             }}
-                            onClick={() => setOpen((o) => !o)}
+                            onClick={() => {
+                                // A click on a focused field sends no focus
+                                // event to clear this.
+                                suppressOpen.current = false;
+
+                                if (open) {
+                                    close();
+                                } else {
+                                    setOpen(true);
+                                }
+                            }}
                             onKeyDown={(e) => {
                                 if (e.key === 'Escape') {
                                     e.stopPropagation();
-                                    setOpen(false);
+                                    close();
                                 } else if (
                                     e.key === 'Enter' ||
                                     e.key === 'ArrowDown'
@@ -318,7 +341,11 @@ export function PmisSelect({
                                     ref={searchInput}
                                     type="search"
                                     value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
+                                    onChange={(e) => {
+                                        setSearch(e.target.value);
+                                        setHighlight(0);
+                                        picking.current = e.target.value !== '';
+                                    }}
                                     aria-controls={listboxId}
                                     aria-activedescendant={
                                         filtered.length
@@ -341,7 +368,24 @@ export function PmisSelect({
                                         } else if (e.key === 'Escape') {
                                             e.preventDefault();
                                             e.stopPropagation();
-                                            setOpen(false);
+                                            returnToTrigger();
+                                        } else if (e.key === 'Tab') {
+                                            const option = filtered[highlight];
+                                            if (
+                                                picking.current &&
+                                                option &&
+                                                !isSelected(option)
+                                            ) {
+                                                onChange?.(option.value);
+                                            }
+                                            picking.current = false;
+
+                                            // The browser then moves on from
+                                            // the field, either way. Closing
+                                            // under the focus instead would
+                                            // let a dialog pull the focus to
+                                            // itself.
+                                            returnToTrigger();
                                         }
                                     }}
                                     placeholder="Search options..."
@@ -353,6 +397,9 @@ export function PmisSelect({
                                 className="max-h-40 overflow-y-auto"
                                 role="listbox"
                                 id={listboxId}
+                                // A scrolling list can be a Tab stop otherwise.
+                                tabIndex={-1}
+                                onMouseDown={(e) => e.preventDefault()}
                             >
                                 <li
                                     role="option"
@@ -392,7 +439,7 @@ export function PmisSelect({
                                         >
                                             <HighlightedLabel
                                                 label={String(option.label)}
-                                                search={debounced}
+                                                search={search}
                                             />
                                         </span>
                                         {isSelected(option) && (
@@ -413,7 +460,7 @@ export function PmisSelect({
                                         )}
                                     </li>
                                 ))}
-                                {filtered.length === 0 && debounced !== '' && (
+                                {filtered.length === 0 && search !== '' && (
                                     <li className="relative cursor-default px-3 py-1.5 text-muted-foreground select-none">
                                         No options found.
                                     </li>
@@ -475,7 +522,10 @@ export function PmisSearchableSelect({
 }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
+    const [highlight, setHighlight] = useState(0);
     const root = useRef<HTMLDivElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const list = useRef<HTMLUListElement>(null);
     const listId = useId();
     const opensUp = useOpensUp(open, root);
 
@@ -506,21 +556,72 @@ export function PmisSearchableSelect({
         return () => document.removeEventListener('mousedown', onDown);
     }, [open]);
 
+    useEffect(() => {
+        list.current
+            ?.querySelector(`[data-index="${highlight}"]`)
+            ?.scrollIntoView({ block: 'nearest' });
+    }, [open, highlight]);
+
+    const close = () => {
+        setOpen(false);
+        setSearch('');
+    };
+
+    // Opens on the chosen option, so the arrows start from it.
+    const show = () => {
+        const i = options.findIndex(
+            (o) => hasValue && String(o.value) === String(value),
+        );
+        setHighlight(Math.max(i, 0));
+        setOpen(true);
+    };
+
     const choose = (option: SelectOption) => {
         onChange?.(
             hasValue && String(option.value) === String(value)
                 ? ''
                 : option.value,
         );
-        setOpen(false);
-        setSearch('');
+        close();
+        trigger.current?.focus();
+    };
+
+    const move = (direction: 1 | -1) => {
+        const count = filtered.length;
+
+        if (count > 0) {
+            setHighlight((h) => (h + direction + count) % count);
+        }
     };
 
     return (
-        <div ref={root} className="group relative w-full min-w-[150px]">
+        <div
+            ref={root}
+            className="group relative w-full min-w-[150px]"
+            data-dropdown-open={open || undefined}
+            onBlur={(e) => {
+                // Switching to another window keeps it open.
+                if (
+                    document.hasFocus() &&
+                    !root.current?.contains(e.relatedTarget as Node)
+                ) {
+                    close();
+                }
+            }}
+        >
             <button
+                ref={trigger}
                 type="button"
-                onClick={() => setOpen((o) => !o)}
+                onClick={() => (open ? close() : show())}
+                onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        show();
+                    } else if (e.key === 'Escape' && open) {
+                        e.stopPropagation();
+                        close();
+                    }
+                }}
                 aria-expanded={open}
                 aria-controls={listId}
                 className={cn(
@@ -557,6 +658,7 @@ export function PmisSearchableSelect({
             {hasValue && (
                 <button
                     type="button"
+                    tabIndex={-1}
                     aria-label="Clear"
                     onClick={(e) => {
                         e.stopPropagation();
@@ -595,18 +697,53 @@ export function PmisSearchableSelect({
                             type="text"
                             value={search}
                             autoFocus
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setHighlight(0);
+                            }}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
+                                if (e.key === 'ArrowDown') {
                                     e.preventDefault();
+                                    move(1);
+                                } else if (e.key === 'ArrowUp') {
+                                    e.preventDefault();
+                                    move(-1);
+                                } else if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const option = filtered[highlight];
+                                    if (
+                                        hasValue &&
+                                        String(option?.value) === String(value)
+                                    ) {
+                                        trigger.current?.focus();
+                                        close();
+                                    } else if (option) {
+                                        choose(option);
+                                    }
+                                } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    trigger.current?.focus();
+                                    close();
+                                } else if (e.key === 'Tab') {
+                                    trigger.current?.focus();
+                                    close();
                                 }
                             }}
                             placeholder="Search..."
                             className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                         />
                     </div>
-                    <ul id={listId} className="flex-1 overflow-y-auto py-1">
-                        {filtered.map((option) => {
+                    <ul
+                        ref={list}
+                        id={listId}
+                        tabIndex={-1}
+                        // Keeps the search focused, or the list closes before
+                        // the click lands.
+                        onMouseDown={(e) => e.preventDefault()}
+                        className="flex-1 overflow-y-auto py-1"
+                    >
+                        {filtered.map((option, index) => {
                             const selected =
                                 hasValue &&
                                 String(option.value) === String(value);
@@ -614,11 +751,18 @@ export function PmisSearchableSelect({
                             return (
                                 <li
                                     key={String(option.value)}
+                                    data-index={index}
+                                    onMouseMove={() => setHighlight(index)}
                                     onClick={() => choose(option)}
                                     className={cn(
-                                        'relative cursor-pointer py-1.5 pr-9 pl-3 text-sm text-foreground select-none hover:bg-emerald-50 dark:hover:bg-emerald-900/20',
+                                        'relative cursor-pointer py-1.5 pr-9 pl-3 text-sm text-foreground select-none',
+                                        highlight === index &&
+                                            'bg-emerald-50 dark:bg-emerald-900/20',
                                         selected &&
                                             'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200',
+                                        selected &&
+                                            highlight === index &&
+                                            'bg-emerald-200 dark:bg-emerald-900/70',
                                     )}
                                 >
                                     <span className="block font-normal break-words whitespace-normal">
