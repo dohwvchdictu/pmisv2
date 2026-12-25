@@ -59,6 +59,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Manila time, as the app writes it, whatever the server's clock says.
+            'timezone' => '+08:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ], fn ($value): bool => $value !== null) : [],
@@ -79,6 +81,8 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Manila time, as the app writes it, whatever the server's clock says.
+            'timezone' => '+08:00',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ], fn ($value): bool => $value !== null) : [],

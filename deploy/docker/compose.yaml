@@ -90,11 +90,13 @@ services:
             MYSQL_DATABASE: ${DB_DATABASE}
             MYSQL_USER: ${DB_USERNAME}
             MYSQL_PASSWORD: ${DB_PASSWORD}
-            TZ: UTC
+            TZ: Asia/Manila
         command:
             - --character-set-server=utf8mb4
             - --collation-server=utf8mb4_unicode_ci
-            - --default-time-zone=+00:00
+            # The stored dates and times are Manila time. Don't change this after
+            # go-live: every TIMESTAMP column would read differently.
+            - --default-time-zone=+08:00
             # The old server is Windows MySQL (table names case-insensitive). Keep the
             # same behaviour. This only takes effect when the data folder is first
             # created: it cannot be changed later without re-initialising the volume.

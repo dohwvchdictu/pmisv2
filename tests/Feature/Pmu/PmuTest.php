@@ -34,7 +34,7 @@ class PmuTest extends TestCase
         parent::setUp();
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
-        Date::setTestNow('2026-12-07 02:00:00'); // 10:00 in Manila
+        Date::setTestNow('2026-12-07 10:00:00');
         Cache::flush();
         config(['dmas.user' => 'svc', 'dmas.password' => 'pw', 'dmas.base_url' => 'http://dmas.test']);
         Http::preventStrayRequests();
@@ -60,7 +60,7 @@ class PmuTest extends TestCase
         $procurement = Procurement::factory()->create(['pr_number' => $pr, 'abc' => $awarded]);
         DB::table('pr_lot_prstage')->insert(['procID' => $procurement->procID, 'pr_stage_id' => 7, 'stage_history' => '1', 'created_at' => '2026-12-01 00:00:00']);
         PostProcurement::query()->create(['ref_id' => $procurement->procID, 'notice_of_award_number' => $noa, 'notice_of_award' => '2026-11-20', 'awarded_amount' => $awarded]);
-        Pmu::query()->firstOrCreate(['notice_of_award_number' => $noa], ['date_forwarded' => '2026-12-01 01:30:00', 'date_received' => $received]);
+        Pmu::query()->firstOrCreate(['notice_of_award_number' => $noa], ['date_forwarded' => '2026-12-01 09:30:00', 'date_received' => $received]);
 
         return $procurement;
     }
@@ -78,8 +78,8 @@ class PmuTest extends TestCase
     public function test_received_is_the_default_tab_and_pending_is_one_filter_away(): void
     {
         $this->forwardedLot('NOA-1', '2026-0001');
-        $received = $this->forwardedLot('NOA-2', '2026-0002', received: '2026-12-02 03:00:00');
-        $this->forwardedLot('NOA-2', '2026-0003', received: '2026-12-02 03:00:00');
+        $received = $this->forwardedLot('NOA-2', '2026-0002', received: '2026-12-02 11:00:00');
+        $this->forwardedLot('NOA-2', '2026-0003', received: '2026-12-02 11:00:00');
         $this->po('NOA-2', $received->procID, ['po_date' => '2026-12-03', 'po_contract_number' => 'PO-1', 'po_date_deadline' => '2026-12-05']);
 
         $this->actingAs($this->user)
@@ -90,7 +90,7 @@ class PmuTest extends TestCase
                 ->where('counts', ['pending' => 1, 'received' => 1])
                 ->where('noas.meta.total', 1)
                 ->where('noas.data.0.noa', 'NOA-1')
-                // Stored in UTC, shown in Manila time.
+                // Stored and shown in Manila time.
                 ->where('noas.data.0.date_forwarded', 'Dec 01, 2026 09:30 AM')
                 ->where('table.sort', '-notice_of_award_number'));
 
@@ -117,8 +117,8 @@ class PmuTest extends TestCase
 
     public function test_po_filters(): void
     {
-        $late = $this->forwardedLot('NOA-L', '2026-0011', received: '2026-12-02 03:00:00');
-        $this->forwardedLot('NOA-N', '2026-0012', received: '2026-12-02 03:00:00');
+        $late = $this->forwardedLot('NOA-L', '2026-0011', received: '2026-12-02 11:00:00');
+        $this->forwardedLot('NOA-N', '2026-0012', received: '2026-12-02 11:00:00');
         // Not issued and the deadline has passed: overdue.
         $this->po('NOA-L', $late->procID, ['po_date_deadline' => '2026-12-01', 'manual_status' => 'return_to_bac']);
 
@@ -133,7 +133,7 @@ class PmuTest extends TestCase
 
     public function test_sort_and_per_page_are_whitelisted(): void
     {
-        $this->forwardedLot('NOA-A', '2026-0021', received: '2026-12-02 03:00:00');
+        $this->forwardedLot('NOA-A', '2026-0021', received: '2026-12-02 11:00:00');
         $this->forwardedLot('NOA-B', '2026-0022', received: '2026-12-03 03:00:00');
 
         $get = fn (string $query) => $this->actingAs($this->user)->get('/pmu?filter[tab]=received&'.$query);
@@ -150,9 +150,9 @@ class PmuTest extends TestCase
 
     public function test_list_also_sorts_by_date_forwarded_and_noa_date(): void
     {
-        $this->forwardedLot('NOA-A', '2026-0021', received: '2026-12-02 03:00:00');
+        $this->forwardedLot('NOA-A', '2026-0021', received: '2026-12-02 11:00:00');
         $this->forwardedLot('NOA-B', '2026-0022', received: '2026-12-03 03:00:00');
-        Pmu::query()->where('notice_of_award_number', 'NOA-A')->update(['date_forwarded' => '2026-12-05 01:30:00']);
+        Pmu::query()->where('notice_of_award_number', 'NOA-A')->update(['date_forwarded' => '2026-12-05 09:30:00']);
         PostProcurement::query()->where('notice_of_award_number', 'NOA-B')->update(['notice_of_award' => '2026-11-25']);
 
         $order = fn (string $sort): array => collect($this->actingAs($this->user)
@@ -175,8 +175,18 @@ class PmuTest extends TestCase
             ->post('/pmu/receive', ['noas' => ['NOA-1', 'NOA-2'], 'date_received' => '2026-12-07T09:15', 'remarks' => 'Complete docs'])
             ->assertRedirect('/pmu');
 
-        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'date_received' => '2026-12-07 01:15:00', 'received_remarks' => 'Complete docs']);
-        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-2', 'date_received' => '2026-12-07 01:15:00']);
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'date_received' => '2026-12-07 09:15:00', 'received_remarks' => 'Complete docs']);
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-2', 'date_received' => '2026-12-07 09:15:00']);
+    }
+
+    public function test_a_mistyped_year_is_rejected_and_nothing_is_saved(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 11:00:00');
+
+        $this->actingAs($this->user)
+            ->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-9', 'po_date' => '0026-12-04'])
+            ->assertSessionHasErrors(['po_date' => 'Please check the year of po date. It must be from 2000 to 2099.']);
+        $this->assertDatabaseMissing('pmu_po', ['ref_id' => $a->procID]);
     }
 
     public function test_bulk_po_edit_checks_the_awarded_amount(): void
@@ -413,19 +423,19 @@ class PmuTest extends TestCase
             ->post('/pmu/NOA-1/forward', ['rows' => [$a->procID], 'actual_date_forwarded' => '2026-12-07T10:00'])
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'manual_status' => 'forwarded_to_supply', 'forwarded_to_supply_at' => '2026-12-07 02:00:00']);
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $a->procID, 'pr_stage_id' => 14, 'stage_history' => '7', 'actual_date_forwarded' => '2026-12-07 02:00:00']);
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'manual_status' => 'forwarded_to_supply', 'forwarded_to_supply_at' => '2026-12-07 10:00:00']);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $a->procID, 'pr_stage_id' => 14, 'stage_history' => '7', 'actual_date_forwarded' => '2026-12-07 10:00:00']);
         $this->assertDatabaseHas('supplies', ['po_contract_number' => 'PO-9', 'date_forwarded' => '2026-12-07']);
 
         // Forwarding again updates the stage 14 row instead of adding one.
         $this->actingAs($this->user)->post('/pmu/NOA-1/forward', ['rows' => [$a->procID], 'actual_date_forwarded' => '2026-12-07T15:30']);
         $this->assertSame(1, DB::table('pr_lot_prstage')->where('procID', $a->procID)->where('pr_stage_id', 14)->count());
-        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $a->procID, 'pr_stage_id' => 14, 'actual_date_forwarded' => '2026-12-07 07:30:00']);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $a->procID, 'pr_stage_id' => 14, 'actual_date_forwarded' => '2026-12-07 15:30:00']);
     }
 
     public function test_noa_remarks_and_v1_urls(): void
     {
-        $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 03:00:00');
+        $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 11:00:00');
 
         $this->actingAs($this->user)->put('/pmu/NOA-1/remarks', ['remarks' => 'Missing NTP'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'received_remarks' => 'Missing NTP']);
@@ -449,7 +459,7 @@ class PmuTest extends TestCase
 
     public function test_the_pr_number_opens_the_procurements_view_details_modal(): void
     {
-        $procurement = $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 03:00:00');
+        $procurement = $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 11:00:00');
         $id = $procurement->procID;
 
         $this->actingAs($this->user)
@@ -476,7 +486,7 @@ class PmuTest extends TestCase
 
     public function test_update_opens_as_a_modal_over_the_list(): void
     {
-        $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 03:00:00');
+        $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 11:00:00');
         Pmu::query()->where('notice_of_award_number', 'NOA-1')->update(['received_remarks' => 'Missing NTP']);
 
         // v1's page URL: the list on the Received tab with the modal open; the query is kept.

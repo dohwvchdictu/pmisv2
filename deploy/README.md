@@ -132,22 +132,30 @@ multi-line blocks one line at a time.
 4. **Database container** (creates `pmis_db` and `pmisv2_app` on its first start):
     ```
     bash deploy/docker/dc.sh up -d --wait mysql
-    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT VERSION(), @@lower_case_table_names, @@time_zone"'    # 8.4.x, 1, +00:00
+    bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT VERSION(), @@lower_case_table_names, @@time_zone"'    # 8.4.x, 1, +08:00
     ```
 5. **Load the data** from PMIS v1 (its database is `wvchdpmis_db`; here it goes
    into `pmis_db`).
+
+    **Time zones: do both, or the dates and times are stored wrong.** v1 stored
+    UTC; PMISv2 stores Manila time. Export **without** the time zone conversion
+    (`--skip-tz-utc`, or untick `tz-utc` in Workbench), and import with the
+    `SET time_zone` line that the `sed` command below adds. `migrate` then adds
+    8 hours to the columns MySQL does not convert itself.
+
     - **MySQL Workbench** on the old server: Server → Data Export → tick the
       database, "Dump Structure and Data"; tick Dump Stored Procedures and
       Functions, Dump Events, Dump Triggers; "Export to Self-Contained File";
       "Create Dump in a Single Transaction"; **untick "Include Create Schema"**;
-      Advanced Options → `set-gtid-purged` OFF, untick `column-statistics`.
+      Advanced Options → `set-gtid-purged` OFF, untick `column-statistics` **and\n `tz-utc`**.
     - Or `mysqldump` in **cmd** (not PowerShell: its `>` changes the encoding):
-      `mysqldump.exe -u root -p --single-transaction --routines --triggers --no-tablespaces --default-character-set=utf8mb4 --result-file=C:\pmis_db.sql wvchdpmis_db`
+      `mysqldump.exe -u root -p --single-transaction --routines --triggers --no-tablespaces --skip-tz-utc --default-character-set=utf8mb4 --result-file=C:\pmis_db.sql wvchdpmis_db`
 
     Copy the file to `C:\PMIS\backups\pmis_db.sql`, then (**Bash**):
 
     ```
-    sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' /c/PMIS/backups/pmis_db.sql > /c/PMIS/backups/pmis_db.import.sql
+    grep -c "TIME_ZONE='+00:00'" /c/PMIS/backups/pmis_db.sql    # must be 0; if not, export again
+    sed -E -e "1i SET time_zone='+00:00';" -e 's/DEFINER=`[^`]+`@`[^`]+`//g' /c/PMIS/backups/pmis_db.sql > /c/PMIS/backups/pmis_db.import.sql
     bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < /c/PMIS/backups/pmis_db.import.sql
     rm /c/PMIS/backups/pmis_db.import.sql
     ```
@@ -159,7 +167,7 @@ multi-line blocks one line at a time.
     ```
     bash deploy/docker/dc.sh build app
     bash deploy/docker/dc.sh up -d app
-    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend         # only create/add, no drop/rename
+    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend         # create/add, plus the Manila time conversion
     bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run # 0 missing
     ```
 7. **Deploy**: `bash deploy/docker/deploy.sh --no-pull --sync-permissions`
@@ -354,16 +362,23 @@ for systems that call its API by IP address (a DNS change will not move them).
     ```
 3. Export `wvchdpmis_db` from the old server and import it into `pmis_db` as in
    B.5 ("Include Create Schema" **off**, `DEFINER` removed). If you import with
-   Workbench (Server → Data Import), use a **root** connection and pick
+   Workbench (Server → Data Import), import the file that has the
+   `SET time_zone` line, use a **root** connection and pick
    `pmis_db` as the target schema.
 4. Check, then migrate:
     ```
     bash deploy/docker/dc.sh up -d app
-    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend          # only create/add
+    bash deploy/docker/dc.sh exec -u www-data app php artisan migrate --pretend          # create/add, plus the Manila time conversion
     bash deploy/docker/dc.sh exec -u www-data app php artisan permissions:sync --dry-run # 0 missing
     bash deploy/docker/deploy.sh --no-pull --sync-permissions
     ```
-5. Compare row counts (procurements, users, permissions) with the old server,
+    `migrate` also sets v1's mistyped years (`0026`, `0206`) to 2026. It skips
+    `0001-01-01` and records saved in 2027 or later: correct those by hand.
+5. Check the times in Workbench: `SELECT @@session.time_zone, NOW();` shows
+   `+08:00` and the local time, and
+   `SELECT HOUR(created_at) h, COUNT(*) FROM pr_lot_prstage GROUP BY h ORDER BY h;`
+   peaks from 7 to 18. Compare a few records' times with what v1 shows.
+6. Compare row counts (procurements, users, permissions) with the old server,
    check `mop_groups` and `mops` are empty, look at what the `User` role may do,
    and look for accounts with a password and no `hris_id` (they sign in without
    HRIS).
@@ -386,8 +401,14 @@ for systems that call its API by IP address (a DNS change will not move them).
 `bash deploy/docker/dc.sh restart app`. `/up` and `/api/` stay on HTTP.
 
 Rollback: PMIS v1 is untouched on the old server. If v2 has already taken
-writes, dump this database (`backup-db.sh`) and load it into the old server
-first. Then bring v1 out of maintenance mode (`php artisan up` there), point
+writes, they are in Manila time and v1 reads UTC, so convert them back first
+(**rehearse this before cutover day**): stop `app`, `queue` and `scheduler`.
+In a one-off `app` container, find the batch number of
+`2026_12_25_000000_convert_utc_datetimes_to_manila_time` with
+`php artisan migrate:status`, then run `php artisan migrate:rollback --force
+--batch=<n> --path=database/migrations/2026_12_25_000000_convert_utc_datetimes_to_manila_time.php`
+and check that it says it rolled back. Then dump this database (`backup-db.sh`); delete the
+dump's `TIME_ZONE=` lines; and load it into the old server. Then bring v1 out of maintenance mode (`php artisan up` there), point
 `pmis.dohwv.net` back, and remove `C:\PMIS\config\tls\redirect.inc` here
 (restart `app`).
 
@@ -457,7 +478,7 @@ server itself can connect. **Do not open 3306 in the Windows firewall.**
 
 Notes:
 
-- Times are stored in **UTC**, so timestamps show 8 hours behind Philippine time.
+- Dates and times are stored in **Manila time**. Type them that way.
 - Keep **Safe Updates** on (Edit → Preferences → SQL Editor): it blocks an
   `UPDATE`/`DELETE` without a `WHERE`.
 - Before any manual change to live data, run the "PMISv2 DB Backup" task.
@@ -550,9 +571,9 @@ Do these on a **copy** of production first, then on production before the switch
 
 - [ ] Full backup taken and a restore tested.
 - [ ] `SELECT COUNT(*) FROM mop_groups; SELECT COUNT(*) FROM mops;` are both 0. PMISv2 skips v1's Mode of Procurement "Create" page, which is the only thing that writes to them.
-- [ ] `php artisan migrate --pretend` shows only additive changes (new tables, columns or indexes; nothing dropped or renamed).
+- [ ] `php artisan migrate --pretend` shows only additive changes (new tables, columns or indexes; nothing dropped or renamed), plus the `UPDATE`s of the Manila time conversion.
 - [ ] `php artisan permissions:sync` reports 0 missing (the 171 permission names match).
-- [ ] `APP_TIMEZONE=UTC` in `.env` (the data is stored in UTC).
+- [ ] The data was imported as section 1, B.5 says (the conversion stops, changing nothing, if it was not).
 - [ ] The queue and scheduler services are running; an export completes.
 - [ ] A pilot group signs in through HRIS with real accounts.
 
@@ -579,7 +600,7 @@ completed by the worker, a real HRIS sign-in, and the pilot.
 Cutover: announce a window, take a backup, run the final deploy, point the users
 at the PMISv2 hostname (or swap the hostnames), keep PMIS v1 untouched.
 
-Rollback (v1 is still intact because v2 only adds to the database): point users
+Rollback (on a database shared with v1, first reverse the Manila time conversion, section 1, E): point users
 back to v1. Stop the v2 services if v2 should not run any more
 (`Stop-Service pmisv2-queue, pmisv2-scheduler`). The additive migrations can stay.
 Only if data was damaged, restore the pre-cutover backup.

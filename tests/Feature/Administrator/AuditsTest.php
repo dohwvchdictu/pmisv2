@@ -27,8 +27,8 @@ class AuditsTest extends TestCase
         parent::setUp();
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
-        // A Thursday, 09:30 UTC (17:30 in Manila).
-        Date::setTestNow('2026-12-03 09:30:00');
+        // A Thursday, 17:30 in Manila.
+        Date::setTestNow('2026-12-03 17:30:00');
 
         $this->admin = User::factory()->create(['name' => 'Ana Admin']);
         $this->admin->assignRole(Role::findOrCreate('super_admin', 'web'));
@@ -84,7 +84,7 @@ class AuditsTest extends TestCase
 
     public function test_rows_use_v1_formats_and_manila_time(): void
     {
-        $this->audit('updated', '2026-12-03 02:57:21', ['user_id' => null]);
+        $this->audit('updated', '2026-12-03 10:57:21', ['user_id' => null]);
 
         $this->actingAs($this->admin)
             ->get('/administrator/audits')
@@ -94,7 +94,7 @@ class AuditsTest extends TestCase
                 ->where('audits.data.0.model', 'Division')
                 ->where('audits.data.0.auditable_id', '7')
                 ->where('audits.data.0.browser', 'Chrome')
-                // Stored in UTC (as v1 writes it), shown in Manila time.
+                // Stored and shown in Manila time.
                 ->where('audits.data.0.created_at', 'Dec 03, 2026 10:57 AM'));
     }
 
@@ -154,7 +154,7 @@ class AuditsTest extends TestCase
 
     public function test_details_show_the_field_changes(): void
     {
-        $audit = $this->audit('updated', '2026-12-03 02:57:21', [
+        $audit = $this->audit('updated', '2026-12-03 10:57:21', [
             'old_values' => ['divisions' => 'Records Unit', 'is_active' => 1],
             'new_values' => ['divisions' => 'Records Section', 'abbreviation' => 'RS'],
         ]);

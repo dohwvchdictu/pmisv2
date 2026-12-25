@@ -5,6 +5,7 @@ namespace App\Http\Requests\Procurements;
 use App\Actions\Auth\ConfirmPassword;
 use App\Models\Procurement;
 use App\Models\User;
+use App\Rules\ReasonableDate;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -94,7 +95,7 @@ class ProcurementRequest extends FormRequest
             'fund_source_id' => ['required', 'integer', 'exists:fund_sources,id'],
             'abc' => ['required', 'numeric', 'min:1'],
             'procurement_type' => ['required', 'in:perItem,perLot'],
-            'date_receipt' => ['required', 'date'],
+            'date_receipt' => ['required', 'date', new ReasonableDate],
             'unicode' => ['required', 'string', 'max:255'],
             'immediate_date_needed' => ['required', 'string', 'max:255'],
             'date_needed' => ['required', 'string', 'max:255'],

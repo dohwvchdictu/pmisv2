@@ -6,6 +6,7 @@ use App\Models\BidSchedule;
 use App\Models\MopItem;
 use App\Models\Procurement;
 use App\Models\PrSvp;
+use App\Rules\ReasonableDate;
 use App\Support\Mop\ItemData;
 use App\Support\Mop\MopRules;
 use Illuminate\Database\Eloquent\Model;
@@ -146,7 +147,7 @@ final readonly class SaveItemModes
             return [];
         }
 
-        $errors = [];
+        $errors = ReasonableDate::rowErrors($label, $row, MopRules::DATE_FIELDS);
 
         if (MopRules::isBidding($modeId)) {
             if (MopRules::hasValue($row['bidding_number'] ?? null)) {

@@ -6,6 +6,7 @@ use App\Actions\Supply\SaveSupplyPo;
 use App\Http\Controllers\Controller;
 use App\Models\Supply;
 use App\Queries\SupplyIndexQuery;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,11 +24,11 @@ class SupplyPoController extends Controller
             'rows' => ['required', 'array', 'min:1'],
             'rows.*' => ['string'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'deadline' => ['nullable', 'date'],
-            'date_of_delivery' => ['nullable', 'date'],
-            'date_of_acceptance' => ['nullable', 'date'],
-            'delivery_completion' => ['nullable', 'date'],
-            'date_received_from_end_user' => ['nullable', 'date'],
+            'deadline' => ['nullable', 'date', new ReasonableDate],
+            'date_of_delivery' => ['nullable', 'date', new ReasonableDate],
+            'date_of_acceptance' => ['nullable', 'date', new ReasonableDate],
+            'delivery_completion' => ['nullable', 'date', new ReasonableDate],
+            'date_received_from_end_user' => ['nullable', 'date', new ReasonableDate],
         ], [
             'rows.required' => 'Please select at least one item.',
             'deadline.date' => 'Deadline must be a valid date.',

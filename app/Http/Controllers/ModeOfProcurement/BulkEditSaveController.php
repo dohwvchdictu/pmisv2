@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ModeOfProcurement;
 use App\Actions\ModeOfProcurement\BulkEditLots;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\MopRules;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -26,6 +27,11 @@ class BulkEditSaveController extends Controller
         ];
         foreach (MopRules::SCHEDULE_FIELDS as $field) {
             $rules[$field] = ['nullable', in_array($field, MopRules::DATE_FIELDS, true) ? 'date' : 'string', 'max:65535'];
+        }
+        foreach (MopRules::DATE_FIELDS as $field) {
+            if (isset($rules[$field])) {
+                $rules[$field][] = new ReasonableDate;
+            }
         }
         $data = $request->validate($rules);
 

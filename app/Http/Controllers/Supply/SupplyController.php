@@ -26,9 +26,6 @@ use Inertia\Response;
  */
 class SupplyController extends Controller
 {
-    /** v1 shows the PMU forwarding time in Manila time; the database is UTC. */
-    public const string TIMEZONE = SupplyIndexQuery::TIMEZONE;
-
     /**
      * Two lists in one table: `filter[tab]` picks Received (default; user,
      * 2026-12-14, v1 opened on Pending Receipt) or Pending Receipt
@@ -68,7 +65,7 @@ class SupplyController extends Controller
             'supplies' => JsonResource::collection($page->through(fn (Supply $s): array => [
                 'id' => $s->id,
                 'po_contract_number' => $s->po_contract_number,
-                'forwarded_at' => $this->manila($s->getAttribute('forwarded_to_supply_at')),
+                'forwarded_at' => $this->dateTime($s->getAttribute('forwarded_to_supply_at')),
                 'date_received' => $this->castDate($s->date_received)?->format('M d, Y'),
                 'remarks' => $s->remarks,
             ])),
@@ -163,13 +160,12 @@ class SupplyController extends Controller
     }
 
     /**
-     * pmu_po.forwarded_to_supply_at in Manila time, "M d, Y g:i A". v1
-     * printed the stored UTC value as-is, 8 hours early.
+     * pmu_po.forwarded_to_supply_at (stored in Manila time), "M d, Y g:i A".
      */
-    private function manila(mixed $value): ?string
+    private function dateTime(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value, 'UTC')->setTimezone(self::TIMEZONE)->format('M d, Y g:i A')
+            ? Date::parse($value)->format('M d, Y g:i A')
             : null;
     }
 }

@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Models\Pmu;
 use App\Models\PostProcurement;
 use App\Queries\PmuIndexQuery;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -15,9 +14,6 @@ use Illuminate\Support\Facades\Date;
  */
 final class PmuEditData
 {
-    /** v1 shows these dates in Manila time; the database is UTC. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     /**
      * @return array<string, mixed>
      */
@@ -45,7 +41,7 @@ final class PmuEditData
                 'complete' => PmuPoStatus::editComplete($r),
                 'forwarded' => $r->manual_status === 'forwarded_to_supply',
                 'forwarded_at' => is_string($r->forwarded_to_supply_at) && $r->forwarded_to_supply_at !== ''
-                    ? Date::parse($r->forwarded_to_supply_at, 'UTC')->setTimezone(self::TIMEZONE)->format('F d, Y g:i A')
+                    ? Date::parse($r->forwarded_to_supply_at)->format('F d, Y g:i A')
                     : null,
                 // Raw values for the bulk edit form (v1 compares them across the selection).
                 'po' => [
@@ -69,26 +65,12 @@ final class PmuEditData
         return [
             'noa' => $id,
             'noticeOfAward' => self::date($noticeOfAward),
-            // v1 reads it through the model's date cast (no time).
-            'dateForwarded' => self::castDate($pmu->date_forwarded)?->format('M d, Y'),
+            'dateForwarded' => $pmu->date_forwarded?->format('M d, Y'),
             'remarks' => $pmu->received_remarks,
             // Largest PO / NTP PDF DMAS accepts, in MB (the document pickers check it).
             'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
             'rows' => array_values($rows->all()),
         ];
-    }
-
-    /**
-     * pmus.date_forwarded as v1 read it: the model casts it to a date, so
-     * the time of day is dropped.
-     */
-    private static function castDate(mixed $value): ?CarbonInterface
-    {
-        if ($value instanceof CarbonInterface) {
-            return $value->copy();
-        }
-
-        return is_string($value) && $value !== '' ? Date::parse($value, 'UTC')->startOfDay() : null;
     }
 
     private static function date(mixed $value): ?string

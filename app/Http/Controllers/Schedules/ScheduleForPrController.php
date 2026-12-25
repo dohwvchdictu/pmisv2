@@ -9,6 +9,7 @@ use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Models\ScheduleForProcurement;
 use App\Models\ScheduleForProcurementItems;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\DataTable;
 use Carbon\CarbonInterface;
@@ -406,12 +407,12 @@ class ScheduleForPrController extends Controller
             'ib_number' => ['required', 'string', 'max:255', $schedule instanceof ScheduleForProcurement
                 ? Rule::unique('schedule_for_pr', 'ib_number')->ignore($schedule->getKey(), 'id')
                 : Rule::unique('schedule_for_pr', 'ib_number')],
-            'opening_of_bids' => ['required', 'date'],
+            'opening_of_bids' => ['required', 'date', new ReasonableDate],
             'project_name' => ['required', 'string', 'max:1000'],
             'is_framework' => ['required', 'boolean'],
             'status_id' => ['nullable', 'integer', 'exists:bidding_status,id'],
             'action_taken' => ['nullable', 'string', 'max:50'],
-            'next_bidding_schedule' => ['nullable', 'date'],
+            'next_bidding_schedule' => ['nullable', 'date', new ReasonableDate],
             'filepath' => ['required', 'url'],
         ], [], self::ATTRIBUTES);
     }

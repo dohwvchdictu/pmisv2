@@ -7,6 +7,7 @@ use App\Actions\ModeOfProcurement\SaveItemPosts;
 use App\Http\Controllers\Controller;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\ItemData;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Update per Item, tab 2: v1 forwardToPmu() for the selected items. The
- * date is entered in Manila time and stored in UTC.
+ * date is entered in Manila time.
  */
 class ForwardItemsToPmuController extends Controller
 {
@@ -25,7 +26,7 @@ class ForwardItemsToPmuController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['string'],
-            'actual_date_forwarded' => ['required', 'date'],
+            'actual_date_forwarded' => ['required', 'date', new ReasonableDate],
         ], [
             'items.required' => 'Please select at least one item to forward to PMU.',
             'actual_date_forwarded.required' => 'Please enter the actual date and time forwarded.',
@@ -55,7 +56,7 @@ class ForwardItemsToPmuController extends Controller
 
         // v1 shows the re-forward pencil only to edit_mode::of::procurement but
         // does not check it on the server; kept (user, 2026-12-07).
-        $at = Date::parse($data['actual_date_forwarded'], ItemData::TIMEZONE)->utc();
+        $at = Date::parse($data['actual_date_forwarded']);
         Alert::show($forward->handle($procID, $ids, $at));
 
         return back();

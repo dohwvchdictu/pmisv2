@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property CarbonImmutable|null $date_forwarded
+ */
 #[Fillable([
     'notice_of_award_number',
     'date_forwarded',
@@ -58,7 +62,7 @@ class Pmu extends Model implements Auditable
     protected function casts(): array
     {
         return [
-            'date_forwarded' => 'date',
+            'date_forwarded' => 'datetime',
             'date_received' => 'datetime',
         ];
     }

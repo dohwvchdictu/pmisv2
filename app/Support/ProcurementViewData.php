@@ -169,7 +169,7 @@ final class ProcurementViewData
 
     /**
      * v1 viewStageHistory(): stage rows newest first, with who made each change
-     * (from the "created" audit) in Manila time.
+     * (from the "created" audit).
      *
      * @return list<array{stage: string, user: string, date: string}>
      */
@@ -200,7 +200,7 @@ final class ProcurementViewData
             $history[] = [
                 'stage' => $stage ?? 'N/A',
                 'user' => $user instanceof User ? (($user->name ?: $user->email) ?? 'System') : 'System',
-                'date' => $date?->copy()->setTimezone('Asia/Manila')->format('M j, Y h:i A') ?? 'N/A',
+                'date' => $date?->format('M j, Y h:i A') ?? 'N/A',
                 'timestamp' => $date?->getTimestamp() ?? 0,
             ];
         }

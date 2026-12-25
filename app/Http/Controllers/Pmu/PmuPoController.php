@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pmu;
 use App\Models\PmuPo;
 use App\Queries\PmuIndexQuery;
+use App\Rules\ReasonableDate;
 use App\Services\Dmas\DmasClient;
 use App\Services\Dmas\UploadsToDmas;
 use App\Support\Alert;
@@ -29,9 +30,9 @@ class PmuPoController extends Controller
         $data = $request->validate([
             'rows' => ['required', 'array', 'min:1'],
             'rows.*' => ['string'],
-            'po_date' => ['nullable', 'date'],
-            'date_coa_stamped_received' => ['nullable', 'date'],
-            'date_po_receipt_by_supplier' => ['nullable', 'date'],
+            'po_date' => ['nullable', 'date', new ReasonableDate],
+            'date_coa_stamped_received' => ['nullable', 'date', new ReasonableDate],
+            'date_po_receipt_by_supplier' => ['nullable', 'date', new ReasonableDate],
             'contract_amount' => ['nullable', 'numeric', 'min:0'],
             'po_contract_number' => ['required', 'string', 'max:255'],
             'po_contract_number_link' => ['nullable', 'url', 'max:2048'],
@@ -43,8 +44,8 @@ class PmuPoController extends Controller
             // document is locked (replace only) once an item is forwarded to Supply.
             'remove_po_contract_number_file' => ['boolean'],
             'remove_ntp_file' => ['boolean'],
-            'contract_signing_date' => ['nullable', 'date'],
-            'notice_to_proceed_date' => ['nullable', 'date'],
+            'contract_signing_date' => ['nullable', 'date', new ReasonableDate],
+            'notice_to_proceed_date' => ['nullable', 'date', new ReasonableDate],
             'remarks' => ['nullable', 'string'],
             'manual_status' => ['nullable', Rule::in(['', 'auto', 'return_to_bac', 'for_end_user_compliance'])],
         ], [

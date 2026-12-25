@@ -21,9 +21,6 @@ final class SupplyIndexQuery
 {
     public const int STAGE = 14;
 
-    /** The calendar users see; the database stores UTC. */
-    public const string TIMEZONE = 'Asia/Manila';
-
     public const array PER_PAGE_OPTIONS = [5, 10, 25, 50];
 
     public const int DEFAULT_PER_PAGE = 10;
@@ -39,7 +36,7 @@ final class SupplyIndexQuery
      * Pending (no date_received) or received records, with the latest PMU
      * "forwarded to supply" time, searched by PO / Contract No. or remarks.
      * `$from` / `$to` (Y-m-d, both included) filter the tab's own date: Date
-     * Received, or for Pending the forwarded time on the Manila calendar.
+     * Received, or for Pending the forwarded time by calendar day.
      *
      * @return Builder<Supply>
      */
@@ -72,8 +69,8 @@ final class SupplyIndexQuery
             $query->when($from, fn (Builder $q) => $q->where('supplies.date_received', '>=', $from))
                 ->when($to, fn (Builder $q) => $q->where('supplies.date_received', '<=', $to));
         } else {
-            $query->when($from, fn (Builder $q) => $q->where(self::latestForwarded(), '>=', self::manilaMidnight((string) $from)))
-                ->when($to, fn (Builder $q) => $q->where(self::latestForwarded(), '<', self::manilaMidnight((string) $to, addDays: 1)));
+            $query->when($from, fn (Builder $q) => $q->where(self::latestForwarded(), '>=', self::dayStart((string) $from)))
+                ->when($to, fn (Builder $q) => $q->where(self::latestForwarded(), '<', self::dayStart((string) $to, addDays: 1)));
         }
 
         $column = self::SORTS[ltrim((string) $sort, '-')] ?? null;
@@ -88,7 +85,7 @@ final class SupplyIndexQuery
             : $query->whereNull('supplies.date_received')->latest('forwarded_to_supply_at')->orderByDesc('supplies.id');
     }
 
-    /** The list row's latest PMU "forwarded to supply" time (UTC), as a subquery. */
+    /** The list row's latest PMU "forwarded to supply" time, as a subquery. */
     private static function latestForwarded(): Closure
     {
         return fn (QueryBuilder $q) => $q->from('pmu_po')
@@ -97,14 +94,14 @@ final class SupplyIndexQuery
             ->whereNull('pmu_po.deleted_at');
     }
 
-    /** The start of a Manila calendar day, as the UTC time the database stores. */
-    private static function manilaMidnight(string $date, int $addDays = 0): string
+    /** The start of a calendar day, as the database stores it. */
+    private static function dayStart(string $date, int $addDays = 0): string
     {
-        return Date::parse($date, self::TIMEZONE)->addDays($addDays)->utc()->format('Y-m-d H:i:s');
+        return Date::parse($date)->addDays($addDays)->format('Y-m-d H:i:s');
     }
 
     /**
-     * The latest PMU "forwarded to supply" time (UTC) of a PO / Contract No.,
+     * The latest PMU "forwarded to supply" time of a PO / Contract No.,
      * the value the list shows as Date Forwarded from PMU.
      */
     public static function forwardedAt(string $poNumber): ?string

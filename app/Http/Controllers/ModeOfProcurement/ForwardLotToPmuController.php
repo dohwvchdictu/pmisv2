@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PostProcurement;
 use App\Models\PrLotPrstage;
 use App\Models\Procurement;
+use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
 use Illuminate\Http\RedirectResponse;
@@ -16,13 +17,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Update per Lot, tab 2: v1 forwardToPmu(). The date is entered in Manila
- * time and stored in UTC.
+ * time.
  */
 class ForwardLotToPmuController extends Controller
 {
     public function __invoke(Request $request, Procurement $procurement, ForwardLotToPmu $forward): RedirectResponse
     {
-        $data = $request->validate(['actual_date_forwarded' => ['required', 'date']], [
+        $data = $request->validate(['actual_date_forwarded' => ['required', 'date', new ReasonableDate]], [
             'actual_date_forwarded.required' => 'Please enter the actual date and time forwarded.',
             'actual_date_forwarded.date' => 'Please enter a valid date and time.',
         ]);
@@ -39,7 +40,7 @@ class ForwardLotToPmuController extends Controller
 
         // v1 shows the re-forward pencil only to edit_mode::of::procurement but
         // does not check it on the server; kept, as for Per Item (user, 2026-12-07).
-        $at = Date::parse($data['actual_date_forwarded'], LotController::TIMEZONE)->utc();
+        $at = Date::parse($data['actual_date_forwarded']);
         $result = $forward->handle($procurement, $at);
         Alert::success($result['title'], $result['text']);
 
