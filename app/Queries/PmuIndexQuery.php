@@ -77,16 +77,20 @@ final class PmuIndexQuery
 
     /**
      * Order by a whitelisted column ("-" prefix = descending); anything else
-     * falls back to $default, newest first.
+     * falls back to $default, newest first. Ties (NOAs received in one batch
+     * share a date) go by NOA number, so polling and paging keep their order.
      */
     public static function sorted(Builder $query, string $sort, string $default): Builder
     {
         $column = ltrim($sort, '-');
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
         if (! in_array($column, self::SORTS, true)) {
-            return $query->reorder($default, 'desc');
+            [$column, $direction] = [$default, 'desc'];
         }
 
-        return $query->reorder($column, str_starts_with($sort, '-') ? 'desc' : 'asc');
+        $query->reorder($column, $direction);
+
+        return $column === 'notice_of_award_number' ? $query : $query->orderByDesc('notice_of_award_number');
     }
 
     /** How many NOAs a (grouped) list query returns. */
