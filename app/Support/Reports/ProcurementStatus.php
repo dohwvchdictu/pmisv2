@@ -105,7 +105,7 @@ final class ProcurementStatus
     }
 
     /**
-     * v1 buildRow(). Dates are "m/d/Y" on the page and "27-NOV-26" in the export.
+     * v1 buildRow(). Dates are "M j, Y" on the page and "27-NOV-26" in the export.
      *
      * @return array<string, mixed>
      */
@@ -113,7 +113,7 @@ final class ProcurementStatus
     {
         $fmt = fn (mixed $d): ?string => $d === null || $d === ''
             ? null
-            : ($export ? strtoupper(Date::parse(self::str($d))->format('d-M-y')) : Date::parse(self::str($d))->format('m/d/Y'));
+            : ($export ? strtoupper(Date::parse(self::str($d))->format('d-M-y')) : Date::parse(self::str($d))->format('M j, Y'));
 
         $mop = $item instanceof PrItem ? Pmr::latest($item->mopItems) : Pmr::latest($p->mopLots);
         $modeId = (int) ($mop->mode_of_procurement_id ?? 0);

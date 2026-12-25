@@ -30,8 +30,8 @@ final class SupplyEditData
                 'po_contract_number' => $supply->po_contract_number,
                 // The list's timestamp, as a date.
                 'date_forwarded' => self::date(SupplyIndexQuery::forwardedAt($supply->po_contract_number))
-                    ?? self::castDate($supply->date_forwarded)?->format('M d, Y'),
-                'date_received' => self::castDate($supply->date_received)?->format('M d, Y'),
+                    ?? self::castDate($supply->date_forwarded)?->format('M j, Y'),
+                'date_received' => self::castDate($supply->date_received)?->format('M j, Y'),
                 'remarks' => $supply->remarks,
             ],
             'rows' => array_values(SupplyIndexQuery::rows($supply->po_contract_number)
@@ -82,7 +82,7 @@ final class SupplyEditData
             'contract_amount' => $r->contract_amount ? '₱ '.number_format((float) $r->contract_amount, 2) : null,
             'end_user' => $r->end_user_name,
             'date_po_receipt_by_supplier' => self::date($r->date_po_receipt_by_supplier),
-            'date_of_acceptance' => self::castDate($spo?->date_of_acceptance)?->format('M d, Y'),
+            'date_of_acceptance' => self::castDate($spo?->date_of_acceptance)?->format('M j, Y'),
             'date_coa_stamped_received' => self::date($r->date_coa_stamped_received),
         ];
     }
@@ -98,6 +98,6 @@ final class SupplyEditData
 
     private static function date(mixed $value): ?string
     {
-        return is_string($value) && $value !== '' ? Date::parse($value)->format('M d, Y') : null;
+        return is_string($value) && $value !== '' ? Date::parse($value)->format('M j, Y') : null;
     }
 }

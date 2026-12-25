@@ -205,7 +205,7 @@ export default function Dashboard({
                     <p className="text-sm text-muted-foreground">
                         {new Intl.DateTimeFormat('en-PH', {
                             weekday: 'long',
-                            month: 'long',
+                            month: 'short',
                             day: 'numeric',
                             year: 'numeric',
                         }).format(new Date())}

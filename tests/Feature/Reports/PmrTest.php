@@ -115,9 +115,9 @@ class PmrTest extends TestCase
                 ->where('rows.data.1.approved_ppmp', true)
                 // The 1st bidding is the main schedule; the 2nd has its own columns.
                 ->where('rows.data.1.ib_number', 'IB-1')
-                ->where('rows.data.1.bidding1_date', 'Mar 02, 2026')
+                ->where('rows.data.1.bidding1_date', 'Mar 2, 2026')
                 ->where('rows.data.1.bidding1_result', 'Failed')
-                ->where('rows.data.1.bidding2_date', 'Apr 06, 2026')
+                ->where('rows.data.1.bidding2_date', 'Apr 6, 2026')
                 ->where('rows.data.1.bidding2_result', 'Successful')
                 ->where('rows.data.1.rfq_no', null));
     }
@@ -141,7 +141,7 @@ class PmrTest extends TestCase
                 ->where('rows.data.1.abc', 1200)
                 ->where('rows.data.1.mode', 'Small Value Procurement')
                 ->where('rows.data.1.rfq_no', 'RFQ-7')
-                ->where('rows.data.1.canvass_date', 'May 04, 2026')
+                ->where('rows.data.1.canvass_date', 'May 4, 2026')
                 ->where('rows.data.1.notice_of_award_number', 'NOA-7')
                 ->where('rows.data.1.awarded_amount', 1100)
                 ->where('rows.data.2.project', 'Masks')

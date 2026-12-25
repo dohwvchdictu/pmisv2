@@ -276,7 +276,7 @@ final class BacPrsReceived
         ];
     }
 
-    /** v1: "M d, Y" when it reads as a date, otherwise the text as entered. */
+    /** "M j, Y" when it reads as a date, otherwise the text as entered. */
     private static function dateOrText(mixed $value): ?string
     {
         return $value === null || $value === '' ? null : Pmr::date($value);

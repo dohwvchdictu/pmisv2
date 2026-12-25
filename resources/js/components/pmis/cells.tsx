@@ -238,6 +238,22 @@ export function formatDate(value: string | null): string | null {
     return y && m && d ? DATE_FORMAT.format(new Date(y, m - 1, d)) : value;
 }
 
+/** "YYYY-MM-DDTHH:mm" (datetime-local input) → "Dec 1, 2026 2:30 PM". */
+export function formatDateTime(value: string): string {
+    const [hour = NaN, minute = NaN] = value
+        .slice(11, 16)
+        .split(':')
+        .map(Number);
+
+    if (Number.isNaN(hour) || Number.isNaN(minute)) {
+        return formatDate(value) ?? '';
+    }
+
+    const clock = `${hour % 12 || 12}:${String(minute).padStart(2, '0')}`;
+
+    return `${formatDate(value)} ${clock} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
 /** Per Item rows: "N items" link that toggles the items panel. */
 export function ItemsCount({
     count,

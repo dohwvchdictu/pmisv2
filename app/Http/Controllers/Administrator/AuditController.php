@@ -60,7 +60,7 @@ class AuditController extends Controller
                 'model' => $this->modelName((string) $audit->getAttribute('auditable_type')),
                 'auditable_id' => (string) $audit->getAttribute('auditable_id'),
                 'browser' => $this->browser($audit->getAttribute('user_agent')),
-                'created_at' => $this->dateTime($audit->created_at, 'M d, Y h:i A'),
+                'created_at' => $this->dateTime($audit->created_at, 'M j, Y g:i A'),
             ]);
 
         return Inertia::render('administrator/audits/index', [
@@ -209,7 +209,7 @@ class AuditController extends Controller
             'id' => (int) $audit->getKey(),
             'user' => $this->userName($audit),
             'event' => (string) $audit->getAttribute('event'),
-            'created_at' => $this->dateTime($audit->created_at, 'M d, Y h:i:s A'),
+            'created_at' => $this->dateTime($audit->created_at, 'M j, Y g:i:s A'),
             'model' => $this->modelName((string) $audit->getAttribute('auditable_type')),
             'auditable_id' => (string) $audit->getAttribute('auditable_id'),
             'ip_address' => $audit->getAttribute('ip_address'),

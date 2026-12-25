@@ -103,7 +103,7 @@ class ProcurementViewTest extends TestCase
         $id = $procurement->procID;
         MopLot::query()->create(['procID' => $id, 'uid' => 'MOP-1-1', 'mode_of_procurement_id' => 1, 'mode_order' => 1]);
         MopLot::query()->create(['procID' => $id, 'uid' => 'MOP-2-2', 'mode_of_procurement_id' => 2, 'mode_order' => 2]);
-        BidSchedule::query()->create(['ref_id' => $id, 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-1', 'bidding_result' => 'SUCCESSFUL', 'pre_bid_conf' => '2025-10-27']);
+        BidSchedule::query()->create(['ref_id' => $id, 'mop_uid' => 'MOP-2-2', 'ib_number' => 'IB-1', 'bidding_result' => 'SUCCESSFUL', 'pre_bid_conf' => '2025-10-27', 'obsrvr_sub_open_of_bid' => '2025-10-29']);
         $supplier = Supplier::factory()->create(['name' => 'Acme Medical']);
         PostProcurement::query()->create(['ref_id' => $id, 'notice_of_award_number' => 'NOA-1', 'notice_of_award' => '2026-01-21', 'awarded_amount' => 1500, 'supplier_id' => $supplier->id]);
         $pmu = Pmu::query()->create(['notice_of_award_number' => 'NOA-1']);
@@ -122,9 +122,10 @@ class ProcurementViewTest extends TestCase
                 ->where('details.mop_lots.0.mode', 'Competitive Bidding')
                 ->where('details.mop_lots.0.ib_number', 'IB-1')
                 ->where('details.mop_lots.0.pre_bid_conf', 'Oct 27, 2025')
+                ->where('details.mop_lots.0.obsrvr_sub_open_of_bid', 'Oct 29, 2025')
                 ->where('details.post.notice_of_award', 'Jan 21, 2026')
                 ->where('details.post.awarded_amount', '1,500.00')
-                ->where('details.pmu.po_date', 'Feb 05, 2026')
+                ->where('details.pmu.po_date', 'Feb 5, 2026')
                 // v1 shows a zero contract amount ("0.00" is truthy).
                 ->where('details.pmu.contract_amount', '₱ 0.00')
                 ->where('details.pmu.supplier', 'Acme Medical'));

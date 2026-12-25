@@ -95,7 +95,7 @@ class AuditsTest extends TestCase
                 ->where('audits.data.0.auditable_id', '7')
                 ->where('audits.data.0.browser', 'Chrome')
                 // Stored and shown in Manila time.
-                ->where('audits.data.0.created_at', 'Dec 03, 2026 10:57 AM'));
+                ->where('audits.data.0.created_at', 'Dec 3, 2026 10:57 AM'));
     }
 
     public function test_tabs_and_their_counts(): void
@@ -168,7 +168,7 @@ class AuditsTest extends TestCase
             ->get("/administrator/audits?view={$audit->id}")
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('dialog.user', 'Ana Admin')
-                ->where('dialog.created_at', 'Dec 03, 2026 10:57:21 AM')
+                ->where('dialog.created_at', 'Dec 3, 2026 10:57:21 AM')
                 ->where('dialog.browser', 'Chrome 131.0.0.0')
                 ->where('dialog.ip_address', '10.0.0.5')
                 ->where('dialog.changes', [

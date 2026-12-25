@@ -7,6 +7,7 @@ import {
     HelpText,
     LabelText,
 } from '@/components/pmis/forms/field-label';
+import { formatDate } from '@/components/pmis/cells';
 import { cn } from '@/lib/utils';
 
 /*
@@ -190,23 +191,6 @@ export function PmisTextarea({
     );
 }
 
-/** v1 shows dates as Carbon 'F j, Y' (e.g. "December 4, 2026"). */
-export function formatLongDate(value: string | null | undefined): string {
-    if (!value) {
-        return '—';
-    }
-
-    const date = new Date(`${value.slice(0, 10)}T00:00:00`);
-
-    return Number.isNaN(date.getTime())
-        ? value
-        : date.toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-          });
-}
-
 /** x-forms.date */
 export function PmisDate({
     id,
@@ -231,7 +215,9 @@ export function PmisDate({
                 viewOnly={viewOnly}
             />
             {viewOnly ? (
-                <div className={VIEW_VALUE}>{formatLongDate(value)}</div>
+                <div className={VIEW_VALUE}>
+                    {formatDate(value ?? null) ?? '—'}
+                </div>
             ) : (
                 <input
                     type="date"

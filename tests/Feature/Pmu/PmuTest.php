@@ -91,7 +91,7 @@ class PmuTest extends TestCase
                 ->where('noas.meta.total', 1)
                 ->where('noas.data.0.noa', 'NOA-1')
                 // Stored and shown in Manila time.
-                ->where('noas.data.0.date_forwarded', 'Dec 01, 2026 09:30 AM')
+                ->where('noas.data.0.date_forwarded', 'Dec 1, 2026 9:30 AM')
                 ->where('table.sort', '-notice_of_award_number'));
 
         // No filter[tab]: Received (v1 opened on Pending; user, 2026-12-14).
@@ -101,7 +101,7 @@ class PmuTest extends TestCase
                 ->where('tab', 'received')
                 ->where('counts', ['pending' => 1, 'received' => 1])
                 ->where('noas.data.0.noa', 'NOA-2')
-                ->where('noas.data.0.date_received', 'Dec 02, 2026 11:00 AM')
+                ->where('noas.data.0.date_received', 'Dec 2, 2026 11:00 AM')
                 ->where('noas.data.0.count', 1)
                 ->where('noas.data.0.po_status', [['label' => '1/1 PO Preparation', 'tone' => 'amber']])
                 ->where('noas.data.0.po_issuance', [['label' => 'On Track', 'tone' => 'emerald']])

@@ -6,6 +6,7 @@ import {
     IconSend as Send,
 } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
+import { formatDate, formatDateTime } from '@/components/pmis/cells';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import { TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
@@ -92,15 +93,6 @@ const FIELDS = [
 
 const INPUT =
     'mt-1 block w-full rounded-md border bg-background px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
-
-const fmtDate = (value: string | null) =>
-    value
-        ? new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
-              month: 'short',
-              day: '2-digit',
-              year: 'numeric',
-          })
-        : null;
 
 /** 1234.5 -> "1,234.50" for display; '' and non-numbers are left as typed. */
 const formatAmount = (value: string) =>
@@ -443,7 +435,7 @@ export function PmuEditDialog({
                                                         </div>
                                                     </td>
                                                     <td className={td}>
-                                                        {fmtDate(
+                                                        {formatDate(
                                                             r.po.po_date,
                                                         ) ?? dash}
                                                     </td>
@@ -464,25 +456,25 @@ export function PmuEditDialog({
                                                         ) ?? dash}
                                                     </td>
                                                     <td className={td}>
-                                                        {fmtDate(
+                                                        {formatDate(
                                                             r.po
                                                                 .contract_signing_date,
                                                         ) ?? dash}
                                                     </td>
                                                     <td className={td}>
-                                                        {fmtDate(
+                                                        {formatDate(
                                                             r.po
                                                                 .notice_to_proceed_date,
                                                         ) ?? dash}
                                                     </td>
                                                     <td className={td}>
-                                                        {fmtDate(
+                                                        {formatDate(
                                                             r.po
                                                                 .date_po_receipt_by_supplier,
                                                         ) ?? dash}
                                                     </td>
                                                     <td className={td}>
-                                                        {fmtDate(
+                                                        {formatDate(
                                                             r.po
                                                                 .date_coa_stamped_received,
                                                         ) ?? dash}
@@ -862,7 +854,7 @@ function BulkEditDialog({
         >
             {deadline && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                    PO Date Deadline: <strong>{fmtDate(deadline)}</strong>
+                    PO Date Deadline: <strong>{formatDate(deadline)}</strong>
                 </div>
             )}
             <div
@@ -1075,9 +1067,8 @@ function ForwardDialog({
                                 Actual Date &amp; Time Forwarded
                             </dt>
                             <dd className="font-semibold">
-                                {form.data.actual_date_forwarded.replace(
-                                    'T',
-                                    ' ',
+                                {formatDateTime(
+                                    form.data.actual_date_forwarded,
                                 )}
                             </dd>
                         </div>

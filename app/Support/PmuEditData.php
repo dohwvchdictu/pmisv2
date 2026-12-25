@@ -41,7 +41,7 @@ final class PmuEditData
                 'complete' => PmuPoStatus::editComplete($r),
                 'forwarded' => $r->manual_status === 'forwarded_to_supply',
                 'forwarded_at' => is_string($r->forwarded_to_supply_at) && $r->forwarded_to_supply_at !== ''
-                    ? Date::parse($r->forwarded_to_supply_at)->format('F d, Y g:i A')
+                    ? Date::parse($r->forwarded_to_supply_at)->format('M j, Y g:i A')
                     : null,
                 // Raw values for the bulk edit form (v1 compares them across the selection).
                 'po' => [
@@ -65,7 +65,7 @@ final class PmuEditData
         return [
             'noa' => $id,
             'noticeOfAward' => self::date($noticeOfAward),
-            'dateForwarded' => $pmu->date_forwarded?->format('M d, Y'),
+            'dateForwarded' => $pmu->date_forwarded?->format('M j, Y'),
             'remarks' => $pmu->received_remarks,
             // Largest PO / NTP PDF DMAS accepts, in MB (the document pickers check it).
             'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
@@ -75,6 +75,6 @@ final class PmuEditData
 
     private static function date(mixed $value): ?string
     {
-        return is_string($value) && $value !== '' ? Date::parse($value)->format('M d, Y') : null;
+        return is_string($value) && $value !== '' ? Date::parse($value)->format('M j, Y') : null;
     }
 }

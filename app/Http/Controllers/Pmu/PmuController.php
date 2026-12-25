@@ -154,17 +154,17 @@ class PmuController extends Controller
         ];
     }
 
-    /** v1: "M d, Y h:i A" (stored in Manila time). */
+    /** "M j, Y g:i A" (stored in Manila time). */
     private function dateTime(mixed $value): ?string
     {
         return is_string($value) && $value !== ''
-            ? Date::parse($value)->format('M d, Y h:i A')
+            ? Date::parse($value)->format('M j, Y g:i A')
             : null;
     }
 
     private function date(mixed $value): ?string
     {
-        return is_string($value) && $value !== '' ? Date::parse($value)->format('M d, Y') : null;
+        return is_string($value) && $value !== '' ? Date::parse($value)->format('M j, Y') : null;
     }
 
     /**
@@ -276,7 +276,7 @@ class PmuController extends Controller
 
         return [
             'noa' => $noa,
-            'date_forwarded' => $pmu?->date_forwarded?->format('M d, Y h:i A'),
+            'date_forwarded' => $pmu?->date_forwarded?->format('M j, Y g:i A'),
             'notice_of_award' => $this->date($post?->notice_of_award),
             'rows' => $this->rows($noa),
         ];
