@@ -36,7 +36,7 @@ return new class extends Migration
             foreach (self::COLUMNS as $table => $columns) {
                 foreach ($columns as $column) {
                     DB::statement(<<<SQL
-                        UPDATE `{$table}` SET `{$column}` = `{$column}` + INTERVAL (2026 - YEAR(`{$column}`)) YEAR
+                        UPDATE `{$table}` SET `{$column}` = `{$column}` + INTERVAL (2026 - CAST(YEAR(`{$column}`) AS SIGNED)) YEAR
                         WHERE YEAR(`{$column}`) NOT BETWEEN 2000 AND 2099
                             AND DATE(`{$column}`) <> '0001-01-01'
                             AND (updated_at IS NULL OR updated_at < '2027-01-01')
