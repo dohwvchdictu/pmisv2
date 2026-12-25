@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { formatDateTime } from '@/components/pmis/cells';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import { FilterPanel } from '@/components/pmis/filter-panel';
 import { PageHeader } from '@/components/pmis/page-header';
 import type {
@@ -1014,7 +1015,7 @@ function ReceiveDialog({
                                 Date Received{' '}
                                 <span className="text-red-500">*</span>
                             </span>
-                            <input
+                            <DateInput
                                 type="datetime-local"
                                 value={form.data.date_received}
                                 onChange={(e) =>
@@ -1023,7 +1024,8 @@ function ReceiveDialog({
                                         e.target.value,
                                     )
                                 }
-                                className={cn(SELECT, 'mt-1')}
+                                wrapperClassName="mt-1"
+                                className={SELECT}
                             />
                             {form.errors.date_received && (
                                 <p className="mt-1 text-sm text-red-600">

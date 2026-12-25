@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatDate, formatDateTime } from '@/components/pmis/cells';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import { TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
@@ -811,13 +812,23 @@ function BulkEditDialog({
                     <span className="ml-1 text-red-500">*</span>
                 )}
             </span>
-            <input
-                type={type}
-                value={(data[key] as string | null) ?? ''}
-                placeholder={placeholder}
-                onChange={(e) => setData(key, e.target.value)}
-                className={INPUT}
-            />
+            {type === 'date' || type === 'datetime-local' ? (
+                <DateInput
+                    type={type}
+                    value={(data[key] as string | null) ?? ''}
+                    onChange={(e) => setData(key, e.target.value)}
+                    wrapperClassName="mt-1"
+                    className={cn(INPUT, 'mt-0')}
+                />
+            ) : (
+                <input
+                    type={type}
+                    value={(data[key] as string | null) ?? ''}
+                    placeholder={placeholder}
+                    onChange={(e) => setData(key, e.target.value)}
+                    className={INPUT}
+                />
+            )}
             {errors[key] && (
                 <span data-field-error className="text-sm text-red-600">
                     {errors[key]}
@@ -1115,7 +1126,7 @@ function ForwardDialog({
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
-                    <input
+                    <DateInput
                         type="datetime-local"
                         value={form.data.actual_date_forwarded}
                         onChange={(e) =>
@@ -1124,7 +1135,8 @@ function ForwardDialog({
                                 e.target.value,
                             )
                         }
-                        className={INPUT}
+                        wrapperClassName="mt-1"
+                        className={cn(INPUT, 'mt-0')}
                     />
                     {form.errors.actual_date_forwarded && (
                         <span className="text-sm text-red-600">

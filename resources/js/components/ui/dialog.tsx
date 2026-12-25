@@ -48,6 +48,7 @@ function DialogContent({
   className,
   children,
   onInteractOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -65,6 +66,15 @@ function DialogContent({
             event.preventDefault()
           }
           onInteractOutside?.(event)
+        }}
+        // Escape on an open dropdown closes the list, not the dialog. Radix
+        // hears the key before the dropdown does, so it is stopped here.
+        onEscapeKeyDown={(event) => {
+          if ((event.target as Element).closest?.("[data-dropdown-open]")) {
+            event.preventDefault()
+            return
+          }
+          onEscapeKeyDown?.(event)
         }}
         {...props}
       >

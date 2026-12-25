@@ -6,6 +6,7 @@ import {
     IconHelpCircle as CircleHelp,
 } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import { useDiscardGuard } from '@/components/pmis/use-discard-guard';
 import { Button } from '@/components/ui/button';
 import {
@@ -464,9 +465,8 @@ export function FieldInput({
             );
         case 'date':
             return (
-                <input
+                <DateInput
                     {...common}
-                    type="date"
                     value={value ?? ''}
                     onChange={(e) => onChange(e.target.value)}
                 />
@@ -542,6 +542,30 @@ export function money(raw: string): string {
     return clean.includes('.') ? `${grouped}.${decimals}` : grouped;
 }
 
+/**
+ * money() for a field being typed in: formats it and keeps the cursor after
+ * the same digit, where adding a comma would otherwise send it to the end.
+ */
+export function moneyTyped(input: HTMLInputElement): string {
+    const before = input.value.slice(0, input.selectionStart ?? undefined);
+    const next = money(input.value);
+    let digits = before.replace(/[^0-9.]/g, '').length;
+    let caret = 0;
+
+    while (caret < next.length && digits > 0) {
+        if (next[caret] !== ',') {
+            digits--;
+        }
+
+        caret++;
+    }
+
+    input.value = next;
+    input.setSelectionRange(caret, caret);
+
+    return next;
+}
+
 /** v1's "Forward to PMU" modal (date and time in Manila). */
 export function ForwardDialog({
     url,
@@ -570,7 +594,7 @@ export function ForwardDialog({
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
-                    <input
+                    <DateInput
                         type="datetime-local"
                         required
                         value={form.data.actual_date_forwarded}
@@ -580,7 +604,8 @@ export function ForwardDialog({
                                 e.target.value,
                             )
                         }
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        wrapperClassName="mt-1"
+                        className="rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                     {form.errors.actual_date_forwarded && (
                         <p className="mt-1 text-xs text-red-600">
@@ -698,21 +723,32 @@ export function PostInput({
                     inputMode="decimal"
                     placeholder="0.00"
                     value={value ?? ''}
-                    onChange={(e) => onChange(money(e.target.value))}
+                    onChange={(e) => onChange(moneyTyped(e.target))}
                     className={cn(INPUT, 'pl-6 text-right')}
                 />
             </div>
         );
     }
 
+    if (field.type === 'date') {
+        return (
+            <DateInput
+                aria-label={field.label}
+                value={value ?? ''}
+                onChange={(e) => onChange(e.target.value)}
+                className={INPUT}
+            />
+        );
+    }
+
     return (
         <input
             aria-label={field.label}
-            type={field.type}
+            type="text"
             placeholder={field.placeholder}
             value={value ?? ''}
             onChange={(e) => onChange(e.target.value)}
-            className={cn(INPUT, field.type === 'text' && 'text-right')}
+            className={cn(INPUT, 'text-right')}
         />
     );
 }
@@ -863,12 +899,13 @@ export function ForwardManyDialog({
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
                     </span>
-                    <input
+                    <DateInput
                         type="datetime-local"
                         required
                         value={at}
                         onChange={(e) => setAt(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        wrapperClassName="mt-1"
+                        className="rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
                     />
                 </label>
                 <ModalFooter padded>

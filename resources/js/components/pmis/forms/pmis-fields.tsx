@@ -1,5 +1,6 @@
 import type { ChangeEvent, InputHTMLAttributes } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import {
     borderClasses,
     FieldError,
@@ -80,6 +81,8 @@ export function PmisInput({
                         value={value ?? ''}
                         onChange={(e) => onChange?.(e.target.value)}
                         readOnly={readOnly}
+                        // Nothing to type: Tab passes it by.
+                        tabIndex={readOnly ? -1 : inputProps.tabIndex}
                         required={required}
                         className={cn(
                             'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-sm text-foreground',
@@ -174,6 +177,7 @@ export function PmisTextarea({
                         placeholder={placeholder}
                         required={required}
                         readOnly={readOnly}
+                        tabIndex={readOnly ? -1 : undefined}
                         disabled={disabled}
                         style={{ resize: 'none', overflow: 'hidden' }}
                         className={cn(
@@ -219,15 +223,14 @@ export function PmisDate({
                     {formatDate(value ?? null) ?? '—'}
                 </div>
             ) : (
-                <input
-                    type="date"
+                <DateInput
                     id={id}
                     value={value ? value.slice(0, 10) : ''}
                     onChange={(e) => onChange?.(e.target.value)}
                     required={required}
-                    placeholder="MM/DD/YYYY"
+                    wrapperClassName="mt-1"
                     className={cn(
-                        'mt-1 block w-full rounded-md border bg-background px-4 py-1.5 text-center text-sm text-foreground dark:[color-scheme:dark]',
+                        'block rounded-md border bg-background px-4 py-1.5 text-center text-sm text-foreground',
                         borderClasses(error),
                     )}
                 />
@@ -277,6 +280,7 @@ export function PmisReadonlyInput({
                     type="text"
                     value={value ?? ''}
                     readOnly
+                    tabIndex={-1}
                     className={cn(
                         inputClassName ?? READONLY_INPUT,
                         TEXT_ALIGN[textAlign],
@@ -334,6 +338,7 @@ export function PmisReadonlySelect({
                     type="text"
                     value={resolved}
                     readOnly
+                    tabIndex={-1}
                     className={
                         inputClassName ??
                         'mt-1 block w-full cursor-not-allowed rounded-md border border-input bg-muted px-3 py-1.5 text-sm text-foreground/80'

@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { IconFileSpreadsheet as FileSpreadsheet } from '@tabler/icons-react';
 import { DataTable } from '@/components/data-table';
 import { useReportExport } from '@/components/pmis/export-progress-dialog';
+import { DateInput } from '@/components/pmis/forms/date-input';
 import type { FilterField, FilterOption } from '@/components/pmis/filter-panel';
 import { FilterPanel } from '@/components/pmis/filter-panel';
 import { PageHeader } from '@/components/pmis/page-header';
@@ -177,8 +178,7 @@ export default function BacPrsReceived({
                         <>
                             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                                 Date received
-                                <input
-                                    type="date"
+                                <DateInput
                                     aria-label="Date received from"
                                     value={filters.from ?? ''}
                                     onChange={(e) =>
@@ -187,11 +187,11 @@ export default function BacPrsReceived({
                                             e.target.value || null,
                                         )
                                     }
+                                    wrapperClassName="w-36"
                                     className={DATE}
                                 />
                                 to
-                                <input
-                                    type="date"
+                                <DateInput
                                     aria-label="Date received to"
                                     value={filters.to ?? ''}
                                     onChange={(e) =>
@@ -200,6 +200,7 @@ export default function BacPrsReceived({
                                             e.target.value || null,
                                         )
                                     }
+                                    wrapperClassName="w-36"
                                     className={DATE}
                                 />
                             </div>
