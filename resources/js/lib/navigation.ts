@@ -184,7 +184,7 @@ export const administrator: NavLinkItem = {
 };
 
 /** Group labels carry a leading emoji ("⚙️ Settings"); show the words only. */
-export function cleanLabel(label: string): string {
+function cleanLabel(label: string): string {
     return label.replace(/^[^\p{L}\p{N}]+/u, '');
 }
 

@@ -25,8 +25,6 @@ class OverviewController extends Controller
             return redirect($groups[0]['items'][0]['href']);
         }
 
-        return Inertia::render('administrator/overview', [
-            'groups' => $groups,
-        ]);
+        return Inertia::render('administrator/overview');
     }
 }
