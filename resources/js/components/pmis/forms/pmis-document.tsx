@@ -117,7 +117,7 @@ export function PmisDocument({
             href={currentUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+            className="inline-flex items-center gap-1 font-medium text-pmis-head-foreground hover:underline"
         >
             <ExternalLink className="size-4" />
             View
@@ -165,8 +165,8 @@ export function PmisDocument({
                     />
 
                     {file ? (
-                        <div className={cn(ROW, 'border-emerald-500')}>
-                            <FileText className="size-4 text-emerald-600" />
+                        <div className={cn(ROW, 'border-pmis-accent')}>
+                            <FileText className="size-4 text-pmis-accent" />
                             <span className="font-medium break-all">
                                 {file.name}
                             </span>

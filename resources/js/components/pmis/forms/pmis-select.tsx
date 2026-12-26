@@ -390,7 +390,7 @@ export function PmisSelect({
                                         }
                                     }}
                                     placeholder="Search options..."
-                                    className="block w-full rounded-md border-input bg-background px-3 py-1.5 text-sm text-foreground focus:border-emerald-500 focus:ring-emerald-500"
+                                    className="block w-full rounded-md border-input bg-background px-3 py-1.5 text-sm text-foreground focus:border-pmis-accent focus:ring-[#50a684]/35"
                                 />
                             </div>
                             <ul
@@ -407,7 +407,7 @@ export function PmisSelect({
                                     aria-selected={!hasValue}
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => select(null)}
-                                    className="relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none hover:bg-indigo-50 dark:hover:bg-emerald-700"
+                                    className="relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none hover:bg-indigo-50 dark:hover:bg-pmis-mid"
                                 >
                                     <span className="block truncate text-muted-foreground italic">
                                         Select
@@ -428,7 +428,7 @@ export function PmisSelect({
                                             isSelected(option) &&
                                                 'bg-indigo-100 dark:bg-indigo-900',
                                             highlight === index &&
-                                                'bg-indigo-50 dark:bg-emerald-700',
+                                                'bg-indigo-50 dark:bg-pmis-mid',
                                         )}
                                     >
                                         <span
@@ -444,7 +444,7 @@ export function PmisSelect({
                                             />
                                         </span>
                                         {isSelected(option) && (
-                                            <span className="absolute inset-y-0 right-0 flex items-center pr-2 text-indigo-600 dark:text-emerald-300">
+                                            <span className="absolute inset-y-0 right-0 flex items-center pr-2 text-indigo-600 dark:text-pmis-akapulko">
                                                 <svg
                                                     className="h-5 w-5"
                                                     viewBox="0 0 20 20"

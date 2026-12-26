@@ -83,6 +83,8 @@ class BacPrsReceivedController extends Controller
             // A PR number opens the Procurements View Details modal (?pr=procID, view_procurement).
             ...ProcurementViewData::modalProps($request, 'pr'),
             'filters' => [...$filters, 'per_page' => $perPage],
+            // Named: every report calls its prop `options`, and a once prop is
+            // remembered by name, so another report's lists would be reused.
             'options' => Inertia::once(fn (): array => [
                 'clusters' => ClusterCommittee::query()->orderBy('clustercommittee')->get()
                     ->map(fn (ClusterCommittee $c): array => ['value' => (string) $c->id, 'label' => (string) $c->clustercommittee])->all(),
@@ -96,7 +98,7 @@ class BacPrsReceivedController extends Controller
                     ->map(fn (ModeOfProcurement $m): array => ['value' => (string) $m->id, 'label' => (string) $m->modeofprocurements])->all(),
                 'remarks' => Remarks::query()->orderBy('remarks')->get()
                     ->map(fn (Remarks $r): array => ['value' => (string) $r->id, 'label' => (string) $r->remarks])->all(),
-            ]),
+            ])->as('prs-received-options'),
         ]);
     }
 

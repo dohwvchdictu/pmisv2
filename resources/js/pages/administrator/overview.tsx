@@ -81,7 +81,7 @@ export default function AdminOverview({ groups }: { groups: Group[] }) {
                                     href={tile.href}
                                     className="group flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
                                 >
-                                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/15 dark:text-emerald-300">
+                                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-pmis-head text-pmis-head-foreground group-hover:bg-pmis-mid group-hover:text-white dark:bg-pmis-mid dark:group-hover:bg-[#387f6a]">
                                         <AdminIcon
                                             name={tile.icon}
                                             className="size-[1.1rem]"

@@ -82,8 +82,8 @@ const sideRow = {
 /** Rows in the rail's flyouts, which keep the light popover look. */
 const flyoutRow = {
     base: 'rounded-lg px-2.5 focus-visible:ring-ring/50',
-    idle: 'text-foreground/75 hover:text-foreground hover:bg-emerald-600/10 dark:hover:bg-white/5',
-    active: 'bg-emerald-700 font-semibold text-white shadow-md shadow-emerald-700/25 dark:shadow-none',
+    idle: 'text-foreground/75 hover:text-foreground hover:bg-pmis-hover',
+    active: 'bg-pmis-mid font-semibold text-white shadow-[0_4px_10px_rgb(27_64_52/0.35)] dark:shadow-none',
 };
 
 const TILE_TONES = {

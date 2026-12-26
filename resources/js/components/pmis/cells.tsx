@@ -160,7 +160,7 @@ export function relativeDay(value: string): string | null {
     return `${years} ${years === 1 ? 'year' : 'years'} ago`;
 }
 
-/** Quiet secondary column: the date, with how long ago under it (emerald when today). */
+/** Quiet secondary column: the date, with how long ago under it (brand green when today). */
 export function LastUpdated({ value }: { value: string }) {
     const ago = relativeDay(value);
 
@@ -172,7 +172,7 @@ export function LastUpdated({ value }: { value: string }) {
                     className={cn(
                         'text-xs',
                         ago === 'Today'
-                            ? 'font-medium text-emerald-600 dark:text-emerald-400'
+                            ? 'font-medium text-pmis-accent'
                             : 'text-muted-foreground/70',
                     )}
                 >
@@ -268,7 +268,7 @@ export function ItemsCount({
         <button
             type="button"
             onClick={onToggle}
-            className="inline-flex items-center gap-0.5 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+            className="inline-flex items-center gap-0.5 text-sm font-medium text-pmis-head-foreground hover:underline"
         >
             {count} {count === 1 ? 'item' : 'items'}
             {open ? (

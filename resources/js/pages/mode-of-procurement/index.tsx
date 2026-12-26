@@ -292,7 +292,7 @@ export default function ModeOfProcurementIndex({
                             setSelected(selectAll ? [] : pageLots);
                             setSelectAll(!selectAll);
                         }}
-                        className="size-4 shrink-0 accent-emerald-600"
+                        className="size-4 shrink-0 accent-pmis-accent"
                     />
                     <span className="sr-only">Actions</span>
                 </div>
@@ -315,9 +315,9 @@ export default function ModeOfProcurementIndex({
                                 onClick={() => toggleExpanded(p.procID)}
                             >
                                 {isOpen ? (
-                                    <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
+                                    <ChevronDown className="text-pmis-accent" />
                                 ) : (
-                                    <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
+                                    <ChevronRight className="text-pmis-accent" />
                                 )}
                             </Button>
                         ) : (
@@ -329,7 +329,7 @@ export default function ModeOfProcurementIndex({
                             checked={isSelected(p.procID)}
                             disabled={p.procurement_type === 'perItem'}
                             onChange={() => toggle(p)}
-                            className="size-4 shrink-0 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="size-4 shrink-0 accent-pmis-accent disabled:cursor-not-allowed disabled:opacity-50"
                         />
                         {can('update_mode::of::procurement') && (
                             <RowMenu
@@ -539,7 +539,7 @@ export default function ModeOfProcurementIndex({
                                 onPerPage={setItemsPerPage}
                             />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-sm text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-pmis-accent bg-muted/40 py-5 text-sm text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -743,7 +743,7 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
             }}
             className={cn(
                 chip,
-                'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
+                'hover:border-pmis-accent hover:text-pmis-head-foreground',
             )}
         >
             {row.pr_number}
@@ -918,16 +918,16 @@ function SelectionActionBar({
             <div
                 className={cn(
                     'flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border bg-card px-4 py-1.5 shadow-lg',
-                    reason ? 'border-amber-400' : 'border-emerald-400',
+                    reason ? 'border-amber-400' : 'border-pmis-accent',
                 )}
             >
                 <button
                     type="button"
                     onClick={onView}
                     title="View the selected PRs"
-                    className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                    className="flex items-center gap-2 rounded-md text-sm font-semibold text-pmis-head-foreground hover:underline"
                 >
-                    <ClipboardCheck className="size-4 text-emerald-600" />
+                    <ClipboardCheck className="size-4 text-pmis-accent" />
                     {rows.length} PR{rows.length === 1 ? '' : 's'} selected
                     <ChevronDown className="size-3.5" />
                 </button>
@@ -1011,7 +1011,7 @@ function SelectionSummary({
                             chip,
                             byMode.size > 1 && mode !== majority
                                 ? 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-500/20 dark:text-amber-200'
-                                : 'border-emerald-300 bg-card text-emerald-800 dark:text-emerald-300',
+                                : 'border-pmis-head-border bg-card text-pmis-head-foreground',
                         )}
                     >
                         {mode}
@@ -1144,7 +1144,7 @@ function ItemsPanel({
                                 shown.map((item) => (
                                     <tr
                                         key={item.prItemID}
-                                        className="hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+                                        className="hover:bg-pmis-hover"
                                     >
                                         <td className="px-3 py-2 text-center font-medium">
                                             {item.item_no}

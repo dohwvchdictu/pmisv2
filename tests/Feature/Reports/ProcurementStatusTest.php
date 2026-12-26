@@ -64,6 +64,21 @@ class ProcurementStatusTest extends TestCase
         return 'year=2026&quarter=1';
     }
 
+    /**
+     * A once prop is remembered by its name, so two reports sharing one would
+     * show the other's dropdown lists (and this page came up blank).
+     */
+    public function test_each_report_keeps_its_own_dropdown_options(): void
+    {
+        $names = [];
+        foreach (['pmr-cat-a', 'bac/prs-received', 'bac/procurement-status'] as $report) {
+            $page = $this->actingAs($this->user)->get("/reports/{$report}")->assertOk()->viewData('page');
+            array_push($names, ...array_keys($page['onceProps']));
+        }
+
+        $this->assertCount(3, array_unique($names));
+    }
+
     public function test_it_needs_view_bac_reports(): void
     {
         $viewer = User::factory()->create();

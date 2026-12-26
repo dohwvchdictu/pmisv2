@@ -52,11 +52,13 @@ class ProcurementStatusController extends Controller
             ],
             'quarterName' => ProcurementStatus::quarterName($filters['quarter']),
             'years' => range((int) now()->year + 1, 2020),
+            // Named: every report calls its prop `options`, and a once prop is
+            // remembered by name, so another report's lists would be reused.
             'options' => Inertia::once(fn (): array => [
                 'end_users' => ClusterCommittee::query()->distinct()->pluck('clustercommittee')->filter()->sort()->values()->all(),
                 'fund_sources' => FundSource::query()->distinct()->pluck('fundsources')->filter()->sort()->values()->all(),
                 'categories' => Category::query()->orderBy('category')->pluck('category')->filter()->values()->all(),
-            ]),
+            ])->as('procurement-status-options'),
         ]);
     }
 

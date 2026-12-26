@@ -82,6 +82,8 @@
     --color-pmis-head: var(--pmis-head);
     --color-pmis-head-foreground: var(--pmis-head-foreground);
     --color-pmis-head-border: var(--pmis-head-border);
+    --color-pmis-band: var(--pmis-band);
+    --color-pmis-accent: var(--pmis-accent);
     --color-pmis-page: var(--pmis-page);
     --color-pmis-alt: var(--pmis-row-alt);
     --color-pmis-hover: var(--pmis-row-hover);
@@ -94,8 +96,8 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    /* PMIS v1 palette: emerald primary, Tailwind gray/neutral surfaces. */
-    --primary: var(--color-emerald-700);
+    /* The brand green (Malunggay); Tailwind gray/neutral surfaces, as v1. */
+    --primary: var(--pmis-mid);
     --primary-foreground: var(--color-white);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
@@ -107,7 +109,7 @@
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: var(--color-emerald-500);
+    --ring: #50a684;
     /* Dashboard charts (ddms): categorical slots 1-2, ink and grid. */
     --chart-series-1: #2a78d6;
     --chart-series-2: #eb6834;
@@ -140,6 +142,10 @@
     --pmis-head: #dcead9;
     --pmis-head-foreground: var(--pmis-deep);
     --pmis-head-border: #cfddcf;
+    /* Fresh Buko: a title band or totals strip under a table head. */
+    --pmis-band: #e7efe7;
+    /* Brand icons, ticks and edges; lighter on dark so they still show. */
+    --pmis-accent: var(--pmis-mid);
     /* Lifted cards on a soft page, striped table rows. */
     --pmis-page: #edf2ee;
     --pmis-card-border: #dde5df;
@@ -159,7 +165,8 @@
     --card-foreground: var(--color-neutral-100);
     --popover: oklch(0.305 0 0);
     --popover-foreground: var(--color-neutral-100);
-    --primary: var(--color-emerald-700);
+    /* A lighter Malunggay, so buttons stand out on the dark page. */
+    --primary: #2f6e5b;
     --primary-foreground: var(--color-white);
     --secondary: var(--color-neutral-700);
     --secondary-foreground: var(--color-neutral-100);
@@ -171,7 +178,7 @@
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --border: oklch(0.39 0 0);
     --input: var(--color-neutral-600);
-    --ring: var(--color-emerald-500);
+    --ring: #50a684;
     --chart-series-1: #3987e5;
     --chart-series-2: #d95926;
     --chart-grid: #404040;
@@ -194,6 +201,8 @@
     --pmis-head: #1f3a30;
     --pmis-head-foreground: #e7efe7;
     --pmis-head-border: #325747;
+    --pmis-band: #2c3d35;
+    --pmis-accent: #50a684;
     /* A shadow barely shows on dark, so depth is a darker page, lighter
        green-gray cards and a faint light line on each card's top edge. */
     --pmis-page: #0f1311;

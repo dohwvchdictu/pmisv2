@@ -80,7 +80,7 @@ export function ModalLoading() {
     return (
         <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center">
             <div className="flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg">
-                <Spinner aria-hidden className="text-emerald-600" />
+                <Spinner aria-hidden className="text-pmis-accent" />
                 <span role="status">Loading…</span>
             </div>
         </div>

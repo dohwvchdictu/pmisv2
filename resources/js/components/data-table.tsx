@@ -125,7 +125,7 @@ const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--pmis-head-bord
 const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 // Columns pin sideways from `md` up: on a phone they would fill the screen.
 const STICKY_CELL =
-    'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
+    'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-pmis-head group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=warning]/row:bg-amber-950';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -366,7 +366,7 @@ export function DataTable<T extends RowData>({
                     className={cn(
                         'group/row border-border/60 transition-colors focus-within:bg-pmis-hover hover:bg-pmis-hover',
                         alt,
-                        'data-[tone=selected]:bg-emerald-50 data-[tone=warning]:bg-amber-50 dark:data-[tone=selected]:bg-emerald-950 dark:data-[tone=warning]:bg-amber-950',
+                        'data-[tone=selected]:bg-pmis-head data-[tone=warning]:bg-amber-50 dark:data-[tone=warning]:bg-amber-950',
                         // An expanded row joins the panel under it.
                         sub != null &&
                             'border-b-0 bg-muted/40 focus-within:bg-muted/40 hover:bg-muted/40',
@@ -383,7 +383,7 @@ export function DataTable<T extends RowData>({
                                 'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
-                                    'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-emerald-500 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-emerald-500 group-data-[tone=warning]/row:before:bg-amber-500',
+                                    'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-pmis-accent group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-pmis-accent group-data-[tone=warning]/row:before:bg-amber-500',
                                 stickyProps(
                                     cell.column.id,
                                     cn(STICKY_CELL, alt),
@@ -544,9 +544,9 @@ export function DataTable<T extends RowData>({
                                 <TableRow className="hover:bg-transparent">
                                     <TableCell
                                         colSpan={columns.length}
-                                        className="bg-emerald-50 p-0 dark:bg-emerald-900/20"
+                                        className="bg-pmis-band p-0"
                                     >
-                                        <div className="sticky left-0 w-[100cqw] px-4 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                        <div className="sticky left-0 w-[100cqw] px-4 py-2 text-xs font-semibold text-pmis-head-foreground">
                                             {pinnedLabel}
                                         </div>
                                     </TableCell>
