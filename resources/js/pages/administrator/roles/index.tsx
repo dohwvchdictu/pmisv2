@@ -338,7 +338,6 @@ function RoleDialog({
                 checked={isSuperAdmin || selected.has(permission.name)}
                 disabled={isSuperAdmin}
                 onCheckedChange={(on) => toggle(permission.name, on === true)}
-                className="data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600"
             />
             {permission.label}
         </label>
@@ -425,7 +424,7 @@ function RoleDialog({
                                 }}
                                 placeholder="Find a permission..."
                                 aria-label="Find a permission"
-                                className="pl-9"
+                                className="bg-card pl-9"
                             />
                         </div>
                         <div
@@ -442,7 +441,7 @@ function RoleDialog({
                                     className={cn(
                                         '-mb-px flex items-center gap-2 border-b-2 px-3 py-1.5 text-sm font-medium transition-colors',
                                         tab === t.key
-                                            ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300'
+                                            ? 'border-pmis-mid text-pmis-head-foreground dark:border-pmis-akapulko'
                                             : 'border-transparent text-muted-foreground hover:text-foreground',
                                     )}
                                 >
@@ -455,7 +454,7 @@ function RoleDialog({
                         </div>
                     </div>
 
-                    <div className="pmis-scrollbar mt-4 max-h-[calc(90dvh-27rem)] min-h-48 overflow-y-auto pr-1">
+                    <div className="pmis-scrollbar mt-4 max-h-[calc(90dvh-29rem)] min-h-48 overflow-y-auto pr-1">
                         {term !== '' && shownCount === 0 && (
                             <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">
                                 No permissions match "{search.trim()}".
@@ -465,7 +464,7 @@ function RoleDialog({
                         {tab === 'resources' && (
                             <>
                                 {term === '' && shown.resources.length > 0 && (
-                                    <div className="mb-3 flex justify-end gap-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                    <div className="mb-3 flex justify-end gap-3 text-xs font-medium text-pmis-head-foreground">
                                         <button
                                             type="button"
                                             className="hover:underline"
@@ -549,7 +548,7 @@ function RoleDialog({
                                                                     !sectionAll,
                                                                 )
                                                             }
-                                                            className="text-xs font-medium whitespace-nowrap text-emerald-700 hover:underline dark:text-emerald-300"
+                                                            className="text-xs font-medium whitespace-nowrap text-pmis-head-foreground hover:underline"
                                                         >
                                                             {sectionAll
                                                                 ? 'Deselect all'

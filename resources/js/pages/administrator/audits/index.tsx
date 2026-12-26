@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type AuditRow = {
     id: number;
@@ -566,7 +567,7 @@ function AuditDialog({
         >
             <div className="space-y-6">
                 <section>
-                    <h3 className="mb-3 border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
+                    <h3 className="mb-3 border-b border-(--pmis-card-border) pb-2 text-sm font-semibold text-pmis-head-foreground">
                         Audit Information
                     </h3>
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
@@ -588,7 +589,7 @@ function AuditDialog({
 
                 {details.changes.length > 0 && (
                     <section>
-                        <h3 className="mb-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                        <h3 className="mb-1 text-sm font-semibold text-pmis-head-foreground">
                             Field Changes
                         </h3>
                         <p className="mb-3 text-xs text-muted-foreground">
@@ -596,7 +597,7 @@ function AuditDialog({
                         </p>
                         <div className="overflow-x-auto rounded-xl border">
                             <table className="min-w-full divide-y divide-border text-sm">
-                                <thead className="bg-muted/40">
+                                <thead className={THEAD}>
                                     <tr>
                                         {[
                                             'Field',
@@ -639,7 +640,7 @@ function AuditDialog({
                 )}
 
                 <details className="group rounded-xl border">
-                    <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                    <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-pmis-head-foreground">
                         Raw Data
                         <span className="ml-2 text-xs font-normal text-muted-foreground">
                             JSON representation of the audit data

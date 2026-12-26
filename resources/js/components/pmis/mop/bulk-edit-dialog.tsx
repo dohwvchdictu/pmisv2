@@ -516,7 +516,7 @@ export function BulkEditDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
                     <ModalHeader
                         title="Bulk Edit Mode of Procurement"
@@ -532,7 +532,7 @@ export function BulkEditDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4"
+                    className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-pmis-page p-4"
                 >
                     {tab === 1 ? (
                         <>
@@ -767,7 +767,7 @@ function PostList({
                 {pendingIds.length > 0 && (
                     <>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                            <span className="text-xs font-semibold text-pmis-head-foreground">
                                 {pendingIds.length} PR(s) to edit or forward
                             </span>
                             <div className="flex flex-wrap items-center gap-2">
@@ -776,6 +776,7 @@ function PostList({
                                     onClick={() => onBulk()}
                                     disabled={busy}
                                     variant="soft"
+                                    className="border-pmis-head-border bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] dark:border-pmis-head-border dark:bg-pmis-head dark:text-pmis-head-foreground dark:hover:bg-[#285c4d]"
                                 >
                                     <Pencil />
                                     Edit
@@ -947,7 +948,7 @@ function BulkForm({
                         variant="outline"
                         disabled={disableInputs}
                         onClick={startAdd}
-                        className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                        className="border-[#50a684] bg-card text-pmis-head-foreground hover:bg-pmis-head"
                     >
                         <Plus />
                         Add Mode of Procurement
@@ -956,10 +957,10 @@ function BulkForm({
             ) : (
                 <>
                     <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                        <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                        <div className="border-b border-(--pmis-card-border) px-4 py-3">
                             <label
                                 htmlFor="bulk-mode"
-                                className="mb-1 block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
+                                className="mb-1 block text-xs font-semibold tracking-wide text-pmis-head-foreground uppercase"
                             >
                                 {bulk.addForm
                                     ? 'New Mode of Procurement'
@@ -988,7 +989,7 @@ function BulkForm({
                                     }}
                                     className={cn(
                                         FORM_INPUT,
-                                        'min-w-0 flex-1 border-emerald-300 bg-card text-base font-semibold shadow-xs',
+                                        'min-w-0 flex-1 bg-card text-base font-semibold shadow-xs',
                                     )}
                                 >
                                     <option value="">Select Mode...</option>
@@ -1038,7 +1039,7 @@ function BulkForm({
                                 variant="outline"
                                 disabled={disableInputs}
                                 onClick={startAdd}
-                                className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                className="border-[#50a684] bg-card text-pmis-head-foreground hover:bg-pmis-head"
                             >
                                 <Plus />
                                 Add Mode of Procurement

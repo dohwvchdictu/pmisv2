@@ -133,7 +133,7 @@ export function ItemColumns({
         <>
             <span className={cn('hidden shrink-0', showIb && 'sm:inline-flex')}>
                 {ib ? (
-                    <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-indigo-700 tabular-nums dark:border-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+                    <span className="inline-flex items-center rounded-md border border-pmis-head-border bg-pmis-head px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-pmis-head-foreground tabular-nums">
                         {ib}
                     </span>
                 ) : (
@@ -304,7 +304,7 @@ export function ItemCard({
             className={cn(
                 'overflow-hidden rounded-xl border bg-card shadow-xs transition-opacity',
                 selected
-                    ? 'border-emerald-400 ring-2 ring-emerald-200 dark:ring-emerald-900/40'
+                    ? 'border-[#50a684] ring-2 ring-[#50a684]/35'
                     : 'border-border',
                 dimmed && 'opacity-50 hover:opacity-100',
             )}
@@ -316,7 +316,7 @@ export function ItemCard({
                         aria-label={`Select ${noun} ${title}`}
                         checked={selected}
                         onChange={(e) => onSelect(e.target.checked)}
-                        className="rounded border-border text-emerald-600"
+                        className="rounded accent-pmis-mid"
                     />
                 )}
                 <button
@@ -375,7 +375,7 @@ export function ItemCard({
                         rel="noreferrer"
                         aria-label={`View ${title} in Procurements (new tab)`}
                         title="View in Procurements (new tab)"
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-emerald-700"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-pmis-head-foreground"
                     >
                         <ExternalLink className="size-4" />
                     </a>
@@ -395,7 +395,7 @@ export function ItemCard({
                         variant="outline"
                         size="sm"
                         onClick={onOpenAdd}
-                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                        className="shrink-0 border-[#50a684] text-pmis-head-foreground hover:bg-pmis-head"
                     >
                         <Plus />
                         Add Mode of Procurement
@@ -407,7 +407,7 @@ export function ItemCard({
                         size="sm"
                         onClick={onOpenEdit}
                         aria-label={`Edit ${noun} ${title}`}
-                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                        className="shrink-0 border-[#50a684] text-pmis-head-foreground hover:bg-pmis-head"
                     >
                         <Pencil />
                         Edit
@@ -419,10 +419,10 @@ export function ItemCard({
                 <div className="border-t border-border">
                     {!isInitial && (
                         <>
-                            <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                            <div className="border-b border-(--pmis-card-border) px-4 py-3">
                                 <div className="flex items-center justify-between gap-4">
                                     <div className="min-w-0">
-                                        <span className="block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                                        <span className="block text-xs font-semibold tracking-wide text-pmis-head-foreground uppercase">
                                             Mode of Procurement
                                         </span>
                                         <span className="block truncate text-base font-semibold text-foreground">

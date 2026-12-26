@@ -117,14 +117,14 @@ type Props<T extends RowData> = {
 };
 
 /** Pinned cells need an opaque background (rows tint with a translucent hover). */
-const HEAD_BG = 'bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]';
+const HEAD_BG = 'bg-pmis-head';
 /** Header cells stick to the top of the table viewport, above every body cell. */
-const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--border)] ${HEAD_BG}`;
+const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--pmis-head-border)] ${HEAD_BG}`;
 /** Pinned header cells also stick left, above the other header cells. */
 const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 // Columns pin sideways from `md` up: on a phone they would fill the screen.
 const STICKY_CELL =
-    'md:sticky md:z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
+    'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -347,8 +347,15 @@ export function DataTable<T extends RowData>({
     ) extends { rows: (infer R)[] }
         ? R
         : never;
-    const bodyRow = (t: typeof table, row: BodyRow, keyPrefix = '') => {
+    const bodyRow = (
+        t: typeof table,
+        row: BodyRow,
+        position: number,
+        keyPrefix = '',
+    ) => {
         const sub = renderSubRow?.(row.original);
+        // Striped by position, so expanded panels don't upset the pattern.
+        const alt = position % 2 === 1 && 'bg-pmis-alt';
 
         return (
             <Fragment key={`${keyPrefix}${row.id}`}>
@@ -356,23 +363,30 @@ export function DataTable<T extends RowData>({
                     data-open={sub != null || undefined}
                     data-tone={rowTone?.(row.original)}
                     className={cn(
-                        'group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40',
+                        'group/row border-border/60 transition-colors focus-within:bg-pmis-hover hover:bg-pmis-hover',
+                        alt,
                         'data-[tone=selected]:bg-emerald-50 data-[tone=warning]:bg-amber-50 dark:data-[tone=selected]:bg-emerald-950 dark:data-[tone=warning]:bg-amber-950',
                         // An expanded row joins the panel under it.
-                        sub != null && 'border-b-0 bg-muted/40',
+                        sub != null &&
+                            'border-b-0 bg-muted/40 focus-within:bg-muted/40 hover:bg-muted/40',
                     )}
                 >
                     {row.getAllCells().map((cell, index) => (
                         <TableCell
                             key={cell.id}
-                            {...stickyProps(cell.column.id, STICKY_CELL)}
+                            {...stickyProps(
+                                cell.column.id,
+                                cn(STICKY_CELL, alt),
+                            )}
                             className={cn(
                                 'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
                                     'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-emerald-500 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-emerald-500 group-data-[tone=warning]/row:before:bg-amber-500',
-                                stickyProps(cell.column.id, STICKY_CELL)
-                                    .className,
+                                stickyProps(
+                                    cell.column.id,
+                                    cn(STICKY_CELL, alt),
+                                ).className,
                             )}
                         >
                             <t.FlexRender cell={cell} />
@@ -443,7 +457,7 @@ export function DataTable<T extends RowData>({
                               : 'max-h-[calc(100dvh-13.5rem)]',
                     )}
                 >
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-pmis-head [&_tr]:border-pmis-head-border">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -464,8 +478,8 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-9 text-xs font-medium whitespace-nowrap text-muted-foreground',
-                                                direction && 'text-foreground',
+                                                'h-9 text-xs font-medium whitespace-nowrap text-pmis-head-foreground',
+                                                direction && 'font-semibold',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
                                                 ) && 'text-right',
@@ -476,7 +490,7 @@ export function DataTable<T extends RowData>({
                                                 // Keep the header's bottom line on the last pinned column too.
                                                 header.column.id ===
                                                     lastStickyId &&
-                                                    'md:shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]',
+                                                    'md:shadow-[1px_0_0_var(--pmis-head-border),inset_0_-1px_0_var(--pmis-head-border)]',
                                             )}
                                             aria-sort={
                                                 direction === 'asc'
@@ -490,7 +504,7 @@ export function DataTable<T extends RowData>({
                                                 <button
                                                     type="button"
                                                     className={cn(
-                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground',
+                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-black/5 dark:hover:bg-white/10',
                                                         rightAlignedColumns?.includes(
                                                             header.column.id,
                                                         )
@@ -501,9 +515,9 @@ export function DataTable<T extends RowData>({
                                                 >
                                                     {label}
                                                     {direction === 'asc' ? (
-                                                        <ArrowUp className="size-3 text-emerald-600 dark:text-emerald-400" />
+                                                        <ArrowUp className="size-3" />
                                                     ) : direction === 'desc' ? (
-                                                        <ArrowDown className="size-3 text-emerald-600 dark:text-emerald-400" />
+                                                        <ArrowDown className="size-3" />
                                                     ) : (
                                                         <ChevronsUpDown className="size-3 opacity-40 transition-opacity group-hover/sort:opacity-100" />
                                                     )}
@@ -536,10 +550,11 @@ export function DataTable<T extends RowData>({
                                 </TableRow>
                                 {pinnedTable
                                     .getRowModel()
-                                    .rows.map((row) =>
+                                    .rows.map((row, i) =>
                                         bodyRow(
                                             pinnedTable as unknown as typeof table,
                                             row as BodyRow,
+                                            i,
                                             'pin-',
                                         ),
                                     )}
@@ -548,7 +563,7 @@ export function DataTable<T extends RowData>({
                         {table.getRowModel().rows.length > 0 ? (
                             table
                                 .getRowModel()
-                                .rows.map((row) => bodyRow(table, row))
+                                .rows.map((row, i) => bodyRow(table, row, i))
                         ) : (
                             <TableRow>
                                 <TableCell

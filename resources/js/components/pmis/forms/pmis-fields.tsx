@@ -394,6 +394,7 @@ export function PmisToggle({
                 >
                     <input
                         type="checkbox"
+                        data-switch
                         id={id}
                         className="peer sr-only"
                         checked={checked}
@@ -465,6 +466,7 @@ export function PmisYesNoToggle({
                     <div className="relative inline-block h-7 w-14">
                         <input
                             type="checkbox"
+                            data-yes-no
                             id={id}
                             className="peer sr-only"
                             checked={checked}

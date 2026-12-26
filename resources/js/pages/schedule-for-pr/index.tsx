@@ -379,14 +379,14 @@ export default function ScheduleIndex({
 
             {/* v1: choose the procurement type before scheduling. */}
             <Dialog open={choosing} onOpenChange={setChoosing}>
-                <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-md">
+                <DialogContent className="sm:max-w-md">
                     <ModalHeader
                         padded
                         title="Select Procurement Type"
                         description="Please choose the type of procurement you are creating schedule for."
                     />
                     {/* The choice opens the New modal for that type. */}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="pmis-brand-buttons grid grid-cols-2 gap-3">
                         {(
                             [
                                 ['perLot', 'Per Lot'],

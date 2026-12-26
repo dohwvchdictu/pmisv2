@@ -1,4 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
+import {
+    IconChevronLeft as ChevronLeft,
+    IconChevronRight as ChevronRight,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
@@ -33,7 +37,7 @@ function rememberSidebar(open: boolean): void {
 }
 
 /**
- * Application shell (ddms style): fixed emerald header (h-14), sidebar
+ * Application shell (ddms style): fixed deep green header (h-14), sidebar
  * (w-56, icon rail w-14; a sheet below `lg`) and the page content with an
  * optional page header (breadcrumbs, title, icon, actions).
  */
@@ -72,31 +76,47 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
 
     return (
         <PageHeaderContext.Provider value={ctx}>
-            <div className="min-h-dvh bg-muted/40 text-foreground dark:bg-background">
-                <PmisNavbar
-                    onToggleSidebar={toggleSidebar}
-                    sidebarExpanded={!collapsed}
-                />
+            <div className="min-h-dvh bg-pmis-page text-foreground">
+                <PmisNavbar onToggleSidebar={toggleSidebar} />
 
                 <aside
                     className={cn(
-                        'fixed top-14 bottom-0 left-0 z-30 hidden border-r bg-background transition-[width] duration-200 lg:block',
+                        'fixed top-14 bottom-0 left-0 z-30 hidden bg-card shadow-[4px_0_16px_rgb(27_64_52/0.14)] transition-[width] duration-200 lg:block dark:border-r dark:border-(--pmis-card-border)',
                         collapsed ? 'w-14' : 'w-56',
                     )}
                 >
-                    <PmisSidebar collapsed={collapsed} />
+                    {/* On the sidebar's edge, in the space above Dashboard. */}
+                    <button
+                        type="button"
+                        onClick={toggleSidebar}
+                        className="absolute top-[3px] -right-[13px] z-10 flex size-6.5 items-center justify-center rounded-full border border-pmis-head-border bg-card text-pmis-head-foreground shadow-md outline-none hover:bg-pmis-head focus-visible:ring-2 focus-visible:ring-ring/50"
+                        aria-label={
+                            collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+                        }
+                        title={
+                            collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+                        }
+                        aria-controls="app-sidebar"
+                    >
+                        {collapsed ? (
+                            <ChevronRight className="size-3.5" />
+                        ) : (
+                            <ChevronLeft className="size-3.5" />
+                        )}
+                    </button>
+                    <PmisSidebar collapsed={collapsed} toggleGap />
                 </aside>
 
                 <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                     <SheetContent
                         side="left"
-                        className="w-56 gap-0 p-0 [&>button]:top-5 [&>button]:text-white"
+                        className="w-56 gap-0 bg-card p-0 [&>button]:top-5 [&>button]:text-white [&>button]:focus:ring-white/70"
                     >
                         <SheetTitle className="sr-only">Navigation</SheetTitle>
                         <SheetDescription className="sr-only">
                             Main menu
                         </SheetDescription>
-                        <div className="flex h-14 shrink-0 items-center gap-2 bg-emerald-700 px-3 text-white">
+                        <div className="flex h-14 shrink-0 items-center gap-2 bg-pmis-chrome px-3 text-white">
                             <img src="/img/doh.png" alt="" className="size-7" />
                             <img
                                 src="/img/bagongpilipinas.png"

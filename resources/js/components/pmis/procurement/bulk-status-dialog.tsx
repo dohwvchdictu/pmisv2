@@ -1,9 +1,11 @@
+import { SectionHeading } from '@/components/pmis/section-tile';
 import { useForm } from '@inertiajs/react';
 import {
     IconCheck as Check,
     IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
+    IconListDetails as ListDetails,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
@@ -14,6 +16,8 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 /** Selected PRs shown per page in the modal. */
 const PRS_PER_PAGE = 5;
@@ -112,7 +116,7 @@ export function BulkStatusDialog({
                 // Radix focuses the first field on open, and the Stage select
                 // opens its list on focus: keep it closed until it is clicked.
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-4xl"
+                className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-pmis-page sm:max-w-4xl"
             >
                 <ModalHeader
                     padded
@@ -127,14 +131,14 @@ export function BulkStatusDialog({
                     }
                 />
 
-                <div className="pmis-scrollbar -mx-5 min-h-0 space-y-3 overflow-y-auto px-5">
-                    <div>
-                        <h3 className="mb-2 text-sm font-semibold text-foreground/80">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar -mx-5 min-h-0 space-y-3 overflow-y-auto px-5 pb-1">
+                    <div className="rounded-xl border border-border bg-card p-4">
+                        <SectionHeading icon={ListDetails}>
                             Selected PRs
-                        </h3>
+                        </SectionHeading>
                         <div className="overflow-hidden rounded-lg border border-border">
                             <table className="min-w-full divide-y divide-border">
-                                <thead className="sticky top-0 bg-muted">
+                                <thead className={cn(THEAD, 'sticky top-0')}>
                                     <tr className="text-xs font-semibold text-muted-foreground">
                                         <th className="px-2.5 py-1.5 text-left">
                                             PR Number
@@ -209,7 +213,7 @@ export function BulkStatusDialog({
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
+                    <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-7">
                         <PmisSelect
                             id="selectedStageId"
                             label="Procurement Stage"
@@ -284,7 +288,7 @@ export function BulkStatusDialog({
                         !o && !form.processing && setReviewing(false)
                     }
                 >
-                    <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-md">
+                    <DialogContent className="bg-pmis-page sm:max-w-md">
                         <ModalHeader
                             padded
                             title="Review changes"
@@ -296,7 +300,7 @@ export function BulkStatusDialog({
                                 </>
                             }
                         />
-                        <dl className="space-y-3 text-sm">
+                        <dl className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
                             <ReviewRow label="Stage" value={stageLabel} />
                             <ReviewRow label="Remark" value={remarkLabel} />
                             <ReviewRow

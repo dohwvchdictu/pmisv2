@@ -206,19 +206,19 @@ export function PmuEditDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[min(110rem,96vw)]">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
                 <ModalHeader
                     title="Update PMU"
                     description={<>Notice of Award No. {noa}</>}
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-pmis-page p-4">
                     <Card className="p-4">
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-                            <div className="rounded-lg bg-emerald-100/60 p-3 dark:bg-emerald-500/10">
-                                <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                            <div className="rounded-lg bg-pmis-head p-3">
+                                <p className="text-xs font-medium text-pmis-head-foreground">
                                     Notice of Award No.
                                 </p>
-                                <p className="text-lg font-semibold text-emerald-800 dark:text-emerald-200">
+                                <p className="text-lg font-semibold text-pmis-head-foreground">
                                     {noa}
                                 </p>
                             </div>
@@ -239,7 +239,7 @@ export function PmuEditDialog({
                                         type="button"
                                         onClick={() => setEditingRemarks(true)}
                                         aria-label="Edit NOA remarks"
-                                        className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                                        className="text-xs font-medium text-pmis-head-foreground hover:underline"
                                     >
                                         Edit
                                     </button>
@@ -254,9 +254,9 @@ export function PmuEditDialog({
                     <Card className="gap-0 overflow-hidden p-0">
                         <div className="p-4">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h2 className="text-sm font-semibold">
+                                <h2 className="text-sm font-semibold text-pmis-head-foreground">
                                     Linked PRs / Items{' '}
-                                    <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 tabular-nums dark:bg-emerald-500/20 dark:text-emerald-300">
+                                    <span className="ml-1 rounded-full bg-pmis-head px-2 py-0.5 text-xs font-medium text-pmis-head-foreground tabular-nums">
                                         {rows.length}
                                     </span>
                                 </h2>
@@ -358,7 +358,7 @@ export function PmuEditDialog({
                                                         TROW,
                                                         // Green when ticked; amber when the PO is Exceeded / Overdue.
                                                         selected.includes(r.key)
-                                                            ? 'bg-emerald-50 dark:bg-emerald-500/10'
+                                                            ? 'bg-pmis-hover'
                                                             : warning &&
                                                                   'bg-amber-50/60 dark:bg-amber-500/5',
                                                     )}
@@ -577,9 +577,9 @@ export function PmuEditDialog({
                                     </LockNote>
                                 </div>
                             )}
-                            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
-                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                                    <ClipboardCheck className="size-4 text-emerald-600" />
+                            <div className="pmis-brand-buttons flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-[#50a684] bg-card px-4 py-1.5 shadow-lg">
+                                <span className="flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
+                                    <ClipboardCheck className="size-4" />
                                     {selected.length} item(s) selected
                                 </span>
                                 <button
@@ -592,7 +592,7 @@ export function PmuEditDialog({
                                 <Button
                                     onClick={openEdit}
                                     variant="soft"
-                                    className="h-8"
+                                    className="h-8 border-pmis-head-border bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] dark:border-pmis-head-border dark:bg-pmis-head dark:text-pmis-head-foreground dark:hover:bg-[#285c4d]"
                                 >
                                     <PencilLine />
                                     Edit
@@ -688,13 +688,15 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0',
+                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0',
                     wide ? 'sm:max-w-4xl' : 'sm:max-w-lg',
                 )}
             >
                 <ModalHeader title={title} description={description ?? ' '} />
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-                    {children}
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-5">
+                    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+                        {children}
+                    </div>
                 </div>
                 <ModalFooter>{footer}</ModalFooter>
                 {nested}

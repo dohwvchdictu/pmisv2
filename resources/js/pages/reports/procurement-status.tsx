@@ -311,7 +311,6 @@ export default function ProcurementStatus({
                     <StatusTable
                         rows={completed.data}
                         title="COMPLETED PROCUREMENT ACTIVITIES"
-                        tone="emerald"
                         empty={`No procurement records found for ${quarterName} Quarter ${filters.year}.`}
                     />
                     <div className="border-t border-border p-4">
@@ -354,7 +353,6 @@ export default function ProcurementStatus({
                     <StatusTable
                         rows={ongoing.data}
                         title="ON-GOING PROCUREMENT ACTIVITIES"
-                        tone="amber"
                         empty={`No procurement records found for ${quarterName} Quarter ${filters.year}.`}
                     />
                     <div className="border-t border-border p-4">
@@ -404,19 +402,15 @@ export default function ProcurementStatus({
 function StatusTable({
     rows,
     title,
-    tone,
     empty,
 }: {
     rows: Row[];
     title: string;
-    tone: 'emerald' | 'amber';
     empty: string;
 }) {
     const can = useCan();
-    const head = cn(
-        'border px-1.5 py-1.5 text-center font-semibold',
-        tone === 'emerald' ? 'border-emerald-900' : 'border-amber-900',
-    );
+    const head =
+        'border border-pmis-head-border px-1.5 py-1.5 text-center font-semibold';
     const cell = 'border border-border px-1.5 py-1.5';
     const dash = '—';
     const amount = (n: number | null, hideZero = false) =>
@@ -426,22 +420,12 @@ function StatusTable({
         <div className="overflow-x-auto">
             <table className="w-full min-w-[1800px] border-collapse text-xs">
                 <thead>
-                    <tr
-                        className={cn(
-                            'text-white',
-                            tone === 'emerald'
-                                ? 'bg-emerald-600'
-                                : 'bg-amber-600',
-                        )}
-                    >
+                    <tr className="bg-pmis-head text-pmis-head-foreground">
                         <th
                             rowSpan={2}
                             className={cn(
                                 head,
-                                'sticky left-0 z-20 min-w-[90px] whitespace-nowrap',
-                                tone === 'emerald'
-                                    ? 'bg-emerald-600'
-                                    : 'bg-amber-600',
+                                'sticky left-0 z-20 min-w-[90px] bg-pmis-head whitespace-nowrap',
                             )}
                         >
                             Code (PAP)
@@ -468,14 +452,7 @@ function StatusTable({
                             Contract Cost (PhP)
                         </th>
                     </tr>
-                    <tr
-                        className={cn(
-                            'text-white',
-                            tone === 'emerald'
-                                ? 'bg-emerald-600'
-                                : 'bg-amber-600',
-                        )}
-                    >
+                    <tr className="bg-pmis-head text-pmis-head-foreground">
                         {DATE_LABELS.map((l) => (
                             <th
                                 key={l}

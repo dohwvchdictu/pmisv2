@@ -23,6 +23,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 const FIELDS = [
     'description',
@@ -53,7 +54,7 @@ export type SupplyEditData = {
 };
 
 const INPUT =
-    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500';
+    'mt-1 block w-full rounded-lg border border-input bg-background text-foreground px-3 py-1.5 text-sm';
 
 const toast = (errs: Record<string, string>) =>
     showAlert({
@@ -127,22 +128,22 @@ export function SupplyEditDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[min(110rem,96vw)]">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(110rem,96vw)]">
                 <ModalHeader
                     title="Update Supply"
                     description={
                         <>PO / Contract No. {supply.po_contract_number}</>
                     }
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-pmis-page p-4">
                     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                        <div className="h-1.5 bg-emerald-600" />
+                        <div className="h-1.5 bg-pmis-mid" />
                         <div className="grid grid-cols-1 gap-3 p-5 md:grid-cols-4">
-                            <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-900/20">
-                                <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                            <div className="rounded-lg bg-pmis-head p-3">
+                                <p className="text-xs font-medium text-pmis-head-foreground">
                                     PO / Contract No.
                                 </p>
-                                <p className="text-lg font-bold text-emerald-800 dark:text-emerald-200">
+                                <p className="text-lg font-bold text-pmis-head-foreground">
                                     {supply.po_contract_number}
                                 </p>
                             </div>
@@ -151,7 +152,7 @@ export function SupplyEditDialog({
                             </Info>
                             <Info label="Date Received">
                                 {supply.date_received ? (
-                                    <span className="text-emerald-700 dark:text-emerald-400">
+                                    <span className="text-pmis-head-foreground">
                                         {supply.date_received}
                                     </span>
                                 ) : (
@@ -172,7 +173,7 @@ export function SupplyEditDialog({
                                                 setEditingRemarks(true)
                                             }
                                             aria-label="Edit remarks"
-                                            className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                                            className="text-xs font-medium text-pmis-head-foreground hover:underline"
                                         >
                                             Edit
                                         </button>
@@ -187,9 +188,9 @@ export function SupplyEditDialog({
 
                     <section className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-xs">
                         <div>
-                            <h3 className="font-semibold text-foreground">
+                            <h3 className="font-semibold text-pmis-head-foreground">
                                 Linked PRs / Items{' '}
-                                <span className="ml-1 rounded-full bg-emerald-100 px-2 text-xs text-emerald-700">
+                                <span className="ml-1 rounded-full bg-pmis-head px-2 text-xs text-pmis-head-foreground">
                                     {rows.length}
                                 </span>
                             </h3>
@@ -198,7 +199,7 @@ export function SupplyEditDialog({
                             </p>
                         </div>
                         <TableFrame>
-                            <thead className="sticky top-0 z-10 bg-muted">
+                            <thead className={cn(THEAD, 'sticky top-0 z-10')}>
                                 <tr>
                                     <th className={cn(th, 'w-10')}>
                                         <input
@@ -222,7 +223,7 @@ export function SupplyEditDialog({
                                                           ],
                                                 )
                                             }
-                                            className="size-4 accent-emerald-600"
+                                            className="size-4 accent-pmis-mid"
                                         />
                                     </th>
                                     {SUPPLY_COLUMNS.map((h) => (
@@ -255,7 +256,7 @@ export function SupplyEditDialog({
                                             key={r.key}
                                             className={cn(
                                                 selected.includes(r.key)
-                                                    ? 'bg-emerald-50 dark:bg-emerald-500/10'
+                                                    ? 'bg-pmis-hover'
                                                     : 'hover:bg-muted/40',
                                             )}
                                         >
@@ -269,7 +270,7 @@ export function SupplyEditDialog({
                                                     onChange={() =>
                                                         toggle(r.key)
                                                     }
-                                                    className="size-4 accent-emerald-600"
+                                                    className="size-4 accent-pmis-mid"
                                                 />
                                             </td>
                                             <SupplyCells
@@ -287,9 +288,9 @@ export function SupplyEditDialog({
                     {/* Floating bar (as the lists'): stays in view while the table scrolls. */}
                     {selected.length > 0 && (
                         <div className="sticky bottom-0 z-20 flex justify-center">
-                            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
-                                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                                    <ClipboardCheck className="size-4 text-emerald-600" />
+                            <div className="pmis-brand-buttons flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-[#50a684] bg-card px-4 py-1.5 shadow-lg">
+                                <span className="flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
+                                    <ClipboardCheck className="size-4" />
                                     {selected.length} item(s) selected
                                 </span>
                                 <button
@@ -374,13 +375,15 @@ function Shell({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent
                 className={cn(
-                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0',
+                    'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0',
                     wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
                 )}
             >
                 <ModalHeader title={title} description={description} />
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-                    {children}
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-5">
+                    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+                        {children}
+                    </div>
                 </div>
                 <ModalFooter>{footer}</ModalFooter>
                 {nested}

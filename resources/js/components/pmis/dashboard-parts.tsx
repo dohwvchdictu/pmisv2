@@ -1,16 +1,19 @@
 import { IconHelpCircle as CircleHelp } from '@tabler/icons-react';
+import type { Icon as TablerIcon } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+    Area,
+    AreaChart,
     CartesianGrid,
     Cell,
-    Line,
-    LineChart,
     Pie,
     PieChart,
+    ReferenceDot,
     XAxis,
     YAxis,
 } from 'recharts';
+import { Rings } from '@/components/pmis/rings';
 import { Card } from '@/components/ui/card';
 import {
     ChartContainer,
@@ -56,12 +59,34 @@ const percent = new Intl.NumberFormat('en-PH', {
     maximumFractionDigits: 0,
 });
 
-/** Sparkline stroke per tone; everything else on a KPI cell stays neutral. */
+/**
+ * Icon tile and sparkline colours per KPI tone. `featured` is the solid green
+ * card; the others stay white with a coloured tile.
+ */
 const TONES = {
-    emerald: 'text-emerald-600 dark:text-emerald-400',
-    indigo: 'text-indigo-500 dark:text-indigo-400',
-    sky: 'text-sky-500 dark:text-sky-400',
+    featured: {
+        tile: 'bg-pmis-gold text-pmis-deep',
+        spark: 'text-pmis-akapulko',
+    },
+    indigo: {
+        tile: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300',
+        spark: 'text-indigo-600 dark:text-indigo-400',
+    },
+    sky: {
+        tile: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+        spark: 'text-sky-700 dark:text-sky-400',
+    },
+    amber: {
+        tile: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        spark: 'text-amber-700 dark:text-amber-400',
+    },
+    violet: {
+        tile: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+        spark: 'text-violet-700 dark:text-violet-400',
+    },
 } as const;
+
+export type Tone = keyof typeof TONES;
 
 export function SectionHeading({
     title,
@@ -80,50 +105,76 @@ export function SectionHeading({
     );
 }
 
-/**
- * A row of KPIs in one card: cells separated by hairlines (gap-px over the
- * border colour), wrapping to as many columns as fit.
- */
+/** The KPI cards, wrapping to as many columns as fit. */
 export function KpiStrip({ children }: { children: ReactNode }) {
     return (
-        <Card className="overflow-hidden p-0">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-px bg-border">
-                {children}
-            </div>
-        </Card>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
+            {children}
+        </div>
     );
 }
 
-/** One KPI cell: quiet label, large figure, supporting line, sparkline. */
+/** One KPI card: icon and label, large figure, supporting line, sparkline. */
 export function StatCard({
     label,
     value,
     hint,
     help,
     tone,
+    icon: Icon,
     spark,
 }: {
     label: string;
     value: string | number;
     hint?: string;
     help?: string;
-    tone: keyof typeof TONES;
+    tone: Tone;
+    icon: TablerIcon;
     /** Optional trend values drawn as a sparkline under the figure. */
     spark?: number[];
 }) {
+    const featured = tone === 'featured';
+    const quiet = featured ? 'text-white/85' : 'text-muted-foreground';
+
     return (
-        <div className="flex flex-col gap-1 bg-card p-4">
-            <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-sm font-medium text-muted-foreground">
+        <Card
+            className={cn(
+                'relative min-w-0 gap-1 overflow-hidden p-4',
+                featured && 'border-pmis-mid bg-pmis-mid text-white',
+            )}
+        >
+            {featured && (
+                <Rings
+                    width={200}
+                    height={130}
+                    cx={180}
+                    cy={20}
+                    opacity={0.06}
+                    className="absolute top-0 right-0"
+                />
+            )}
+            <div className="relative flex items-center gap-2.5">
+                <span
+                    className={cn(
+                        'flex size-8 shrink-0 items-center justify-center rounded-xl',
+                        TONES[tone].tile,
+                    )}
+                >
+                    <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <p
+                    title={label}
+                    className={cn(
+                        'min-w-0 flex-1 truncate text-sm font-medium',
+                        quiet,
+                    )}
+                >
                     {label}
                 </p>
                 {help && (
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <span
-                                className="text-muted-foreground"
-                                aria-label={help}
-                            >
+                            <span className={quiet} aria-label={help}>
                                 <CircleHelp
                                     className="size-3.5"
                                     aria-hidden="true"
@@ -136,18 +187,18 @@ export function StatCard({
                     </Tooltip>
                 )}
             </div>
-            <p className="truncate text-2xl font-semibold tracking-tight tabular-nums">
+            <p className="relative mt-1 truncate text-2xl font-semibold tracking-tight tabular-nums">
                 {value}
             </p>
-            <p className="min-h-4 truncate text-xs text-muted-foreground">
+            <p className={cn('relative min-h-4 truncate text-xs', quiet)}>
                 {hint}
             </p>
-            <div className="mt-2 h-7">
+            <div className="relative mt-2 h-7">
                 {spark && spark.length > 1 && (
-                    <Sparkline values={spark} className={TONES[tone]} />
+                    <Sparkline values={spark} className={TONES[tone].spark} />
                 )}
             </div>
-        </div>
+        </Card>
     );
 }
 
@@ -178,11 +229,16 @@ function Sparkline({
             className={cn('h-7 w-full', className)}
             aria-hidden="true"
         >
+            <polygon
+                points={`0,30 ${points} 100,30`}
+                fill="currentColor"
+                fillOpacity="0.16"
+            />
             <polyline
                 points={points}
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
@@ -241,35 +297,46 @@ export function DonutCard({
                         !stacked && 'sm:grid-cols-[minmax(0,14rem)_1fr]',
                     )}
                 >
-                    <ChartContainer
-                        config={config}
-                        className="mx-auto aspect-square h-48 w-full max-w-48"
-                    >
-                        <PieChart>
-                            <ChartTooltip
-                                content={<ChartTooltipContent hideLabel />}
-                            />
-                            <Pie
-                                data={data}
-                                dataKey="count"
-                                nameKey="name"
-                                innerRadius="62%"
-                                strokeWidth={2}
-                                isAnimationActive={false}
-                            >
-                                {data.map((d, i) => (
-                                    <Cell
-                                        key={d.name}
-                                        fill={
-                                            SERIES_COLORS[
-                                                i % SERIES_COLORS.length
-                                            ]
-                                        }
-                                    />
-                                ))}
-                            </Pie>
-                        </PieChart>
-                    </ChartContainer>
+                    <div className="relative mx-auto w-full max-w-48">
+                        {/* Before the chart, so its tooltip paints on top. */}
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-2xl leading-7 font-bold tabular-nums">
+                                {number.format(total)}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                                total
+                            </span>
+                        </div>
+                        <ChartContainer
+                            config={config}
+                            className="relative aspect-square h-48 w-full"
+                        >
+                            <PieChart>
+                                <ChartTooltip
+                                    content={<ChartTooltipContent hideLabel />}
+                                />
+                                <Pie
+                                    data={data}
+                                    dataKey="count"
+                                    nameKey="name"
+                                    innerRadius="62%"
+                                    strokeWidth={2}
+                                    isAnimationActive={false}
+                                >
+                                    {data.map((d, i) => (
+                                        <Cell
+                                            key={d.name}
+                                            fill={
+                                                SERIES_COLORS[
+                                                    i % SERIES_COLORS.length
+                                                ]
+                                            }
+                                        />
+                                    ))}
+                                </Pie>
+                            </PieChart>
+                        </ChartContainer>
+                    </div>
                     <ul className="pmis-scrollbar grid max-h-48 gap-0.5 overflow-y-auto pr-1 text-sm">
                         {data.map((d, i) => (
                             <li
@@ -388,6 +455,11 @@ export function TrendCard({
     className?: string;
 }) {
     const [metric, setMetric] = useState<'count' | 'abc'>('count');
+    // The highest month gets a dot and its figure; the first one on a tie.
+    const peak = data.reduce<MonthlyPoint | undefined>(
+        (best, m) => (m[metric] > (best?.[metric] ?? 0) ? m : best),
+        undefined,
+    );
     const totals = data.reduce(
         (sum, m) => ({ count: sum.count + m.count, abc: sum.abc + m.abc }),
         { count: 0, abc: 0 },
@@ -445,9 +517,9 @@ export function TrendCard({
                         className="aspect-auto h-60 w-full"
                         aria-hidden="true"
                     >
-                        <LineChart
+                        <AreaChart
                             data={data}
-                            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+                            margin={{ top: 24, right: 32, bottom: 0, left: 0 }}
                         >
                             <CartesianGrid
                                 vertical={false}
@@ -514,12 +586,14 @@ export function TrendCard({
                                     );
                                 }}
                             />
-                            <Line
+                            <Area
                                 key={metric}
                                 dataKey={metric}
                                 type="monotone"
                                 stroke={`var(--color-${metric})`}
                                 strokeWidth={2}
+                                fill={`var(--color-${metric})`}
+                                fillOpacity={0.13}
                                 dot={false}
                                 activeDot={{
                                     r: 4,
@@ -528,7 +602,27 @@ export function TrendCard({
                                 }}
                                 isAnimationActive={false}
                             />
-                        </LineChart>
+                            {peak && (
+                                <ReferenceDot
+                                    x={peak.month}
+                                    y={peak[metric]}
+                                    r={5}
+                                    fill={`var(--color-${metric})`}
+                                    stroke="var(--card)"
+                                    strokeWidth={2}
+                                    label={{
+                                        value:
+                                            metric === 'abc'
+                                                ? `₱${compact.format(peak.abc)}`
+                                                : number.format(peak.count),
+                                        position: 'top',
+                                        fill: 'var(--foreground)',
+                                        fontSize: 12,
+                                        fontWeight: 700,
+                                    }}
+                                />
+                            )}
+                        </AreaChart>
                     </ChartContainer>
 
                     <table className="sr-only">
@@ -569,6 +663,7 @@ export function BarRow({
     share,
     right,
     title,
+    leading,
 }: {
     label: string;
     value: number;
@@ -577,28 +672,38 @@ export function BarRow({
     share?: number;
     right?: string;
     title?: string;
+    /** Shown left of the label and bar. */
+    leading?: ReactNode;
 }) {
     return (
-        <li title={title} className="rounded-md px-2 py-2">
-            <div className="flex items-center gap-2 text-sm">
-                <span className="truncate font-medium">{label}</span>
-                <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
-                    {right ?? number.format(value)}
-                </span>
-                {share !== undefined && (
-                    <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">
-                        {percent.format(share)}
+        <li
+            title={title}
+            className="flex items-center gap-2.5 rounded-md px-2 py-2"
+        >
+            {leading}
+            <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-sm">
+                    <span className="truncate font-medium">{label}</span>
+                    <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
+                        {right ?? number.format(value)}
                     </span>
-                )}
-            </div>
-            <div
-                className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
-                aria-hidden="true"
-            >
+                    {share !== undefined && (
+                        <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">
+                            {percent.format(share)}
+                        </span>
+                    )}
+                </div>
                 <div
-                    className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
-                    style={{ width: `${(value / Math.max(1, max)) * 100}%` }}
-                />
+                    className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
+                    aria-hidden="true"
+                >
+                    <div
+                        className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                        style={{
+                            width: `${(value / Math.max(1, max)) * 100}%`,
+                        }}
+                    />
+                </div>
             </div>
         </li>
     );

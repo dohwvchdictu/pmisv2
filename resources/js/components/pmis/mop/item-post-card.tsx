@@ -89,7 +89,7 @@ export function ItemPostCard({
                 'overflow-hidden rounded-xl border bg-card shadow-xs',
                 sent && 'bg-blue-50/60 dark:bg-blue-900/10',
                 selected
-                    ? 'border-emerald-400 ring-2 ring-emerald-200 dark:ring-emerald-900/40'
+                    ? 'border-[#50a684] ring-2 ring-[#50a684]/35'
                     : 'border-border',
             )}
         >
@@ -129,7 +129,7 @@ export function ItemPostCard({
                             aria-label={`Select ${noun} ${title}`}
                             checked={selected}
                             onChange={(e) => onSelect(e.target.checked)}
-                            className="rounded border-border text-emerald-600"
+                            className="rounded accent-pmis-mid"
                         />
                     )
                 )}
@@ -176,7 +176,7 @@ export function ItemPostCard({
                         rel="noreferrer"
                         aria-label={`View ${title} in Procurements (new tab)`}
                         title="View in Procurements (new tab)"
-                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-emerald-700"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-pmis-head-foreground"
                     >
                         <ExternalLink className="size-4" />
                     </a>
@@ -188,7 +188,7 @@ export function ItemPostCard({
                         size="sm"
                         onClick={onEdit}
                         aria-label={`Edit ${noun} ${title}`}
-                        className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                        className="shrink-0 border-[#50a684] text-pmis-head-foreground hover:bg-pmis-head"
                     >
                         <Pencil />
                         Edit

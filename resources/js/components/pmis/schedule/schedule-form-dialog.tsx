@@ -1,3 +1,4 @@
+import { SectionHeading } from '@/components/pmis/section-tile';
 import { EmptyState } from '@/components/pmis/empty-state';
 import { router, useForm } from '@inertiajs/react';
 import {
@@ -6,6 +7,7 @@ import {
     IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconPlaylistAdd as ListPlus,
+    IconListDetails as ListDetails,
     IconPencil as Pencil,
     IconSearch as Search,
     IconX as X,
@@ -27,6 +29,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
+import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Pick = {
     id: number;
@@ -164,7 +168,7 @@ export function ScheduleFormDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <ModalHeader
                     icon={isEdit ? Pencil : CalendarPlus}
                     title={isEdit ? 'Edit Schedule' : 'New Schedule'}
@@ -187,10 +191,10 @@ export function ScheduleFormDialog({
 
                 <div
                     ref={formRef}
-                    className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4"
+                    className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-pmis-page p-4"
                 >
                     <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-                        <span className="mb-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                        <span className="mb-4 inline-flex rounded-full bg-pmis-head px-3 py-1 text-xs font-semibold text-pmis-head-foreground">
                             {isLot ? 'Per Lot' : 'Per Item'}
                         </span>
                         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -323,9 +327,9 @@ export function ScheduleFormDialog({
 
                         {selected.length > 0 && (
                             <>
-                                <h3 className="text-sm font-semibold text-foreground/80">
+                                <SectionHeading icon={ListDetails}>
                                     {isLot ? 'Selected PR' : 'Selected Items'}
-                                </h3>
+                                </SectionHeading>
                                 <PickTable
                                     rows={shown}
                                     isLot={isLot}
@@ -412,7 +416,7 @@ function PickTable({
     return (
         <div className="overflow-x-auto rounded-lg border border-border">
             <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
+                <thead className={cn(THEAD, 'text-xs font-semibold')}>
                     <tr>
                         <th className="px-3 py-2 text-left">PR No.</th>
                         <th className="px-3 py-2 text-left">
@@ -564,7 +568,7 @@ function PickerDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-5xl">
+            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-pmis-page sm:max-w-5xl">
                 <ModalHeader
                     padded
                     title="Select"
@@ -575,7 +579,7 @@ function PickerDialog({
                     }
                 />
 
-                <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5 pb-1">
                     <div className="relative">
                         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <input
@@ -584,14 +588,24 @@ function PickerDialog({
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search..."
                             aria-label="Search"
-                            className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                            className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-sm text-foreground"
                         />
                     </div>
 
-                    <div className={loading ? 'opacity-60' : ''}>
+                    <div
+                        className={cn(
+                            'rounded-xl border border-border bg-card p-4',
+                            loading && 'opacity-60',
+                        )}
+                    >
                         <div className="overflow-x-auto rounded-lg border border-border">
                             <table className="min-w-full divide-y divide-border text-sm">
-                                <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
+                                <thead
+                                    className={cn(
+                                        THEAD,
+                                        'text-xs font-semibold',
+                                    )}
+                                >
                                     <tr>
                                         <th className="w-10 px-2.5 py-2" />
                                         <th className="px-2.5 py-2 text-left">
@@ -635,7 +649,7 @@ function PickerDialog({
                                             <tr
                                                 key={row.id}
                                                 onClick={() => toggle(row)}
-                                                className="cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
+                                                className="cursor-pointer hover:bg-pmis-hover"
                                             >
                                                 <td className="px-2.5 py-2">
                                                     <input
@@ -650,7 +664,7 @@ function PickerDialog({
                                                             e.stopPropagation()
                                                         }
                                                         aria-label={`Select ${row.pr_number ?? ''} ${row.description ?? ''}`}
-                                                        className="size-4 accent-emerald-600"
+                                                        className="size-4 accent-pmis-mid"
                                                     />
                                                 </td>
                                                 <td className="px-2.5 py-2 font-medium whitespace-nowrap">
@@ -683,10 +697,10 @@ function PickerDialog({
                     </div>
 
                     {chosen.length > 0 && (
-                        <div className="space-y-2">
-                            <h3 className="text-sm font-semibold text-foreground/80">
+                        <div className="rounded-xl border border-border bg-card p-4">
+                            <SectionHeading icon={ListDetails}>
                                 Selected ({chosen.length})
-                            </h3>
+                            </SectionHeading>
                             <PickTable
                                 rows={chosen}
                                 isLot={isLot}

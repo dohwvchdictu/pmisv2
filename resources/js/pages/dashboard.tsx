@@ -1,10 +1,15 @@
 import { Deferred, Head, router } from '@inertiajs/react';
 import {
+    IconBriefcase,
     IconBuilding as Building2,
     IconCalendar as Calendar,
+    IconClipboardList,
     IconClock as Clock,
+    IconCurrencyPeso,
     IconFilter as Funnel,
+    IconPackage,
     IconRotate as RotateCcw,
+    IconTools,
 } from '@tabler/icons-react';
 import {
     BarRow,
@@ -15,7 +20,6 @@ import {
     toNumber,
 } from '@/components/pmis/dashboard-parts';
 import type { Count, MonthlyPoint } from '@/components/pmis/dashboard-parts';
-import { PageHeader } from '@/components/pmis/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -44,6 +48,25 @@ const compactPeso = new Intl.NumberFormat('en-PH', {
     notation: 'compact',
     maximumFractionDigits: 1,
 });
+
+const CATEGORY_STYLES = [
+    { tone: 'sky', icon: IconPackage },
+    { tone: 'amber', icon: IconTools },
+    { tone: 'violet', icon: IconBriefcase },
+] as const;
+
+/**
+ * Picked from the abbreviation's last letter ("CAT A", "CAT B"), not the card's
+ * position: the cards are ordered by count, so a filter can swap them.
+ */
+function categoryStyle(abbreviation: string) {
+    const letter = abbreviation
+        .toUpperCase()
+        .charCodeAt(abbreviation.length - 1);
+    const index = (((letter - 65) % 3) + 3) % 3;
+
+    return CATEGORY_STYLES[index] ?? CATEGORY_STYLES[0];
+}
 
 type Filters = {
     selectedYear: string;
@@ -95,24 +118,85 @@ type Props = {
     divisionDetail: DivisionDetail | null;
 };
 
+/** Soft square colours, one per division. */
+const DIVISION_COLORS = [
+    'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+    'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
+    'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300',
+    'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-300',
+    'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
+    'bg-cyan-100 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-300',
+];
+
+/**
+ * Two letters from the abbreviation ("LHSD" -> "LH", "RD/ARD" -> "RD"), or
+ * the first letters of the name's words when there is none.
+ */
+function divisionInitials(abbreviation: string, name: string): string {
+    const letters = abbreviation.replace(/[^\p{L}\p{N}]/gu, '');
+
+    return (
+        letters ||
+        name
+            .trim()
+            .split(/\s+/)
+            .map((word) => word[0])
+            .join('')
+    )
+        .slice(0, 2)
+        .toUpperCase();
+}
+
+/** Decorative: the division is always named beside it. */
+function DivisionSquare({
+    initials,
+    color,
+}: {
+    initials: string;
+    color: string | undefined;
+}) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cn(
+                'flex size-7.5 shrink-0 items-center justify-center rounded-lg text-xs font-bold',
+                color ?? 'bg-muted text-muted-foreground',
+            )}
+        >
+            {initials}
+        </span>
+    );
+}
+
 function DashboardSkeleton() {
     return (
         <div className="space-y-4" aria-hidden="true">
-            <Card className="overflow-hidden p-0">
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-px bg-border">
-                    {Array.from({ length: 4 }, (_, i) => (
-                        <div
+            <KpiStrip>
+                {Array.from({ length: 4 }, (_, i) => {
+                    // The first card is the solid green one.
+                    const bar = i === 0 ? 'bg-white/15' : undefined;
+
+                    return (
+                        <Card
                             key={i}
-                            className="flex flex-col gap-2 bg-card p-4"
+                            className={cn(
+                                'gap-2 p-4',
+                                i === 0 && 'border-pmis-mid bg-pmis-mid',
+                            )}
                         >
-                            <Skeleton className="h-4 w-28" />
-                            <Skeleton className="h-8 w-32" />
-                            <Skeleton className="h-3 w-24" />
-                            <Skeleton className="mt-2 h-7 w-full" />
-                        </div>
-                    ))}
-                </div>
-            </Card>
+                            <div className="flex items-center gap-2.5">
+                                <Skeleton
+                                    className={cn('size-8 rounded-xl', bar)}
+                                />
+                                <Skeleton className={cn('h-4 w-28', bar)} />
+                            </div>
+                            <Skeleton className={cn('h-8 w-32', bar)} />
+                            <Skeleton className={cn('h-3 w-24', bar)} />
+                            <Skeleton className={cn('mt-2 h-7 w-full', bar)} />
+                        </Card>
+                    );
+                })}
+            </KpiStrip>
             <div className="grid gap-4 lg:grid-cols-3">
                 <Skeleton className="h-[22rem] rounded-xl lg:col-span-2" />
                 <Skeleton className="h-[22rem] rounded-xl" />
@@ -162,6 +246,17 @@ export default function Dashboard({
         });
     };
 
+    // Coloured by place among all divisions (the list no filter changes), so a
+    // division keeps its colour in both cards and under any filter.
+    const colorByLabel = new Map(
+        [...divisions]
+            .sort((a, b) => a.id - b.id)
+            .map((d, i) => [
+                d.label,
+                DIVISION_COLORS[i % DIVISION_COLORS.length],
+            ]),
+    );
+
     const toggleDivision = (id: number) =>
         visit({ division_detail: divisionDetail?.id === id ? null : id });
 
@@ -199,21 +294,10 @@ export default function Dashboard({
     return (
         <>
             <Head title="Dashboard" />
-            <PageHeader
-                title="Dashboard"
-                actions={
-                    <p className="text-sm text-muted-foreground">
-                        {new Intl.DateTimeFormat('en-PH', {
-                            weekday: 'long',
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                        }).format(new Date())}
-                    </p>
-                }
-            />
+            {/* No visible title: the sidebar marks the page. */}
+            <h1 className="sr-only">Dashboard</h1>
 
-            <div className="top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/90 p-2 backdrop-blur sm:sticky">
+            <div className="top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 sm:sticky">
                 <Funnel className="mx-2 size-4 text-muted-foreground" />
 
                 <Select
@@ -299,8 +383,13 @@ export default function Dashboard({
                     </Button>
                 )}
 
-                <p className="ml-auto hidden px-2 text-sm text-muted-foreground md:block">
-                    {periodLabel}
+                <p className="ml-auto px-2 text-sm text-muted-foreground">
+                    {new Intl.DateTimeFormat('en-PH', {
+                        weekday: 'long',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                    }).format(new Date())}
                 </p>
             </div>
 
@@ -312,7 +401,8 @@ export default function Dashboard({
                                 label="Total procurements"
                                 value={stats.summary.total.toLocaleString()}
                                 hint="PRs received in this period"
-                                tone="emerald"
+                                tone="featured"
+                                icon={IconClipboardList}
                                 spark={stats.monthly.map((m) => m.count)}
                                 help="PRs received in this period, for the selected division."
                             />
@@ -321,6 +411,7 @@ export default function Dashboard({
                                 value={`₱${compactPeso.format(toNumber(stats.summary.totalAbc))}`}
                                 hint={`₱${stats.summary.totalAbc}`}
                                 tone="indigo"
+                                icon={IconCurrencyPeso}
                                 spark={stats.monthly.map((m) => m.abc)}
                                 help="Total approved budget for the contract (ABC) of those PRs."
                             />
@@ -330,7 +421,7 @@ export default function Dashboard({
                                     label={bac.fullName}
                                     value={bac.count.toLocaleString()}
                                     hint={`ABC ₱${bac.totalAbc}`}
-                                    tone="sky"
+                                    {...categoryStyle(bac.name)}
                                     spark={stats.bacMonthly?.[bac.fullName]}
                                     help="PRs under this BAC category in this period."
                                 />
@@ -393,7 +484,7 @@ export default function Dashboard({
                                         for its cluster/committee breakdown.
                                     </p>
                                 </div>
-                                <ul className="grid gap-1">
+                                <ul className="grid grid-cols-1 gap-1">
                                     {(() => {
                                         const top = Math.max(
                                             1,
@@ -417,30 +508,45 @@ export default function Dashboard({
                                                             div.id
                                                         }
                                                         className={cn(
-                                                            'grid w-full gap-1.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
+                                                            'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
                                                             divisionDetail?.id ===
                                                                 div.id &&
                                                                 'bg-emerald-50 dark:bg-emerald-500/10',
                                                         )}
                                                     >
-                                                        <span className="flex items-baseline justify-between gap-3">
-                                                            <span className="truncate text-sm font-medium">
-                                                                {div.name}
+                                                        <DivisionSquare
+                                                            initials={divisionInitials(
+                                                                div.division,
+                                                                div.name,
+                                                            )}
+                                                            color={colorByLabel.get(
+                                                                div.division ||
+                                                                    div.name,
+                                                            )}
+                                                        />
+                                                        <span className="grid min-w-0 flex-1 grid-cols-1 gap-1.5">
+                                                            <span className="flex items-baseline justify-between gap-3">
+                                                                <span
+                                                                    title={div.name.trim()}
+                                                                    className="truncate text-sm font-medium"
+                                                                >
+                                                                    {div.name}
+                                                                </span>
+                                                                <span className="text-sm font-semibold tabular-nums">
+                                                                    {div.count.toLocaleString()}
+                                                                </span>
                                                             </span>
-                                                            <span className="text-sm font-semibold tabular-nums">
-                                                                {div.count.toLocaleString()}
-                                                            </span>
-                                                        </span>
-                                                        <span
-                                                            className="h-1.5 overflow-hidden rounded-full bg-muted"
-                                                            aria-hidden="true"
-                                                        >
                                                             <span
-                                                                className="block h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
-                                                                style={{
-                                                                    width: `${(div.count / top) * 100}%`,
-                                                                }}
-                                                            />
+                                                                className="h-1.5 overflow-hidden rounded-full bg-muted"
+                                                                aria-hidden="true"
+                                                            >
+                                                                <span
+                                                                    className="block h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                                                                    style={{
+                                                                        width: `${(div.count / top) * 100}%`,
+                                                                    }}
+                                                                />
+                                                            </span>
                                                         </span>
                                                     </button>
                                                 </li>
@@ -459,7 +565,7 @@ export default function Dashboard({
                                         Share of the combined ABC
                                     </p>
                                 </div>
-                                <ul className="pmis-scrollbar grid max-h-96 gap-1 overflow-y-auto pr-1">
+                                <ul className="pmis-scrollbar grid max-h-96 grid-cols-1 gap-1 overflow-y-auto pr-1">
                                     {(() => {
                                         const max = Math.max(
                                             1,
@@ -481,6 +587,18 @@ export default function Dashboard({
                                                     key={
                                                         div.abbreviation +
                                                         div.fullName
+                                                    }
+                                                    leading={
+                                                        <DivisionSquare
+                                                            initials={divisionInitials(
+                                                                div.abbreviation,
+                                                                div.fullName,
+                                                            )}
+                                                            color={colorByLabel.get(
+                                                                div.abbreviation ||
+                                                                    div.fullName,
+                                                            )}
+                                                        />
                                                     }
                                                     label={div.abbreviation}
                                                     title={div.fullName}

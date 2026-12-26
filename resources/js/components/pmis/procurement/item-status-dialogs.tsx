@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Option = { value: number; label: string };
 
@@ -45,10 +47,10 @@ export function ItemSelectionBar({
     onBulkEdit: () => void;
 }) {
     return (
-        <div className="sticky bottom-20 z-20 mt-3 flex justify-center">
-            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
-                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                    <ClipboardCheck className="size-4 text-emerald-600" />
+        <div className="pmis-brand-buttons sticky bottom-20 z-20 mt-3 flex justify-center">
+            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-[#50a684] bg-card px-4 py-1.5 shadow-lg">
+                <span className="flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
+                    <ClipboardCheck className="size-4" />
                     {count} item{count === 1 ? '' : 's'} selected
                 </span>
                 <button
@@ -99,7 +101,7 @@ export function BulkEditModal({
             <DialogContent
                 // The Stage select opens its list on focus: keep it closed.
                 onOpenAutoFocus={(e) => e.preventDefault()}
-                className="border-t-2 border-t-emerald-600 sm:max-w-2xl"
+                className="bg-pmis-page sm:max-w-2xl"
             >
                 <ModalHeader
                     padded
@@ -113,7 +115,7 @@ export function BulkEditModal({
                         </>
                     }
                 />
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+                <div className="pmis-brand-fields pmis-brand-buttons grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-5">
                     <PmisSelect
                         id="bulkStage"
                         label="Procurement Stage"
@@ -190,7 +192,7 @@ export function BulkReviewDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && !processing && onBack()}>
-            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-2xl">
+            <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-pmis-page sm:max-w-2xl">
                 <ModalHeader
                     padded
                     title="Review bulk edit"
@@ -201,7 +203,7 @@ export function BulkReviewDialog({
                         </>
                     }
                 />
-                <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5">
+                <div className="pmis-scrollbar -mx-5 grid min-h-0 gap-4 overflow-y-auto px-5 pb-1">
                     <ValueList
                         rows={[
                             ['Stage', labelOf(stages, values.stage_id)],
@@ -209,9 +211,14 @@ export function BulkReviewDialog({
                             ['Notes', values.notes.trim() || undefined],
                         ]}
                     />
-                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-card">
                         <table className="min-w-full divide-y divide-border text-sm">
-                            <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
+                            <thead
+                                className={cn(
+                                    THEAD,
+                                    'sticky top-0 text-xs font-semibold',
+                                )}
+                            >
                                 <tr>
                                     <th className="w-14 px-2.5 py-1.5 text-center">
                                         No.
@@ -263,7 +270,7 @@ export function BulkReviewDialog({
 
 function ValueList({ rows }: { rows: [string, string | undefined][] }) {
     return (
-        <dl className="space-y-2 text-sm">
+        <dl className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
             {rows.map(([label, value]) => (
                 <div key={label} className="flex gap-3">
                     <dt className="w-20 shrink-0 font-medium text-muted-foreground">

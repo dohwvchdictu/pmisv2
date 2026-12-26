@@ -64,7 +64,7 @@ export function ConvertPerItemDialog({
             onOpenChange={(o) => !o && !processing && onCancel()}
         >
             <DialogContent
-                className="sm:max-w-lg"
+                className="pmis-brand-fields sm:max-w-lg"
                 onOpenAutoFocus={(e) => {
                     e.preventDefault();
                     field.current?.focus();
@@ -124,6 +124,7 @@ export function ConvertPerItemDialog({
                     <Input
                         id="convert-password"
                         ref={field}
+                        className="bg-card"
                         type="password"
                         autoComplete="current-password"
                         value={password}
@@ -139,7 +140,7 @@ export function ConvertPerItemDialog({
                     {error && <p className="text-sm text-red-600">{error}</p>}
                 </div>
 
-                <DialogFooter>
+                <DialogFooter className="pmis-brand-buttons">
                     <Button
                         type="button"
                         variant="outline"

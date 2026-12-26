@@ -216,7 +216,7 @@ export function LotUpdateDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestCancel()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
                     <Header procurement={procurement} type="Per Lot" />
 
@@ -230,7 +230,7 @@ export function LotUpdateDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4"
+                    className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-pmis-page p-4"
                 >
                     {tab === 1 ? (
                         <div className="space-y-3">
@@ -250,11 +250,11 @@ export function LotUpdateDialog({
 
                             {current && !isInitial && (
                                 <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                                    <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                                    <div className="border-b border-(--pmis-card-border) px-4 py-3">
                                         <div className="mb-1 flex items-center justify-between gap-4">
                                             <label
                                                 htmlFor={`mode-${current.uid}`}
-                                                className="text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
+                                                className="text-xs font-semibold tracking-wide text-pmis-head-foreground uppercase"
                                             >
                                                 Mode of Procurement
                                             </label>
@@ -316,7 +316,7 @@ export function LotUpdateDialog({
                                                 }
                                                 className={cn(
                                                     FORM_INPUT,
-                                                    'border-emerald-300 bg-card text-base font-semibold shadow-xs',
+                                                    'bg-card text-base font-semibold shadow-xs',
                                                 )}
                                             >
                                                 <option value="">
@@ -414,7 +414,7 @@ export function LotUpdateDialog({
                                                         newRow(list.length + 1),
                                                     ])
                                                 }
-                                                className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                                className="border-[#50a684] bg-card text-pmis-head-foreground hover:bg-pmis-head"
                                             >
                                                 <Plus />
                                                 Add Mode of Procurement

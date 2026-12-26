@@ -548,7 +548,7 @@ function RecordDialog({
                         className="space-y-3"
                     >
                         {heading && (
-                            <legend className="mb-3 w-full border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-700 dark:border-emerald-500/20 dark:text-emerald-300">
+                            <legend className="mb-3 w-full border-b border-(--pmis-card-border) pb-2 text-sm font-semibold text-pmis-head-foreground">
                                 {heading}
                             </legend>
                         )}

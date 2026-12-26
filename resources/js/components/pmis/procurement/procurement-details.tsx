@@ -31,6 +31,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import { ModalHeader } from '@/components/pmis/modal-frame';
+import { THEAD } from '@/components/pmis/list-ui';
+import { SectionTile } from '@/components/pmis/section-tile';
 
 type Schedule = Record<string, string | null>;
 
@@ -307,7 +309,7 @@ export function ProcurementDetails({
                     </>
                 }
             />
-            <div className="border-b bg-card px-5 py-3">
+            <div className="pmis-brand-buttons border-b bg-card px-5 py-3">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <p className="text-xs font-medium text-muted-foreground">
@@ -325,8 +327,8 @@ export function ProcurementDetails({
             </div>
         </>
     ) : (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-            <div className="h-1 bg-gradient-to-r from-emerald-600 to-emerald-400" />
+        <div className="pmis-brand-buttons overflow-hidden rounded-xl border bg-card shadow-xs">
+            <div className="h-1 bg-pmis-mid" />
             <div className="space-y-4 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -377,9 +379,9 @@ export function ProcurementDetails({
                                 className={cn(
                                     'flex size-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
                                     tab === step.n
-                                        ? 'bg-primary text-primary-foreground ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                        ? 'bg-pmis-mid text-white ring-4 ring-pmis-head dark:bg-[#2f6e5b]'
                                         : isOn
-                                          ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                          ? 'bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] dark:hover:bg-[#285c4d]'
                                           : 'bg-muted text-muted-foreground/60',
                                 )}
                             >
@@ -404,7 +406,7 @@ export function ProcurementDetails({
                             <div
                                 className={cn(
                                     'mx-3 h-px flex-1',
-                                    done ? 'bg-emerald-500' : 'bg-border',
+                                    done ? 'bg-[#50a684]' : 'bg-border',
                                 )}
                             />
                         )}
@@ -426,7 +428,7 @@ export function ProcurementDetails({
                 <Card>
                     <SectionTitle icon={Truck} title="Supply Information" />
                     <div className="flex flex-col items-center py-6 text-center">
-                        <PackageCheck className="size-12 text-emerald-500" />
+                        <PackageCheck className="size-12 text-pmis-mid dark:text-pmis-akapulko" />
                         <p className="mt-2 text-sm font-medium text-foreground/80">
                             Forwarded to Supply
                         </p>
@@ -448,15 +450,19 @@ export function ProcurementDetails({
                         {header}
                         {steps}
                     </div>
-                    <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4">
-                        <div className="space-y-5">{content}</div>
+                    <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-pmis-page p-4">
+                        <div className="pmis-brand-fields pmis-brand-buttons space-y-5">
+                            {content}
+                        </div>
                     </div>
                 </>
             ) : (
                 <div className="space-y-5 pb-6">
                     {header}
                     {steps}
-                    {content}
+                    <div className="pmis-brand-fields pmis-brand-buttons space-y-5">
+                        {content}
+                    </div>
                 </div>
             )}
 
@@ -489,15 +495,22 @@ function Card({
 }
 
 function SectionTitle({
-    icon: Icon,
+    icon,
     title,
+    className,
 }: {
     icon: TablerIcon;
     title: string;
+    className?: string;
 }) {
     return (
-        <h4 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground/80">
-            <Icon className="size-4 text-emerald-600" />
+        <h4
+            className={cn(
+                'mb-4 flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground',
+                className,
+            )}
+        >
+            <SectionTile icon={icon} />
             {title}
         </h4>
     );
@@ -588,7 +601,7 @@ function Toolbar({
                     }}
                     placeholder={placeholder}
                     aria-label="Search items"
-                    className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                    className="w-full rounded-lg border border-input bg-background py-1.5 pr-3 pl-9 text-sm text-foreground"
                 />
             </div>
             <span className="text-xs text-muted-foreground">
@@ -676,7 +689,7 @@ function DetailsTab({
 
     const yesNo = (v: unknown) =>
         v ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-700/60 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-pmis-head-border bg-pmis-head px-2.5 py-0.5 text-xs font-semibold text-pmis-head-foreground">
                 <CircleCheck className="size-3.5" />
                 Yes
             </span>
@@ -692,9 +705,9 @@ function DetailsTab({
                 <Card className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h3 className="flex items-center gap-2 font-semibold text-foreground">
+                            <h3 className="flex items-center gap-2 font-semibold text-pmis-head-foreground">
                                 Item List
-                                <span className="rounded-full bg-emerald-600/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                                <span className="rounded-full bg-pmis-head px-2 py-0.5 text-xs font-semibold text-pmis-head-foreground">
                                     {p.items.length}
                                 </span>
                             </h3>
@@ -732,7 +745,12 @@ function DetailsTab({
                         <>
                             <div className="overflow-x-auto rounded-lg border">
                                 <table className="min-w-full divide-y divide-border text-sm">
-                                    <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
+                                    <thead
+                                        className={cn(
+                                            THEAD,
+                                            'text-xs font-medium',
+                                        )}
+                                    >
                                         <tr>
                                             <th className="w-20 px-3 py-2 text-left">
                                                 Item #
@@ -768,7 +786,7 @@ function DetailsTab({
                                             paged.shown.map((item, i) => (
                                                 <tr
                                                     key={`${item.prItemID}-${item.uid ?? i}`}
-                                                    className="transition-colors hover:bg-muted/40"
+                                                    className="transition-colors hover:bg-pmis-hover"
                                                 >
                                                     <td className="px-3 py-2">
                                                         <span className="inline-flex min-w-7 justify-center rounded-md bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
@@ -1059,11 +1077,11 @@ function ModeHeader({
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-                <h3 className="text-sm font-semibold text-foreground">
+                <h3 className="text-sm font-semibold text-pmis-head-foreground">
                     {name ?? 'N/A'}
                 </h3>
                 {result && (
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                    <span className="rounded-full bg-pmis-head px-2.5 py-0.5 text-xs font-semibold text-pmis-head-foreground">
                         {result}
                     </span>
                 )}
@@ -1275,7 +1293,7 @@ function ItemModes({ p }: { p: ViewData }) {
                     <Card key={current.prItemID} className="space-y-3">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="flex items-start gap-3">
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-foreground/80">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pmis-head text-sm font-bold text-pmis-head-foreground">
                                     {current.item_no}
                                 </span>
                                 <div>
@@ -1287,7 +1305,7 @@ function ItemModes({ p }: { p: ViewData }) {
                                             {current.mode ?? 'N/A'}
                                         </span>
                                         {current.bidding_result && (
-                                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                                            <span className="rounded-full bg-pmis-head px-2.5 py-0.5 font-semibold text-pmis-head-foreground">
                                                 {current.bidding_result}
                                             </span>
                                         )}
@@ -1393,7 +1411,7 @@ function LotAward({ p }: { p: ViewData }) {
     return (
         <Card className="space-y-4">
             <div>
-                <h3 className="text-lg font-semibold text-foreground">
+                <h3 className="text-lg font-semibold text-pmis-head-foreground">
                     Post-Procurement Details
                 </h3>
                 <p className="text-sm text-muted-foreground">
@@ -1465,7 +1483,7 @@ function ItemAwards({ p }: { p: ViewData }) {
 function ItemHeading({ item, amount }: { item: ItemRow; amount?: boolean }) {
     return (
         <div className="flex items-start gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-foreground/80">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pmis-head text-sm font-bold text-pmis-head-foreground">
                 {item.item_no}
             </span>
             <div>
@@ -1488,10 +1506,11 @@ function PoDetails({ po }: { po: Po }) {
     return (
         <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground/80">
-                    <FileText className="size-4 text-emerald-600" />
-                    PO / Contract Details
-                </h4>
+                <SectionTitle
+                    icon={FileText}
+                    title="PO / Contract Details"
+                    className="mb-0"
+                />
                 <div className="flex gap-2">
                     {po.po_contract_number_link && (
                         <Button asChild variant="outline" size="sm">
@@ -1650,7 +1669,7 @@ function StageHistoryDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden border-t-2 border-t-emerald-600 sm:max-w-lg">
+            <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-lg">
                 <ModalHeader
                     padded
                     title={title}
@@ -1673,7 +1692,7 @@ function StageHistoryDialog({
                         </div>
                     ) : (
                         <>
-                            <ol className="relative space-y-3 border-s-2 border-emerald-200 ps-6 dark:border-emerald-900">
+                            <ol className="relative space-y-3 border-s-2 border-pmis-head-border ps-6">
                                 {rows.map((row, i) => (
                                     <li
                                         key={`${row.date}-${i}`}
@@ -1683,7 +1702,7 @@ function StageHistoryDialog({
                                             className={cn(
                                                 'absolute -start-[1.95rem] top-1 size-3.5 rounded-full border-2 border-white',
                                                 i === 0
-                                                    ? 'bg-emerald-600'
+                                                    ? 'bg-pmis-mid dark:bg-pmis-akapulko'
                                                     : 'bg-border',
                                             )}
                                         />
@@ -1691,7 +1710,7 @@ function StageHistoryDialog({
                                             className={cn(
                                                 'rounded-lg border p-3',
                                                 i === 0
-                                                    ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20'
+                                                    ? 'border-pmis-head-border bg-pmis-head'
                                                     : 'border-border bg-card',
                                             )}
                                         >
@@ -1700,7 +1719,7 @@ function StageHistoryDialog({
                                                     {row.stage}
                                                 </span>
                                                 {i === 0 && (
-                                                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
+                                                    <span className="rounded-full bg-pmis-mid px-2 py-0.5 text-xs font-bold text-white">
                                                         CURRENT
                                                     </span>
                                                 )}

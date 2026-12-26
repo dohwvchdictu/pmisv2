@@ -707,7 +707,7 @@ export function ItemUpdateDialog({
     // is saved by its own Edit / History / Forward dialog (user, 2026-12-11).
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <div className="shrink-0 border-b shadow-xs">
                     <Header procurement={procurement} type="Per Item" />
 
@@ -721,7 +721,7 @@ export function ItemUpdateDialog({
 
                 <div
                     key={tab}
-                    className="pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-muted/30 p-4"
+                    className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto bg-pmis-page p-4"
                 >
                     {tab === 1 ? (
                         <>
@@ -849,7 +849,7 @@ export function ItemUpdateDialog({
                                                                   ),
                                                         )
                                                     }
-                                                    className="rounded border-border text-emerald-600"
+                                                    className="rounded accent-pmis-mid"
                                                 />
                                                 Select all on this page
                                             </label>
@@ -868,7 +868,7 @@ export function ItemUpdateDialog({
                                                                 ]),
                                                             ])
                                                         }
-                                                        className="text-xs font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                                                        className="text-xs font-medium text-pmis-head-foreground underline-offset-2 hover:underline"
                                                     >
                                                         Select all{' '}
                                                         {listed.length} items
@@ -876,7 +876,7 @@ export function ItemUpdateDialog({
                                                 )}
                                             {selected.length > 0 && (
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                                    <span className="text-xs font-semibold text-pmis-head-foreground">
                                                         {selected.length}{' '}
                                                         item(s) selected
                                                     </span>
@@ -904,7 +904,7 @@ export function ItemUpdateDialog({
                                         </div>
                                     )}
                                     {selectionOk && (
-                                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-pmis-head-border bg-pmis-head px-3 py-2 text-xs text-pmis-head-foreground">
                                             <span>
                                                 Bulk Edit needs the same mode
                                                 and schedule data.{' '}
@@ -931,7 +931,7 @@ export function ItemUpdateDialog({
                                                             ]),
                                                         ])
                                                     }
-                                                    className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                                    className="border-[#50a684] bg-card text-pmis-head-foreground hover:bg-pmis-head"
                                                 >
                                                     <Check />
                                                     Select all matching (
@@ -1245,7 +1245,7 @@ function BulkDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-6xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
                 <ModalHeader
                     title={title}
                     description={
@@ -1257,7 +1257,7 @@ function BulkDialog({
                     }
                 />
 
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-4">
                     <EditTargets
                         targets={picked.map(toTarget)}
                         summary={`Editing ${picked.length} items with the same mode and schedule data`}
@@ -1276,10 +1276,10 @@ function BulkDialog({
                     {/* For BAC decision (mode 1): only the Add button (v1; user, 2026-12-11). */}
                     {!(bulk.mode === 1 && !bulk.addForm) && (
                         <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                            <div className="border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
+                            <div className="border-b border-(--pmis-card-border) px-4 py-3">
                                 <label
                                     htmlFor="bulk-mode"
-                                    className="mb-1 block text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300"
+                                    className="mb-1 block text-xs font-semibold tracking-wide text-pmis-head-foreground uppercase"
                                 >
                                     {bulk.addForm
                                         ? 'New Mode of Procurement'
@@ -1310,7 +1310,7 @@ function BulkDialog({
                                         }}
                                         className={cn(
                                             FORM_INPUT,
-                                            'min-w-0 flex-1 border-emerald-300 bg-card text-base font-semibold shadow-xs',
+                                            'min-w-0 flex-1 bg-card text-base font-semibold shadow-xs',
                                         )}
                                     >
                                         <option value="">Select Mode...</option>
@@ -1373,7 +1373,7 @@ function BulkDialog({
                                 variant="outline"
                                 disabled={disableInputs}
                                 onClick={startAdd}
-                                className="border-emerald-300 bg-card text-emerald-700 hover:bg-emerald-50"
+                                className="border-[#50a684] bg-card text-pmis-head-foreground hover:bg-pmis-head"
                             >
                                 <Plus />
                                 Add Mode of Procurement
@@ -1499,13 +1499,13 @@ function PostTab({
                                                       ),
                                             )
                                         }
-                                        className="rounded border-border text-emerald-600"
+                                        className="rounded accent-pmis-mid"
                                     />
                                     Select all
                                 </label>
                                 {selected.length > 0 && (
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                        <span className="text-xs font-semibold text-pmis-head-foreground">
                                             {selected.length} item(s) selected
                                         </span>
                                         <Button
@@ -1519,6 +1519,7 @@ function PostTab({
                                             size="sm"
                                             onClick={() => onBulk()}
                                             variant="soft"
+                                            className="border-pmis-head-border bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] dark:border-pmis-head-border dark:bg-pmis-head dark:text-pmis-head-foreground dark:hover:bg-[#285c4d]"
                                         >
                                             <Pencil />
                                             Edit

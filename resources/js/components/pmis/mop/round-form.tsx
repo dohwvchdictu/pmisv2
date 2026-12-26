@@ -234,7 +234,7 @@ export function RoundFields({
             ) : (
                 sections.map((s) => (
                     <fieldset key={s.title} className="min-w-0">
-                        <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                        <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-pmis-head-foreground">
                             {s.title}
                         </legend>
                         <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-12">
@@ -321,7 +321,7 @@ export function FieldSections({
         <>
             {sections.map((s) => (
                 <fieldset key={s.title} className="min-w-0">
-                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-pmis-head-foreground">
                         {s.title}
                     </legend>
                     <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-12">
@@ -395,7 +395,7 @@ export function PostFields({
         <>
             {POST_GROUPS.map((g) => (
                 <fieldset key={g.title} className="min-w-0">
-                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                    <legend className="mb-2 w-full border-b border-border pb-1 text-sm font-semibold text-pmis-head-foreground">
                         {g.title}
                     </legend>
                     <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -744,7 +744,7 @@ export function PostBulkDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-4xl">
+            <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
                 <ModalHeader
                     title={
                         single
@@ -759,7 +759,7 @@ export function PostBulkDialog({
                         </>
                     }
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-4">
                     <EditTargets
                         targets={shown}
                         summary={`Editing ${labels.length} ${noun}s`}
@@ -854,12 +854,12 @@ export function HistoryDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-4xl">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
                 <ModalHeader
                     title="Edit History Record"
                     description="Previous mode of procurement"
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-pmis-page p-5">
                     {locked && (
                         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
                             <Lock className="mt-0.5 size-4" />
@@ -875,8 +875,8 @@ export function HistoryDialog({
                             </div>
                         </div>
                     )}
-                    <div className="rounded-lg border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
-                        <p className="mb-1 text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                    <div className="rounded-lg border-b border-(--pmis-card-border) px-4 py-3">
+                        <p className="mb-1 text-xs font-semibold tracking-wide text-pmis-head-foreground uppercase">
                             Mode of Procurement
                         </p>
                         <p className="text-base font-semibold">{modeName}</p>
@@ -1118,7 +1118,7 @@ export function HistoryListDialog({
                     title={title}
                     description={description}
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-pmis-page p-4">
                     {rows.length === 0 ? (
                         <p className="py-6 text-center text-sm text-muted-foreground">
                             No earlier modes.

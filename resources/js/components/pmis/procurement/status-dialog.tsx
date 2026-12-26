@@ -1,3 +1,4 @@
+import { SectionHeading } from '@/components/pmis/section-tile';
 import { EmptyState } from '@/components/pmis/empty-state';
 import { useForm } from '@inertiajs/react';
 import {
@@ -5,6 +6,7 @@ import {
     IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
+    IconListDetails as ListDetails,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import {
@@ -29,6 +31,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Option = { value: number; label: string };
 
@@ -246,7 +249,7 @@ export function StatusDialog({
                 // opens its list on focus: keep it closed until it is clicked.
                 onOpenAutoFocus={(e) => e.preventDefault()}
                 className={cn(
-                    'border-t-2 border-t-emerald-600',
+                    'bg-pmis-page',
                     isPerItem
                         ? 'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-6xl'
                         : 'sm:max-w-4xl',
@@ -269,28 +272,28 @@ export function StatusDialog({
 
                 <div
                     className={cn(
-                        'space-y-3',
+                        'pmis-brand-fields pmis-brand-buttons space-y-3',
                         isPerItem &&
-                            'pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5',
+                            'pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5 pb-1',
                     )}
                 >
-                    <div className="flex flex-col">
+                    <div className="flex flex-col rounded-xl border border-border bg-card p-4">
                         <span className="mb-1 text-sm font-medium text-muted-foreground">
                             Procurement Program / Project
                         </span>
-                        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+                        <div className="rounded-lg border border-(--pmis-card-border) bg-pmis-alt px-3 py-2 text-sm">
                             {procurement.procurement_program_project}
                         </div>
                     </div>
 
                     {isPerItem ? (
-                        <div>
-                            <h3 className="mb-2 text-sm font-semibold text-foreground/80">
+                        <div className="rounded-xl border border-border bg-card p-4">
+                            <SectionHeading icon={ListDetails}>
                                 Update Item Status
-                            </h3>
+                            </SectionHeading>
                             <div className="overflow-x-auto rounded-lg border border-border">
                                 <table className="min-w-full divide-y divide-border">
-                                    <thead className="bg-muted">
+                                    <thead className={THEAD}>
                                         <tr className="text-xs font-semibold text-muted-foreground">
                                             <th className="w-10 px-2.5 py-1.5 text-center">
                                                 <input
@@ -298,7 +301,7 @@ export function StatusDialog({
                                                     aria-label="Select the items on this page"
                                                     checked={pagePicked}
                                                     onChange={togglePage}
-                                                    className="size-3.5 accent-emerald-600"
+                                                    className="size-3.5 accent-pmis-mid"
                                                 />
                                             </th>
                                             <th className="w-12 px-2.5 py-1.5 text-center">
@@ -424,7 +427,7 @@ export function StatusDialog({
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
+                        <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-7">
                             <PmisSelect
                                 id="selectedStageId"
                                 label="Procurement Stage"
@@ -547,18 +550,14 @@ function ItemRow({
     remark: string | undefined;
 }) {
     return (
-        <tr
-            className={
-                checked ? 'bg-emerald-50/60 dark:bg-emerald-500/5' : undefined
-            }
-        >
+        <tr className={checked ? 'bg-pmis-hover' : undefined}>
             <td className="px-2.5 py-1.5 text-center">
                 <input
                     type="checkbox"
                     aria-label={`Select item ${item.item_no}`}
                     checked={checked}
                     onChange={onToggle}
-                    className="size-3.5 accent-emerald-600"
+                    className="size-3.5 accent-pmis-mid"
                 />
             </td>
             <td className="px-2.5 py-1.5 text-center text-sm">
