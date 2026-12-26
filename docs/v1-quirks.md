@@ -992,3 +992,23 @@ These differ from v1, or add a safeguard v1 never needed.
 - Responses carry a partial Content-Security-Policy (`frame-ancestors 'self'; object-src 'none'; base-uri 'self'`). HSTS is not turned on.
 - The Audit Trail shows times inside v1-era rows (stored as UTC) in Manila time, for display only; stored data is unchanged.
 - Clean-up: failed jobs are kept 30 days, expired cache rows are removed daily, MySQL binary logs are kept 7 days, and a deploy removes Docker build cache older than 7 days. Audit rows are never deleted.
+
+## Modal restyle (2026-12-26, user approved)
+
+Look only: no data, validation or behaviour changes, and no fields moved.
+
+- **Changed (user):** every modal has a solid Malunggay header on one line
+  (title, then description), a page-colour body with each section as a lifted
+  white card (icon tile and deep green heading), and a white footer with an
+  outlined Cancel and a Malunggay Save. Read-only history windows keep their
+  amber header.
+- **Changed (user):** fields, checkboxes and Yes / No switches inside modals
+  use the brand colours. Per Lot / Per Item is a segmented control.
+- **Changed (user):** "New Procurement" has no "+" before its title.
+- **Changed (user):** the backdrop behind dialogs, confirm popups and slide-out
+  panels is deep green, and dialogs have a deeper shadow.
+- **Changed (user):** the login page is in the brand greens: a 384px card
+  with a lock tile beside "Login" and a light green bar on top. Same wording,
+  fields and sign-in.
+- List pages, status colours and amber warnings are unchanged. Light and dark
+  mode both have their own values.

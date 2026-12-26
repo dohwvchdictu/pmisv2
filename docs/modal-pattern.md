@@ -254,6 +254,25 @@ DialogContent  "flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-7
 - Width used: forms and details `sm:max-w-7xl`, Per Lot status `sm:max-w-4xl`,
   Per Item status `sm:max-w-6xl`.
 
+**Brand look** (2026-12-26). Colours are the `--pmis-*` tokens in
+`resources/css/app.css`; don't hard-code new ones.
+
+- `ModalHeader` is brand by default (solid Malunggay, one line). Pass
+  `tone="amber"` only for read-only history. A header not built on it needs
+  `data-modal-tone="brand"` for the white close button.
+- Body: `bg-pmis-page`; each section a `rounded-xl border border-border bg-card`
+  card headed by `SectionHeading` / `SectionTile`
+  (`components/pmis/section-tile.tsx`).
+- Brand styling is opt-in, so list pages stay as they are. Put
+  `pmis-brand-fields` (inputs, selects, checkboxes, switches) and
+  `pmis-brand-buttons` (primary and outline buttons) on the body wrapper.
+  `ModalFooter` already styles its buttons.
+- A shadcn `Input` inside the wrapper needs `className="bg-card"`: transparent
+  inputs are skipped, so search boxes don't get a second border.
+- `AdminDialog` does all of this for its children.
+- The backdrop (`--pmis-overlay`) and shadow come from `components/ui/dialog.tsx`
+  and `sheet.tsx`; don't set them per modal.
+
 **Review before saving** (Create / Edit): not a second dialog. `reviewing`
 state swaps the body between the form and the review, and the footer between
 Cancel/Save and "Go Back & Edit"/"Confirm & Save". Key the scrolling body
@@ -401,6 +420,7 @@ asks), and update this file.
 - [ ] Saves: review/errors `back()`; success to the list minus modal params.
 - [ ] List page: `DIALOGS`, `listQuery`, `openDialog` (via `openModal()`), `closeDialog`; menu items use `onSelect`.
 - [ ] Modal layout: fixed header/footer, scrolling body only when needed.
+- [ ] Brand look (section 4): page-colour body, section cards, wrapper classes; checked in light and dark.
 - [ ] No autofocus on a `PmisSelect`; locked fields as `PmisReadonlyInput` (and ignored by the server).
 - [ ] `DiscardChangesDialog` on every form; Create/Edit review in place (only where v1 had one).
 - [ ] PR numbers in the list open `ProcurementDetailsDialog` (section 2c), if the user wants it.

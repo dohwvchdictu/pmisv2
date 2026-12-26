@@ -15,7 +15,7 @@ export default function HrisAuthLayout({ children }: Props) {
     return (
         <div
             data-auth-layout
-            className="relative isolate min-h-dvh overflow-x-hidden bg-emerald-950"
+            className="relative isolate min-h-dvh overflow-x-hidden bg-pmis-deep"
         >
             <img
                 src="/img/dohfacade.jpg"
@@ -25,7 +25,7 @@ export default function HrisAuthLayout({ children }: Props) {
             />
             <div
                 aria-hidden="true"
-                className="fixed inset-0 -z-10 bg-emerald-900/80"
+                className="fixed inset-0 -z-10 bg-pmis-deep/88 dark:bg-[rgb(6_16_12/0.86)]"
             />
 
             <main className="mx-auto flex min-h-dvh w-full max-w-6xl items-center px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
@@ -46,7 +46,7 @@ export default function HrisAuthLayout({ children }: Props) {
                             />
                         </div>
 
-                        <p className="mt-5 text-xs font-medium tracking-wide text-emerald-100 uppercase">
+                        <p className="mt-5 text-xs font-medium tracking-wide text-[#e7efe7] uppercase">
                             <span className="block">Department of Health</span>
                             <span className="block">
                                 Western Visayas Center for Health Development
@@ -57,7 +57,7 @@ export default function HrisAuthLayout({ children }: Props) {
                             Procurement Monitoring Information System
                         </h1>
 
-                        <p className="mt-2 text-sm text-emerald-100/80">
+                        <p className="mt-2 text-sm text-[#cfe0d5]">
                             Version 2.0
                         </p>
                     </section>

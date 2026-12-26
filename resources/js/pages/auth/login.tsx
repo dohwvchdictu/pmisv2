@@ -24,6 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import HrisAuthLayout from '@/layouts/auth/hris-auth-layout';
+import { cn } from '@/lib/utils';
 import { store } from '@/routes/login';
 
 type Props = {
@@ -117,10 +118,10 @@ export default function Login({ status, error }: Props) {
                 <div
                     role="status"
                     aria-live="polite"
-                    className="fixed inset-0 z-50 flex animate-in flex-col items-center justify-center gap-5 bg-emerald-950/90 px-6 text-center text-white backdrop-blur-md duration-300 fade-in"
+                    className="fixed inset-0 z-50 flex animate-in flex-col items-center justify-center gap-5 bg-pmis-deep/95 px-6 text-center text-white backdrop-blur-md duration-300 fade-in"
                 >
                     <div className="relative flex size-16 items-center justify-center">
-                        <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" />
+                        <span className="absolute inset-0 animate-ping rounded-full bg-pmis-akapulko/30" />
                         <img
                             src="/img/doh.png"
                             alt=""
@@ -132,29 +133,39 @@ export default function Login({ status, error }: Props) {
                         <p className="text-lg font-semibold tracking-tight">
                             Welcome back
                         </p>
-                        <p className="flex items-center justify-center gap-2 text-sm text-emerald-100/90">
+                        <p className="flex items-center justify-center gap-2 text-sm text-[#e7efe7]">
                             <Loader2 className="size-3.5 animate-spin" />
                             Loading your dashboard…
                         </p>
                     </div>
 
                     <div className="h-1 w-48 overflow-hidden rounded-full bg-white/15">
-                        <div className="login-progress h-full rounded-full bg-emerald-400" />
+                        <div className="login-progress h-full rounded-full bg-pmis-akapulko" />
                     </div>
                 </div>
             )}
 
-            <Card className="mx-auto w-full max-w-[22rem] gap-0 overflow-hidden py-0 shadow-2xl ring-1 ring-black/5 lg:mr-0 lg:ml-auto">
-                <div aria-hidden="true" className="h-1.5 bg-emerald-700" />
+            <Card className="mx-auto w-full max-w-[384px] gap-0 overflow-hidden rounded-2xl py-0 shadow-2xl ring-1 ring-black/5 lg:mr-0 lg:ml-auto">
+                <div aria-hidden="true" className="h-1.5 bg-[#50a684]" />
 
-                <CardHeader className="gap-1 px-5 pt-5 pb-2 text-center">
-                    <CardTitle className="text-lg font-bold">Login</CardTitle>
-                    <CardDescription>
-                        Sign in with your HRIS account.
-                    </CardDescription>
+                <CardHeader className="flex-row items-center gap-3 px-5 pt-5">
+                    <div
+                        aria-hidden="true"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-pmis-head text-pmis-head-foreground"
+                    >
+                        <LockKeyhole className="size-5" />
+                    </div>
+                    <div className="grid gap-1">
+                        <CardTitle className="text-xl font-bold text-pmis-head-foreground">
+                            Login
+                        </CardTitle>
+                        <CardDescription className="text-xs">
+                            Sign in with your HRIS account.
+                        </CardDescription>
+                    </div>
                 </CardHeader>
 
-                <CardContent className="px-5 pt-3 pb-5">
+                <CardContent className="pmis-brand-fields pmis-brand-buttons px-5 pt-4 pb-5">
                     {/* Messages redirected here from elsewhere, e.g. an expired
                         session or an account that is no longer in HRIS. */}
                     {error && (
@@ -187,7 +198,10 @@ export default function Login({ status, error }: Props) {
                                     placeholder="Enter your email"
                                     autoFocus
                                     required
-                                    className="h-8 pl-8"
+                                    className={cn(
+                                        'h-8 bg-card pl-8',
+                                        emailError && 'border-red-500',
+                                    )}
                                     value={form.data.email}
                                     onChange={(e) =>
                                         form.setData('email', e.target.value)
@@ -222,7 +236,10 @@ export default function Login({ status, error }: Props) {
                                     autoComplete="current-password"
                                     placeholder="Enter your password"
                                     required
-                                    className="h-8 pr-9 pl-8"
+                                    className={cn(
+                                        'h-8 bg-card pr-9 pl-8',
+                                        passwordError && 'border-red-500',
+                                    )}
                                     value={form.data.password}
                                     onChange={(e) =>
                                         form.setData('password', e.target.value)
