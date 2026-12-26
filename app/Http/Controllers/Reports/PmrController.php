@@ -79,6 +79,8 @@ class PmrController extends Controller
             // report (?pr=procID, view_procurement): `details` + `stageHistory`.
             ...ProcurementViewData::modalProps($request, 'pr'),
             'filters' => [...$filters, 'per_page' => $perPage],
+            // Named: every report calls its prop `options`, and a once prop is
+            // remembered by name, so another report's lists would be reused.
             'options' => Inertia::once(fn (): array => [
                 'clusters' => ClusterCommittee::query()->orderBy('clustercommittee')->get()
                     ->map(fn (ClusterCommittee $c): array => ['value' => (string) $c->id, 'label' => (string) $c->clustercommittee])->all(),
@@ -86,7 +88,7 @@ class PmrController extends Controller
                     ->map(fn (ModeOfProcurement $m): array => ['value' => (string) $m->id, 'label' => (string) $m->modeofprocurements])->all(),
                 'fund_sources' => FundSource::query()->orderBy('fundsources')->get()
                     ->map(fn (FundSource $f): array => ['value' => (string) $f->id, 'label' => (string) $f->fundsources])->all(),
-            ]),
+            ])->as('pmr-options'),
         ]);
     }
 
