@@ -83,9 +83,35 @@ final class CorrectNoaNumber
             $changes[$pmu->getKey()][$new][] = $ref;
         }
 
+        $this->refuseMixedReceipts($changes);
+
         foreach ($changes as $pmuId => $byNumber) {
             foreach ($byNumber as $new => $refs) {
                 $this->move(Pmu::query()->findOrFail($pmuId), (string) $new, $refs);
+            }
+        }
+    }
+
+    /**
+     * PRs of different numbers moved onto one would all share a receipt that
+     * only some of them had.
+     *
+     * @param  array<array-key, array<array-key, list<string>>>  $changes  pmus id => new number => refs
+     *
+     * @throws ValidationException
+     */
+    private function refuseMixedReceipts(array $changes): void
+    {
+        $sources = [];
+        foreach ($changes as $pmuId => $byNumber) {
+            foreach (array_keys($byNumber) as $new) {
+                $sources[mb_strtolower((string) $new)][] = $pmuId;
+            }
+        }
+
+        foreach ($sources as $pmuIds) {
+            if (count($pmuIds) > 1 && Pmu::query()->whereKey($pmuIds)->whereNotNull('date_received')->exists()) {
+                $this->refuse('These records have different Notice of Award Numbers and one is already received in PMU. Correct them one at a time.');
             }
         }
     }
@@ -100,16 +126,15 @@ final class CorrectNoaNumber
         $target = Pmu::withTrashed()->where('notice_of_award_number', $new)->first();
 
         // Only the letter case differs: the database sees the same number.
-        if (! $shared && (! $target instanceof Pmu || $target->is($old))) {
-            $old->update(['notice_of_award_number' => $new]);
-
-            return;
-        }
         if ($target instanceof Pmu && $target->is($old)) {
+            if (! $shared) {
+                $old->update(['notice_of_award_number' => $new]);
+            }
+
             return;
         }
 
-        if ($target instanceof Pmu && ($target->trashed() || $target->date_received !== null || $target->pmuPos()->exists())) {
+        if ($target instanceof Pmu && ($target->trashed() || $target->date_received !== null || filled($target->getAttribute('received_remarks')) || $target->pmuPos()->exists())) {
             $this->refuse("The Notice of Award Number {$new} already has its own PMU data, so the records cannot be merged automatically.");
         }
 
@@ -117,6 +142,12 @@ final class CorrectNoaNumber
         $used = PostProcurement::query()->where('notice_of_award_number', $new)->exists();
         if ($used && $old->date_received !== null) {
             $this->refuse("The Notice of Award Number {$new} is used by other records that are not marked received, so these cannot be moved to it automatically.");
+        }
+
+        if (! $target instanceof Pmu && ! $shared) {
+            $old->update(['notice_of_award_number' => $new]);
+
+            return;
         }
 
         $carried = [

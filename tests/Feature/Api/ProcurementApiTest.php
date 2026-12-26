@@ -71,6 +71,16 @@ class ProcurementApiTest extends TestCase
         $this->getJson('/api/procurements/'.$deleted->procID)->assertNotFound();
     }
 
+    public function test_calls_without_the_token_do_not_use_up_the_limit(): void
+    {
+        $this->withToken('wrong');
+        foreach (range(1, 301) as $call) {
+            $this->getJson('/api/procurements')->assertUnauthorized();
+        }
+
+        $this->withToken('secret-token')->getJson('/api/procurements')->assertOk();
+    }
+
     public function test_it_is_read_only(): void
     {
         $pr = Procurement::factory()->create();

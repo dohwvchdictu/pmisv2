@@ -822,11 +822,12 @@ kept for the policies.
 - **Error toasts**: v1 listed every schedule error in one toast. Inertia
   passes one message per field, so v2 joins the messages into one.
 - **Update per Item (9e)**, kept as v1 does:
-    - **PMU PO date (kept, user 2026-12-07)**: per-item Forward to PMU writes the
-      ten-days-after-NOA date to `pmu_po.po_date`; Update per Lot writes it to
-      `po_date_deadline`. PMU therefore shows these items as having a PO date
-      and no deadline. Dev data: all 37 per-item PMU POs have `po_date` and
-      none has `po_date_deadline`.
+    - **PMU PO date (changed 2026-12-26, user approved; kept as v1 until then)**:
+      per-item Forward to PMU writes the ten-days-after-NOA date to
+      `pmu_po.po_date_deadline`, as Update per Lot does. v1 wrote it to
+      `po_date`, so forwarding again replaced a PO date entered in PMU. Rows
+      forwarded before the change keep their `po_date` and have no deadline
+      until forwarded again (dev data then: all 37 per-item PMU POs).
     - **Bulk Edit "Add Mode"** (user, 2026-12-10, differs from v1): adds a new
       round after each selected item's current one (v1 changed the current row
       in place, so a second bidding number was rejected).
@@ -967,4 +968,9 @@ These differ from v1, or add a safeguard v1 never needed.
 - "Mark as Received" in PMU and Supply skips records already received and keeps their first date.
 - A Per Lot save, post or forward is refused when the PR is now Per Item.
 - A user can have at most two exports in progress; ones older than an hour don't count.
-- A super_admin correction of a PO / NOA number is also refused when it would give other records this one's receipt.
+- A super_admin correction of a PO / NOA number is also refused when it would give other records this one's receipt, including several different numbers changed into one in a single save.
+- Only a super_admin can edit the `super_admin` role (nobody can rename it); others don't see its edit and delete buttons.
+- The PMU list's linked-PR details need `view_pmu`; the Schedule for PR picker needs the create or edit permission.
+- Responses carry a partial Content-Security-Policy (`frame-ancestors 'self'; object-src 'none'; base-uri 'self'`). HSTS is not turned on.
+- The Audit Trail shows times inside v1-era rows (stored as UTC) in Manila time, for display only; stored data is unchanged.
+- Clean-up: failed jobs are kept 30 days, expired cache rows are removed daily, MySQL binary logs are kept 7 days, and a deploy removes Docker build cache older than 7 days. Audit rows are never deleted.
