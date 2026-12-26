@@ -391,7 +391,7 @@ export function PmisSidebar({
             aria-label="Main"
             className="flex h-full flex-col"
         >
-            <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
+            <div className="flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
                 <ul className={cn('space-y-0.5', toggleGap && 'mt-5')}>
                     {mainEntries.map((e) =>
                         isGroup(e) ? renderGroup(e) : renderItem(e),
