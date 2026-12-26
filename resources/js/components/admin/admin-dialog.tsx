@@ -54,7 +54,7 @@ export function AdminDialog({
                     autoFocus ? undefined : (event) => event.preventDefault()
                 }
                 className={cn(
-                    'border-t-2 border-t-emerald-600',
+                    'bg-pmis-page',
                     wide ? 'sm:max-w-5xl' : 'sm:max-w-2xl',
                     scroll &&
                         'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
@@ -71,13 +71,16 @@ export function AdminDialog({
                     }
                 />
 
-                {scroll ? (
-                    <div className="pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5">
+                <div
+                    className={cn(
+                        scroll &&
+                            'pmis-scrollbar -mx-5 min-h-0 overflow-y-auto px-5 pb-1',
+                    )}
+                >
+                    <div className="pmis-brand-fields pmis-brand-buttons rounded-xl border border-border bg-card p-4">
                         {children}
                     </div>
-                ) : (
-                    children
-                )}
+                </div>
 
                 <ModalFooter padded>
                     <Button

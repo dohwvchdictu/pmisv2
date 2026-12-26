@@ -1,11 +1,16 @@
 import { useForm } from '@inertiajs/react';
 import {
     IconArrowLeft as ArrowLeft,
+    IconBuilding as Building,
+    IconCalendar as Calendar,
     IconCheck as Check,
     IconChevronDown as ChevronDown,
     IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconClipboardCheck as ClipboardCheck,
+    IconCoin as Coin,
+    IconFileText as FileText,
+    IconMapPin as MapPin,
     IconPencil as Pencil,
     IconPlus as Plus,
     IconTrash as Trash2,
@@ -32,6 +37,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
+import { SectionTile } from '@/components/pmis/section-tile';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
@@ -133,9 +139,29 @@ const newItem = (): Item => ({
 const renumber = (items: Item[]) =>
     items.map((item, i) => ({ ...item, item_no: i + 1 }));
 
-const SectionTitle = ({ children }: { children: ReactNode }) => (
-    <h3 className="mb-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-        {children}
+/* The item list's outline buttons; the footer's are styled in app.css. */
+const OUTLINE_BUTTON =
+    'border-[#cbd5ce] bg-card hover:bg-[#e7efe7] hover:text-[#1b4034] focus-visible:border-[#50a684] focus-visible:ring-[#50a684]/50 dark:border-[#4a5a52] dark:hover:bg-white/10 dark:hover:text-neutral-100';
+
+/* A pale green button or panel, the brand's quieter tone. */
+const SOFT_GREEN =
+    'border-pmis-head-border bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] focus-visible:border-[#50a684] focus-visible:ring-[#50a684]/50 dark:border-pmis-head-border dark:bg-pmis-head dark:text-pmis-head-foreground dark:hover:bg-[#285c4d]';
+
+/* The five sections, shared by the form and the review. */
+const SECTION_ICONS = {
+    'Purchase Request': FileText,
+    'Classification and Office': Building,
+    'Venue and Planning': MapPin,
+    'Schedule and End-User': Calendar,
+    'Funding and Document': Coin,
+};
+
+type SectionName = keyof typeof SECTION_ICONS;
+
+const SectionTitle = ({ title }: { title: SectionName }) => (
+    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
+        <SectionTile icon={SECTION_ICONS[title]} />
+        {title}
     </h3>
 );
 
@@ -144,7 +170,7 @@ const Box = ({
     className,
     children,
 }: {
-    title: string;
+    title: SectionName;
     className?: string;
     children: ReactNode;
 }) => (
@@ -154,7 +180,7 @@ const Box = ({
             className,
         )}
     >
-        <SectionTitle>{title}</SectionTitle>
+        <SectionTitle title={title} />
         {children}
     </div>
 );
@@ -366,7 +392,7 @@ export function ProcurementFormBody({
     const shown = indexed.slice(offset, offset + perPage);
 
     const fields = (
-        <div className="space-y-5">
+        <div className="pmis-brand-fields space-y-5">
             {/* Box 1: PR No. / Program / Type / Items */}
             <Box title="Purchase Request">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-10">
@@ -411,10 +437,8 @@ export function ProcurementFormBody({
                                     showTable ? 'Hide items' : 'Show items'
                                 }
                                 className={cn(
-                                    'rounded-lg border p-2 transition-all',
-                                    showTable
-                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400'
-                                        : 'border-border bg-card text-foreground/80 hover:bg-muted/40',
+                                    'flex size-8 items-center justify-center rounded-lg border transition-colors outline-none focus-visible:ring-[3px]',
+                                    showTable ? SOFT_GREEN : OUTLINE_BUTTON,
                                 )}
                             >
                                 {showTable ? (
@@ -448,9 +472,9 @@ export function ProcurementFormBody({
                     </div>
 
                     {isPerItem && showTable && (
-                        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-                            <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-                                <h4 className="text-sm font-semibold text-foreground">
+                        <div className="overflow-hidden rounded-lg border border-(--pmis-card-border) bg-card">
+                            <div className="flex items-center justify-between gap-4 border-b border-(--pmis-card-border) px-4 py-3">
+                                <h4 className="text-sm font-semibold text-pmis-head-foreground">
                                     Item List
                                 </h4>
                                 <div className="flex flex-1 items-center justify-end gap-3">
@@ -464,7 +488,7 @@ export function ProcurementFormBody({
                                             }}
                                             placeholder="Search items..."
                                             aria-label="Search items"
-                                            className="w-full max-w-xs rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                                            className="h-8 w-full max-w-xs rounded-lg border px-3 text-sm text-foreground"
                                         />
                                     )}
                                     <Button
@@ -483,6 +507,7 @@ export function ProcurementFormBody({
                                             setPage(1);
                                         }}
                                         variant="soft"
+                                        className={cn('h-8', SOFT_GREEN)}
                                     >
                                         <Plus />
                                         Add Item
@@ -522,7 +547,7 @@ export function ProcurementFormBody({
                             />
 
                             {indexed.length > 0 && (
-                                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-6 py-3 text-xs text-muted-foreground">
+                                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-(--pmis-card-border) px-4 py-3 text-xs text-muted-foreground">
                                     <label className="flex items-center gap-2">
                                         Show
                                         <select
@@ -533,7 +558,7 @@ export function ProcurementFormBody({
                                                 );
                                                 setPage(1);
                                             }}
-                                            className="rounded-lg border border-input bg-background px-2 py-1 text-foreground"
+                                            className="rounded-lg border px-2 py-1 text-foreground"
                                         >
                                             {PER_PAGE_OPTIONS.map((n) => (
                                                 <option key={n} value={n}>
@@ -556,7 +581,10 @@ export function ProcurementFormBody({
                                             type="button"
                                             variant="outline"
                                             size="icon"
-                                            className="size-7"
+                                            className={cn(
+                                                'size-7',
+                                                OUTLINE_BUTTON,
+                                            )}
                                             disabled={currentPage <= 1}
                                             onClick={() =>
                                                 setPage(currentPage - 1)
@@ -572,7 +600,10 @@ export function ProcurementFormBody({
                                             type="button"
                                             variant="outline"
                                             size="icon"
-                                            className="size-7"
+                                            className={cn(
+                                                'size-7',
+                                                OUTLINE_BUTTON,
+                                            )}
                                             disabled={currentPage >= pages}
                                             onClick={() =>
                                                 setPage(currentPage + 1)
@@ -890,7 +921,6 @@ export function ProcurementFormBody({
                     deletesMopData ? setConfirmingConvert(true) : submit(false)
                 }
                 disabled={form.processing}
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
                 {form.processing ? <Spinner /> : <Check />}
                 {form.processing ? 'Saving…' : 'Confirm & Save'}
@@ -912,7 +942,6 @@ export function ProcurementFormBody({
                 type="button"
                 onClick={() => submit(true)}
                 disabled={form.processing}
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
                 {form.processing ? <Spinner /> : <Check />}
                 {form.processing ? 'Checking…' : 'Save'}
@@ -951,10 +980,14 @@ export function ProcurementFormBody({
     if (inModal) {
         return (
             <Dialog open onOpenChange={(open) => !open && requestCancel()}>
-                <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-7xl">
+                <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-7xl">
                     <ModalHeader
                         icon={
-                            reviewing ? ClipboardCheck : isEdit ? Pencil : Plus
+                            reviewing
+                                ? ClipboardCheck
+                                : isEdit
+                                  ? Pencil
+                                  : undefined
                         }
                         title={
                             reviewing
@@ -983,7 +1016,7 @@ export function ProcurementFormBody({
                     <div
                         key={reviewing ? 'review' : 'form'}
                         ref={formRef}
-                        className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4"
+                        className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-pmis-page p-4"
                     >
                         {reviewing ? review : fields}
                     </div>
@@ -1004,12 +1037,12 @@ export function ProcurementFormBody({
         <>
             <div ref={formRef} className="space-y-5 pb-4">
                 {reviewing && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                        <h2 className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
+                    <div className="rounded-xl border border-pmis-head-border bg-pmis-head p-4">
+                        <h2 className="flex items-center gap-2 font-semibold text-pmis-head-foreground">
                             <ClipboardCheck className="size-5" />
                             Review before saving
                         </h2>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-pmis-head-foreground">
                             {reviewIntro}
                         </p>
                     </div>
@@ -1018,7 +1051,7 @@ export function ProcurementFormBody({
             </div>
 
             {/* Above the fixed PMIS footer (v1 pinned its Save bar the same way). */}
-            <div className="sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+            <div className="pmis-modal-footer sticky bottom-10 z-40 -mx-4 flex justify-end gap-3 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
                 {buttons}
             </div>
             {convertDialog}
@@ -1047,32 +1080,27 @@ function TypeToggle({
                 Type:
             </span>
             {clickable ? (
-                <div className="flex items-center gap-1">
-                    <span className="text-sm font-medium text-foreground/80">
-                        Per Lot
-                    </span>
-                    <label
-                        htmlFor="procurement-type-toggle"
-                        className="relative inline-block h-5 w-10 cursor-pointer"
-                    >
-                        <input
-                            type="checkbox"
-                            id="procurement-type-toggle"
-                            className="peer sr-only"
-                            checked={value === 'perItem'}
-                            onChange={(e) =>
-                                onChange(
-                                    e.target.checked ? 'perItem' : 'perLot',
-                                )
-                            }
-                            aria-label="Per Item"
-                        />
-                        <span className="absolute inset-0 rounded-full bg-blue-500 transition-colors peer-checked:bg-emerald-600" />
-                        <span className="absolute start-[3px] top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-card shadow-xs transition-transform peer-checked:translate-x-5" />
-                    </label>
-                    <span className="text-sm font-medium text-foreground/80">
-                        Per Item
-                    </span>
+                // Native radios: Tab reaches the chosen side, arrows switch.
+                <div
+                    role="radiogroup"
+                    aria-label="Procurement type"
+                    className="inline-flex gap-0.5 rounded-lg bg-[#eef1ef] p-0.5 dark:bg-[#29312d]"
+                >
+                    {(['perLot', 'perItem'] as const).map((type) => (
+                        <label key={type} className="relative cursor-pointer">
+                            <input
+                                type="radio"
+                                name="procurement_type"
+                                value={type}
+                                className="peer sr-only"
+                                checked={value === type}
+                                onChange={() => onChange(type)}
+                            />
+                            <span className="block rounded-md px-3.5 py-1 text-sm text-muted-foreground transition-colors peer-checked:bg-pmis-mid peer-checked:font-semibold peer-checked:text-white peer-focus-visible:ring-[3px] peer-focus-visible:ring-[#50a684]/60 dark:peer-checked:bg-[#2f6e5b]">
+                                {type === 'perItem' ? 'Per Item' : 'Per Lot'}
+                            </span>
+                        </label>
+                    ))}
                 </div>
             ) : (
                 <span className="text-sm font-semibold text-foreground">
@@ -1129,7 +1157,7 @@ function ItemsTable({
                         </tr>
                     ) : (
                         rows.map(({ item, index }) => (
-                            <tr key={item.uid} className="hover:bg-muted/40">
+                            <tr key={item.uid} className="hover:bg-pmis-hover">
                                 <td className="px-3 py-2">
                                     <input
                                         type="text"
@@ -1150,7 +1178,7 @@ function ItemsTable({
                                         placeholder="Enter item description"
                                         aria-label={`Item ${item.item_no} description`}
                                         className={cn(
-                                            'w-full resize-none rounded-lg border px-3 py-1.5 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
+                                            'w-full resize-none rounded-lg border px-3 py-1.5 text-sm',
                                             errors[`items.${index}.description`]
                                                 ? 'border-red-500'
                                                 : 'border-input',
@@ -1251,7 +1279,7 @@ function AmountInput({
                     onChange(amount);
                 }}
                 className={cn(
-                    'w-full rounded-lg border bg-background py-1.5 pr-3 pl-8 text-right text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500',
+                    'w-full rounded-lg border bg-background py-1.5 pr-3 pl-8 text-right text-sm text-foreground',
                     error ? 'border-red-500' : 'border-input',
                 )}
             />
@@ -1469,13 +1497,13 @@ function ReviewBox({
     className,
     children,
 }: {
-    title: string;
+    title: SectionName;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div className="rounded-xl border border-border bg-card p-4">
-            <SectionTitle>{title}</SectionTitle>
+            <SectionTitle title={title} />
             <dl className={cn('grid grid-cols-2 gap-3', className)}>
                 {children}
             </dl>

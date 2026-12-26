@@ -114,7 +114,7 @@ export function ApprovedPrDialog({
         <Dialog open onOpenChange={(open) => !open && requestClose()}>
             {/* Short form: no scrolling body, so the PR dropdown is never clipped. */}
             <DialogContent
-                className="gap-0 border-t-2 border-t-emerald-600 p-0 sm:max-w-4xl"
+                className="gap-0 p-0 sm:max-w-4xl"
                 // Don't focus the first field: the PR No. dropdown opens on focus
                 // and would look picked. Edit starts in the URL, the first field
                 // that can change.
@@ -127,7 +127,7 @@ export function ApprovedPrDialog({
             >
                 <ModalHeader
                     // The content has no overflow clip (dropdown), so round here.
-                    className="rounded-t-xl"
+                    className="rounded-t-2xl"
                     icon={ICONS[mode]}
                     title={TITLES[mode]}
                     description={
@@ -147,7 +147,7 @@ export function ApprovedPrDialog({
                     }
                 />
 
-                <div className="space-y-3 bg-muted/30 p-5">
+                <div className="pmis-brand-fields pmis-brand-buttons space-y-3 bg-pmis-page p-5">
                     <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
                         <div className="grid grid-cols-2 gap-3 md:grid-cols-10">
                             {isCreate ? (

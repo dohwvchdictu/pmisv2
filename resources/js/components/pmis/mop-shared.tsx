@@ -1,10 +1,12 @@
 import { pickable } from '@/lib/pickable';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { useForm } from '@inertiajs/react';
+import { SectionTile } from '@/components/pmis/section-tile';
 import {
     IconArrowRight as ArrowRight,
     IconCheck as Check,
     IconHelpCircle as CircleHelp,
+    IconListDetails as ListDetails,
 } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
 import { DateInput } from '@/components/pmis/forms/date-input';
@@ -311,9 +313,9 @@ export function Stepper({
                                     className={cn(
                                         'flex size-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm transition',
                                         tab === s.n
-                                            ? 'bg-primary text-primary-foreground ring-4 ring-emerald-100 dark:ring-emerald-900/40'
+                                            ? 'bg-pmis-mid text-white ring-4 ring-pmis-head dark:bg-[#2f6e5b]'
                                             : s.on
-                                              ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                              ? 'bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] dark:hover:bg-[#285c4d]'
                                               : 'bg-muted text-muted-foreground/60',
                                     )}
                                 >
@@ -335,7 +337,7 @@ export function Stepper({
                                     className={cn(
                                         'mx-3 h-px flex-1',
                                         available || tab === 2
-                                            ? 'bg-emerald-500'
+                                            ? 'bg-[#50a684]'
                                             : 'bg-border',
                                     )}
                                 />
@@ -357,9 +359,9 @@ export function Stepper({
                 className={cn(
                     'flex size-9 items-center justify-center rounded-full text-sm font-semibold shadow-md transition',
                     tab === n
-                        ? 'bg-primary text-primary-foreground ring-3 ring-emerald-400'
+                        ? 'bg-pmis-mid text-white ring-3 ring-[#50a684] dark:bg-[#2f6e5b]'
                         : enabled
-                          ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                          ? 'bg-pmis-head text-pmis-head-foreground hover:bg-[#cfe0cc] dark:hover:bg-[#285c4d]'
                           : 'cursor-not-allowed bg-muted text-muted-foreground',
                 )}
             >
@@ -384,7 +386,7 @@ export function Stepper({
             <div
                 className={cn(
                     'mx-3 h-px flex-1',
-                    tab === 2 || available ? 'bg-emerald-500' : 'bg-border',
+                    tab === 2 || available ? 'bg-[#50a684]' : 'bg-border',
                 )}
             />
             {step(2, 'Post Procurement', available || tab === 2)}
@@ -402,14 +404,15 @@ export function SectionTitle({
     children?: React.ReactNode;
 }) {
     return (
-        <div className="flex items-center justify-between gap-4 border-b border-emerald-500 bg-gradient-to-r from-emerald-50 to-emerald-100 px-4 py-4 dark:border-emerald-600 dark:from-emerald-900/30 dark:to-emerald-900/20">
-            <div>
-                <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-100">
-                    {title}
-                </h3>
-                <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
-                    {text}
-                </p>
+        <div className="flex items-center justify-between gap-4 border-b border-(--pmis-card-border) px-4 py-3">
+            <div className="flex items-center gap-2">
+                <SectionTile icon={ListDetails} />
+                <div>
+                    <h3 className="text-sm font-semibold text-pmis-head-foreground">
+                        {title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">{text}</p>
+                </div>
             </div>
             {children}
         </div>
@@ -584,13 +587,13 @@ export function ForwardDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-lg">
+            <DialogContent className="bg-pmis-page sm:max-w-lg">
                 <ModalHeader
                     padded
                     title="Forward to PMU"
                     description={<>PR Number: {prNumber ?? 'N/A'}</>}
                 />
-                <label className="block">
+                <label className="pmis-brand-fields block rounded-xl border border-border bg-card p-4">
                     <span className="text-sm font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
@@ -606,7 +609,7 @@ export function ForwardDialog({
                             )
                         }
                         wrapperClassName="mt-1"
-                        className="rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        className="rounded-lg border px-3 py-1.5 text-sm dark:text-white"
                     />
                     {form.errors.actual_date_forwarded && (
                         <p className="mt-1 text-xs text-red-600">
@@ -659,12 +662,12 @@ export function SelectionBar({
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-emerald-500 bg-emerald-50 p-4 shadow-xs dark:border-emerald-600 dark:bg-emerald-900/20">
+        <div className="pmis-brand-buttons flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-2 border-[#50a684] bg-pmis-head p-4 shadow-xs">
             <div>
-                <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                <p className="text-sm font-semibold text-pmis-head-foreground">
                     {count} {noun}(s) selected for bulk edit
                 </p>
-                <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+                <p className="mt-0.5 text-xs text-pmis-head-foreground">
                     {text}
                 </p>
             </div>
@@ -802,7 +805,7 @@ export function ConfirmDialog({
                         <DialogDescription>{ask.text}</DialogDescription>
                     </div>
                 </DialogHeader>
-                <DialogFooter>
+                <DialogFooter className="pmis-brand-buttons">
                     <Button type="button" variant="outline" onClick={onCancel}>
                         No, Cancel
                     </Button>
@@ -876,7 +879,7 @@ export function ForwardManyDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="border-t-2 border-t-emerald-600 sm:max-w-lg">
+            <DialogContent className="bg-pmis-page sm:max-w-lg">
                 <ModalHeader
                     padded
                     title="Forward to PMU"
@@ -890,12 +893,12 @@ export function ForwardManyDialog({
                         </span>
                     )}
                     {pendingCount > 0 && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-emerald-800">
+                        <span className="rounded-full bg-pmis-head px-2 py-1 text-pmis-head-foreground">
                             {pendingCount} to forward
                         </span>
                     )}
                 </div>
-                <label className="block">
+                <label className="pmis-brand-fields block rounded-xl border border-border bg-card p-4">
                     <span className="text-sm font-medium">
                         Actual Date &amp; Time Forwarded{' '}
                         <span className="text-red-500">*</span>
@@ -906,7 +909,7 @@ export function ForwardManyDialog({
                         value={at}
                         onChange={(e) => setAt(e.target.value)}
                         wrapperClassName="mt-1"
-                        className="rounded-lg border border-border px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:text-white"
+                        className="rounded-lg border px-3 py-1.5 text-sm dark:text-white"
                     />
                 </label>
                 <ModalFooter padded>

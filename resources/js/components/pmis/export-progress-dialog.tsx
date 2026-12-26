@@ -171,15 +171,20 @@ export function ExportProgressDialog({
                 onEscapeKeyDown={(e) => !closable && e.preventDefault()}
                 onInteractOutside={(e) => !closable && e.preventDefault()}
                 className={cn(
-                    'gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-md',
+                    'gap-0 overflow-hidden p-0 sm:max-w-md',
                     !closable && '[&>button]:hidden',
                 )}
             >
-                <DialogHeader className="border-b border-emerald-100 bg-emerald-50 px-5 py-3 pr-12 text-left dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                    <DialogTitle className="text-emerald-800 dark:text-emerald-200">
+                <DialogHeader
+                    data-modal-tone="brand"
+                    className="bg-pmis-chrome px-5 py-3 pr-12 text-left"
+                >
+                    <DialogTitle className="text-white">
                         {failed ? 'Export failed' : 'Preparing your export'}
                     </DialogTitle>
-                    <DialogDescription>{title}</DialogDescription>
+                    <DialogDescription className="text-[#e7efe7]">
+                        {title}
+                    </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
                     <span
@@ -187,13 +192,13 @@ export function ExportProgressDialog({
                             'flex size-16 items-center justify-center rounded-full',
                             failed
                                 ? 'bg-red-50 dark:bg-red-900/30'
-                                : 'bg-emerald-50 dark:bg-emerald-900/30',
+                                : 'bg-pmis-head',
                         )}
                     >
                         {failed ? (
                             <AlertCircle className="size-8 text-red-600" />
                         ) : (
-                            <Spinner className="size-8 text-emerald-600" />
+                            <Spinner className="size-8 text-pmis-mid dark:text-pmis-akapulko" />
                         )}
                     </span>
                     <p className="text-sm font-semibold">{label}</p>

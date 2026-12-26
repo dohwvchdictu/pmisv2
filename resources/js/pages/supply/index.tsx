@@ -597,7 +597,7 @@ export default function SupplyIndex({
 
             {openPo !== null && (
                 <Dialog open onOpenChange={(open) => !open && setOpenPo(null)}>
-                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[96vw]">
+                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[96vw]">
                         <ModalHeader
                             title={<>PO / Contract No. {openPo}</>}
                             description="Linked PRs / Items"
@@ -607,11 +607,13 @@ export default function SupplyIndex({
                                 <Spinner />
                             </div>
                         ) : (
-                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-                                <SupplyRowsTable
-                                    rows={expanded}
-                                    onOpenPr={openPr}
-                                />
+                            <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-pmis-page p-5">
+                                <div className="rounded-xl border border-border bg-card p-3">
+                                    <SupplyRowsTable
+                                        rows={expanded}
+                                        onOpenPr={openPr}
+                                    />
+                                </div>
                             </div>
                         )}
                         {!edit && prModal}
@@ -687,12 +689,12 @@ function SelectedSuppliesDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-2xl">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
                 <ModalHeader
                     title={<>Selected PO / Contracts ({supplies.length})</>}
                     description="Remove a PO / Contract to take it out of the selection."
                 />
-                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
+                <ul className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-4">
                     {supplies.map((s) => (
                         <li
                             key={s.id}
@@ -778,20 +780,20 @@ function ReceiveDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-lg">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
                 <ModalHeader
                     title="Bulk Mark as Received"
                     description={
                         <>{supplies.length} record(s) selected for receipt.</>
                     }
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-pmis-page p-5">
                     {reviewing && (
                         <div className="space-y-4">
                             <p className="text-sm font-medium">
                                 Please review before confirming.
                             </p>
-                            <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                            <dl className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
                                 <div>
                                     <dt className="text-xs font-medium text-muted-foreground">
                                         PO / Contract Nos. ({supplies.length})
@@ -826,7 +828,12 @@ function ReceiveDialog({
                             </dl>
                         </div>
                     )}
-                    <div className={cn('space-y-4', reviewing && 'hidden')}>
+                    <div
+                        className={cn(
+                            'space-y-4 rounded-xl border border-border bg-card p-4',
+                            reviewing && 'hidden',
+                        )}
+                    >
                         <div>
                             <p className="mb-2 text-xs font-semibold text-muted-foreground">
                                 Selected PO / Contract Nos.

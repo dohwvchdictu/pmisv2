@@ -806,7 +806,7 @@ function SelectedListDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-3xl">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
                 <ModalHeader
                     title={<>Selected PRs ({rows.length})</>}
                     description="Remove a PR to take it out of the selection."
@@ -821,7 +821,7 @@ function SelectedListDialog({
                         <SelectionSummary rows={rows} onKeep={onKeep} />
                     </div>
                 </div>
-                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
+                <ul className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-4">
                     {rows.map((r) => (
                         <li
                             key={r.procID}

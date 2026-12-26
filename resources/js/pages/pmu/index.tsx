@@ -749,7 +749,7 @@ export default function PmuIndex({
 
             {viewing !== null && (
                 <Dialog open onOpenChange={(open) => !open && setViewing(null)}>
-                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-[96vw]">
+                    <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[96vw]">
                         <ModalHeader
                             title={<>Notice of Award No. {viewing}</>}
                             description="Linked PRs / Items"
@@ -759,8 +759,8 @@ export default function PmuIndex({
                                 <Spinner />
                             </div>
                         ) : (
-                            <div className="pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-                                <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-3">
+                            <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto bg-pmis-page p-5">
+                                <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-3">
                                     <Info
                                         label="Notice of Award No."
                                         value={noaDetails.noa}
@@ -776,11 +776,13 @@ export default function PmuIndex({
                                         }
                                     />
                                 </div>
-                                <PmuRowsTable
-                                    rows={noaDetails.rows}
-                                    showStatus={false}
-                                    onOpenPr={openPr}
-                                />
+                                <div className="rounded-xl border border-border bg-card p-3">
+                                    <PmuRowsTable
+                                        rows={noaDetails.rows}
+                                        showStatus={false}
+                                        onOpenPr={openPr}
+                                    />
+                                </div>
                             </div>
                         )}
                         {!edit && prModal}
@@ -832,12 +834,12 @@ function SelectedNoasDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-2xl">
+            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
                 <ModalHeader
                     title={<>Selected NOAs ({noas.length})</>}
                     description="Remove a NOA to take it out of the selection."
                 />
-                <ul className="pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 p-4">
+                <ul className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-pmis-page p-4">
                     {noas.map((g) => (
                         <li
                             key={g.noa}
@@ -852,7 +854,7 @@ function SelectedNoasDialog({
                                         type="button"
                                         onClick={() => onViewPrs(g.noa)}
                                         title="View the PRs of this NOA"
-                                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                                        className="inline-flex items-center gap-1 text-xs font-medium text-pmis-head-foreground hover:underline"
                                     >
                                         {g.count} {g.count === 1 ? 'PR' : 'PRs'}
                                         <ChevronRight className="size-3.5" />
@@ -937,20 +939,20 @@ function ReceiveDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && discard.requestClose()}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-t-2 border-t-emerald-600 p-0 sm:max-w-lg">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
                 <ModalHeader
                     title="Mark as Received"
                     description={
                         <>{noas.length} NOA(s) selected for receipt.</>
                     }
                 />
-                <div className="pmis-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 flex-1 overflow-y-auto bg-pmis-page p-5">
                     {reviewing && (
                         <div className="space-y-4">
                             <p className="text-sm font-medium">
                                 Please review before confirming.
                             </p>
-                            <dl className="space-y-3 rounded-lg border p-4 text-sm">
+                            <dl className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
                                 <div>
                                     <dt className="text-xs font-medium text-muted-foreground">
                                         NOA Numbers ({noas.length})
@@ -987,7 +989,12 @@ function ReceiveDialog({
                             </dl>
                         </div>
                     )}
-                    <div className={cn('space-y-4', reviewing && 'hidden')}>
+                    <div
+                        className={cn(
+                            'space-y-4 rounded-xl border border-border bg-card p-4',
+                            reviewing && 'hidden',
+                        )}
+                    >
                         <div>
                             <p className="mb-2 text-xs font-semibold text-muted-foreground">
                                 Selected NOA Numbers

@@ -48,7 +48,7 @@ export function DiscardChangesDialog({
                         </DialogDescription>
                     </div>
                 </DialogHeader>
-                <DialogFooter>
+                <DialogFooter className="pmis-brand-buttons">
                     <Button
                         ref={keep}
                         type="button"
