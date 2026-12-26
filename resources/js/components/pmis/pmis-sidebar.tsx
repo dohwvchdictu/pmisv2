@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { IconChevronDown as ChevronDown } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
     HoverCard,
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useCan } from '@/hooks/use-can';
 import {
-    administrator,
+    administratorGroup,
     isActiveUrl,
     isGroup,
     links,
@@ -152,6 +152,16 @@ export function PmisSidebar({
     const [flyout, setFlyout] = useState<string | null>(null);
     const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
     useEffect(() => setOpenGroups(readOpenGroups()), []);
+    // Groups closed by hand on this page, even though they hold it.
+    const [shut, setShut] = useState({ path: '', titles: [] as string[] });
+
+    // A long menu can leave the current page below the fold.
+    const navRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        navRef.current
+            ?.querySelector('[aria-current="page"]')
+            ?.scrollIntoView({ block: 'nearest' });
+    }, []);
 
     const visible = (item: NavLinkItem) =>
         !item.permission || can(item.permission);
@@ -173,15 +183,27 @@ export function PmisSidebar({
         .filter((e) => e !== null);
 
     const reportsGroup = withVisibleItems(reports);
+    const adminGroup = withVisibleItems(
+        administratorGroup(props.adminNav ?? []),
+    );
 
     const groupActive = (g: NavGroup) =>
         links(g.items).some((i) => isActiveUrl(path, i));
+    const shutHere = shut.path === path ? shut.titles : [];
     const isOpen = (g: NavGroup) =>
-        groupActive(g) || (openGroups[g.title] ?? g.defaultOpen ?? false);
+        !shutHere.includes(g.title) &&
+        (groupActive(g) || (openGroups[g.title] ?? g.defaultOpen ?? false));
 
     const toggleGroup = (g: NavGroup) => {
-        const next = { ...openGroups, [g.title]: !isOpen(g) };
+        const open = !isOpen(g);
+        const next = { ...openGroups, [g.title]: open };
         setOpenGroups(next);
+        setShut({
+            path,
+            titles: open
+                ? shutHere.filter((title) => title !== g.title)
+                : [...shutHere, g.title],
+        });
 
         try {
             localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(next));
@@ -218,7 +240,7 @@ export function PmisSidebar({
                         className={cn(
                             rowBase,
                             row.base,
-                            nested ? 'h-8 gap-2 px-2' : 'h-9',
+                            nested ? 'min-h-8 gap-2 px-2 py-1' : 'h-9',
                             rail && 'justify-center px-0',
                             active ? row.active : row.idle,
                         )}
@@ -234,7 +256,13 @@ export function PmisSidebar({
                         )}
                         {!rail && (
                             <>
-                                <span className="truncate">{item.title}</span>
+                                <span
+                                    className={
+                                        nested ? 'leading-tight' : 'truncate'
+                                    }
+                                >
+                                    {item.title}
+                                </span>
                                 <CountBadge count={n} />
                             </>
                         )}
@@ -291,7 +319,7 @@ export function PmisSidebar({
                             side="right"
                             align="start"
                             sideOffset={10}
-                            className="w-52 p-1.5"
+                            className="max-h-(--radix-hover-card-content-available-height) w-52 overflow-y-auto p-1.5"
                         >
                             <p className="px-2 pt-0.5 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                 {g.title}
@@ -337,19 +365,26 @@ export function PmisSidebar({
                     className={cn(
                         rowBase,
                         sideRow.base,
-                        nested ? 'h-8 gap-2 px-2' : 'h-9',
+                        nested
+                            ? 'min-h-8 gap-2 px-2 py-1 text-xs font-semibold'
+                            : 'h-9',
                         sideRow.idle,
                         active && 'font-semibold text-foreground',
                     )}
                 >
-                    {nested ? (
-                        <Icon className="size-4 shrink-0" />
-                    ) : (
+                    {/* A group inside a group is told apart by its name alone. */}
+                    {!nested && (
                         <IconTile tone={active ? 'section' : 'idle'}>
                             <Icon className="size-4" />
                         </IconTile>
                     )}
-                    <span className="truncate">{g.title}</span>
+                    <span
+                        className={
+                            nested ? 'text-left leading-tight' : 'truncate'
+                        }
+                    >
+                        {g.title}
+                    </span>
                     {!open && <CountBadge count={count(g.badge)} />}
                     <ChevronDown
                         className={cn(
@@ -372,7 +407,15 @@ export function PmisSidebar({
                     inert={!open}
                 >
                     <div className="overflow-hidden">
-                        <ul className="mt-0.5 ml-[18.5px] space-y-0.5 border-l border-border pl-2">
+                        <ul
+                            className={cn(
+                                'mt-0.5 space-y-0.5',
+                                // A group inside a group indents less: the sidebar is narrow.
+                                nested
+                                    ? 'pl-1.5'
+                                    : 'ml-[18.5px] border-l border-border pl-2',
+                            )}
+                        >
                             {g.items.map((e) =>
                                 isGroup(e)
                                     ? renderGroup(e, true)
@@ -387,6 +430,7 @@ export function PmisSidebar({
 
     return (
         <nav
+            ref={navRef}
             id="app-sidebar"
             aria-label="Main"
             className="flex h-full flex-col"
@@ -422,7 +466,7 @@ export function PmisSidebar({
                     </>
                 )}
 
-                {visible(administrator) && (
+                {adminGroup && (
                     <>
                         <hr
                             className={cn(
@@ -430,7 +474,7 @@ export function PmisSidebar({
                                 collapsed ? 'mx-2' : 'mx-1',
                             )}
                         />
-                        <ul>{renderItem(administrator)}</ul>
+                        <ul>{renderGroup(adminGroup)}</ul>
                     </>
                 )}
             </div>

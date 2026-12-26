@@ -57,7 +57,7 @@ type Props = {
 const SUPER_ADMIN = 'super_admin';
 
 /**
- * Settings > Roles (v1 Filament Shield RoleResource): the roles list and the
+ * Access Control > Roles (v1 Filament Shield RoleResource): the roles list and the
  * role form with Shield's permission checkboxes.
  */
 export default function RolesIndex({

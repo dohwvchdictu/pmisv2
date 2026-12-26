@@ -4,17 +4,13 @@ import { useState } from 'react';
 import { AdminIcon } from '@/components/admin/admin-icon';
 import { PageHeader } from '@/components/pmis/page-header';
 import { Input } from '@/components/ui/input';
+import { cleanLabel } from '@/lib/navigation';
 
 type Tile = { label: string; href: string; icon: string };
 type Group = { label: string; items: Tile[] };
 
 /** Show the filter box once there are more tables than fit at a glance. */
 const FILTER_FROM = 8;
-
-/** Group labels carry a leading emoji ("⚙️ Settings"); show the words only. */
-function cleanLabel(label: string): string {
-    return label.replace(/^[^\p{L}\p{N}]+/u, '');
-}
 
 /**
  * Administrator overview: every table the user may manage, grouped as in

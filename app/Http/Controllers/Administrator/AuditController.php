@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Settings > Audit Trail: v1's Filament AuditResource (read-only).
+ * Monitoring > Audit Trail: v1's Filament AuditResource (read-only).
  *
  *   tabs     All, Today, This Week, This Month, Created, Updated, Deleted (with counts)
  *   filters  Action, Model Type, User (multiple), From / Until date; search

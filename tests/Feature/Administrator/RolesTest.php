@@ -11,7 +11,7 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
- * Settings > Roles (v1 Shield RoleResource) and System Management >
+ * Access Control > Roles (v1 Shield RoleResource) and Libraries >
  * Permissions (v1 PermissionResource).
  */
 class RolesTest extends TestCase
@@ -189,14 +189,15 @@ class RolesTest extends TestCase
             ->assertSessionHasErrors(['name' => 'The Name has already been taken.']);
     }
 
-    public function test_settings_group_lists_roles_permissions_then_audit_trail(): void
+    public function test_access_and_monitoring_groups_list_their_pages(): void
     {
-        // Permissions sits with Users and Roles under Settings (user's choice;
-        // v1 listed it under System Management).
+        // Permissions sits with Users and Roles under Access Control (user's choice;
+        // v1 listed it under Libraries).
         $this->actingAs($this->superAdmin())
-            ->get('/administrator')
+            ->get('/administrator/shield/roles')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('adminNav', fn ($groups): bool => collect($groups[0]['items'])->doesntContain('label', 'Permissions')
-                    && collect($groups[1]['items'])->pluck('label')->all() === ['Roles', 'Permissions', 'Audit Trail', 'System']));
+                    && collect($groups[1]['items'])->pluck('label')->all() === ['Roles', 'Permissions']
+                    && collect($groups[2]['items'])->pluck('label')->all() === ['Audit Trail', 'System Health']));
     }
 }

@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Administrator > System (super admins only): blocked sign-ins and whether the
+ * Administrator > System Health (super admins only): blocked sign-ins and whether the
  * background parts are running.
  */
 class SystemController extends Controller

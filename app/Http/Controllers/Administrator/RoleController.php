@@ -21,7 +21,7 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 /**
- * Settings > Roles: v1's Filament Shield RoleResource at /administrator/shield/roles.
+ * Access Control > Roles: v1's Filament Shield RoleResource at /administrator/shield/roles.
  *
  *   list    Name, Guard Name, Permissions (count), Updated At; Edit
  *   form    Name, Guard Name, Select All, and tabs Resources / Pages / Custom Permissions

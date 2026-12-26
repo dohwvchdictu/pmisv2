@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Admin\Registry;
 use App\Models\User;
 use App\Support\Breadcrumbs;
 use App\Support\EmployeePhoto;
@@ -53,6 +54,10 @@ class HandleInertiaRequests extends Middleware
                     ->values()
                     ->all() ?? [],
             ],
+            // The sidebar's Administrator menu, filtered by permission.
+            'adminNav' => fn (): array => $request->user() instanceof User
+                ? Registry::navigation($request->user())
+                : [],
             // PMIS v1 breadcrumb trail for the current route (rendered by the layout).
             'breadcrumbs' => fn (): array => Breadcrumbs::forRoute($request->route()?->getName()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

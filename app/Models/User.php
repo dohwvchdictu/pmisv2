@@ -52,7 +52,7 @@ class User extends Authenticatable implements Auditable
      *
      * @return array<string, string>
      */
-    /** Only a super admin may correct numbers that other records hang on, and use Administrator > System. */
+    /** Only a super admin may correct numbers that other records hang on, and use Administrator > System Health. */
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(PermissionCatalog::SUPER_ADMIN);

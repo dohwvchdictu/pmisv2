@@ -24,7 +24,7 @@ const HEADING = 'mb-3 text-base font-semibold';
 const unlock = (url: string) => router.delete(url, { preserveScroll: true });
 
 /**
- * Settings > System (super admins): blocked sign-ins and the background
+ * Monitoring > System Health (super admins): blocked sign-ins and the background
  * parts. It cannot alert anyone; an outside monitor on /up does that.
  */
 export default function System({
@@ -35,7 +35,7 @@ export default function System({
 }: Props) {
     return (
         <AdminPage
-            title="System"
+            title="System Health"
             actions={
                 <Button variant="outline" onClick={() => router.reload()}>
                     Refresh

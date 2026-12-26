@@ -10,9 +10,9 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Administrator pages: shares the admin menu (v1's "System Management" and
- * "Settings" groups, filtered by permission) and replaces the route-based
- * breadcrumb trail with "Administrator > {table}".
+ * Administrator pages: replaces the route-based breadcrumb trail with
+ * "Administrator > {table}". The menu itself is shared on every page
+ * (HandleInertiaRequests), for the sidebar.
  */
 class ShareAdminNavigation
 {
@@ -21,7 +21,6 @@ class ShareAdminNavigation
         $user = $request->user();
         $navigation = $user instanceof User ? Registry::navigation($user) : [];
 
-        Inertia::share('adminNav', $navigation);
         Inertia::share('breadcrumbs', fn (): array => $this->breadcrumbs('/'.$request->path(), $navigation));
 
         return $next($request);
@@ -37,7 +36,7 @@ class ShareAdminNavigation
             foreach ($group['items'] as $item) {
                 if ($path === $item['href'] || str_starts_with($path, $item['href'].'/')) {
                     return [
-                        ['label' => 'Administrator', 'url' => '/administrator'],
+                        ['label' => 'Administrator', 'url' => '#'],
                         ['label' => $item['label'], 'url' => '#'],
                     ];
                 }
