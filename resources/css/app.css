@@ -152,7 +152,7 @@
     /* Dark layers, darkest first: page 900, card 800, popover, muted 700, accent. */
     --background: var(--color-neutral-900);
     --foreground: var(--color-neutral-100);
-    --card: var(--color-neutral-800);
+    --card: #1d2421;
     --card-foreground: var(--color-neutral-100);
     --popover: oklch(0.305 0 0);
     --popover-foreground: var(--color-neutral-100);
@@ -191,10 +191,13 @@
     --pmis-head: #1f3a30;
     --pmis-head-foreground: #e7efe7;
     --pmis-head-border: #325747;
-    --pmis-page: var(--background);
-    --pmis-card-border: var(--border);
-    --pmis-card-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
-    --pmis-row-alt: #2a2e2b;
+    /* A shadow barely shows on dark, so depth is a darker page, lighter
+       green-gray cards and a faint light line on each card's top edge. */
+    --pmis-page: #0f1311;
+    --pmis-card-border: #2f3a34;
+    --pmis-card-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.09), 0 4px 14px rgb(0 0 0 / 0.45);
+    --pmis-row-alt: #212925;
     --pmis-row-hover: #303933;
 }
 

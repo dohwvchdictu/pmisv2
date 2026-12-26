@@ -72,11 +72,11 @@ function RailBadge({ count, active }: { count: number; active: boolean }) {
 const rowBase =
     'group/row relative flex w-full cursor-pointer items-center gap-2.5 text-sm outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-2 active:scale-[0.98] motion-reduce:active:scale-100';
 
-/** Rows on the white sidebar. */
+/** Rows on the white sidebar; the current page is raised. */
 const sideRow = {
     base: 'rounded-xl px-1.5 focus-visible:ring-ring/50',
-    idle: 'text-foreground/75 hover:bg-muted hover:text-foreground',
-    active: 'bg-pmis-mid font-semibold text-white focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+    idle: 'text-foreground/75 hover:bg-pmis-hover hover:text-foreground',
+    active: 'bg-pmis-mid font-semibold text-white shadow-[0_4px_10px_rgb(27_64_52/0.35)] focus-visible:ring-offset-2 focus-visible:ring-offset-card',
 };
 
 /** Rows in the rail's flyouts, which keep the light popover look. */
@@ -273,7 +273,9 @@ export function PmisSidebar({
                                     sideRow.base,
                                     'h-9 justify-center px-0',
                                     active ? sideRow.active : sideRow.idle,
-                                    flyout === g.title && !active && 'bg-muted',
+                                    flyout === g.title &&
+                                        !active &&
+                                        'bg-pmis-hover',
                                 )}
                             >
                                 <IconTile tone={active ? 'onPill' : 'idle'}>

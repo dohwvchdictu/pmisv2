@@ -81,7 +81,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
 
                 <aside
                     className={cn(
-                        'fixed top-14 bottom-0 left-0 z-30 hidden border-r bg-card transition-[width] duration-200 lg:block',
+                        'fixed top-14 bottom-0 left-0 z-30 hidden bg-card shadow-[4px_0_16px_rgb(27_64_52/0.14)] dark:border-r dark:border-(--pmis-card-border) transition-[width] duration-200 lg:block',
                         collapsed ? 'w-14' : 'w-56',
                     )}
                 >
