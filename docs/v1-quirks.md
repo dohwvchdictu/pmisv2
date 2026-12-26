@@ -1078,3 +1078,20 @@ Look only: the wording and both buttons are unchanged.
 - **Changed (user):** the 403, 404, 429, 500 and 503 page is a card with an icon
   for the error and the number in a small "Error 404" tag (it was a large
   emerald number). Signed out, the two logos and "PMIS" sit above the card.
+
+## Toasts, popups and dropdown highlight (2026-12-26, user picked T1 and C1)
+
+Look only: wording, buttons, timers and keyboard behaviour are unchanged.
+
+- **Changed (user):** toasts have a solid round icon in their status colour, a
+  matching edge and timer bar, and a brand border and shadow. The animated
+  icons are gone.
+- **Changed (user):** centred messages (Page expired, Saved without the PDF,
+  NTP not uploaded) have the icon on the left like the confirm popups, and now
+  follow dark mode.
+- **Changed (user):** the question icon on a confirm popup is pale brand green;
+  on "Forward to PMU?" it is pale blue, like its button. Forward stays blue.
+- **Changed (user):** dropdown lists and menus highlight in brand green, not
+  indigo or grey, and field focus borders are brand green. Plain browser
+  dropdowns keep the browser's own highlight.
+- Removed unused code: the SweetAlert confirm prompt and the old report frame.

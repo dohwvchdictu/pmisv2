@@ -762,7 +762,7 @@ export type ConfirmAsk = {
     title: string;
     text: string;
     confirmText: string;
-    /** v1's confirm button colour: emerald for Apply, blue for Forward. */
+    /** Button and icon colour: brand green for Apply, blue for Forward. */
     tone?: 'emerald' | 'blue';
 };
 
@@ -797,7 +797,15 @@ export function ConfirmDialog({
                 onInteractOutside={(e) => e.preventDefault()}
             >
                 <DialogHeader className="flex-row items-start gap-3 text-left">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                    <span
+                        className={cn(
+                            'flex size-10 shrink-0 items-center justify-center rounded-full',
+                            // Matches the button: blue to forward, else the brand.
+                            ask.tone === 'blue'
+                                ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                                : 'bg-pmis-band text-pmis-accent',
+                        )}
+                    >
                         <CircleHelp className="size-5" />
                     </span>
                     <div className="space-y-1.5">

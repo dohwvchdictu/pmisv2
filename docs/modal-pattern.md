@@ -344,7 +344,7 @@ asks), and update this file.
 
 **Dialogs**
 
-- **No SweetAlert (`confirmAlert`) while a Radix dialog is open.** The dialog
+- **No SweetAlert confirm while a Radix dialog is open.** The dialog
   blocks clicks and focus outside itself, so the SweetAlert may not be
   clickable. Use a nested Radix dialog (`DiscardChangesDialog`). Toasts
   (`showAlert({ toast: true })`) for errors are fine.

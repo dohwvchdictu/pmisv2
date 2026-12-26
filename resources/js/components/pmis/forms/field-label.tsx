@@ -61,9 +61,9 @@ export function HelpText({ text }: { text?: string | null }) {
     ) : null;
 }
 
-/** v1 input border: red on error, grey with indigo focus otherwise. */
+/** v1 input border: red on error, grey with a brand green focus otherwise. */
 export function borderClasses(error?: string | null): string {
     return error
         ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
-        : 'border-input focus:ring-indigo-500 focus:border-indigo-500';
+        : 'border-input focus:ring-pmis-accent focus:border-pmis-accent';
 }
