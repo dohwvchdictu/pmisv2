@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -51,6 +52,12 @@ class User extends Authenticatable implements Auditable
      *
      * @return array<string, string>
      */
+    /** Only a super admin may correct numbers that other records hang on, and use Administrator > System. */
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(PermissionCatalog::SUPER_ADMIN);
+    }
+
     protected function casts(): array
     {
         return [

@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Administrator\AuditController;
+use App\Http\Controllers\Administrator\ClearHrisBlockController;
 use App\Http\Controllers\Administrator\OverviewController;
 use App\Http\Controllers\Administrator\ResourceController;
 use App\Http\Controllers\Administrator\RoleController;
+use App\Http\Controllers\Administrator\SystemController;
+use App\Http\Controllers\Administrator\UnlockLoginController;
 use App\Http\Controllers\Administrator\UserController;
 use App\Http\Middleware\ShareAdminNavigation;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +41,11 @@ Route::middleware(['auth', ShareAdminNavigation::class])->prefix('administrator'
     Route::get('audits/{audit}', fn (string $audit): RedirectResponse => to_route('administrator.audits.index', ['view' => $audit]))
         ->whereNumber('audit')
         ->name('audits.show');
+
+    // Settings > System (super admins, checked in the controllers).
+    Route::get('system', [SystemController::class, 'index'])->name('system.index');
+    Route::delete('system/blocked-logins/{id}', UnlockLoginController::class)->name('system.unlock');
+    Route::delete('system/hris-block', ClearHrisBlockController::class)->name('system.hris-block');
 
     // System Management lookup tables (App\Admin\Registry), v1 Filament slugs.
     // Permission checks are per resource, inside the controller.

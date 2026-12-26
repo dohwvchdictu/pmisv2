@@ -14,6 +14,9 @@ x-app: &app
     image: pmisv2:latest
     pull_policy: never
     env_file: ../../.env
+    # The app has no use for the database root password that .env also holds.
+    environment:
+        DB_ROOT_PASSWORD: ''
     restart: unless-stopped
     logging: *logging
     volumes:
@@ -34,6 +37,7 @@ services:
             dockerfile: Dockerfile
         environment:
             CACHE_VIEWS: 'true'
+            DB_ROOT_PASSWORD: ''
         ports:
             - '80:80'
             - '443:443'
@@ -97,6 +101,8 @@ services:
             # The stored dates and times are Manila time. Don't change this after
             # go-live: every TIMESTAMP column would read differently.
             - --default-time-zone=+08:00
+            # Binary logs are not part of the backups: keep a week, not 30 days.
+            - --binlog-expire-logs-seconds=604800
             # The old server is Windows MySQL (table names case-insensitive). Keep the
             # same behaviour. This only takes effect when the data folder is first
             # created: it cannot be changed later without re-initialising the volume.

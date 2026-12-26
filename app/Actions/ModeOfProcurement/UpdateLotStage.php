@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
  *                   resolution, 17 NOA + supplier (highest wins; may go down)
  *   bidding data    4 pre-bid conference (never moves a PR down)
  *
- * Stage 7 (Forwarded to PMU) is never replaced. Each new stage also adds an
+ * Stages 7 (Forwarded to PMU) and 14 (Forwarded to Supply) are never
+ * replaced. Each new stage also adds an
  * "Ongoing" remark.
  */
 final class UpdateLotStage
@@ -142,7 +143,8 @@ final class UpdateLotStage
         $latest = PrLotPrstage::query()->where('procID', $procID)->latest()->orderByDesc('id')->first();
         $current = $latest instanceof PrLotPrstage ? (int) $latest->pr_stage_id : null;
 
-        if ($current === 7 || $current === $target) {
+        // v2: nor is 14 (Forwarded to Supply); v1 only protected 7.
+        if (in_array($current, [7, 14, $target], true)) {
             return;
         }
         if ($placeholder && $current !== null && ! in_array($current, self::PLACEHOLDERS, true)) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pmu;
 
+use App\Actions\Pmu\CorrectPoNumber;
 use App\Actions\Pmu\SavePmuPo;
 use App\Exceptions\DmasException;
 use App\Http\Controllers\Controller;
@@ -15,6 +16,7 @@ use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * PMU edit page: v1's bulk "Edit" of PO / contract details (PmuEditPage::update()).
@@ -23,7 +25,7 @@ class PmuPoController extends Controller
 {
     use UploadsToDmas;
 
-    public function update(Request $request, string $id, SavePmuPo $save, DmasClient $dmas): RedirectResponse
+    public function update(Request $request, string $id, SavePmuPo $save, CorrectPoNumber $numbers, DmasClient $dmas): RedirectResponse
     {
         $pmu = Pmu::query()->where('notice_of_award_number', $id)->firstOrFail();
 
@@ -85,6 +87,9 @@ class PmuPoController extends Controller
             }
         }
 
+        // Before any upload: a locked PO / Contract No. must not leave a PDF in DMAS.
+        $numbers->check($pmu, $rowKeys, $data['po_contract_number']);
+
         // One upload per picked PDF, shared by every selected row (as the pasted links were).
         $poNumber = (string) $data['po_contract_number'];
         $poDate = $data['po_date'] ?? null;
@@ -95,7 +100,17 @@ class PmuPoController extends Controller
         }
 
         if ($request->hasFile('ntp_file')) {
-            $data['ntp_link'] = $this->uploadToDmas($dmas, $request->file('ntp_file'), 'ntp_file', fn (): string => $dmas->pmuNtpPath($poNumber, $data['notice_to_proceed_date'] ?? null, $this->supplierOf($id, $rowKeys), $poDate));
+            try {
+                $data['ntp_link'] = $this->uploadToDmas($dmas, $request->file('ntp_file'), 'ntp_file', fn (): string => $dmas->pmuNtpPath($poNumber, $data['notice_to_proceed_date'] ?? null, $this->supplierOf($id, $rowKeys), $poDate));
+            } catch (ValidationException $e) {
+                // The PO PDF is already in DMAS: save it, then report the NTP one.
+                if ($request->hasFile('po_contract_number_file')) {
+                    $save->handle($pmu, $rowKeys, $data, documentUploaded: true);
+                    Alert::warning('NTP not uploaded', 'The PO / Contract details and PDF were saved. '.implode(' ', $e->errors()['ntp_file'] ?? []), toast: false);
+                }
+
+                throw $e;
+            }
         } elseif ($request->boolean('remove_ntp_file')) {
             $data['ntp_link'] = null;
         }

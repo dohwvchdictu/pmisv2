@@ -47,7 +47,12 @@ type Values = { name: string; guard_name: string; permissions: string[] };
 type Props = {
     roles: Paginated<RoleRow>;
     table: TableState;
-    abilities: { create: boolean; update: boolean; delete: boolean };
+    abilities: {
+        create: boolean;
+        update: boolean;
+        delete: boolean;
+        superAdmin: boolean;
+    };
     matrix: Matrix;
     dialog: { mode: 'edit'; id: number; title: string; values: Values } | null;
 };
@@ -131,20 +136,22 @@ export default function RolesIndex({
             header: '',
             cell: ({ row }) => (
                 <div className="flex justify-end gap-1">
-                    {abilities.update && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className={ROW_ACTION}
-                            onClick={() =>
-                                visitDialog({ edit: row.original.id })
-                            }
-                            aria-label="Edit"
-                            title="Edit"
-                        >
-                            <Pencil className="size-4" />
-                        </Button>
-                    )}
+                    {abilities.update &&
+                        (abilities.superAdmin ||
+                            row.original.name !== SUPER_ADMIN) && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className={ROW_ACTION}
+                                onClick={() =>
+                                    visitDialog({ edit: row.original.id })
+                                }
+                                aria-label="Edit"
+                                title="Edit"
+                            >
+                                <Pencil className="size-4" />
+                            </Button>
+                        )}
                     {abilities.delete && row.original.name !== SUPER_ADMIN && (
                         <Button
                             variant="ghost"

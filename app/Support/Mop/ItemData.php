@@ -2,6 +2,7 @@
 
 namespace App\Support\Mop;
 
+use App\Actions\Pmu\CorrectNoaNumber;
 use App\Models\BidSchedule;
 use App\Models\ModeOfProcurement;
 use App\Models\MopItem;
@@ -49,6 +50,7 @@ final class ItemData
             'withPost' => $posts->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
             'canForward' => $posts->filter(fn (PostProcurement $p): bool => self::canForward($p))->keys()->map(fn (mixed $id): string => (string) $id)->values()->all(),
             'forwarded' => self::forwarded($procID, $ids),
+            'noaLocked' => CorrectNoaNumber::lockedFor($ids),
             'now' => now()->format('Y-m-d\TH:i'),
             'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
                 ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),

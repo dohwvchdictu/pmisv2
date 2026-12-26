@@ -2,6 +2,7 @@
 
 namespace App\Support\Mop;
 
+use App\Actions\Pmu\CorrectNoaNumber;
 use App\Models\BidSchedule;
 use App\Models\ModeOfProcurement;
 use App\Models\MopLot;
@@ -43,6 +44,7 @@ final class LotData
             'post' => self::post($post),
             'hasPost' => $post instanceof PostProcurement,
             'canForward' => self::canForward($post),
+            'noaLocked' => CorrectNoaNumber::lockedFor([$procID]) !== [],
             'forwarded' => (clone $stage7)->whereNotNull('actual_date_forwarded')->exists(),
             'forwardedAt' => self::dateTime((clone $stage7)->latest()->value('actual_date_forwarded'), 'M j, Y g:i A'),
             'forwardDefault' => self::dateTime((clone $stage7)->value('actual_date_forwarded'), 'Y-m-d\TH:i')

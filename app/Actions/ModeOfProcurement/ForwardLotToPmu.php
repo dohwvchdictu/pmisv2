@@ -2,6 +2,7 @@
 
 namespace App\Actions\ModeOfProcurement;
 
+use App\Actions\Pmu\ForwardToSupply;
 use App\Models\Pmu;
 use App\Models\PmuPo;
 use App\Models\PostProcurement;
@@ -62,6 +63,16 @@ final class ForwardLotToPmu
                     'stage_history' => $previous instanceof PrLotPrstage ? (string) $previous->pr_stage_id : null,
                     'actual_date_forwarded' => $at,
                 ]);
+                $this->pmu($procID, $at);
+
+                return ['title' => 'Date Updated!', 'text' => 'Actual date forwarded has been updated for this PMU record.', 'updated' => true];
+            }
+
+            // v2: a PR already Forwarded to Supply stays there; only the PMU date
+            // and its stage 7 row change (v1 added a new stage 7 row on top).
+            if ($latest instanceof PrLotPrstage && (int) $latest->pr_stage_id === ForwardToSupply::STAGE) {
+                PrLotPrstage::query()->where('procID', $procID)->where('pr_stage_id', self::STAGE)
+                    ->latest()->orderByDesc('id')->first()?->update(['actual_date_forwarded' => $at]);
                 $this->pmu($procID, $at);
 
                 return ['title' => 'Date Updated!', 'text' => 'Actual date forwarded has been updated for this PMU record.', 'updated' => true];

@@ -377,6 +377,7 @@ export function PostFields({
     suppliers,
     idPrefix,
     marks,
+    lockNoa = false,
     onChange,
 }: {
     data: Post | undefined;
@@ -385,6 +386,8 @@ export function PostFields({
     /** Makes the input ids unique when several are on screen. */
     idPrefix: string;
     marks: boolean;
+    /** The NOA number is locked once forwarded to PMU (super admins excepted). */
+    lockNoa?: boolean;
     onChange: (key: keyof Post, value: string | number | null) => void;
 }) {
     return (
@@ -495,7 +498,19 @@ export function PostFields({
                                     ) : (
                                         <input
                                             id={id}
-                                            disabled={disabled}
+                                            disabled={
+                                                disabled ||
+                                                (lockNoa &&
+                                                    f.key ===
+                                                        'notice_of_award_number')
+                                            }
+                                            title={
+                                                lockNoa &&
+                                                f.key ===
+                                                    'notice_of_award_number'
+                                                    ? 'Locked: forwarded to PMU. A super admin can correct it.'
+                                                    : undefined
+                                            }
                                             type="text"
                                             placeholder={f.placeholder}
                                             value={
@@ -691,6 +706,7 @@ export function PostBulkDialog({
     noun = 'item',
     note,
     suppliers,
+    lockNoa,
     busy,
     ask,
     onChange,
@@ -706,6 +722,7 @@ export function PostBulkDialog({
     noun?: string;
     note?: string;
     suppliers: { id: number; name: string }[];
+    lockNoa?: boolean;
     busy: boolean;
     /** v1's "Apply Changes?" question, now "Save Changes?", before Save. */
     ask?: ConfirmAsk;
@@ -766,6 +783,7 @@ export function PostBulkDialog({
                                 suppliers={suppliers}
                                 idPrefix="post-bulk"
                                 marks
+                                lockNoa={lockNoa}
                                 onChange={(key, value) =>
                                     onChange({ ...data, [key]: value })
                                 }

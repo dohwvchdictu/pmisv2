@@ -78,6 +78,10 @@ return [
     |
     */
 
+    // Audit rows written before this (Manila time) came from PMIS v1, whose
+    // values are UTC. The go-live import; change it if the data is imported again.
+    'v1_audits_until' => env('V1_AUDITS_UNTIL', '2026-12-25 20:57:00'),
+
     'slow_query_ms' => (int) env('LOG_SLOW_QUERY_MS', 500),
 
     'slow_request_ms' => (int) env('LOG_SLOW_REQUEST_MS', 2000),

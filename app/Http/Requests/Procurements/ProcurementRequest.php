@@ -106,6 +106,8 @@ class ProcurementRequest extends FormRequest
             // Fields v1 saved without rules (typed here so validated() carries them).
             'items' => ['array'],
             'items.*.prItemID' => ['nullable', 'string'],
+            // The edit form's snapshot marker (UpdateProcurement::version()).
+            'version' => ['nullable', 'string'],
             // Per Lot -> Per Item on a PR with MOP data: checked in after(), never saved.
             'confirm_conversion' => ['nullable', 'boolean'],
             'current_password' => ['nullable', 'string'],

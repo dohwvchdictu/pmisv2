@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Procurements;
 
 use App\Actions\Procurements\SaveProcurementWithDocument;
+use App\Actions\Procurements\UpdateProcurement;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Procurements\ProcurementRequest;
 use App\Models\BidSchedule;
@@ -130,10 +131,9 @@ class ProcurementController extends Controller
             return back();
         }
 
-        // The PR and its PDF save together: a DMAS failure rolls the new PR back.
-        $save->create($request->validated(), $request->file('document'));
+        $uploadError = $save->create($request->validated(), $request->file('document'));
         // v1 said "Your Mode of Procurement has been created" (a copy-paste slip).
-        Alert::success('Saved!', 'Your Procurement has been created successfully.');
+        $this->saved('Your Procurement has been created successfully.', $uploadError);
 
         return to_route('procurements.index', Arr::except($request->query(), ['create', 'early']));
     }
@@ -251,6 +251,8 @@ class ProcurementController extends Controller
                 'expense_class' => $procurement->expense_class,
                 'abc' => (float) $procurement->abc,
                 'items' => $items,
+                // Sent back on save: refused if someone else saved in between.
+                'version' => UpdateProcurement::version($procurement),
             ],
             'options' => $this->formOptions(),
             // Silent when untouched; otherwise convertible only by deleting the lot's MOP data.
@@ -272,10 +274,25 @@ class ProcurementController extends Controller
             return back();
         }
 
-        $save->update($procurement, $request->validated(), $request->file('document'));
-        Alert::success('Saved!', 'Your Procurement has been updated successfully.');
+        $uploadError = $save->update($procurement, $request->validated(), $request->file('document'));
+        $this->saved('Your Procurement has been updated successfully.', $uploadError);
 
         return to_route('procurements.index', Arr::except($request->query(), ['edit']));
+    }
+
+    /**
+     * The PR is saved either way; a failed upload must not read as a failed
+     * save, or the user would create the PR twice.
+     */
+    private function saved(string $message, ?string $uploadError): void
+    {
+        if ($uploadError === null) {
+            Alert::success('Saved!', $message);
+
+            return;
+        }
+
+        Alert::warning('Saved without the PDF', "{$message} The PDF was not uploaded: {$uploadError} Open the PR with Edit and upload it again.", toast: false);
     }
 
     /** v1 defaultForm(). */

@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\Pmu;
 use App\Models\PostProcurement;
+use App\Models\User;
 use App\Queries\PmuIndexQuery;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -69,6 +71,8 @@ final class PmuEditData
             'remarks' => $pmu->received_remarks,
             // Largest PO / NTP PDF DMAS accepts, in MB (the document pickers check it).
             'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),
+            // A forwarded PO / Contract No. is locked for everyone else (CorrectPoNumber).
+            'canCorrectNumbers' => Auth::user() instanceof User && Auth::user()->isSuperAdmin(),
             'rows' => array_values($rows->all()),
         ];
     }

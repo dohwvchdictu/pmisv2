@@ -8,6 +8,7 @@ use App\Models\Export;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Concerns\Export as ExcelExport;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Facades\Excel;
@@ -19,6 +20,9 @@ use Maatwebsite\Excel\Facades\Excel;
 class QueuedExports
 {
     public const string DISK = 'local';
+
+    /** Exports one user may have queued or processing at once. */
+    public const int MAX_WAITING = 2;
 
     /**
      * @param  array<string, mixed>  $query  The table query string the export repeats.
@@ -62,10 +66,33 @@ class QueuedExports
     }
 
     /**
+     * One worker builds everyone's exports, so each user may have only a few
+     * waiting. Ones older than an hour are taken as stuck and not counted.
+     *
+     * @throws ValidationException
+     */
+    private static function limit(User $user): void
+    {
+        $waiting = Export::query()->where('user_id', $user->id)
+            ->whereIn('status', [Export::QUEUED, Export::PROCESSING])
+            ->where('created_at', '>', now()->subHour())
+            ->count();
+
+        if ($waiting >= self::MAX_WAITING) {
+            $message = 'You already have '.$waiting.' exports in progress. Please wait for one to finish.';
+            Alert::warning('Export not started', $message);
+
+            throw ValidationException::withMessages(['export' => $message]);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $query
      */
     private static function record(User $user, string $type, string $baseName, array $query, ?int $rowCount): Export
     {
+        self::limit($user);
+
         return Export::query()->create([
             'user_id' => $user->id,
             'type' => $type,

@@ -15,11 +15,15 @@ use Illuminate\Support\Facades\DB;
  *   manual_status  '' leaves each row's status alone; 'auto' clears it (but
  *                  never clears Forwarded to Supply); otherwise it is set
  *
+ * The PO / Contract No. of a forwarded row is locked (CorrectPoNumber).
+ *
  * A forwarded row keeps its PO / Contract document unless a new PDF was
  * uploaded (v2; v1 had no upload).
  */
-final class SavePmuPo
+final readonly class SavePmuPo
 {
+    public function __construct(private CorrectPoNumber $correct) {}
+
     /**
      * @param  list<string>  $rowKeys  procID (Per Lot) or prItemID (Per Item)
      * @param  array<string, mixed>  $form
@@ -47,6 +51,9 @@ final class SavePmuPo
         }
 
         DB::transaction(function () use ($pmu, $rowKeys, $data, $documentUploaded): void {
+            // Before the rows change: the old numbers are still on them.
+            $this->correct->handle($pmu, $rowKeys, $data['po_contract_number']);
+
             foreach ($rowKeys as $rowKey) {
                 $po = PmuPo::query()->where('ref_id', $rowKey)->where('pmu_id', $pmu->getKey())->first();
 

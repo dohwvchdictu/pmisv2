@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Procurements;
 
+use App\Actions\Procurements\UpdateProcurement;
 use App\Http\Requests\Procurements\ProcurementRequest;
 use App\Models\BACApprovedPR;
 use App\Models\BACType;
@@ -241,7 +242,7 @@ class ProcurementSaveTest extends TestCase
         ]);
     }
 
-    public function test_a_dmas_failure_rolls_the_new_pr_back(): void
+    public function test_a_dmas_failure_keeps_the_new_pr_and_says_the_pdf_is_missing(): void
     {
         $paths = [];
         $this->fakeDmas($paths, '<response success="false" error="[901]Session expired or Invalid ticket" xmlns="" />');
@@ -249,9 +250,10 @@ class ProcurementSaveTest extends TestCase
         $this->actingAs($this->user)
             ->from('/procurements?create=1')
             ->post('/procurements?create=1', [...$this->form, 'document' => $this->pdf()])
-            ->assertSessionHasErrors(['document' => 'DMAS: Session expired or Invalid ticket']);
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseMissing('procurements', ['pr_number' => '2026-0042']);
+        $this->assertDatabaseHas('procurements', ['pr_number' => '2026-0042']);
+        $this->assertSame('Saved without the PDF', session('inertia.flash_data.alert.title'));
         $this->assertDatabaseCount('bac_approved_prs', 0);
     }
 
@@ -606,5 +608,43 @@ class ProcurementSaveTest extends TestCase
         Procurement::factory()->create(['pr_number' => '2026-0009'])->delete();
 
         $this->assertSame('2026-0010', Procurement::generatePrNumber());
+    }
+
+    public function test_a_stale_edit_form_cannot_delete_someone_elses_items(): void
+    {
+        $this->actingAs($this->user)->post('/procurements', [...$this->form, 'procurement_type' => 'perItem', 'items' => [['item_no' => 1, 'description' => 'Gauze', 'amount' => 100]]])
+            ->assertSessionHasNoErrors();
+        $procurement = Procurement::query()->sole();
+        $version = UpdateProcurement::version($procurement);
+
+        // Someone else adds an item after the form was opened.
+        $procurement->pr_items()->create(['procID' => $procurement->procID, 'prItemID' => $procurement->procID.'-9', 'item_no' => 2, 'description' => 'Tape', 'amount' => 5]);
+
+        $old = [...$this->form, 'procurement_type' => 'perItem', 'items' => [['prItemID' => $procurement->procID.'-1', 'item_no' => 1, 'description' => 'Gauze', 'amount' => 100]]];
+        $this->actingAs($this->user)->put("/procurements/{$procurement->procID}", [...$old, 'version' => $version])
+            ->assertSessionHasErrors('version');
+        $this->assertDatabaseCount('pr_items', 2);
+    }
+
+    public function test_saving_an_unchanged_edit_form_with_its_version_works(): void
+    {
+        foreach (['perLot', 'perItem'] as $i => $type) {
+            $form = [...$this->form, 'pr_number' => '2026-010'.$i, 'procurement_type' => $type, 'abc' => 100,
+                'items' => $type === 'perItem' ? [['item_no' => 1, 'description' => 'Gauze', 'amount' => 100]] : []];
+            $this->actingAs($this->user)->post('/procurements', $form)->assertSessionHasNoErrors();
+            $procurement = Procurement::query()->where('pr_number', $form['pr_number'])->sole();
+
+            $opened = [];
+            $this->actingAs($this->user)->get("/procurements?edit={$procurement->procID}")
+                ->assertInertia(function (Assert $page) use (&$opened): void {
+                    $opened = $page->toArray()['props']['form']['procurement'];
+                });
+            $this->assertNotEmpty($opened['version']);
+
+            $this->travel(1)->minutes();
+            $this->actingAs($this->user)->put("/procurements/{$procurement->procID}", [...$opened, 'procurement_program_project' => 'Renamed '.$type])
+                ->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('procurements', ['procID' => $procurement->procID, 'procurement_program_project' => 'Renamed '.$type]);
+        }
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Procurement;
 use App\Models\User;
 use App\Support\Alert;
+use App\Support\Mop\PerLotOnly;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,8 @@ class LotController extends Controller
      */
     public function update(Request $request, Procurement $procurement, SaveLotModes $save, #[CurrentUser] User $user): RedirectResponse
     {
+        PerLotOnly::check($procurement);
+
         $data = $request->validate([
             'rows' => ['present', 'array'],
             'rows.*' => ['array'],

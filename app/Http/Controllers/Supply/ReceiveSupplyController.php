@@ -31,7 +31,8 @@ class ReceiveSupplyController extends Controller
             'date_received.date' => 'Please enter a valid date.',
         ]);
 
-        $supplies = Supply::query()->whereIn('id', $data['ids'])->get();
+        // A stale Pending tab must not overwrite an earlier receipt.
+        $supplies = Supply::query()->whereIn('id', $data['ids'])->whereNull('date_received')->get();
         foreach ($supplies as $supply) {
             $supply->update([
                 'date_received' => $data['date_received'],
@@ -39,7 +40,8 @@ class ReceiveSupplyController extends Controller
             ]);
         }
 
-        Alert::success('Bulk Receive Successful!', "{$supplies->count()} record(s) have been marked as received.");
+        $skipped = count(array_unique($data['ids'])) - $supplies->count();
+        Alert::success('Bulk Receive Successful!', "{$supplies->count()} record(s) have been marked as received.".($skipped > 0 ? " {$skipped} already received and left as it was." : ''));
 
         return back();
     }

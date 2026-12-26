@@ -2,23 +2,22 @@
 
 namespace App\Actions\Procurements;
 
+use App\Exceptions\DmasException;
 use App\Models\BACApprovedPR;
 use App\Models\Procurement;
 use App\Services\Dmas\DmasClient;
-use App\Services\Dmas\UploadsToDmas;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Create / update a PR together with its approved PDF. A chosen PDF is uploaded to DMAS at the path
  * BAC Approved PR uses and saved as that PR's BAC Approved PR link (created if the PR has none), so
- * both modules always show the same file. Without a PDF nothing about the link changes. It is one
- * transaction: a DMAS failure rolls the PR change back.
+ * both modules always show the same file. Without a PDF nothing about the link changes.
+ *
+ * The PR is committed first and the upload runs after it, so a slow DMAS holds no database lock. A
+ * DMAS failure therefore keeps the PR: the DMAS message is returned for the caller to show.
  */
 final readonly class SaveProcurementWithDocument
 {
-    use UploadsToDmas;
-
     public function __construct(
         private CreateProcurement $create,
         private UpdateProcurement $update,
@@ -27,41 +26,38 @@ final readonly class SaveProcurementWithDocument
 
     /**
      * @param  array<string, mixed>  $form  validated ProcurementRequest data
+     * @return string|null why the PDF was not uploaded
      */
-    public function create(array $form, ?UploadedFile $document): Procurement
+    public function create(array $form, ?UploadedFile $document): ?string
     {
-        return DB::transaction(function () use ($form, $document): Procurement {
-            $procurement = $this->create->handle($form);
-            $this->saveDocument($procurement, $document);
-
-            return $procurement;
-        });
+        return $this->saveDocument($this->create->handle($form), $document);
     }
 
     /**
      * @param  array<string, mixed>  $form  validated ProcurementRequest data
+     * @return string|null why the PDF was not uploaded
      */
-    public function update(Procurement $procurement, array $form, ?UploadedFile $document): void
+    public function update(Procurement $procurement, array $form, ?UploadedFile $document): ?string
     {
-        DB::transaction(function () use ($procurement, $form, $document): void {
-            $this->update->handle($procurement, $form);
-            $this->saveDocument($procurement->refresh(), $document);
-        });
+        $this->update->handle($procurement, $form);
+
+        return $this->saveDocument($procurement->refresh(), $document);
     }
 
-    private function saveDocument(Procurement $procurement, ?UploadedFile $document): void
+    private function saveDocument(Procurement $procurement, ?UploadedFile $document): ?string
     {
         if (! $document instanceof UploadedFile) {
-            return;
+            return null;
         }
 
-        $link = $this->uploadToDmas(
-            $this->dmas,
-            $document,
-            'document',
-            fn (): string => $this->dmas->approvedPrPath((string) $procurement->pr_number),
-        );
+        try {
+            $link = $this->dmas->upload($this->dmas->approvedPrPath((string) $procurement->pr_number), (string) $document->get());
+        } catch (DmasException $e) {
+            return $e->getMessage();
+        }
 
         BACApprovedPR::query()->updateOrCreate(['procID' => $procurement->procID], ['filepath' => $link]);
+
+        return null;
     }
 }

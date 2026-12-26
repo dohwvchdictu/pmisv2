@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Pmu;
 
+use App\Actions\Pmu\CorrectNoaNumber;
 use App\Models\Pmu;
 use App\Models\PmuPo;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\Supplier;
+use App\Models\Supply;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -15,8 +17,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -384,9 +389,127 @@ class PmuTest extends TestCase
         $paths = [];
         $this->fakeDmas($paths);
         $this->actingAs($this->user)
-            ->put('/pmu/NOA-1/po', [...$base, 'po_contract_number' => '2026-03-0052', 'remove_po_contract_number_file' => '1', 'po_contract_number_file' => $this->pdf()])
+            ->put('/pmu/NOA-1/po', [...$base, 'po_date' => '2026-03-01', 'remove_po_contract_number_file' => '1', 'po_contract_number_file' => $this->pdf()])
             ->assertSessionHasNoErrors();
-        $this->assertSame(['/Bids and Awards Committee/PMU/2026/PO/PO 2026-03-0052.pdf'], $paths);
+        $this->assertSame(['/Bids and Awards Committee/PMU/2026/PO/PO PO-9 2026-03-01.pdf'], $paths);
+    }
+
+    private function superAdmin(): User
+    {
+        $this->user->assignRole(Role::findOrCreate('super_admin', 'web'));
+
+        return $this->user;
+    }
+
+    /** A lot whose PO is forwarded to Supply, with its Supply record. */
+    private function suppliedLot(string $pr, string $number): Procurement
+    {
+        $lot = $this->forwardedLot('NOA-1', $pr);
+        $this->po('NOA-1', $lot->procID, ['po_contract_number' => $number, 'manual_status' => 'forwarded_to_supply', 'forwarded_to_supply_at' => '2026-12-03 09:00:00']);
+        Supply::query()->firstOrCreate(['po_contract_number' => $number], ['date_forwarded' => '2026-12-03', 'date_received' => null]);
+
+        return $lot;
+    }
+
+    public function test_the_po_number_is_locked_once_forwarded_to_supply(): void
+    {
+        $lot = $this->suppliedLot('2026-0001', 'PO-9');
+
+        $this->actingAs($this->user)->put('/pmu/NOA-1/po', ['rows' => [$lot->procID], 'po_contract_number' => 'PO-10'])
+            ->assertSessionHasErrors('po_contract_number');
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $lot->procID, 'po_contract_number' => 'PO-9']);
+    }
+
+    public function test_a_super_admin_correction_renames_the_supply_record(): void
+    {
+        $lot = $this->suppliedLot('2026-0001', 'PO-9');
+
+        $this->actingAs($this->superAdmin())->put('/pmu/NOA-1/po', ['rows' => [$lot->procID], 'po_contract_number' => 'PO-10'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('supplies', ['po_contract_number' => 'PO-10']);
+        $this->assertDatabaseMissing('supplies', ['po_contract_number' => 'PO-9']);
+    }
+
+    public function test_a_shared_po_number_moves_only_the_corrected_rows(): void
+    {
+        $a = $this->suppliedLot('2026-0001', 'PO-9');
+        $b = $this->suppliedLot('2026-0002', 'PO-9');
+        $old = Supply::query()->where('po_contract_number', 'PO-9')->firstOrFail();
+        $old->supplyPos()->create(['ref_id' => $a->procID, 'description' => 'A']);
+        $old->supplyPos()->create(['ref_id' => $b->procID, 'description' => 'B']);
+
+        $this->actingAs($this->superAdmin())->put('/pmu/NOA-1/po', ['rows' => [$a->procID], 'po_contract_number' => 'PO-10'])
+            ->assertSessionHasNoErrors();
+
+        $new = Supply::query()->where('po_contract_number', 'PO-10')->firstOrFail();
+        $this->assertDatabaseHas('supply_po', ['supply_id' => $new->id, 'ref_id' => $a->procID]);
+        $this->assertDatabaseHas('supply_po', ['supply_id' => $old->id, 'ref_id' => $b->procID]);
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $b->procID, 'po_contract_number' => 'PO-9']);
+    }
+
+    public function test_a_correction_never_merges_into_a_record_with_its_own_data(): void
+    {
+        $lot = $this->suppliedLot('2026-0001', 'PO-9');
+        Supply::query()->create(['po_contract_number' => 'PO-10', 'date_received' => '2026-12-04']);
+
+        $this->actingAs($this->superAdmin())->put('/pmu/NOA-1/po', ['rows' => [$lot->procID], 'po_contract_number' => 'PO-10'])
+            ->assertSessionHasErrors('po_contract_number');
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $lot->procID, 'po_contract_number' => 'PO-9']);
+    }
+
+    public function test_a_po_correction_onto_an_empty_supply_record_keeps_the_receipt_and_can_be_undone(): void
+    {
+        $lot = $this->suppliedLot('2026-0001', 'PO-9');
+        Supply::query()->where('po_contract_number', 'PO-9')->update(['date_received' => '2026-12-04']);
+        Supply::query()->create(['po_contract_number' => 'PO-10']);
+
+        foreach (['PO-10' => 'PO-9', 'PO-9' => 'PO-10'] as $new => $old) {
+            $this->actingAs($this->superAdmin())->put('/pmu/NOA-1/po', ['rows' => [$lot->procID], 'po_contract_number' => $new])
+                ->assertSessionHasNoErrors();
+            $this->assertNotNull(Supply::query()->where('po_contract_number', $new)->value('date_received'));
+            $this->assertNull(Supply::query()->where('po_contract_number', $old)->value('date_received'));
+        }
+    }
+
+    public function test_a_noa_correction_onto_an_empty_pmu_record_keeps_the_receipt(): void
+    {
+        $lot = $this->forwardedLot('NOA-1', '2026-0001', received: '2026-12-02 11:00:00');
+        Pmu::query()->create(['notice_of_award_number' => 'NOA-2']);
+
+        $this->actingAs($this->superAdmin());
+        resolve(CorrectNoaNumber::class)->handle([$lot->procID => 'NOA-2']);
+
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-2', 'date_received' => '2026-12-02 11:00:00']);
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'date_received' => null]);
+    }
+
+    public function test_the_noa_number_of_a_forwarded_pr_is_locked_and_a_correction_moves_its_pmu_record(): void
+    {
+        $lot = $this->forwardedLot('NOA-1', '2026-0001');
+        $pmuId = Pmu::query()->where('notice_of_award_number', 'NOA-1')->value('id');
+        $correct = fn () => resolve(CorrectNoaNumber::class)->handle([$lot->procID => 'NOA-2']);
+
+        $this->actingAs($this->user);
+        $this->assertThrows($correct, ValidationException::class);
+
+        $this->actingAs($this->superAdmin());
+        $correct();
+        $this->assertDatabaseHas('pmus', ['id' => $pmuId, 'notice_of_award_number' => 'NOA-2']);
+    }
+
+    public function test_a_shared_noa_number_keeps_its_record_for_the_other_prs(): void
+    {
+        $a = $this->forwardedLot('NOA-1', '2026-0001');
+        $b = $this->forwardedLot('NOA-1', '2026-0002');
+        $this->po('NOA-1', $a->procID, ['po_contract_number' => 'PO-9']);
+
+        $this->actingAs($this->superAdmin());
+        resolve(CorrectNoaNumber::class)->handle([$a->procID => 'NOA-2']);
+
+        $new = Pmu::query()->where('notice_of_award_number', 'NOA-2')->firstOrFail();
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'pmu_id' => $new->id]);
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1']);
+        $this->assertDatabaseHas('post_procurements', ['ref_id' => $b->procID, 'notice_of_award_number' => 'NOA-1']);
     }
 
     public function test_a_dmas_failure_keeps_the_po_details_unsaved(): void
@@ -543,5 +666,22 @@ class PmuTest extends TestCase
                 ->assertSessionHasNoErrors();
             $this->assertDatabaseHas('pmu_po', ['ref_id' => $a->procID, 'po_contract_number' => 'PO-9', 'po_contract_number_link' => 'http://docs/signed.pdf']);
         }
+    }
+
+    public function test_noa_details_need_view_pmu_and_receiving_again_changes_nothing(): void
+    {
+        $this->forwardedLot('NOA-1', '2026-0001', 1000, '2026-12-02 03:00:00');
+        $this->actingAs($this->user)->post('/pmu/receive', ['noas' => ['NOA-1'], 'date_received' => '2026-12-07T10:00'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-1', 'date_received' => '2026-12-02 03:00:00']);
+
+        $lister = User::factory()->create();
+        $lister->givePermissionTo('view_any_pmu');
+        $this->actingAs($lister)->get('/pmu?view=NOA-1')->assertOk();
+        $this->actingAs($lister)->get('/pmu?view=NOA-1', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) Inertia::getVersion(),
+            'X-Inertia-Partial-Component' => 'pmu/index',
+            'X-Inertia-Partial-Data' => 'noaDetails',
+        ])->assertForbidden();
     }
 }

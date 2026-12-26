@@ -513,6 +513,7 @@ export function SingleItemUpdateDialog({
                                     suppliers={suppliers}
                                     idPrefix="post"
                                     marks={!forwardedAs}
+                                    lockNoa={saved.noaLocked.includes(prItemID)}
                                     onChange={(key, value) =>
                                         setPost({
                                             ...post,

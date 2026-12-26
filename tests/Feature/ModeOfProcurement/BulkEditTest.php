@@ -10,6 +10,7 @@ use App\Models\ProcurementStage;
 use App\Models\Remarks;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\Mop\MopRules;
 use App\Support\Mop\SaveFailure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,17 @@ class BulkEditTest extends TestCase
             DB::table('mop_lot')->insert(['procID' => $pr->procID, 'uid' => 'MOP-1-1', 'mode_of_procurement_id' => 1, 'mode_order' => 1]);
             DB::table('pr_lot_prstage')->insert(['procID' => $pr->procID, 'pr_stage_id' => 1, 'created_at' => '2026-01-01 00:00:00']);
         }
+    }
+
+    /** A complete SVP row, which opens the award (Post) step. */
+    private function awardable(Procurement $pr): void
+    {
+        DB::table('mop_lot')->where('procID', $pr->procID)->update(['mode_of_procurement_id' => 8, 'uid' => 'MOP-8-1']);
+        $row = ['uid' => 'MOP-8-1-1', 'ref_id' => $pr->procID, 'mop_uid' => 'MOP-8-1'];
+        foreach (MopRules::svpCompleteFields(8) as $field) {
+            $row[$field] = in_array($field, MopRules::DATE_FIELDS, true) ? '2026-02-01' : 'X';
+        }
+        DB::table('pr_svps')->insert($row);
     }
 
     /**
@@ -201,6 +213,9 @@ class BulkEditTest extends TestCase
 
     public function test_post_details_must_match_before_editing_and_blank_fields_are_kept(): void
     {
+        $this->awardable($this->a);
+        $this->awardable($this->b);
+
         $supplier = Supplier::factory()->create();
         foreach ([$this->a, $this->b] as $pr) {
             DB::table('post_procurements')->insert(['ref_id' => $pr->procID, 'resolution_award_number' => 'RES-1', 'resolution_award_date' => '2026-03-01', 'awarded_amount' => 1000]);
@@ -221,6 +236,15 @@ class BulkEditTest extends TestCase
         $this->assertSame('Success!', $this->alertTitle());
 
         $this->actingAs($this->user)->put(self::URL.'/post', ['items' => $this->ids()])->assertSessionHasErrors('post_bulk_none');
+    }
+
+    public function test_an_award_is_refused_for_a_pr_without_a_successful_mode(): void
+    {
+        $this->awardable($this->a);
+
+        $this->actingAs($this->user)->put(self::URL.'/post', ['items' => $this->ids(), 'resolution_award_number' => 'RES-1'])
+            ->assertSessionHasErrors(['post_bulk' => 'Cannot save post-procurement data. Prerequisites not met for PR: 2026-0002.']);
+        $this->assertDatabaseCount('post_procurements', 0);
     }
 
     public function test_forward_skips_prs_with_incomplete_award_details(): void
@@ -263,6 +287,9 @@ class BulkEditTest extends TestCase
 
     public function test_failed_bulk_saves_are_reported_like_v1(): void
     {
+        $this->awardable($this->a);
+        $this->awardable($this->b);
+
         // Post Bulk Edit: v1 shows "Error!" with the error's own text.
         Event::listen('eloquent.saving: '.PostProcurement::class, fn (): never => throw new RuntimeException('boom'));
         $this->actingAs($this->user)->put(self::URL.'/post', ['items' => $this->ids(), 'notice_of_award_number' => 'NOA-1'])

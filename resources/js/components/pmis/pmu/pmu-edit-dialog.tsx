@@ -76,6 +76,7 @@ export type PmuEditData = {
     dateForwarded: string | null;
     remarks: string | null;
     maxUploadMb: number;
+    canCorrectNumbers: boolean;
     rows: Row[];
 };
 
@@ -118,7 +119,15 @@ const money = (value: string) =>
  * asks.
  */
 export function PmuEditDialog({
-    data: { noa, noticeOfAward, dateForwarded, remarks, maxUploadMb, rows },
+    data: {
+        noa,
+        noticeOfAward,
+        dateForwarded,
+        remarks,
+        maxUploadMb,
+        canCorrectNumbers,
+        rows,
+    },
     onClose,
     onOpenPr,
     prModal,
@@ -616,6 +625,7 @@ export function PmuEditDialog({
                         deadline={deadline}
                         maxUploadMb={maxUploadMb}
                         anyForwarded={chosen.some((r) => r.forwarded)}
+                        canCorrectNumbers={canCorrectNumbers}
                         onClose={() => setEditing(null)}
                         onSaved={() => {
                             setEditing(null);
@@ -710,6 +720,7 @@ function BulkEditDialog({
     deadline,
     maxUploadMb,
     anyForwarded,
+    canCorrectNumbers,
     onClose,
     onSaved,
 }: {
@@ -720,6 +731,7 @@ function BulkEditDialog({
     maxUploadMb: number;
     /** A selected item is already Forwarded to Supply. */
     anyForwarded: boolean;
+    canCorrectNumbers: boolean;
     onClose: () => void;
     onSaved: () => void;
 }) {
@@ -826,7 +838,15 @@ function BulkEditDialog({
                     value={(data[key] as string | null) ?? ''}
                     placeholder={placeholder}
                     onChange={(e) => setData(key, e.target.value)}
-                    className={INPUT}
+                    // Forwarded to Supply: the PO number is its Supply record's
+                    // key. Mixed selections stay editable; the server checks.
+                    readOnly={
+                        key === 'po_contract_number' &&
+                        anyForwarded &&
+                        !canCorrectNumbers &&
+                        !!initial.po_contract_number
+                    }
+                    className={cn(INPUT, 'read-only:bg-muted')}
                 />
             )}
             {errors[key] && (

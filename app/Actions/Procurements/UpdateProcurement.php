@@ -2,7 +2,9 @@
 
 namespace App\Actions\Procurements;
 
+use App\Models\PrItem;
 use App\Models\Procurement;
+use App\Support\Alert;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +27,32 @@ use OwenIt\Auditing\Events\AuditCustom;
  */
 final class UpdateProcurement
 {
+    /** Changes whenever the PR or any of its items is saved, added or removed. */
+    public static function version(Procurement $procurement): string
+    {
+        $items = $procurement->pr_items()->orderBy('prItemID')->get(['prItemID', 'updated_at'])
+            ->map(fn (PrItem $item): string => $item->prItemID.'@'.$item->updated_at?->getTimestamp())
+            ->implode('|');
+
+        return hash('sha256', $procurement->updated_at?->getTimestamp().'|'.$items);
+    }
+
+    /**
+     * The form sends every item, so saving an old copy would delete the items
+     * someone else added since.
+     *
+     * @throws ValidationException
+     */
+    private function assertUnchanged(Procurement $stored, mixed $version): void
+    {
+        if (is_string($version) && $version !== '' && $version !== self::version($stored)) {
+            $message = 'Someone else saved this PR after you opened it. Close the window, open it again and redo your changes.';
+            Alert::error('Not saved', $message);
+
+            throw ValidationException::withMessages(['version' => $message]);
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $form  validated ProcurementRequest data
      */
@@ -41,6 +69,8 @@ final class UpdateProcurement
 
             // Re-check under a row lock: the MOP page may have saved since the form was validated.
             $stored = Procurement::query()->whereKey($procID)->lockForUpdate()->firstOrFail();
+            $this->assertUnchanged($stored, $form['version'] ?? null);
+
             if ($stored->procurement_type === 'perLot' && $attributes['procurement_type'] === 'perItem') {
                 if (! $stored->canConvertToPerItem()) {
                     if (! $stored->canConvertWithReset()) {
