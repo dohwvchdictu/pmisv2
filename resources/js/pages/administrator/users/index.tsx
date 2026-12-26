@@ -250,6 +250,9 @@ function UserDialog({
     onClose: () => void;
 }) {
     const readOnly = mode === 'view';
+    // The employee is fixed once set (the server enforces it).
+    const employeeLocked =
+        readOnly || (mode === 'edit' && initial.hris_id !== null);
     const form = useForm<{ hris_id: number | null; role: string | null }>({
         hris_id: initial.hris_id,
         role: initial.role,
@@ -257,10 +260,10 @@ function UserDialog({
 
     // v1 loaded the HRIS employee list for the picker; fetch it once per page.
     useEffect(() => {
-        if (!readOnly && employees === undefined) {
+        if (!employeeLocked && employees === undefined) {
             router.reload({ only: ['employees'] });
         }
-    }, [readOnly, employees]);
+    }, [employeeLocked, employees]);
 
     // Keep the current employee selectable even if HRIS no longer lists them.
     const employeeOptions: SelectOption[] = [...(employees ?? [])];
@@ -294,7 +297,7 @@ function UserDialog({
         }
     };
 
-    const hrisDown = !readOnly && employees === null;
+    const hrisDown = !employeeLocked && employees === null;
 
     return (
         <AdminDialog
@@ -317,7 +320,7 @@ function UserDialog({
                 {hrisDown && (
                     <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                         HRIS cannot be reached right now, so the employee list
-                        is unavailable. You can still change the role.
+                        is unavailable. Please try again later.
                     </p>
                 )}
 
@@ -336,7 +339,7 @@ function UserDialog({
                         }
                         options={employeeOptions}
                         required
-                        viewOnly={readOnly}
+                        viewOnly={employeeLocked}
                         colspan="sm:col-span-2"
                         error={form.errors.hris_id}
                     />
@@ -346,9 +349,9 @@ function UserDialog({
                         value={form.data.hris_id ?? ''}
                         required
                         readOnly
-                        viewOnly={readOnly}
+                        viewOnly={employeeLocked}
                         helpText={
-                            readOnly
+                            employeeLocked
                                 ? undefined
                                 : 'Filled in from the employee.'
                         }
@@ -373,7 +376,7 @@ function UserDialog({
                     />
                 </div>
 
-                {!readOnly && employees === undefined && (
+                {!employeeLocked && employees === undefined && (
                     <p className="text-xs text-muted-foreground">
                         Loading employees from HRIS…
                     </p>

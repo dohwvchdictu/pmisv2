@@ -24,6 +24,7 @@ use Spatie\Permission\Models\Role;
  * PMIS v1's Filament UserResource: HRIS ID (from the employee picked),
  * Employee Name (HRIS directory) and one Role; super_admin is only offered
  * to super admins. No delete, as in v1. Create / edit / view in a modal.
+ * Unlike v1, the employee cannot be changed once set: edit changes the role.
  *
  *   GET  /administrator/users                list (?edit=ID, ?view=ID, ?create=1)
  *   POST /administrator/users                create   (create_user)
@@ -177,23 +178,34 @@ class UserController extends Controller
      * v1 rules: HRIS ID required and unique; one role from the allowed list.
      * The name comes from the HRIS directory for that employee.
      *
+     * Sign-in matches the account by HRIS ID, so a set one is locked: changing
+     * it would hand the account and its history to someone else. An account
+     * without one can still be linked.
+     *
      * @return array{hris_id: int, name: string, role: string}
      */
     private function validated(Request $request, HrisClient $hris, User $editor, ?User $user): array
     {
+        $lockedId = $user?->hris_id;
+
         /** @var array{hris_id: int|string, role: string} $data */
         $data = $request->validate([
-            'hris_id' => ['required', 'integer', Rule::unique('users', 'hris_id')->ignore($user?->getKey())],
+            'hris_id' => [
+                'required',
+                'integer',
+                Rule::unique('users', 'hris_id')->ignore($user?->getKey()),
+                ...($lockedId === null ? [] : [Rule::in([$lockedId])]),
+            ],
             'role' => ['required', 'string', Rule::in($this->assignableRoles($editor))],
-        ], [], ['hris_id' => 'HRIS ID', 'role' => 'Role']);
+        ], ['hris_id.in' => __('The employee of an existing user cannot be changed.')], ['hris_id' => 'HRIS ID', 'role' => 'Role']);
 
         $hrisId = (int) $data['hris_id'];
         $lookup = $hris->lookupEmployee($hrisId);
 
         if ($lookup['employee'] !== null) {
             $name = $this->employeeName($lookup['employee']);
-        } elseif (! $lookup['available'] && $user instanceof User && $user->hris_id === $hrisId) {
-            // HRIS is down but the employee did not change: keep the name (role-only edit).
+        } elseif ($user instanceof User && $lockedId !== null) {
+            // HRIS is down or no longer lists them: the role can still be changed.
             $name = $user->name;
         } else {
             throw ValidationException::withMessages([
