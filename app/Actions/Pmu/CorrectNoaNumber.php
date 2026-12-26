@@ -134,7 +134,7 @@ final class CorrectNoaNumber
             return;
         }
 
-        if ($target instanceof Pmu && ($target->trashed() || $target->date_received !== null || $target->pmuPos()->exists())) {
+        if ($target instanceof Pmu && ($target->trashed() || $target->date_received !== null || filled($target->getAttribute('received_remarks')) || $target->pmuPos()->exists())) {
             $this->refuse("The Notice of Award Number {$new} already has its own PMU data, so the records cannot be merged automatically.");
         }
 

@@ -567,6 +567,30 @@ class PmuTest extends TestCase
         $this->assertDatabaseMissing('pmus', ['notice_of_award_number' => 'NOA-3']);
     }
 
+    public function test_a_refused_po_correction_uploads_nothing_to_dmas(): void
+    {
+        $lot = $this->suppliedLot('2026-0001', 'PO-9');
+        Supply::query()->create(['po_contract_number' => 'PO-10', 'date_received' => '2026-12-04']);
+        Http::fake();
+
+        $this->actingAs($this->superAdmin())
+            ->put('/pmu/NOA-1/po', ['rows' => [$lot->procID], 'po_contract_number' => 'PO-10', 'po_contract_number_file' => $this->pdf()])
+            ->assertSessionHasErrors('po_contract_number');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_noa_correction_never_overwrites_the_remarks_of_another_pmu_record(): void
+    {
+        $lot = $this->forwardedLot('NOA-1', '2026-0001');
+        Pmu::query()->create(['notice_of_award_number' => 'NOA-2', 'received_remarks' => 'Kept']);
+
+        $this->actingAs($this->superAdmin());
+        $this->assertThrows(fn () => resolve(CorrectNoaNumber::class)->handle([$lot->procID => 'NOA-2']), ValidationException::class);
+
+        $this->assertDatabaseHas('pmus', ['notice_of_award_number' => 'NOA-2', 'received_remarks' => 'Kept']);
+    }
+
     public function test_a_dmas_failure_keeps_the_po_details_unsaved(): void
     {
         $a = $this->forwardedLot('NOA-1', '2026-0001', 5000, '2026-12-02 03:00:00');

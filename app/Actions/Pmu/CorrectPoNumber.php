@@ -74,6 +74,11 @@ final class CorrectPoNumber
             $this->refuse('The PO / Contract Number cannot be cleared after forwarding to Supply.');
         }
         $this->refuseMixedReceipts($changed);
+        foreach ($changed->groupBy('po_contract_number') as $old => $rows) {
+            $from = Supply::query()->where('po_contract_number', (string) $old)->first();
+            $target = Supply::query()->where('po_contract_number', $new)->first();
+            $this->refuseMerge($from, $target, $new, array_values($rows->map(fn (PmuPo $po): mixed => $po->getKey())->all()));
+        }
 
         return $changed;
     }
@@ -120,15 +125,7 @@ final class CorrectPoNumber
 
             return;
         }
-        if ($target instanceof Supply && ($target->date_received !== null || filled($target->getAttribute('remarks')) || $target->supplyPos()->exists())) {
-            $this->refuse("The PO / Contract Number {$new} already has its own Supply data, so the records cannot be merged automatically.");
-        }
-
-        // Other rows already carrying the new number must not take over this one's receipt.
-        $used = PmuPo::query()->where('po_contract_number', $new)->whereKeyNot($ids)->exists();
-        if ($used && $from instanceof Supply && ($from->date_received !== null || filled($from->getAttribute('remarks')))) {
-            $this->refuse("The PO / Contract Number {$new} is used by other records, so the Supply receipt cannot be moved to it automatically.");
-        }
+        $used = $this->refuseMerge($from, $target, $new, $ids);
 
         if ($from instanceof Supply && ! $target instanceof Supply && ! $shared) {
             $from->update(['po_contract_number' => $new]);
@@ -156,6 +153,34 @@ final class CorrectPoNumber
                 $from->update(['date_received' => null, 'remarks' => null]);
             }
         }
+    }
+
+    /**
+     * Refuses a move that would merge two records' data.
+     *
+     * @param  list<mixed>  $ids  the pmu_po rows being moved
+     * @return bool whether other rows already carry the new number
+     *
+     * @throws ValidationException
+     */
+    private function refuseMerge(?Supply $from, ?Supply $target, string $new, array $ids): bool
+    {
+        $used = PmuPo::query()->where('po_contract_number', $new)->whereKeyNot($ids)->exists();
+        // Only the letter case differs: nothing moves.
+        if ($from instanceof Supply && $target instanceof Supply && $target->is($from)) {
+            return $used;
+        }
+
+        if ($target instanceof Supply && ($target->date_received !== null || filled($target->getAttribute('remarks')) || $target->supplyPos()->exists())) {
+            $this->refuse("The PO / Contract Number {$new} already has its own Supply data, so the records cannot be merged automatically.");
+        }
+
+        // Other rows already carrying the new number must not take over this one's receipt.
+        if ($used && $from instanceof Supply && ($from->date_received !== null || filled($from->getAttribute('remarks')))) {
+            $this->refuse("The PO / Contract Number {$new} is used by other records, so the Supply receipt cannot be moved to it automatically.");
+        }
+
+        return $used;
     }
 
     private function refuse(string $message): never
