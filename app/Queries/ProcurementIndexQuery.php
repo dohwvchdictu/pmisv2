@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
  *   ?filter[fund_source]= fund_source_id
  *   ?filter[remark]=      remarks_id (lot remark for Per Lot, item remarks for Per Item)
  *   ?filter[early]=       1 | 0
+ *   ?filter[pr_type]=     perLot | perItem
  */
 final class ProcurementIndexQuery
 {
@@ -61,7 +62,7 @@ final class ProcurementIndexQuery
     public static function filters(Request $request): array
     {
         $filters = [];
-        foreach (['search', 'division', 'cluster', 'end_user', 'fund_source', 'remark', 'early'] as $key) {
+        foreach (['search', 'division', 'cluster', 'end_user', 'fund_source', 'remark', 'early', 'pr_type'] as $key) {
             $value = trim($request->string("filter.{$key}")->toString());
 
             if ($value !== '') {
@@ -71,6 +72,10 @@ final class ProcurementIndexQuery
 
         if (isset($filters['early']) && ! in_array($filters['early'], ['0', '1'], true)) {
             unset($filters['early']);
+        }
+
+        if (isset($filters['pr_type']) && ! in_array($filters['pr_type'], ['perLot', 'perItem'], true)) {
+            unset($filters['pr_type']);
         }
 
         return $filters;
@@ -148,6 +153,10 @@ final class ProcurementIndexQuery
 
         if (isset($filters['early']) && $except !== 'early') {
             $query->where('procurements.early_procurement', (int) $filters['early']);
+        }
+
+        if (isset($filters['pr_type']) && $except !== 'pr_type') {
+            $query->where('procurements.procurement_type', $filters['pr_type']);
         }
     }
 

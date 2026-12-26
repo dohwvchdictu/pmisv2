@@ -1010,5 +1010,10 @@ Look only: no data, validation or behaviour changes, and no fields moved.
 - **Changed (user):** the login page is in the brand greens: a 384px card
   with a lock tile beside "Login" and a light green bar on top. Same wording,
   fields and sign-in.
-- List pages, status colours and amber warnings are unchanged. Light and dark
+- **Changed (user):** list and report filters sit in their own card under the
+  search row, with a green heading holding the applied filters and one "Reset
+  all" ("Clear all" is gone).
+- Table columns, status colours and amber warnings are unchanged.
+- **Added (user):** a PR Type filter (Per Lot / Per Item) on Procurements and
+  Mode of Procurement. v1 had none. Light and dark
   mode both have their own values.

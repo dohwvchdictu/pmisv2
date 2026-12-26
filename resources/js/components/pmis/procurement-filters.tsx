@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DataTableApi } from '@/components/data-table';
 import type { FilterField, FilterOption } from '@/components/pmis/filter-panel';
-import { FilterPanel } from '@/components/pmis/filter-panel';
+import { FilterPanel, PR_TYPE_FIELD } from '@/components/pmis/filter-panel';
 
 export type ProcurementFilterOptions = {
     divisions: FilterOption[];
@@ -25,11 +25,14 @@ export function ProcurementFilters({
     api,
     options,
     trailing,
+    withPrType = false,
 }: {
     api: DataTableApi;
     options: ProcurementFilterOptions;
     /** Pinned to the right end of the toolbar row (the page's "New …" button). */
     trailing?: ReactNode;
+    /** Adds PR Type (Per Lot / Per Item); Procurements only. */
+    withPrType?: boolean;
 }) {
     const fields: FilterField[] = [
         {
@@ -68,6 +71,7 @@ export function ProcurementFilters({
             type: 'segmented',
             options: EARLY_OPTIONS,
         },
+        ...(withPrType ? [PR_TYPE_FIELD] : []),
     ];
 
     return <FilterPanel api={api} fields={fields} trailing={trailing} />;

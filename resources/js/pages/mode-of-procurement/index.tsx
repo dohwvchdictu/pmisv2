@@ -28,7 +28,7 @@ import {
     Muted,
     relativeDay,
 } from '@/components/pmis/cells';
-import { FilterPanel } from '@/components/pmis/filter-panel';
+import { FilterPanel, PR_TYPE_FIELD } from '@/components/pmis/filter-panel';
 import type { BulkEditData } from '@/components/pmis/mop/bulk-edit-dialog';
 import { BulkEditDialog } from '@/components/pmis/mop/bulk-edit-dialog';
 import type { ItemUpdateData } from '@/components/pmis/mop/item-update-dialog';
@@ -581,6 +581,7 @@ export default function ModeOfProcurementIndex({
                                     type: 'select',
                                     options: options.modes,
                                 },
+                                PR_TYPE_FIELD,
                             ]}
                         />
                     )}

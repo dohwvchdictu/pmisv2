@@ -32,6 +32,7 @@ import {
 } from 'react';
 import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
+import { FilterSlotProvider } from '@/components/pmis/filter-slot';
 import SearchInput from '@/components/pmis/search-input';
 import {
     Select,
@@ -409,23 +410,25 @@ export function DataTable<T extends RowData>({
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-xs">
-                <SearchInput
-                    value={search}
-                    onChange={setSearch}
-                    placeholder={searchPlaceholder}
-                    label="Search"
-                    loading={loading}
-                    // Only once the server's answer matches what is typed.
-                    resultCount={
-                        search.trim() === (state.filter.search ?? '')
-                            ? meta.total
-                            : undefined
-                    }
-                    className="w-full flex-1 sm:max-w-md"
-                />
-                {toolbar?.({ state, setFilter, setFilters, loading })}
-            </div>
+            <FilterSlotProvider>
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-xs">
+                    <SearchInput
+                        value={search}
+                        onChange={setSearch}
+                        placeholder={searchPlaceholder}
+                        label="Search"
+                        loading={loading}
+                        // Only once the server's answer matches what is typed.
+                        resultCount={
+                            search.trim() === (state.filter.search ?? '')
+                                ? meta.total
+                                : undefined
+                        }
+                        className="w-full flex-1 sm:max-w-md"
+                    />
+                    {toolbar?.({ state, setFilter, setFilters, loading })}
+                </div>
+            </FilterSlotProvider>
 
             {/* overflow-clip (not hidden) keeps the rounded corners without
                 making the card a scroll container, so the footer can stick to

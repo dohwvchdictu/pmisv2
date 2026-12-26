@@ -76,7 +76,7 @@ class BacApprovedPrController extends Controller
         return Inertia::render('bac-approved-pr/index', [
             'approvedPrs' => JsonResource::collection($rows),
             'table' => DataTable::state($request, '-created_at', BacApprovedPrIndexQuery::PER_PAGE_OPTIONS, BacApprovedPrIndexQuery::DEFAULT_PER_PAGE),
-            'options' => fn (): array => BacApprovedPrIndexQuery::options(ProcurementIndexQuery::filters($request)),
+            'options' => fn (): array => BacApprovedPrIndexQuery::options(Arr::except(ProcurementIndexQuery::filters($request), 'pr_type')),
             // The form modal, open while the URL has ?create=1, ?edit= or ?view=procID.
             'form' => fn (): ?array => $this->formDialog($request),
             // The PR number opens the Procurements View Details modal over this

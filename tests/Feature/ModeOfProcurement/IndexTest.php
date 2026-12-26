@@ -176,6 +176,8 @@ class IndexTest extends TestCase
         $get('filter[bac]=2')->assertInertia(fn (Assert $page): Assert => $page
             ->where('procurements.meta.total', 1)
             ->has('options.categories', 1));
+        $get('filter[pr_type]=perLot')->assertInertia(fn (Assert $page): Assert => $page->where('procurements.meta.total', 2));
+        $get('filter[pr_type]=perItem')->assertInertia(fn (Assert $page): Assert => $page->where('procurements.meta.total', 0));
         // v1 query-string names still work.
         $get('ibNumberFilter=IB-2026-0001')->assertRedirect('/mode-of-procurement?filter%5Bib%5D=IB-2026-0001');
     }

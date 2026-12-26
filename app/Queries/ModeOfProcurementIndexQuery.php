@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
  *   ?filter[category]=  category_id
  *   ?filter[ib]=        IB number of the current mode (exact)
  *   ?filter[mode]=      current mode of procurement
+ *   ?filter[pr_type]=   perLot | perItem
  */
 final class ModeOfProcurementIndexQuery
 {
@@ -47,11 +48,15 @@ final class ModeOfProcurementIndexQuery
     public static function filters(Request $request): array
     {
         $filters = [];
-        foreach (['search', 'bac', 'category', 'ib', 'mode'] as $key) {
+        foreach (['search', 'bac', 'category', 'ib', 'mode', 'pr_type'] as $key) {
             $value = trim($request->string("filter.{$key}")->toString());
             if ($value !== '') {
                 $filters[$key] = $value;
             }
+        }
+
+        if (isset($filters['pr_type']) && ! in_array($filters['pr_type'], ['perLot', 'perItem'], true)) {
+            unset($filters['pr_type']);
         }
 
         return $filters;
@@ -88,6 +93,7 @@ final class ModeOfProcurementIndexQuery
             })
             ->when(isset($filters['bac']), fn (Builder $q) => $q->whereHas('category', fn (Builder $c) => $c->where('bac_type_id', $filters['bac'])))
             ->when(isset($filters['category']), fn (Builder $q) => $q->where('category_id', $filters['category']))
+            ->when(isset($filters['pr_type']), fn (Builder $q) => $q->where('procurement_type', $filters['pr_type']))
             ->when(isset($filters['mode']), fn (Builder $q) => $q->where(fn (Builder $q2) => $q2
                 ->where(fn (Builder $lot) => $lot->where('procurement_type', 'perLot')
                     ->whereExists(fn (QueryBuilder $e) => self::currentLotMop($e)->where('mop_lot.mode_of_procurement_id', $filters['mode'])))
