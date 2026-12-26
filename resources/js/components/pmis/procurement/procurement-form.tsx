@@ -34,6 +34,7 @@ import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Item = {
     uid: string;
@@ -1099,7 +1100,7 @@ function ItemsTable({
     return (
         <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-border">
-                <thead className="bg-muted/40">
+                <thead className={THEAD}>
                     <tr className="text-xs font-semibold text-muted-foreground">
                         <th className="w-20 px-3 py-2 text-center">Item #</th>
                         <th className="min-w-96 px-3 py-2 text-left">
@@ -1318,7 +1319,12 @@ function ReviewPanel({
                             </h4>
                             <div className="overflow-hidden rounded-lg border border-border">
                                 <table className="min-w-full divide-y divide-border text-sm">
-                                    <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
+                                    <thead
+                                        className={cn(
+                                            THEAD,
+                                            'text-xs font-medium',
+                                        )}
+                                    >
                                         <tr>
                                             <th className="px-2.5 py-1.5 text-left">
                                                 #

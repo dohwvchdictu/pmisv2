@@ -27,6 +27,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
+import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Pick = {
     id: number;
@@ -412,7 +414,7 @@ function PickTable({
     return (
         <div className="overflow-x-auto rounded-lg border border-border">
             <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
+                <thead className={cn(THEAD, 'text-xs font-semibold')}>
                     <tr>
                         <th className="px-3 py-2 text-left">PR No.</th>
                         <th className="px-3 py-2 text-left">
@@ -591,7 +593,12 @@ function PickerDialog({
                     <div className={loading ? 'opacity-60' : ''}>
                         <div className="overflow-x-auto rounded-lg border border-border">
                             <table className="min-w-full divide-y divide-border text-sm">
-                                <thead className="bg-muted/40 text-xs font-semibold text-muted-foreground">
+                                <thead
+                                    className={cn(
+                                        THEAD,
+                                        'text-xs font-semibold',
+                                    )}
+                                >
                                     <tr>
                                         <th className="w-10 px-2.5 py-2" />
                                         <th className="px-2.5 py-2 text-left">

@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type AuditRow = {
     id: number;
@@ -596,7 +597,7 @@ function AuditDialog({
                         </p>
                         <div className="overflow-x-auto rounded-xl border">
                             <table className="min-w-full divide-y divide-border text-sm">
-                                <thead className="bg-muted/40">
+                                <thead className={THEAD}>
                                     <tr>
                                         {[
                                             'Field',

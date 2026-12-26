@@ -31,6 +31,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import { ModalHeader } from '@/components/pmis/modal-frame';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Schedule = Record<string, string | null>;
 
@@ -732,7 +733,12 @@ function DetailsTab({
                         <>
                             <div className="overflow-x-auto rounded-lg border">
                                 <table className="min-w-full divide-y divide-border text-sm">
-                                    <thead className="bg-muted/40 text-xs font-medium text-muted-foreground">
+                                    <thead
+                                        className={cn(
+                                            THEAD,
+                                            'text-xs font-medium',
+                                        )}
+                                    >
                                         <tr>
                                             <th className="w-20 px-3 py-2 text-left">
                                                 Item #

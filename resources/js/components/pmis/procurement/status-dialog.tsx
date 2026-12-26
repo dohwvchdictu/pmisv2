@@ -29,6 +29,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Option = { value: number; label: string };
 
@@ -290,7 +291,7 @@ export function StatusDialog({
                             </h3>
                             <div className="overflow-x-auto rounded-lg border border-border">
                                 <table className="min-w-full divide-y divide-border">
-                                    <thead className="bg-muted">
+                                    <thead className={THEAD}>
                                         <tr className="text-xs font-semibold text-muted-foreground">
                                             <th className="w-10 px-2.5 py-1.5 text-center">
                                                 <input

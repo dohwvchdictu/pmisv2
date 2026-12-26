@@ -27,6 +27,8 @@ import { cn } from '@/lib/utils';
 type Props = {
     /** Icon-only rail (desktop). Ignored inside the mobile sheet. */
     collapsed?: boolean;
+    /** Leaves room above Dashboard for the toggle on the sidebar's edge. */
+    toggleGap?: boolean;
     /** Called after a link is chosen, so the mobile sheet can close. */
     onNavigate?: () => void;
 };
@@ -47,34 +49,70 @@ function readOpenGroups(): Record<string, boolean> {
 
 function CountBadge({ count }: { count: number }) {
     return count > 0 ? (
-        <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[0.7rem] leading-none font-semibold text-white tabular-nums">
+        <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pmis-gold px-1.5 text-[0.7rem] leading-none font-bold text-pmis-deep tabular-nums">
             {count}
         </span>
     ) : null;
 }
 
-function RailBadge({ count }: { count: number }) {
+/** Sits on the corner of the icon tile; ringed in the colour behind it. */
+function RailBadge({ count, active }: { count: number; active: boolean }) {
     return count > 0 ? (
-        <span className="absolute -top-2 left-2.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-500 px-1 text-[0.55rem] leading-none font-semibold text-white tabular-nums ring-2 ring-background">
+        <span
+            className={cn(
+                'absolute -top-1.5 -right-1.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-pmis-gold px-1 text-[0.55rem] leading-none font-bold text-pmis-deep tabular-nums ring-2',
+                active ? 'ring-pmis-mid' : 'ring-card',
+            )}
+        >
             {count > 99 ? '99+' : count}
         </span>
     ) : null;
 }
 
 const rowBase =
-    'group/row relative flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none transition-[color,background-color,box-shadow,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.98] motion-reduce:active:scale-100';
-const rowIdle =
-    'text-foreground/75 hover:text-foreground hover:bg-emerald-600/10 dark:hover:bg-white/5';
-const rowActive =
-    'bg-emerald-700 font-semibold text-white shadow-md shadow-emerald-700/25 before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r-full before:bg-emerald-600 dark:shadow-none';
+    'group/row relative flex w-full cursor-pointer items-center gap-2.5 text-sm outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-2 active:scale-[0.98] motion-reduce:active:scale-100';
 
-const iconClass = (active: boolean) =>
-    cn(
-        'shrink-0',
-        active
-            ? 'text-white'
-            : 'text-muted-foreground group-hover/row:text-foreground',
+/** Rows on the white sidebar. */
+const sideRow = {
+    base: 'rounded-xl px-1.5 focus-visible:ring-ring/50',
+    idle: 'text-foreground/75 hover:bg-muted hover:text-foreground',
+    active: 'bg-pmis-mid font-semibold text-white focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+};
+
+/** Rows in the rail's flyouts, which keep the light popover look. */
+const flyoutRow = {
+    base: 'rounded-lg px-2.5 focus-visible:ring-ring/50',
+    idle: 'text-foreground/75 hover:text-foreground hover:bg-emerald-600/10 dark:hover:bg-white/5',
+    active: 'bg-emerald-700 font-semibold text-white shadow-md shadow-emerald-700/25 dark:shadow-none',
+};
+
+const TILE_TONES = {
+    idle: 'bg-pmis-head text-pmis-head-foreground',
+    /** Inside the green pill that marks the current page. */
+    onPill: 'bg-white/20 text-white',
+    /** An open group holding the current page: no pill, so a solid tile. */
+    section: 'bg-pmis-mid text-white',
+};
+
+/** The rounded square behind a top-level icon. */
+function IconTile({
+    tone,
+    children,
+}: {
+    tone: keyof typeof TILE_TONES;
+    children: ReactNode;
+}) {
+    return (
+        <span
+            className={cn(
+                'relative flex size-6.5 shrink-0 items-center justify-center rounded-lg',
+                TILE_TONES[tone],
+            )}
+        >
+            {children}
+        </span>
     );
+}
 
 function RailTip({
     show,
@@ -99,7 +137,11 @@ function RailTip({
     );
 }
 
-export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
+export function PmisSidebar({
+    collapsed = false,
+    toggleGap = false,
+    onNavigate,
+}: Props) {
     const { url, props } = usePage();
     const can = useCan();
     const path = (url ?? '').split('?')[0] ?? '';
@@ -157,6 +199,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
         const Icon = active ? item.activeIcon : item.icon;
         const n = count(item.badge);
         const rail = collapsed && !nested && !inFlyout;
+        const row = inFlyout ? flyoutRow : sideRow;
 
         return (
             <li key={item.href}>
@@ -174,20 +217,20 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                         aria-label={rail ? item.title : undefined}
                         className={cn(
                             rowBase,
+                            row.base,
                             nested ? 'h-8 gap-2 px-2' : 'h-9',
                             rail && 'justify-center px-0',
-                            active ? rowActive : rowIdle,
-                            inFlyout && 'before:hidden',
+                            active ? row.active : row.idle,
                         )}
                     >
                         {/* Links under a group are told apart by name alone. */}
                         {!nested && (
-                            <span className="relative">
-                                <Icon
-                                    className={cn(iconClass(active), 'size-4')}
-                                />
-                                {rail && <RailBadge count={n} />}
-                            </span>
+                            <IconTile tone={active ? 'onPill' : 'idle'}>
+                                <Icon className="size-4" />
+                                {rail && (
+                                    <RailBadge count={n} active={active} />
+                                )}
+                            </IconTile>
                         )}
                         {!rail && (
                             <>
@@ -227,22 +270,19 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                                 aria-expanded={flyout === g.title}
                                 className={cn(
                                     rowBase,
+                                    sideRow.base,
                                     'h-9 justify-center px-0',
-                                    active ? rowActive : rowIdle,
-                                    flyout === g.title &&
-                                        !active &&
-                                        'bg-emerald-600/10 dark:bg-white/5',
+                                    active ? sideRow.active : sideRow.idle,
+                                    flyout === g.title && !active && 'bg-muted',
                                 )}
                             >
-                                <span className="relative">
-                                    <Icon
-                                        className={cn(
-                                            iconClass(active),
-                                            'size-4',
-                                        )}
+                                <IconTile tone={active ? 'onPill' : 'idle'}>
+                                    <Icon className="size-4" />
+                                    <RailBadge
+                                        count={count(g.badge)}
+                                        active={active}
                                     />
-                                    <RailBadge count={count(g.badge)} />
-                                </span>
+                                </IconTile>
                             </button>
                         </HoverCardTrigger>
                         <HoverCardContent
@@ -294,19 +334,19 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     aria-controls={panelId}
                     className={cn(
                         rowBase,
+                        sideRow.base,
                         nested ? 'h-8 gap-2 px-2' : 'h-9',
-                        rowIdle,
-                        active && 'font-semibold',
+                        sideRow.idle,
+                        active && 'font-semibold text-foreground',
                     )}
                 >
-                    <Icon
-                        className={cn(
-                            'size-4 shrink-0',
-                            active
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-muted-foreground group-hover/row:text-foreground',
-                        )}
-                    />
+                    {nested ? (
+                        <Icon className="size-4 shrink-0" />
+                    ) : (
+                        <IconTile tone={active ? 'section' : 'idle'}>
+                            <Icon className="size-4" />
+                        </IconTile>
+                    )}
                     <span className="truncate">{g.title}</span>
                     {!open && <CountBadge count={count(g.badge)} />}
                     <ChevronDown
@@ -330,7 +370,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                     inert={!open}
                 >
                     <div className="overflow-hidden">
-                        <ul className="mt-0.5 ml-[1.125rem] space-y-0.5 border-l pl-2">
+                        <ul className="mt-0.5 ml-[18.5px] space-y-0.5 border-l border-border pl-2">
                             {g.items.map((e) =>
                                 isGroup(e)
                                     ? renderGroup(e, true)
@@ -349,8 +389,8 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
             aria-label="Main"
             className="flex h-full flex-col"
         >
-            <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
-                <ul className="space-y-0.5">
+            <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
+                <ul className={cn('space-y-0.5', toggleGap && 'mt-5')}>
                     {mainEntries.map((e) =>
                         isGroup(e) ? renderGroup(e) : renderItem(e),
                     )}
@@ -367,7 +407,7 @@ export function PmisSidebar({ collapsed = false, onNavigate }: Props) {
                         <div>
                             {/* A label, not a button: its offices sit under it. */}
                             {!collapsed && (
-                                <p className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
+                                <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
                                     {reportsGroup.title}
                                 </p>
                             )}

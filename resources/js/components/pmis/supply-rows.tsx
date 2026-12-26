@@ -2,6 +2,7 @@ import { EmptyState } from '@/components/pmis/empty-state';
 import type { ReactNode } from 'react';
 import { Pager, PrLink, usePager } from '@/components/pmis/pmu-rows';
 import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 /** A PR (per lot) or item (per item) under a Supply PO / Contract No. */
 export type SupplyRow = {
@@ -94,7 +95,7 @@ export function SupplyRowsTable({
     return (
         <div className="space-y-3">
             <TableFrame>
-                <thead className="sticky top-0 z-10 bg-muted">
+                <thead className={cn(THEAD, 'sticky top-0 z-10')}>
                     <tr>
                         {SUPPLY_COLUMNS.map((h) => (
                             <th

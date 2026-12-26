@@ -23,6 +23,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/hooks/use-can';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 const FIELDS = [
     'description',
@@ -198,7 +199,7 @@ export function SupplyEditDialog({
                             </p>
                         </div>
                         <TableFrame>
-                            <thead className="sticky top-0 z-10 bg-muted">
+                            <thead className={cn(THEAD, 'sticky top-0 z-10')}>
                                 <tr>
                                     <th className={cn(th, 'w-10')}>
                                         <input

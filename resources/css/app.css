@@ -72,6 +72,16 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    /* PMIS graphic style: green and gold chrome, tinted table headers. */
+    --color-pmis-deep: var(--pmis-deep);
+    --color-pmis-mid: var(--pmis-mid);
+    --color-pmis-gold: var(--pmis-gold);
+    --color-pmis-akapulko: var(--pmis-akapulko);
+    --color-pmis-chrome: var(--pmis-chrome);
+    --color-pmis-head: var(--pmis-head);
+    --color-pmis-head-foreground: var(--pmis-head-foreground);
+    --color-pmis-head-border: var(--pmis-head-border);
 }
 
 :root {
@@ -115,6 +125,18 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.87 0 0);
+    /* "Berde para sa bayan": Malunggay #285c4d and Fresh Buko #e7efe7.
+       Deep is a darker mix, for text on the gold badges. */
+    --pmis-deep: #1b4034;
+    --pmis-mid: #285c4d;
+    --pmis-gold: #f2b705;
+    /* Akapulko Green: trend line on the green card. */
+    --pmis-akapulko: #93c47d;
+    /* Navbar. */
+    --pmis-chrome: var(--pmis-mid);
+    --pmis-head: #e7efe7;
+    --pmis-head-foreground: #285c4d;
+    --pmis-head-border: #cfddcf;
 }
 
 .dark {
@@ -155,6 +177,11 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: oklch(0.439 0 0);
+    /* Darker navbar, so it does not glare on the dark page. */
+    --pmis-chrome: #173a2f;
+    --pmis-head: #1f3a30;
+    --pmis-head-foreground: #e7efe7;
+    --pmis-head-border: #325747;
 }
 
 @layer base {

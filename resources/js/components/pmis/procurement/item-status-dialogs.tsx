@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 type Option = { value: number; label: string };
 
@@ -211,7 +213,12 @@ export function BulkReviewDialog({
                     />
                     <div className="max-h-48 overflow-y-auto rounded-lg border border-border">
                         <table className="min-w-full divide-y divide-border text-sm">
-                            <thead className="sticky top-0 bg-muted text-xs font-semibold text-muted-foreground">
+                            <thead
+                                className={cn(
+                                    THEAD,
+                                    'sticky top-0 text-xs font-semibold',
+                                )}
+                            >
                                 <tr>
                                     <th className="w-14 px-2.5 py-1.5 text-center">
                                         No.

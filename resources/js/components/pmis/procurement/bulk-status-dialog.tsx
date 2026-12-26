@@ -14,6 +14,8 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
+import { cn } from '@/lib/utils';
+import { THEAD } from '@/components/pmis/list-ui';
 
 /** Selected PRs shown per page in the modal. */
 const PRS_PER_PAGE = 5;
@@ -134,7 +136,7 @@ export function BulkStatusDialog({
                         </h3>
                         <div className="overflow-hidden rounded-lg border border-border">
                             <table className="min-w-full divide-y divide-border">
-                                <thead className="sticky top-0 bg-muted">
+                                <thead className={cn(THEAD, 'sticky top-0')}>
                                     <tr className="text-xs font-semibold text-muted-foreground">
                                         <th className="px-2.5 py-1.5 text-left">
                                             PR Number

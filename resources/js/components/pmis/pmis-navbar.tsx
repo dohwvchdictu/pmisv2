@@ -37,15 +37,15 @@ function initials(name: string): string {
 }
 
 type Props = {
+    /** Opens the menu sheet; the button only shows below `lg`. */
     onToggleSidebar: () => void;
-    sidebarExpanded: boolean;
 };
 
 /**
- * ddms-style top bar: sidebar toggle, both seals and the system name on the
- * left, greeting and user menu on the right.
+ * ddms-style top bar: menu button (small screens), both seals and the system
+ * name on the left, greeting and user menu on the right.
  */
-export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
+export function PmisNavbar({ onToggleSidebar }: Props) {
     const { auth } = usePage().props;
     const { appearance, updateAppearance } = useAppearance();
     const [avatarFailed, setAvatarFailed] = useState(false);
@@ -57,20 +57,15 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
     return (
         <header
             id="app-topbar"
-            className="fixed inset-x-0 top-0 z-40 h-14 bg-emerald-700 text-white shadow-sm"
+            className="fixed inset-x-0 top-0 z-40 h-14 bg-pmis-chrome text-white shadow-sm"
         >
             <div className="flex h-full items-center gap-3 px-3 sm:px-4">
                 <button
                     type="button"
                     onClick={onToggleSidebar}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
-                    aria-label={
-                        sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
-                    }
-                    aria-controls="app-sidebar"
-                    title={
-                        sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'
-                    }
+                    className="flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none lg:hidden"
+                    aria-label="Open menu"
+                    title="Open menu"
                 >
                     <Menu className="size-[1.1rem]" />
                 </button>
@@ -123,10 +118,10 @@ export function PmisNavbar({ onToggleSidebar, sidebarExpanded }: Props) {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger
-                            className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-700"
+                            className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-pmis-chrome"
                             aria-label="Open user menu"
                         >
-                            <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-emerald-900 text-xs text-white ring-2 ring-white/40">
+                            <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-pmis-gold text-xs font-bold text-pmis-deep ring-2 ring-white/40">
                                 {avatar ? (
                                     <img
                                         className="size-full object-cover"

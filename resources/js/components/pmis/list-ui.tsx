@@ -1,7 +1,8 @@
 import { IconX as X } from '@tabler/icons-react';
 
-/** Table tokens shared by the list pages (ddms: muted header, quiet rows). */
-export const THEAD = 'bg-muted/40';
+/** Table tokens shared by the list pages (tinted header, quiet rows). */
+export const THEAD =
+    'border-pmis-head-border bg-pmis-head text-pmis-head-foreground [&_tr]:border-pmis-head-border [&_th]:text-pmis-head-foreground [&_th]:shadow-[inset_0_-1px_0_var(--pmis-head-border)]';
 export const TH =
     'h-9 px-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground';
 export const TD = 'px-2.5 py-2 text-sm';

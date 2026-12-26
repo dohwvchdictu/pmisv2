@@ -117,9 +117,9 @@ type Props<T extends RowData> = {
 };
 
 /** Pinned cells need an opaque background (rows tint with a translucent hover). */
-const HEAD_BG = 'bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]';
+const HEAD_BG = 'bg-pmis-head';
 /** Header cells stick to the top of the table viewport, above every body cell. */
-const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--border)] ${HEAD_BG}`;
+const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--pmis-head-border)] ${HEAD_BG}`;
 /** Pinned header cells also stick left, above the other header cells. */
 const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 // Columns pin sideways from `md` up: on a phone they would fill the screen.
@@ -443,7 +443,7 @@ export function DataTable<T extends RowData>({
                               : 'max-h-[calc(100dvh-13.5rem)]',
                     )}
                 >
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-pmis-head [&_tr]:border-pmis-head-border">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -464,8 +464,8 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-9 text-xs font-medium whitespace-nowrap text-muted-foreground',
-                                                direction && 'text-foreground',
+                                                'h-9 text-xs font-medium whitespace-nowrap text-pmis-head-foreground',
+                                                direction && 'font-semibold',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
                                                 ) && 'text-right',
@@ -476,7 +476,7 @@ export function DataTable<T extends RowData>({
                                                 // Keep the header's bottom line on the last pinned column too.
                                                 header.column.id ===
                                                     lastStickyId &&
-                                                    'md:shadow-[1px_0_0_var(--border),inset_0_-1px_0_var(--border)]',
+                                                    'md:shadow-[1px_0_0_var(--pmis-head-border),inset_0_-1px_0_var(--pmis-head-border)]',
                                             )}
                                             aria-sort={
                                                 direction === 'asc'
@@ -490,7 +490,7 @@ export function DataTable<T extends RowData>({
                                                 <button
                                                     type="button"
                                                     className={cn(
-                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-muted hover:text-foreground',
+                                                        'group/sort inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:bg-black/5 dark:hover:bg-white/10',
                                                         rightAlignedColumns?.includes(
                                                             header.column.id,
                                                         )
@@ -501,9 +501,9 @@ export function DataTable<T extends RowData>({
                                                 >
                                                     {label}
                                                     {direction === 'asc' ? (
-                                                        <ArrowUp className="size-3 text-emerald-600 dark:text-emerald-400" />
+                                                        <ArrowUp className="size-3" />
                                                     ) : direction === 'desc' ? (
-                                                        <ArrowDown className="size-3 text-emerald-600 dark:text-emerald-400" />
+                                                        <ArrowDown className="size-3" />
                                                     ) : (
                                                         <ChevronsUpDown className="size-3 opacity-40 transition-opacity group-hover/sort:opacity-100" />
                                                     )}
