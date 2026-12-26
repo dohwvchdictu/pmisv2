@@ -14,7 +14,7 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
- * Settings > Audit Trail (v1 Filament AuditResource): read-only, super admins.
+ * Monitoring > Audit Trail (v1 Filament AuditResource): read-only, super admins.
  */
 class AuditsTest extends TestCase
 {
@@ -79,7 +79,8 @@ class AuditsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('administrator/audits/index')
-                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->slice(-2)->values()->all() === ['Audit Trail', 'System']));
+                ->where('adminNav', fn ($groups): bool => collect($groups)->last()['label'] === '📈 Monitoring'
+                    && collect(collect($groups)->last()['items'])->pluck('label')->all() === ['Audit Trail', 'System Health']));
     }
 
     public function test_rows_use_v1_formats_and_manila_time(): void

@@ -1,4 +1,5 @@
 import {
+    IconActivity,
     IconCalendarEvent,
     IconCalendarEventFilled,
     IconChartDonut,
@@ -11,12 +12,15 @@ import {
     IconClipboardCheckFilled,
     IconClipboardList,
     IconClipboardListFilled,
+    IconDatabase,
     IconFileAnalytics,
     IconFileAnalyticsFilled,
     IconInbox,
     IconInboxFilled,
     IconLayoutDashboard,
     IconLayoutDashboardFilled,
+    IconLock,
+    IconLockFilled,
     IconShieldCheck,
     IconShieldCheckFilled,
     IconStack2,
@@ -178,6 +182,55 @@ export const administrator: NavLinkItem = {
     activeIcon: IconShieldCheckFilled,
     permission: 'view_any_administrator',
 };
+
+/** Group labels carry a leading emoji ("⚙️ Settings"); show the words only. */
+export function cleanLabel(label: string): string {
+    return label.replace(/^[^\p{L}\p{N}]+/u, '');
+}
+
+/** Nested groups show no icon today; these satisfy the type and future use. */
+const GROUP_ICONS: Record<string, [Icon, Icon]> = {
+    Libraries: [IconDatabase, IconDatabase],
+    'Access Control': [IconLock, IconLockFilled],
+    Monitoring: [IconActivity, IconActivity],
+};
+
+/**
+ * The Administrator entry as a sidebar group, from the server's `adminNav`.
+ * Someone with tables in one group only gets them without the group heading.
+ * All groups start closed.
+ */
+export function administratorGroup(
+    nav: { label: string; items: { label: string; href: string }[] }[],
+): NavGroup {
+    const groups = nav.map((group) => {
+        const title = cleanLabel(group.label);
+        const [icon, activeIcon] = GROUP_ICONS[title] ?? [
+            IconTable,
+            IconTableFilled,
+        ];
+
+        return {
+            title,
+            icon,
+            activeIcon,
+            items: group.items.map((item) => ({
+                title: item.label,
+                href: item.href,
+                icon: IconTable,
+                activeIcon: IconTableFilled,
+            })),
+        };
+    });
+
+    return {
+        title: administrator.title,
+        icon: administrator.icon,
+        activeIcon: administrator.activeIcon,
+        permission: administrator.permission,
+        items: groups.length === 1 ? (groups[0]?.items ?? []) : groups,
+    };
+}
 
 export function isActiveUrl(
     path: string,

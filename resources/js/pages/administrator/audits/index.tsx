@@ -115,7 +115,7 @@ function EventBadge({ event }: { event: string }) {
 }
 
 /**
- * Settings > Audit Trail (v1 Filament AuditResource): read-only list of every
+ * Monitoring > Audit Trail (v1 Filament AuditResource): read-only list of every
  * recorded change with v1's tabs, filters and details view.
  */
 export default function AuditsIndex({

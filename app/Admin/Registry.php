@@ -225,14 +225,14 @@ final class Registry
                     Column::datetime('created_at', 'Created at'),
                 ],
             ),
-            // v1 PermissionResource: shown under Settings with Users and Roles
-            // (the user's choice; v1 listed it under System Management), super_admin
+            // v1 PermissionResource: shown under Access Control with Users and Roles
+            // (the user's choice; v1 listed it under Libraries), super_admin
             // only (canViewAny: hasAnyRole(['super_admin'])). The guard is always
             // "web" (spatie's default for new permissions); no delete.
             new AdminResource(
                 slug: 'permissions', model: Permission::class, entity: 'permission',
                 singular: 'Permission', plural: 'Permissions', icon: 'heroicon-o-key',
-                group: AdminResource::SETTINGS,
+                group: AdminResource::ACCESS,
                 fields: [
                     Field::text('name', 'Name', required: true, unique: true),
                 ],
@@ -258,49 +258,51 @@ final class Registry
     }
 
     /**
-     * v1's two navigation groups, filtered by permission (v1: canViewAny()).
-     * Settings: Users (view_any_user); Roles, Permissions and Audit Trail were
-     * effectively super_admin-only in v1 and stay so.
+     * The admin menu, filtered by permission (v1: canViewAny()): Libraries (the
+     * lookup tables), Access Control and Monitoring. v1 had the last two inside
+     * "Settings". Users needs view_any_user; Roles, Permissions and Audit Trail
+     * were effectively super_admin-only in v1 and stay so.
      *
      * @return list<array{label: string, items: list<array{label: string, href: string, icon: string}>}>
      */
     public static function navigation(User $user): array
     {
-        $system = [];
-        $settingsTables = [];
+        $libraries = [];
+        $accessTables = [];
         foreach (self::all() as $resource) {
             if ($resource->canViewAny($user)) {
                 $item = ['label' => $resource->plural, 'href' => "/administrator/{$resource->slug}", 'icon' => $resource->icon];
 
-                if ($resource->group === AdminResource::SETTINGS) {
-                    $settingsTables[] = $item;
+                if ($resource->group === AdminResource::ACCESS) {
+                    $accessTables[] = $item;
                 } else {
-                    $system[] = $item;
+                    $libraries[] = $item;
                 }
             }
         }
 
-        $settings = [];
+        $access = [];
         if ($user->can('view_any_user')) {
-            $settings[] = ['label' => 'Users', 'href' => '/administrator/users', 'icon' => 'heroicon-o-user-group'];
+            $access[] = ['label' => 'Users', 'href' => '/administrator/users', 'icon' => 'heroicon-o-user-group'];
         }
         if (self::canViewRoles($user)) {
-            $settings[] = ['label' => 'Roles', 'href' => '/administrator/shield/roles', 'icon' => 'heroicon-o-lock-closed'];
+            $access[] = ['label' => 'Roles', 'href' => '/administrator/shield/roles', 'icon' => 'heroicon-o-lock-closed'];
         }
-        // Settings tables from the registry (Permissions), after Users and Roles.
-        $settings = [...$settings, ...$settingsTables];
-        // v1 had the Audit Trail in its own "System Administration" group; it
-        // sits last under Settings with the other access pages.
+        // Access tables from the registry (Permissions), after Users and Roles.
+        $access = [...$access, ...$accessTables];
+
+        $monitoring = [];
         if (self::canViewAudits($user)) {
-            $settings[] = ['label' => 'Audit Trail', 'href' => '/administrator/audits', 'icon' => 'heroicon-o-clipboard-document-list'];
+            $monitoring[] = ['label' => 'Audit Trail', 'href' => '/administrator/audits', 'icon' => 'heroicon-o-clipboard-document-list'];
         }
         if ($user->isSuperAdmin()) {
-            $settings[] = ['label' => 'System', 'href' => '/administrator/system', 'icon' => 'heroicon-o-shield-check'];
+            $monitoring[] = ['label' => 'System Health', 'href' => '/administrator/system', 'icon' => 'heroicon-o-shield-check'];
         }
 
         return array_values(array_filter([
-            ['label' => AdminResource::SYSTEM, 'items' => $system],
-            ['label' => AdminResource::SETTINGS, 'items' => $settings],
+            ['label' => AdminResource::SYSTEM, 'items' => $libraries],
+            ['label' => AdminResource::ACCESS, 'items' => $access],
+            ['label' => AdminResource::MONITORING, 'items' => $monitoring],
         ], fn (array $group): bool => $group['items'] !== []));
     }
 

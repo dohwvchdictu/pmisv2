@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Route;
 
 // Same URL prefix as the PMIS Filament panel (/administrator).
 Route::middleware(['auth', ShareAdminNavigation::class])->prefix('administrator')->name('administrator.')->group(function (): void {
-    Route::get('/', OverviewController::class)->name('home');
+    Route::get('/', OverviewController::class)->middleware('can:view_any_administrator')->name('home');
 
-    // Settings > Users (v1 UserResource), before the generic {resource} routes.
+    // Access Control > Users (v1 UserResource), before the generic {resource} routes.
     // v1's /users/create and /users/{id}/edit URLs fall through to the redirects below.
     Route::middleware('can:view_any_user')->group(function (): void {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
@@ -24,7 +24,7 @@ Route::middleware(['auth', ShareAdminNavigation::class])->prefix('administrator'
         Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
     });
 
-    // Settings > Roles (v1 Filament Shield RoleResource), at v1's URL. Access is
+    // Access Control > Roles (v1 Filament Shield RoleResource), at v1's URL. Access is
     // checked in the controller (v1 canViewAny + Shield's RolePolicy).
     Route::get('shield/roles', [RoleController::class, 'index'])->name('roles.index');
     Route::post('shield/roles', [RoleController::class, 'store'])->name('roles.store');
@@ -34,14 +34,14 @@ Route::middleware(['auth', ShareAdminNavigation::class])->prefix('administrator'
     Route::get('shield/roles/{role}/edit', fn (string $role): RedirectResponse => to_route('administrator.roles.index', ['edit' => $role]))
         ->name('roles.edit');
 
-    // Settings > Audit Trail (v1 AuditResource), read-only. v1's view page URL
+    // Monitoring > Audit Trail (v1 AuditResource), read-only. v1's view page URL
     // (/audits/{id}) opens the details modal.
     Route::get('audits', [AuditController::class, 'index'])->name('audits.index');
     Route::get('audits/{audit}', fn (string $audit): RedirectResponse => to_route('administrator.audits.index', ['view' => $audit]))
         ->whereNumber('audit')
         ->name('audits.show');
 
-    // Settings > System (super admins, checked in the controllers).
+    // Monitoring > System Health (super admins, checked in the controllers).
     Route::get('system', [SystemController::class, 'index'])->name('system.index');
     Route::delete('system/blocked-logins/{id}', UnlockLoginController::class)->name('system.unlock');
     Route::delete('system/hris-block', ClearHrisBlockController::class)->name('system.hris-block');

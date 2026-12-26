@@ -76,21 +76,25 @@ class ResourceTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_overview_and_navigation_list_only_permitted_tables(): void
+    public function test_navigation_lists_only_permitted_tables_on_every_page(): void
     {
         Division::factory()->create(['is_active' => true]);
         Division::factory()->create(['is_active' => false]);
 
         $this->actingAs($this->userWith(['view_any_division']))
-            ->get('/administrator')
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->component('administrator/overview')
-                ->has('groups', 1)
-                ->has('groups.0.items', 1)
-                ->where('groups.0.items.0.href', '/administrator/divisions')
                 ->has('adminNav', 1)
-                ->where('adminNav.0.items.0.label', 'Divisions'));
+                ->has('adminNav.0.items', 1)
+                ->where('adminNav.0.items.0.href', '/administrator/divisions'));
+    }
+
+    public function test_administrator_opens_the_first_permitted_table(): void
+    {
+        $this->actingAs($this->userWith(['view_any_administrator', 'view_any_division']))
+            ->get('/administrator')
+            ->assertRedirect('/administrator/divisions');
     }
 
     public function test_breadcrumbs_read_administrator_then_the_table(): void
@@ -101,24 +105,20 @@ class ResourceTest extends TestCase
             ->get('/administrator/divisions')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('breadcrumbs', [
-                    ['label' => 'Administrator', 'url' => '/administrator'],
+                    ['label' => 'Administrator', 'url' => '#'],
                     ['label' => 'Divisions', 'url' => '#'],
                 ]));
-
-        $this->actingAs($user)
-            ->get('/administrator')
-            ->assertInertia(fn (Assert $page): Assert => $page
-                ->where('breadcrumbs', [['label' => 'Administrator', 'url' => '#']]));
     }
 
     public function test_super_admin_sees_settings_entries(): void
     {
         $this->actingAs($this->userWith(['view_any_user'], 'super_admin'))
-            ->get('/administrator')
+            ->get('/administrator/users')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->has('adminNav', 1)
+                ->has('adminNav', 2)
                 // Permissions needs the permission too (not granted here); Roles and Audit Trail follow the super_admin role.
-                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Users', 'Roles', 'Audit Trail', 'System']));
+                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Users', 'Roles'])
+                ->where('adminNav.1.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Audit Trail', 'System Health']));
     }
 
     public function test_lists_searches_and_filters_records(): void

@@ -15,7 +15,7 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
- * Settings > Users, as v1's Filament UserResource: HRIS employee picker,
+ * Access Control > Users, as v1's Filament UserResource: HRIS employee picker,
  * one role (super_admin only for super admins), no delete.
  */
 class UsersManageTest extends TestCase

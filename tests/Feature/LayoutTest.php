@@ -8,6 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /**
@@ -58,11 +60,24 @@ class LayoutTest extends TestCase
         ], session('inertia.flash_data')['alert'] ?? null);
     }
 
-    public function test_administrator_link_leads_to_the_admin_area(): void
+    public function test_administrator_needs_its_permission(): void
     {
         $this->actingAs(User::factory()->create())
             ->get('/administrator')
+            ->assertForbidden();
+    }
+
+    public function test_administrator_without_any_table_shows_the_empty_page(): void
+    {
+        resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::findOrCreate('view_any_administrator', 'web'));
+
+        $this->actingAs($user)
+            ->get('/administrator')
             ->assertOk()
-            ->assertInertia(fn (Assert $page): Assert => $page->component('administrator/overview'));
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->component('administrator/overview')
+                ->where('adminNav', []));
     }
 }

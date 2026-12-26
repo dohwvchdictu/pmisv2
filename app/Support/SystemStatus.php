@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What Administrator > System shows about the background parts. A page inside
+ * What Administrator > System Health shows about the background parts. A page inside
  * PMIS cannot alert anyone, and cannot load while the site is down: an outside
  * monitor on /up does that.
  */

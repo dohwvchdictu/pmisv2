@@ -58,7 +58,7 @@ type Props = {
 const ALL_ROLES = '__all__';
 const SUPER_ADMIN = 'super_admin';
 /**
- * Settings > Users (v1 Filament UserResource): HRIS ID, Name and Roles;
+ * Access Control > Users (v1 Filament UserResource): HRIS ID, Name and Roles;
  * create / edit / view in a modal with v1's three fields.
  */
 export default function UsersIndex({

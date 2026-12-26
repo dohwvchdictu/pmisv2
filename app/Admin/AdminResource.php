@@ -13,9 +13,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class AdminResource
 {
-    public const string SYSTEM = '⚙️ System Management';
+    public const string SYSTEM = '⚙️ Libraries';
 
-    public const string SETTINGS = '⚙️ Settings';
+    public const string ACCESS = '🔐 Access Control';
+
+    public const string MONITORING = '📈 Monitoring';
 
     /**
      * @param  class-string<Model>  $model
