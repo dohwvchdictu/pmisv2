@@ -1,11 +1,11 @@
 import {
     IconChevronDown as ChevronDown,
     IconFilter as Filter,
-    IconX as X,
 } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { DataTableApi } from '@/components/data-table';
+import { FilterSlot } from '@/components/pmis/filter-slot';
 import { PmisSearchableSelect } from '@/components/pmis/forms/pmis-select';
 import type { FilterChip } from '@/components/pmis/list-ui';
 import { FilterChips } from '@/components/pmis/list-ui';
@@ -28,6 +28,16 @@ export type FilterField = {
     resets?: string[];
 };
 
+export const PR_TYPE_FIELD: FilterField = {
+    key: 'pr_type',
+    label: 'PR Type',
+    type: 'segmented',
+    options: [
+        { value: 'perLot', label: 'Per Lot' },
+        { value: 'perItem', label: 'Per Item' },
+    ],
+};
+
 /** Static class names, so Tailwind can see every column count. */
 const LG_COLUMNS: Record<number, string> = {
     1: 'lg:grid-cols-1',
@@ -43,7 +53,7 @@ const MD_COLUMNS: Record<number, string> = {
     3: 'md:grid-cols-3',
 };
 
-/** Field label; an emerald dot marks a filter that is currently applied. */
+/** Field label; a green dot marks a filter that is currently applied. */
 function FieldLabel({
     active,
     children,
@@ -52,11 +62,16 @@ function FieldLabel({
     children: ReactNode;
 }) {
     return (
-        <span className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <span
+            className={cn(
+                'mb-1.5 flex items-center gap-1.5 text-xs font-medium',
+                active ? 'text-pmis-head-foreground' : 'text-muted-foreground',
+            )}
+        >
             {children}
             {active && (
                 <span
-                    className="size-1.5 rounded-full bg-emerald-500"
+                    className="size-1.5 rounded-full bg-[#50a684]"
                     aria-label="Filter applied"
                 />
             )}
@@ -77,7 +92,7 @@ function Segmented({
         <div
             role="group"
             aria-label={field.label}
-            className="inline-flex h-8 w-full overflow-hidden rounded-md border border-input bg-background"
+            className="inline-flex h-8 w-full overflow-hidden rounded-lg border border-[#cbd5ce] bg-card dark:border-[#46554d]"
         >
             {[{ value: '', label: 'All' }, ...field.options].map((o) => {
                 const on = (value ?? '') === o.value;
@@ -89,12 +104,12 @@ function Segmented({
                         aria-pressed={on}
                         onClick={() => onChange(o.value || null)}
                         className={cn(
-                            'flex-1 border-r text-sm transition-colors last:border-r-0',
-                            !on && 'text-muted-foreground hover:bg-muted',
+                            'flex-1 border-r px-2.5 text-sm whitespace-nowrap transition-colors last:border-r-0',
+                            !on && 'text-muted-foreground hover:bg-pmis-hover',
                             on &&
                                 (o.value
-                                    ? 'bg-primary font-medium text-primary-foreground'
-                                    : 'bg-muted font-medium text-foreground'),
+                                    ? 'bg-pmis-mid font-medium text-white dark:bg-[#2f6e5b]'
+                                    : 'bg-pmis-head font-medium text-pmis-head-foreground'),
                         )}
                     >
                         {o.label}
@@ -107,9 +122,10 @@ function Segmented({
 
 /**
  * The shared list-filter pattern: a "Filters" button (with a count of applied
- * filters and a "Clear all"), an expandable panel holding every filter, and
- * the applied filters as removable chips. Render it from a DataTable
- * `toolbar`; `trailing` (e.g. a "New …" button) pins to the right of the row.
+ * filters), and a card under the search row whose green heading lists the
+ * applied filters as removable chips, with every filter below it while open.
+ * Render it from a DataTable `toolbar`; `trailing` (e.g. a "New …" button)
+ * pins to the right of the row.
  */
 export function FilterPanel({
     api,
@@ -121,6 +137,7 @@ export function FilterPanel({
     trailing?: ReactNode;
 }) {
     const { state, setFilter, setFilters } = api;
+    const slot = useContext(FilterSlot);
     const active = fields.filter((f) => state.filter[f.key]).length;
     // Open by default when a filter is already applied (e.g. a shared URL).
     const [open, setOpen] = useState(active > 0);
@@ -154,52 +171,42 @@ export function FilterPanel({
             : [];
     });
 
-    return (
-        <>
-            <Button
-                variant="outline"
-                onClick={() => setOpen((o) => !o)}
-                aria-expanded={open}
+    const card = (open || chips.length > 0) && (
+        // No overflow-hidden: the dropdown lists reach past the card.
+        <div className="rounded-xl border bg-card shadow-xs">
+            <div
                 className={cn(
-                    'h-8 gap-2 rounded-lg',
-                    (open || active > 0) && 'bg-accent text-accent-foreground',
+                    'flex flex-wrap items-center gap-1.5 rounded-t-xl bg-pmis-head px-3 py-2 text-pmis-head-foreground',
+                    !open && 'rounded-b-xl',
                 )}
             >
-                <Filter />
-                Filters
-                {active > 0 && (
-                    <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-semibold text-white">
-                        {active}
-                    </span>
-                )}
-                <ChevronDown
-                    className={cn(
-                        'size-4 text-muted-foreground transition-transform',
-                        open && 'rotate-180',
-                    )}
-                />
-            </Button>
-            {active > 0 && (
-                <Button
-                    variant="ghost"
-                    onClick={clearAll}
-                    className="h-8 gap-1.5 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                    <X />
-                    Clear all
-                </Button>
-            )}
-            {trailing && <div className="ml-auto">{trailing}</div>}
+                <span className="mr-2 flex items-center gap-2 text-sm font-semibold">
+                    <Filter className="size-3.5" aria-hidden="true" />
+                    Filters
+                </span>
+                <FilterChips chips={chips} onReset={clearAll} />
+            </div>
             {open && (
                 <div
                     className={cn(
-                        'grid basis-full grid-cols-1 gap-x-3 gap-y-4 rounded-lg bg-muted/40 p-3',
+                        'grid grid-cols-1 gap-x-3 gap-y-4 p-3',
                         MD_COLUMNS[Math.min(fields.length, 3)],
-                        LG_COLUMNS[Math.min(fields.length, 6)],
+                        // More than six: one row on a wide screen, where the
+                        // buttons take what they need and the lists share the rest.
+                        fields.length > 6
+                            ? 'lg:grid-cols-4 xl:flex'
+                            : LG_COLUMNS[fields.length],
                     )}
                 >
                     {fields.map((f) => (
-                        <div key={f.key}>
+                        <div
+                            key={f.key}
+                            className={cn(
+                                f.type === 'segmented'
+                                    ? 'xl:shrink-0'
+                                    : 'xl:min-w-0 xl:flex-1 xl:[&>div]:min-w-0',
+                            )}
+                        >
                             <FieldLabel active={Boolean(state.filter[f.key])}>
                                 {f.label}
                             </FieldLabel>
@@ -228,11 +235,42 @@ export function FilterPanel({
                     ))}
                 </div>
             )}
-            {chips.length > 0 && (
-                <div className="-mx-2 -mb-2 basis-full overflow-hidden rounded-b-xl">
-                    <FilterChips chips={chips} onReset={clearAll} />
-                </div>
-            )}
+        </div>
+    );
+
+    return (
+        <>
+            <Button
+                variant="outline"
+                onClick={() => setOpen((o) => !o)}
+                aria-expanded={open}
+                className={cn(
+                    'h-8 gap-2 rounded-lg border-[#cbd5ce] dark:border-[#46554d]',
+                    (open || active > 0) &&
+                        'border-pmis-mid bg-pmis-head text-pmis-head-foreground hover:bg-pmis-head hover:text-pmis-head-foreground dark:border-pmis-akapulko',
+                )}
+            >
+                <Filter />
+                Filters
+                {active > 0 && (
+                    <span className="min-w-5 rounded-full bg-pmis-mid px-1.5 text-center text-xs font-semibold text-white dark:bg-[#2f6e5b]">
+                        {active}
+                    </span>
+                )}
+                <ChevronDown
+                    className={cn(
+                        'size-4 transition-transform',
+                        open && 'rotate-180',
+                    )}
+                />
+            </Button>
+            {trailing && <div className="ml-auto">{trailing}</div>}
+            {card &&
+                (slot ? (
+                    createPortal(card, slot)
+                ) : (
+                    <div className="basis-full">{card}</div>
+                ))}
         </>
     );
 }

@@ -42,6 +42,7 @@ final class BacApprovedPrIndexQuery
     public static function make(Request $request): Builder
     {
         $filters = ProcurementIndexQuery::filters($request);
+        unset($filters['pr_type']); // Not offered on this list.
 
         $query = BACApprovedPR::query()
             ->select((new BACApprovedPR)->qualifyColumn('*'))

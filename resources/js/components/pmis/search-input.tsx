@@ -22,7 +22,7 @@ interface SearchInputProps {
 const number = new Intl.NumberFormat('en-PH');
 
 /**
- * A list's search box: a soft field that brightens on focus, a spinner while
+ * A list's search box: brand border and ring on focus, a spinner while
  * results load, the match count once they're in, and ✕ or Esc to clear.
  */
 export default function SearchInput({
@@ -52,14 +52,14 @@ export default function SearchInput({
     return (
         <div
             className={cn(
-                'group relative flex h-8 items-center rounded-lg border border-transparent bg-muted/60 transition-[background-color,border-color,box-shadow] focus-within:border-ring focus-within:bg-background focus-within:shadow-xs focus-within:ring-[3px] focus-within:ring-ring/30 hover:bg-muted',
-                searching && 'border-input bg-background hover:bg-background',
+                'group relative flex h-8 items-center rounded-lg border border-[#cbd5ce] bg-card transition-[border-color,box-shadow] focus-within:border-pmis-mid focus-within:ring-[3px] focus-within:ring-[#50a684]/35 dark:border-[#46554d] dark:focus-within:border-[#50a684]',
+                searching && 'border-pmis-mid dark:border-[#50a684]',
                 className,
             )}
         >
             {loading ? (
                 <Loader2
-                    className="pointer-events-none absolute left-2.5 size-3.5 animate-spin text-emerald-600"
+                    className="pointer-events-none absolute left-2.5 size-3.5 animate-spin text-pmis-mid dark:text-pmis-akapulko"
                     aria-hidden="true"
                 />
             ) : (
@@ -87,7 +87,7 @@ export default function SearchInput({
                 <div className="flex shrink-0 items-center gap-1 pr-1.5">
                     {resultCount !== undefined && !loading && (
                         <span
-                            className="rounded-md bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground tabular-nums"
+                            className="rounded-md bg-pmis-head px-1.5 py-px text-xs font-medium text-pmis-head-foreground tabular-nums"
                             aria-live="polite"
                         >
                             {number.format(resultCount)}{' '}

@@ -193,6 +193,18 @@ class ProcurementIndexTest extends TestCase
         $get("filter[remark]={$ongoing->id}")->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 1));
     }
 
+    public function test_pr_type_filter(): void
+    {
+        Procurement::factory()->create(['pr_number' => '2026-0001']);
+        Procurement::factory()->perItem()->create(['pr_number' => '2026-0002']);
+
+        $get = fn (string $type) => $this->actingAs($this->user)->get('/procurements?filter[pr_type]='.$type);
+
+        $get('perLot')->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 1)->where('procurements.data.0.pr_number', '2026-0001'));
+        $get('perItem')->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 1)->where('procurements.data.0.pr_number', '2026-0002'));
+        $get('other')->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 2));
+    }
+
     public function test_pr_number_sorts_both_ways(): void
     {
         foreach (['2026-0002', '2026-0010', '2026-0001'] as $number) {

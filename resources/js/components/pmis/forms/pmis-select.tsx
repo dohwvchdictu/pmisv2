@@ -626,11 +626,11 @@ export function PmisSearchableSelect({
                 aria-expanded={open}
                 aria-controls={listId}
                 className={cn(
-                    'relative w-full rounded-lg border border-input py-1.5 pr-10 pl-3 text-left text-sm font-medium transition-all duration-200 hover:border-emerald-400 hover:shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:hover:border-emerald-500',
+                    'relative h-8 w-full rounded-lg border border-[#cbd5ce] bg-card pr-10 pl-3 text-left text-sm transition-colors hover:border-pmis-mid focus:border-pmis-mid focus:ring-[3px] focus:ring-[#50a684]/35 focus:outline-none dark:border-[#46554d] dark:hover:border-[#50a684] dark:focus:border-[#50a684]',
                     className,
                     hasValue
-                        ? 'border-emerald-400 bg-blue-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-300'
-                        : 'bg-card text-muted-foreground',
+                        ? 'border-pmis-mid font-medium text-pmis-head-foreground dark:border-[#50a684]'
+                        : 'text-muted-foreground',
                 )}
             >
                 <span className="block truncate">{selectedLabel}</span>
@@ -638,8 +638,7 @@ export function PmisSearchableSelect({
                     <svg
                         className={cn(
                             'h-4 w-4 text-muted-foreground',
-                            hasValue &&
-                                'text-emerald-600 dark:text-emerald-400',
+                            hasValue && 'text-pmis-head-foreground',
                         )}
                         fill="none"
                         stroke="currentColor"
@@ -732,7 +731,7 @@ export function PmisSearchableSelect({
                                 }
                             }}
                             placeholder="Search..."
-                            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                            className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm text-foreground focus:ring-1 focus:ring-pmis-mid focus:outline-none"
                         />
                     </div>
                     <ul
@@ -757,20 +756,19 @@ export function PmisSearchableSelect({
                                     onClick={() => choose(option)}
                                     className={cn(
                                         'relative cursor-pointer py-1.5 pr-9 pl-3 text-sm text-foreground select-none',
-                                        highlight === index &&
-                                            'bg-emerald-50 dark:bg-emerald-900/20',
+                                        highlight === index && 'bg-pmis-hover',
                                         selected &&
-                                            'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200',
+                                            'bg-pmis-head text-pmis-head-foreground',
                                         selected &&
                                             highlight === index &&
-                                            'bg-emerald-200 dark:bg-emerald-900/70',
+                                            'ring-2 ring-pmis-mid ring-inset dark:ring-pmis-akapulko',
                                     )}
                                 >
                                     <span className="block font-normal break-words whitespace-normal">
                                         {option.label}
                                     </span>
                                     {selected && (
-                                        <span className="absolute inset-y-0 right-0 flex items-center pr-4 text-emerald-600 dark:text-emerald-400">
+                                        <span className="absolute inset-y-0 right-0 flex items-center pr-4 text-pmis-head-foreground">
                                             <svg
                                                 className="h-4 w-4"
                                                 fill="none"

@@ -8,6 +8,7 @@ import type { DataTableApi } from '@/components/data-table';
 import { useReportExport } from '@/components/pmis/export-progress-dialog';
 import type { FilterField } from '@/components/pmis/filter-panel';
 import { FilterPanel } from '@/components/pmis/filter-panel';
+import { FilterSlotProvider } from '@/components/pmis/filter-slot';
 import { PageHeader } from '@/components/pmis/page-header';
 import type {
     HistoryRow,
@@ -256,56 +257,62 @@ export default function ProcurementStatus({
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-xs">
-                    <SearchInput
-                        value={search}
-                        onChange={setSearch}
-                        placeholder="PR Number or Program/Project..."
-                        label="Search"
-                        className="w-full flex-1 sm:max-w-md"
-                    />
-                    <select
-                        aria-label="Year"
-                        value={filters.year}
-                        onChange={(e) =>
-                            visit({ year: Number(e.target.value) })
-                        }
-                        className={SELECT}
-                    >
-                        {years.map((y) => (
-                            <option key={y} value={y}>
-                                {y}
-                            </option>
-                        ))}
-                    </select>
-                    <select
-                        aria-label="Quarter"
-                        value={filters.quarter}
-                        onChange={(e) =>
-                            visit({ quarter: Number(e.target.value) })
-                        }
-                        className={SELECT}
-                    >
-                        <option value={1}>1st Quarter (Jan – Mar)</option>
-                        <option value={2}>2nd Quarter (Apr – Jun)</option>
-                        <option value={3}>3rd Quarter (Jul – Sep)</option>
-                        <option value={4}>4th Quarter (Oct – Dec)</option>
-                    </select>
-                    <FilterPanel
-                        api={filterApi}
-                        fields={fields}
-                        trailing={
-                            <Button
-                                onClick={exportExcel}
-                                disabled={exporting}
-                                className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
-                            >
-                                {exporting ? <Spinner /> : <FileSpreadsheet />}
-                                Export
-                            </Button>
-                        }
-                    />
-                </div>
+                <FilterSlotProvider>
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-xs">
+                        <SearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder="PR Number or Program/Project..."
+                            label="Search"
+                            className="w-full flex-1 sm:max-w-md"
+                        />
+                        <select
+                            aria-label="Year"
+                            value={filters.year}
+                            onChange={(e) =>
+                                visit({ year: Number(e.target.value) })
+                            }
+                            className={SELECT}
+                        >
+                            {years.map((y) => (
+                                <option key={y} value={y}>
+                                    {y}
+                                </option>
+                            ))}
+                        </select>
+                        <select
+                            aria-label="Quarter"
+                            value={filters.quarter}
+                            onChange={(e) =>
+                                visit({ quarter: Number(e.target.value) })
+                            }
+                            className={SELECT}
+                        >
+                            <option value={1}>1st Quarter (Jan – Mar)</option>
+                            <option value={2}>2nd Quarter (Apr – Jun)</option>
+                            <option value={3}>3rd Quarter (Jul – Sep)</option>
+                            <option value={4}>4th Quarter (Oct – Dec)</option>
+                        </select>
+                        <FilterPanel
+                            api={filterApi}
+                            fields={fields}
+                            trailing={
+                                <Button
+                                    onClick={exportExcel}
+                                    disabled={exporting}
+                                    className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+                                >
+                                    {exporting ? (
+                                        <Spinner />
+                                    ) : (
+                                        <FileSpreadsheet />
+                                    )}
+                                    Export
+                                </Button>
+                            }
+                        />
+                    </div>
+                </FilterSlotProvider>
 
                 <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-xs dark:border-emerald-800">
                     <StatusTable
