@@ -3,9 +3,11 @@
 namespace App\Actions\ModeOfProcurement;
 
 use App\Models\BidSchedule;
+use App\Models\ModeOfProcurement;
 use App\Models\MopItem;
 use App\Models\Procurement;
 use App\Models\PrSvp;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Mop\ItemData;
 use App\Support\Mop\MopRules;
@@ -73,6 +75,16 @@ final readonly class SaveItemModes
         }
         if ($missing !== []) {
             throw ValidationException::withMessages(['modes' => self::formatErrors($missing)]);
+        }
+
+        // A newly picked mode must be Active; the PR's saved modes may stay.
+        $savedModes = MopItem::query()->where('procID', $procID)->pluck('mode_of_procurement_id')->all();
+        foreach ($items as $item) {
+            foreach ($item['modes'] as $row) {
+                if (! ActiveOrSaved::allows(ModeOfProcurement::class, MopRules::modeId($row), $savedModes)) {
+                    throw ValidationException::withMessages(['modes' => 'The selected Mode of Procurement is inactive or does not exist.']);
+                }
+            }
         }
 
         $errors = [];

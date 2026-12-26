@@ -81,14 +81,13 @@ final readonly class HomeDashboard
     }
 
     /**
-     * Active divisions for the filter, as v1 (Division::where('is_active', true)).
+     * Divisions for the filter. Inactive ones too, so their PRs stay findable.
      *
      * @return list<array{id: int, label: string}>
      */
     public static function divisionOptions(): array
     {
         return array_values(Division::query()
-            ->where('is_active', true)
             ->get(['id', 'abbreviation', 'divisions'])
             ->map(fn (Division $d): array => [
                 'id' => (int) $d->id,

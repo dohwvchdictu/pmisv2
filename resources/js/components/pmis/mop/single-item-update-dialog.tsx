@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import { ModalFooter } from '@/components/pmis/modal-frame';
 import type { Page as InertiaPage } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
@@ -356,7 +357,11 @@ export function SingleItemUpdateDialog({
                                             <option value="">
                                                 Select Mode...
                                             </option>
-                                            {modes.map((m) => (
+                                            {pickable(
+                                                modes,
+                                                (m) => m.id,
+                                                current.mode_of_procurement_id,
+                                            ).map((m) => (
                                                 <option key={m.id} value={m.id}>
                                                     {m.name}
                                                 </option>

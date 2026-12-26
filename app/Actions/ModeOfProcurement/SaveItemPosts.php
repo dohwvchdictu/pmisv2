@@ -6,6 +6,8 @@ use App\Actions\Pmu\CorrectNoaNumber;
 use App\Models\ModeOfProcurement;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
+use App\Models\Supplier;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Mop\ItemData;
 use App\Support\Mop\MopRules;
@@ -68,6 +70,7 @@ final readonly class SaveItemPosts
             }
             $label = $this->label($items[$id]);
             $key = 'posts.'.$id;
+            $attributes["{$key}.supplier_id"] = "{$label}: Supplier";
             $rules += [
                 "{$key}.resolution_award_number" => ['required', 'string', 'max:255'],
                 "{$key}.resolution_award_date" => ['nullable', 'date', new ReasonableDate],
@@ -76,7 +79,9 @@ final readonly class SaveItemPosts
                 "{$key}.awarded_amount" => ['nullable', 'regex:/^[0-9,]+\.?[0-9]{0,2}$/'],
                 "{$key}.philgeps_notice_of_award_no" => ['nullable', 'string', 'max:255'],
                 "{$key}.philgeps_posting_of_award" => ['nullable', 'date', new ReasonableDate],
-                "{$key}.supplier_id" => ['nullable', 'integer', 'exists:suppliers,id'],
+                "{$key}.supplier_id" => ['nullable', 'integer', new ActiveOrSaved(Supplier::class, [
+                    PostProcurement::query()->where('ref_id', $id)->value('supplier_id'),
+                ])],
                 "{$key}.date_receipt_of_supplier_noa" => ['nullable', 'date', new ReasonableDate],
             ];
             foreach (['resolution_award_date' => 'Resolution Award Date', 'notice_of_award' => 'Notice of Award', 'philgeps_posting_of_award' => 'PhilGEPS Posting of Award', 'date_receipt_of_supplier_noa' => 'Date Receipt of Supplier (NOA)'] as $field => $name) {
@@ -85,7 +90,6 @@ final readonly class SaveItemPosts
             $messages += [
                 "{$key}.resolution_award_number.required" => "{$label}: Resolution Award Number is required.",
                 "{$key}.awarded_amount.regex" => "{$label}: Awarded Amount must be a valid number with up to 2 decimal places.",
-                "{$key}.supplier_id.exists" => "{$label}: Selected supplier is invalid.",
                 "{$key}.resolution_award_date.date" => "{$label}: Resolution Award must be a valid date.",
                 "{$key}.notice_of_award.date" => "{$label}: Notice of Award must be a valid date.",
             ];

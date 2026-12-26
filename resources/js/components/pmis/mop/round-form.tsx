@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { StatusBadge } from '@/components/pmis/status-badge';
 import {
@@ -46,7 +47,7 @@ import { cn } from '@/lib/utils';
  * are passed in by each dialog.
  */
 
-export type ModeOption = { id: number; name: string };
+export type ModeOption = { id: number; name: string; active?: boolean };
 
 /**
  * Tab 1 field groups for the form-card layout. Same fields, same order and
@@ -212,7 +213,7 @@ export function RoundFields({
                         className={FORM_INPUT}
                     >
                         <option value="">Select Mode...</option>
-                        {modes.map((m) => (
+                        {pickable(modes, (m) => m.id, mode).map((m) => (
                             <option key={m.id} value={m.id}>
                                 {m.name}
                             </option>
@@ -382,7 +383,7 @@ export function PostFields({
 }: {
     data: Post | undefined;
     disabled: boolean;
-    suppliers: { id: number; name: string }[];
+    suppliers: { id: number; name: string; active?: boolean }[];
     /** Makes the input ids unique when several are on screen. */
     idPrefix: string;
     marks: boolean;
@@ -449,7 +450,11 @@ export function PostFields({
                                             <option value="">
                                                 Select Supplier...
                                             </option>
-                                            {suppliers.map((s) => (
+                                            {pickable(
+                                                suppliers,
+                                                (s) => s.id,
+                                                data?.supplier_id,
+                                            ).map((s) => (
                                                 <option key={s.id} value={s.id}>
                                                     {s.name}
                                                 </option>
@@ -546,7 +551,7 @@ export function PostSummary({
     requiredKeys = [],
 }: {
     data: Post | undefined;
-    suppliers: { id: number; name: string }[];
+    suppliers: { id: number; name: string; active?: boolean }[];
     requiredKeys?: (keyof Post)[];
 }) {
     return (
@@ -721,7 +726,7 @@ export function PostBulkDialog({
     targets?: EditTarget[];
     noun?: string;
     note?: string;
-    suppliers: { id: number; name: string }[];
+    suppliers: { id: number; name: string; active?: boolean }[];
     lockNoa?: boolean;
     busy: boolean;
     /** v1's "Apply Changes?" question, now "Save Changes?", before Save. */

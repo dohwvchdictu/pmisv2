@@ -4,7 +4,10 @@ namespace App\Http\Controllers\ModeOfProcurement;
 
 use App\Actions\ModeOfProcurement\BulkEditLots;
 use App\Http\Controllers\Controller;
+use App\Models\ModeOfProcurement;
+use App\Models\MopLot;
 use App\Models\User;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\MopRules;
@@ -22,7 +25,8 @@ class BulkEditSaveController extends Controller
         $rules = [
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['string'],
-            'mode_of_procurement_id' => ['nullable', 'integer'],
+            'mode_of_procurement_id' => ['nullable', 'integer', new ActiveOrSaved(ModeOfProcurement::class, MopLot::query()
+                ->whereIn('procID', $request->array('items'))->pluck('mode_of_procurement_id')->all())],
             'add_form' => ['sometimes', 'boolean'],
         ];
         foreach (MopRules::SCHEDULE_FIELDS as $field) {

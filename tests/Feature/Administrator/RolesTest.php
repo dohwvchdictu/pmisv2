@@ -75,7 +75,7 @@ class RolesTest extends TestCase
                 ->where('roles.data.0.name', 'BAC Encoder')
                 ->where('roles.data.0.permissions_count', 2)
                 ->where('roles.data.0.guard_name', 'web')
-                ->where('abilities', ['create' => true, 'update' => true, 'delete' => true, 'superAdmin' => true])
+                ->where('abilities', ['create' => true, 'update' => true, 'superAdmin' => true])
                 // Resources: one section per Shield entity, Shield's prefix labels, v1 order.
                 ->where('matrix.resources', fn ($sections): bool => collect($sections)->firstWhere('entity', 'division') === [
                     'entity' => 'division',
@@ -150,25 +150,16 @@ class RolesTest extends TestCase
                 ->where('dialog.values', ['name' => 'PMU Encoder', 'guard_name' => 'web', 'permissions' => ['view_reports']]));
     }
 
-    public function test_delete_needs_permission_and_keeps_super_admin(): void
+    public function test_roles_cannot_be_deleted(): void
     {
         $admin = $this->superAdmin();
         $role = Role::findOrCreate('Temporary', 'web');
 
+        // There is no delete route, even with delete_role.
         $this->actingAs($admin)
             ->delete("/administrator/shield/roles/{$role->id}")
-            ->assertRedirect('/administrator/shield/roles');
-        $this->assertNull(Role::query()->find($role->id));
-
-        $this->actingAs($admin)
-            ->delete('/administrator/shield/roles/'.Role::findByName('super_admin', 'web')->id)
-            ->assertForbidden();
-
-        $other = User::factory()->create();
-        $other->assignRole(Role::findOrCreate('BAC Admin', 'web'));
-        $this->actingAs($other)
-            ->delete('/administrator/shield/roles/'.Role::findOrCreate('Another', 'web')->id)
-            ->assertForbidden();
+            ->assertNotFound();
+        $this->assertNotNull(Role::query()->find($role->id));
     }
 
     public function test_permissions_table_is_super_admin_only(): void

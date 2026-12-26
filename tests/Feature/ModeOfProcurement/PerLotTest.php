@@ -331,4 +331,21 @@ class PerLotTest extends TestCase
         }
         $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])->assertSessionHasErrors('type');
     }
+
+    public function test_an_inactive_mode_cannot_be_picked_but_a_saved_one_stays(): void
+    {
+        ModeOfProcurement::query()->whereKey([1, 3])->update(['is_active' => false]);
+
+        $this->actingAs($this->user)
+            ->put($this->url('/modes'), ['rows' => [$this->blank('MOP-1-1', 1, 1), $this->blank('temp_1', 3, 2)]])
+            ->assertSessionHasErrors(['modes' => 'The selected Mode of Procurement is inactive or does not exist.']);
+
+        $this->actingAs($this->user)
+            ->put($this->url('/modes'), ['rows' => [$this->blank('MOP-1-1', 1, 1)]])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->user)->get($this->modal())->assertInertia(fn (Assert $page): Assert => $page
+            ->where('update.modes.0.active', false)
+            ->where('update.modes.1.active', true));
+    }
 }

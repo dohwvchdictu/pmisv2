@@ -4,6 +4,7 @@ namespace Tests\Feature\ModeOfProcurement;
 
 use App\Actions\ModeOfProcurement\SaveItemModes;
 use App\Models\ModeOfProcurement;
+use App\Models\PostProcurement;
 use App\Models\PrItem;
 use App\Models\PrItemPrstage;
 use App\Models\Procurement;
@@ -414,5 +415,34 @@ class PerItemTest extends TestCase
         ])->assertSessionHasErrors('permission');
 
         $this->assertDatabaseMissing('mop_item', ['prItemID' => $this->id('A'), 'mode_order' => 3]);
+    }
+
+    public function test_an_inactive_mode_or_supplier_cannot_be_picked_on_items(): void
+    {
+        ModeOfProcurement::query()->whereKey(3)->update(['is_active' => false]);
+        $items = $this->items();
+        $items['A']['modes'][] = $this->newRow('new_1', 3, 2);
+
+        $this->actingAs($this->user)->put($this->url('/modes'), $this->payload($items))
+            ->assertSessionHasErrors(['modes' => 'The selected Mode of Procurement is inactive or does not exist.']);
+
+        $saved = Supplier::query()->forceCreate(['name' => 'Saved', 'slug' => 'saved', 'is_active' => false]);
+        $other = Supplier::query()->forceCreate(['name' => 'Other', 'slug' => 'other', 'is_active' => false]);
+        // Item B needs a mode that can be awarded.
+        $this->mop('B', 'MOP-8-2', 8, 2);
+        DB::table('pr_svps')->insert([
+            'ref_id' => $this->id('B'), 'mop_uid' => 'MOP-8-2', 'uid' => 'MOP-8-2-1', 'resolution_number_mop' => 'RES-1',
+            'rfq_no' => 'RFQ-1', 'canvass_date' => '2026-02-01', 'date_returned_of_canvass' => '2026-02-03', 'abstract_of_canvass_date' => '2026-02-05',
+        ]);
+        PostProcurement::query()->forceCreate(['ref_id' => $this->id('B'), 'supplier_id' => $saved->id]);
+        $post = fn (Supplier $supplier): array => ['posts' => [$this->id('B') => ['resolution_award_number' => 'RA-1', 'supplier_id' => $supplier->id]]];
+        $bulk = fn (Supplier $supplier): array => ['items' => [$this->id('B')], 'supplier_id' => $supplier->id];
+
+        $this->actingAs($this->user)->put($this->url('/post'), $post($other))
+            ->assertSessionHasErrors('posts.'.$this->id('B').'.supplier_id');
+        $this->actingAs($this->user)->put($this->url('/post'), $post($saved))
+            ->assertSessionDoesntHaveErrors('posts.'.$this->id('B').'.supplier_id');
+        $this->actingAs($this->user)->put($this->url('/post/bulk'), $bulk($other))->assertSessionHasErrors('supplier_id');
+        $this->actingAs($this->user)->put($this->url('/post/bulk'), $bulk($saved))->assertSessionDoesntHaveErrors('supplier_id');
     }
 }

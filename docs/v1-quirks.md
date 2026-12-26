@@ -100,8 +100,9 @@ kept for the policies.
   taken". v2 ignores the record itself, like every other unique field.
 - **BAC Category slug**: optional and never generated, unlike the other
   tables. Kept.
-- **Fund Source → Fund Source Group** is optional, and the dropdown only
-  offers active groups. Kept.
+- **Fund Source → Fund Source Group** is optional. v1's dropdown only
+  offered active groups; v2 does too, and also keeps the saved one on edit
+  (see "Inactive records" below).
 - **Supply**: v1's "Supply" admin entry was an empty placeholder (no form, no
   columns). Not ported; supplies are managed in the Supply module (Phase 7).
 - **Roles, Permissions, Audit Trail**: Shield's own `view_any_role` etc.
@@ -114,6 +115,19 @@ kept for the policies.
       dialog.
     - Every table with an active flag gets an All / Active / Inactive filter.
       v1 only had this filter on BAC Categories.
+    - Bidding Statuses have an Active flag (added column
+      `bidding_status.is_active`); v1 had none.
+    - **Inactive records, CHANGED (user's choice)**: entry forms no longer
+      offer them, and the server refuses a newly picked one. v1 listed them,
+      except in the MOP create modes, Update Status stages and remarks, and
+      the Fund Source Group select. A record that already holds one still shows
+      and saves it (`App\Rules\ActiveOrSaved`, `lib/pickable.ts`; for modes,
+      any mode already on the PR). Automatic values (mode 1 on a new PR,
+      stages 7 and 14 on forwarding) are still set.
+    - **Filters and reports, CHANGED (user's choice)**: they list inactive
+      values too, so old records stay findable. v1 showed only active ones in
+      the dashboard's divisions, the BAC PRs Received stages, fund source
+      groups and remarks, and the Procurement Status categories.
 - **Users**: v1's three fields (HRIS ID, Employee Name from HRIS, one Role)
   and no delete. Changes from v1:
     - **Employee name comes from HRIS on the server.** v1 saved whatever name
@@ -137,8 +151,9 @@ kept for the policies.
       keeps v1's rule that a role named `super_admin` gets every permission.
     - **Guard**: always `web` (the only guard). v1 showed an editable Guard
       Name; any other value would have failed when saving permissions.
-    - **Delete**: kept (with a confirmation), except the `super_admin` role,
-      which can't be deleted (it would lock everyone out of the admin).
+    - **Delete, REMOVED (user's choice)**: v1 could delete roles. v2 has no
+      delete anywhere in the Administrator module. The `delete_role`
+      permission stays, as v1 shares the permission names.
 - **Permissions** (`/administrator/permissions`): super_admin only even if
   another role has `view_any_permission`; name required and unique, guard
   `web`, no delete. **Moved (user's choice)**: v1 listed it under System
@@ -969,7 +984,7 @@ These differ from v1, or add a safeguard v1 never needed.
 - A Per Lot save, post or forward is refused when the PR is now Per Item.
 - A user can have at most two exports in progress; ones older than an hour don't count.
 - A super_admin correction of a PO / NOA number is also refused when it would give other records this one's receipt, including several different numbers changed into one in a single save.
-- Only a super_admin can edit the `super_admin` role (nobody can rename it); others don't see its edit and delete buttons.
+- Only a super_admin can edit the `super_admin` role (nobody can rename it); others don't see its edit button.
 - The PMU list's linked-PR details need `view_pmu`; the Schedule for PR picker needs the create or edit permission.
 - Responses carry a partial Content-Security-Policy (`frame-ancestors 'self'; object-src 'none'; base-uri 'self'`). HSTS is not turned on.
 - The Audit Trail shows times inside v1-era rows (stored as UTC) in Manila time, for display only; stored data is unchanged.

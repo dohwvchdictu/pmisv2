@@ -689,6 +689,7 @@ export function ProcurementFormBody({
                             )
                         }
                         options={options.venue_specifics}
+                        error={errors.venue_specific_id}
                         colspan="col-span-4 md:col-span-2"
                     />
                     <PmisSelect
@@ -702,6 +703,7 @@ export function ProcurementFormBody({
                             )
                         }
                         options={options.venue_provinces}
+                        error={errors.venue_province_huc_id}
                         colspan="col-span-4 md:col-span-2"
                     />
                     <PmisReadonlyInput

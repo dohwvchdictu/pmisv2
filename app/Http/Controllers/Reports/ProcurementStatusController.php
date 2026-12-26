@@ -55,7 +55,7 @@ class ProcurementStatusController extends Controller
             'options' => Inertia::once(fn (): array => [
                 'end_users' => ClusterCommittee::query()->distinct()->pluck('clustercommittee')->filter()->sort()->values()->all(),
                 'fund_sources' => FundSource::query()->distinct()->pluck('fundsources')->filter()->sort()->values()->all(),
-                'categories' => Category::query()->where('is_active', true)->orderBy('category')->pluck('category')->filter()->values()->all(),
+                'categories' => Category::query()->orderBy('category')->pluck('category')->filter()->values()->all(),
             ]),
         ]);
     }

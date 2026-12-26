@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import type { RefObject } from 'react';
 import {
     useEffect,
@@ -20,6 +21,8 @@ export type SelectValue = string | number | null;
 export type SelectOption = {
     value: string | number;
     label: string;
+    /** false: not offered, unless it is the current value. */
+    active?: boolean;
 };
 
 /** Room a list needs (max-h-60 = 15rem, plus the search box and margin). */
@@ -125,17 +128,15 @@ export function PmisSelect({
 
     // Filtered as typed: a delay here would let a fast Enter or Tab take an
     // option from the old list.
-    const filtered = useMemo(
-        () =>
-            search === ''
-                ? options
-                : options.filter((o) =>
-                      String(o.label)
-                          .toLowerCase()
-                          .includes(search.toLowerCase()),
-                  ),
-        [search, options],
-    );
+    const filtered = useMemo(() => {
+        const offered = pickable(options, (o) => o.value, value);
+
+        return search === ''
+            ? offered
+            : offered.filter((o) =>
+                  String(o.label).toLowerCase().includes(search.toLowerCase()),
+              );
+    }, [search, options, value]);
 
     const close = () => {
         setOpen(false);
@@ -485,7 +486,7 @@ export function PmisSelect({
                     )}
                 >
                     <option value="">Select</option>
-                    {options.map((option) => (
+                    {pickable(options, (o) => o.value, value).map((option) => (
                         <option
                             key={String(option.value)}
                             value={String(option.value)}

@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { useForm } from '@inertiajs/react';
 import {
@@ -677,7 +678,7 @@ export function SelectionBar({
     );
 }
 
-export type Supplier = { id: number; name: string };
+export type Supplier = { id: number; name: string; active?: boolean };
 
 /** One award field's input (text, date, the money mask or the supplier). */
 export function PostInput({
@@ -704,7 +705,7 @@ export function PostInput({
                 className={INPUT}
             >
                 <option value="">Select Supplier...</option>
-                {suppliers.map((s) => (
+                {pickable(suppliers, (s) => s.id, value).map((s) => (
                     <option key={s.id} value={s.id}>
                         {s.name}
                     </option>

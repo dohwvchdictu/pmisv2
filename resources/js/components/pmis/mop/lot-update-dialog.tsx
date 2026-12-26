@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import { ModalFooter } from '@/components/pmis/modal-frame';
 import { router, useForm } from '@inertiajs/react';
 import {
@@ -62,8 +63,8 @@ export type LotUpdateData = {
     /** The NOA number is locked for this user (forwarded to PMU). */
     noaLocked: boolean;
     forwardDefault: string;
-    modes: { id: number; name: string }[];
-    suppliers: { id: number; name: string }[];
+    modes: { id: number; name: string; active?: boolean }[];
+    suppliers: { id: number; name: string; active?: boolean }[];
 };
 
 type Props = LotUpdateData;
@@ -321,7 +322,11 @@ export function LotUpdateDialog({
                                                 <option value="">
                                                     Select Mode...
                                                 </option>
-                                                {modes.map((m) => (
+                                                {pickable(
+                                                    modes,
+                                                    (m) => m.id,
+                                                    current.mode_of_procurement_id,
+                                                ).map((m) => (
                                                     <option
                                                         key={m.id}
                                                         value={m.id}

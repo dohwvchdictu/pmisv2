@@ -52,10 +52,10 @@ final class ItemData
             'forwarded' => self::forwarded($procID, $ids),
             'noaLocked' => CorrectNoaNumber::lockedFor($ids),
             'now' => now()->format('Y-m-d\TH:i'),
-            'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements'])
-                ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements])->all(),
-            'suppliers' => Supplier::query()->get(['id', 'name'])
-                ->map(fn (Supplier $s): array => ['id' => $s->id, 'name' => (string) $s->name])->all(),
+            'modes' => ModeOfProcurement::query()->orderBy('id')->get(['id', 'modeofprocurements', 'is_active'])
+                ->map(fn (ModeOfProcurement $m): array => ['id' => $m->id, 'name' => (string) $m->modeofprocurements, 'active' => (bool) $m->getAttribute('is_active')])->all(),
+            'suppliers' => Supplier::query()->get(['id', 'name', 'is_active'])
+                ->map(fn (Supplier $s): array => ['id' => $s->id, 'name' => (string) $s->name, 'active' => (bool) $s->getAttribute('is_active')])->all(),
         ];
     }
 

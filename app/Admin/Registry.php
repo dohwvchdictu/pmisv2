@@ -134,8 +134,8 @@ final class Registry
                 fields: [
                     Field::text('fundsources', 'Fund Source', required: true),
                     Field::slug('fundsources'),
-                    // v1: optional, and only active groups are offered.
-                    Field::belongsTo('fund_source_group_id', 'Fund Source Group', FundSourceGroup::class, 'name', required: false, where: ['is_active' => true]),
+                    // v1: optional.
+                    Field::belongsTo('fund_source_group_id', 'Fund Source Group', FundSourceGroup::class, 'name', required: false),
                     Field::toggle(),
                 ],
                 columns: [
@@ -217,9 +217,11 @@ final class Registry
                 group: AdminResource::SYSTEM,
                 fields: [
                     Field::text('name', 'Name', required: true, unique: true),
+                    Field::toggle(),
                 ],
                 columns: [
                     Column::text('name', 'Name', sortable: true),
+                    Column::boolean(),
                     Column::datetime('created_at', 'Created at'),
                 ],
             ),

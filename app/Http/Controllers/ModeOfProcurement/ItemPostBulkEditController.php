@@ -4,7 +4,10 @@ namespace App\Http\Controllers\ModeOfProcurement;
 
 use App\Actions\ModeOfProcurement\SaveItemPosts;
 use App\Http\Controllers\Controller;
+use App\Models\PostProcurement;
 use App\Models\Procurement;
+use App\Models\Supplier;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +28,9 @@ class ItemPostBulkEditController extends Controller
         foreach (['resolution_award_date', 'notice_of_award', 'philgeps_posting_of_award', 'date_receipt_of_supplier_noa'] as $field) {
             $rules[$field] = ['nullable', new ReasonableDate];
         }
-        $data = $request->validate($rules);
+        $rules['supplier_id'] = ['nullable', new ActiveOrSaved(Supplier::class, PostProcurement::query()
+            ->whereIn('ref_id', $request->array('items'))->pluck('supplier_id')->all())];
+        $data = $request->validate($rules, [], ['supplier_id' => 'Supplier']);
 
         /** @var list<string> $items */
         $items = array_values($data['items']);

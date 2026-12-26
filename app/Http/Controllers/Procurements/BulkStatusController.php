@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Procurements;
 
 use App\Actions\Procurements\UpdateStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ProcurementStage;
+use App\Models\Remarks;
+use App\Rules\ActiveOrSaved;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +24,8 @@ class BulkStatusController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['string', 'exists:procurements,procID'],
-            'selectedStageId' => ['nullable', 'exists:procurement_stages,id'],
-            'remarksId' => ['nullable', 'exists:remarks,id'],
+            'selectedStageId' => ['nullable', new ActiveOrSaved(ProcurementStage::class)],
+            'remarksId' => ['nullable', new ActiveOrSaved(Remarks::class)],
             'lotNotes' => ['nullable', 'string', 'max:5000'],
         ], [
             'items.required' => 'Please select the procurements to update.',

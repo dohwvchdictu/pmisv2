@@ -6,13 +6,17 @@ use App\Models\BACType;
 use App\Models\Category;
 use App\Models\ClusterCommittee;
 use App\Models\Division;
+use App\Models\FundSourceGroup;
 use App\Models\Procurement;
+use App\Models\ProcurementStage;
+use App\Models\Remarks;
 use App\Models\User;
 use App\Support\HomeDashboard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
@@ -194,5 +198,27 @@ class DashboardTest extends TestCase
         $this->pr('2026-0002', 1, $this->msd);
 
         $this->assertSame(['2026', '2025'], HomeDashboard::availableYears());
+    }
+
+    public function test_filters_and_reports_list_inactive_values(): void
+    {
+        $division = Division::factory()->create(['is_active' => false]);
+        $category = Category::factory()->create(['category' => 'Retired category', 'is_active' => false]);
+        ProcurementStage::factory()->create(['is_active' => false]);
+        Remarks::factory()->create(['is_active' => false]);
+        FundSourceGroup::query()->forceCreate(['name' => 'Old group', 'slug' => 'old', 'is_active' => false]);
+
+        $this->assertContains($division->id, array_column(HomeDashboard::divisionOptions(), 'id'));
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::findOrCreate('view_reports', 'web'), Permission::findOrCreate('view_bac_reports', 'web'));
+
+        $this->actingAs($user)->get('/reports/bac/procurement-status')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('options.categories', [$category->category]));
+        $this->actingAs($user)->get('/reports/bac/prs-received')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('options.stages', 1)
+                ->has('options.remarks', 1)
+                ->has('options.fund_source_groups', 1));
     }
 }

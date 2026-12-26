@@ -308,4 +308,16 @@ class BulkEditTest extends TestCase
         $this->assertDatabaseMissing('pr_lot_prstage', ['procID' => $this->a->procID, 'pr_stage_id' => 7]);
         Event::forget('eloquent.creating: '.PrLotPrstage::class);
     }
+
+    public function test_bulk_saves_refuse_a_newly_picked_inactive_supplier_and_keep_a_saved_one(): void
+    {
+        $saved = Supplier::query()->forceCreate(['name' => 'Saved', 'slug' => 'saved', 'is_active' => false]);
+        $other = Supplier::query()->forceCreate(['name' => 'Other', 'slug' => 'other', 'is_active' => false]);
+        PostProcurement::query()->forceCreate(['ref_id' => $this->ids()[0], 'supplier_id' => $saved->id]);
+
+        $this->actingAs($this->user)->put(self::URL.'/post', ['items' => $this->ids(), 'supplier_id' => $other->id])
+            ->assertSessionHasErrors('supplier_id');
+        $this->actingAs($this->user)->put(self::URL.'/post', ['items' => $this->ids(), 'supplier_id' => $saved->id])
+            ->assertSessionDoesntHaveErrors('supplier_id');
+    }
 }

@@ -189,4 +189,40 @@ class ProcurementStatusTest extends TestCase
             ])
             ->assertRedirect('/procurements');
     }
+
+    public function test_an_inactive_stage_cannot_be_picked_but_the_current_one_stays(): void
+    {
+        $procurement = Procurement::factory()->create();
+        $id = $procurement->procID;
+        DB::table('pr_lot_prstage')->insert(['procID' => $id, 'pr_stage_id' => 1, 'stage_history' => '1', 'created_at' => '2026-01-01']);
+        ProcurementStage::query()->whereKey([1, 2])->update(['is_active' => false]);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}/update_status", ['selectedStageId' => 2])
+            ->assertSessionHasErrors('selectedStageId');
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}/update_status", ['selectedStageId' => 1, 'lotNotes' => 'Still here'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_each_item_keeps_only_its_own_inactive_stage(): void
+    {
+        $procurement = Procurement::factory()->perItem()->create();
+        $id = $procurement->procID;
+        foreach ([1 => 1, 2 => 2] as $item => $stage) {
+            PrItem::factory()->create(['procID' => $id, 'prItemID' => "{$id}-{$item}"]);
+            DB::table('pr_item_prstage')->insert(['procID' => $id, 'prItemID' => "{$id}-{$item}", 'pr_stage_id' => $stage, 'stage_history' => '1', 'created_at' => '2026-01-01']);
+        }
+        ProcurementStage::query()->whereKey([1, 2])->update(['is_active' => false]);
+        $row = fn (int $item, int $stage): array => ['prItemID' => "{$id}-{$item}", 'stage_id' => $stage, 'remarks_id' => null, 'notes' => ''];
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}/update_status", ['items' => [$row(1, 1), $row(2, 1)]])
+            ->assertSessionHasErrors('items.1.stage_id');
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}/update_status", ['items' => [$row(1, 1), $row(2, 2)]])
+            ->assertSessionHasNoErrors();
+    }
 }

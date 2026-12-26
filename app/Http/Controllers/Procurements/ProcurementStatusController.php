@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Procurements;
 use App\Actions\Procurements\UpdateStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Procurement;
+use App\Models\ProcurementStage;
+use App\Models\Remarks;
+use App\Rules\ActiveOrSaved;
 use App\Support\Alert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,8 +32,8 @@ class ProcurementStatusController extends Controller
     {
         if ($procurement->procurement_type === 'perLot') {
             $data = $request->validate([
-                'selectedStageId' => ['required', 'exists:procurement_stages,id'],
-                'remarksId' => ['nullable', 'exists:remarks,id'],
+                'selectedStageId' => ['required', new ActiveOrSaved(ProcurementStage::class, [$procurement->currentPrStage?->pr_stage_id])],
+                'remarksId' => ['nullable', new ActiveOrSaved(Remarks::class, [$procurement->currentLotRemark?->remarks_id])],
                 'lotNotes' => ['nullable', 'string', 'max:5000'],
             ], [
                 'selectedStageId.required' => 'Please select a procurement stage.',
@@ -51,10 +54,9 @@ class ProcurementStatusController extends Controller
 
         // v1 didn't validate item values; v2 checks they exist (no 500s).
         $data = $request->validate([
+            ...$this->itemLookupRules($request, $procurement),
             'items' => ['array'],
             'items.*.prItemID' => ['required', 'string'],
-            'items.*.stage_id' => ['nullable', 'exists:procurement_stages,id'],
-            'items.*.remarks_id' => ['nullable', 'exists:remarks,id'],
             'items.*.notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
@@ -92,5 +94,25 @@ class ProcurementStatusController extends Controller
     private function toList(Request $request): RedirectResponse
     {
         return to_route('procurements.index', Arr::except($request->query(), ['status']));
+    }
+
+    /**
+     * Each item may keep its own stage and remark, even if deactivated since.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function itemLookupRules(Request $request, Procurement $procurement): array
+    {
+        $procurement->load(['pr_items.prstage', 'pr_items.currentItemRemark']);
+        $items = $procurement->pr_items->keyBy('prItemID');
+
+        $rules = [];
+        foreach ((array) $request->input('items', []) as $index => $row) {
+            $item = is_array($row) && is_string($row['prItemID'] ?? null) ? $items->get($row['prItemID']) : null;
+            $rules["items.{$index}.stage_id"] = ['nullable', new ActiveOrSaved(ProcurementStage::class, [$item?->prstage?->pr_stage_id])];
+            $rules["items.{$index}.remarks_id"] = ['nullable', new ActiveOrSaved(Remarks::class, [$item?->currentItemRemark?->remarks_id])];
+        }
+
+        return $rules;
     }
 }

@@ -8,6 +8,7 @@ use App\Admin\Field;
 use App\Admin\Registry;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\ActiveOrSaved;
 use App\Support\Alert;
 use App\Support\DataTable;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -257,7 +258,7 @@ class ResourceController extends Controller
     /**
      * Options for relationship selects (v1 Select::relationship()->preload()).
      *
-     * @return array<string, list<array{value: int|string, label: string}>>
+     * @return array<string, list<array{value: int|string, label: string, active: bool}>>
      */
     private function options(AdminResource $definition): array
     {
@@ -271,10 +272,9 @@ class ResourceController extends Controller
             $model = $field->relation['model'];
             $label = $field->relation['label'];
             $options[$field->name] = array_values($model::query()
-                ->where($field->relation['where'] ?? [])
                 ->orderBy($label)
                 ->get()
-                ->map(fn (Model $m): array => ['value' => $m->getKey(), 'label' => (string) $m->getAttribute($label)])
+                ->map(fn (Model $m): array => ['value' => $m->getKey(), 'label' => (string) $m->getAttribute($label), 'active' => (bool) $m->getAttribute('is_active')])
                 ->all());
         }
 
@@ -332,9 +332,7 @@ class ResourceController extends Controller
         $rules = [$field->required ? 'required' : 'nullable'];
 
         if ($field->type === 'select' && $field->relation !== null) {
-            /** @var Model $related */
-            $related = new $field->relation['model'];
-            $rules[] = Rule::exists($related->getTable(), $related->getKeyName());
+            $rules[] = new ActiveOrSaved($field->relation['model'], [$record?->getAttribute($field->name)]);
 
             return $rules;
         }

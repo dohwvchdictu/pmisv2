@@ -110,7 +110,7 @@ class SystemTest extends TestCase
         $url = '/administrator/shield/roles/'.$role->getKey();
 
         $this->actingAs($this->bacAdmin())->put($url, ['name' => 'super_admin', 'permissions' => []])->assertForbidden();
-        $this->actingAs($this->bacAdmin())->delete($url)->assertForbidden();
+        $this->actingAs($this->bacAdmin())->delete($url)->assertNotFound(); // no delete route
 
         $this->admin->givePermissionTo(Permission::findOrCreate('update_role', 'web'));
         $this->actingAs($this->admin)->put($url, ['name' => 'owner', 'permissions' => []])
