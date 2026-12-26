@@ -124,7 +124,7 @@ const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--pmis-head-bord
 const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 // Columns pin sideways from `md` up: on a phone they would fill the screen.
 const STICKY_CELL =
-    'md:sticky md:z-10 bg-card group-hover/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-focus-within/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
+    'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-emerald-50 group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=selected]/row:bg-emerald-950 dark:group-data-[tone=warning]/row:bg-amber-950';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -347,8 +347,15 @@ export function DataTable<T extends RowData>({
     ) extends { rows: (infer R)[] }
         ? R
         : never;
-    const bodyRow = (t: typeof table, row: BodyRow, keyPrefix = '') => {
+    const bodyRow = (
+        t: typeof table,
+        row: BodyRow,
+        position: number,
+        keyPrefix = '',
+    ) => {
         const sub = renderSubRow?.(row.original);
+        // Striped by position, so expanded panels don't upset the pattern.
+        const alt = position % 2 === 1 && 'bg-pmis-alt';
 
         return (
             <Fragment key={`${keyPrefix}${row.id}`}>
@@ -356,23 +363,30 @@ export function DataTable<T extends RowData>({
                     data-open={sub != null || undefined}
                     data-tone={rowTone?.(row.original)}
                     className={cn(
-                        'group/row border-border/60 transition-colors focus-within:bg-muted/40 hover:bg-muted/40',
+                        'group/row border-border/60 transition-colors focus-within:bg-pmis-hover hover:bg-pmis-hover',
+                        alt,
                         'data-[tone=selected]:bg-emerald-50 data-[tone=warning]:bg-amber-50 dark:data-[tone=selected]:bg-emerald-950 dark:data-[tone=warning]:bg-amber-950',
                         // An expanded row joins the panel under it.
-                        sub != null && 'border-b-0 bg-muted/40',
+                        sub != null &&
+                            'border-b-0 bg-muted/40 focus-within:bg-muted/40 hover:bg-muted/40',
                     )}
                 >
                     {row.getAllCells().map((cell, index) => (
                         <TableCell
                             key={cell.id}
-                            {...stickyProps(cell.column.id, STICKY_CELL)}
+                            {...stickyProps(
+                                cell.column.id,
+                                cn(STICKY_CELL, alt),
+                            )}
                             className={cn(
                                 'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
                                     'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-emerald-500 group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-emerald-500 group-data-[tone=warning]/row:before:bg-amber-500',
-                                stickyProps(cell.column.id, STICKY_CELL)
-                                    .className,
+                                stickyProps(
+                                    cell.column.id,
+                                    cn(STICKY_CELL, alt),
+                                ).className,
                             )}
                         >
                             <t.FlexRender cell={cell} />
@@ -536,10 +550,11 @@ export function DataTable<T extends RowData>({
                                 </TableRow>
                                 {pinnedTable
                                     .getRowModel()
-                                    .rows.map((row) =>
+                                    .rows.map((row, i) =>
                                         bodyRow(
                                             pinnedTable as unknown as typeof table,
                                             row as BodyRow,
+                                            i,
                                             'pin-',
                                         ),
                                     )}
@@ -548,7 +563,7 @@ export function DataTable<T extends RowData>({
                         {table.getRowModel().rows.length > 0 ? (
                             table
                                 .getRowModel()
-                                .rows.map((row) => bodyRow(table, row))
+                                .rows.map((row, i) => bodyRow(table, row, i))
                         ) : (
                             <TableRow>
                                 <TableCell

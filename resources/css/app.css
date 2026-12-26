@@ -82,6 +82,9 @@
     --color-pmis-head: var(--pmis-head);
     --color-pmis-head-foreground: var(--pmis-head-foreground);
     --color-pmis-head-border: var(--pmis-head-border);
+    --color-pmis-page: var(--pmis-page);
+    --color-pmis-alt: var(--pmis-row-alt);
+    --color-pmis-hover: var(--pmis-row-hover);
 }
 
 :root {
@@ -97,7 +100,7 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    --muted-foreground: oklch(0.52 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
@@ -134,9 +137,15 @@
     --pmis-akapulko: #93c47d;
     /* Navbar. */
     --pmis-chrome: var(--pmis-mid);
-    --pmis-head: #e7efe7;
-    --pmis-head-foreground: #285c4d;
+    --pmis-head: #dcead9;
+    --pmis-head-foreground: var(--pmis-deep);
     --pmis-head-border: #cfddcf;
+    /* Lifted cards on a soft page, striped table rows. */
+    --pmis-page: #edf2ee;
+    --pmis-card-border: #dde5df;
+    --pmis-card-shadow: 0 4px 14px rgb(27 64 52 / 0.12);
+    --pmis-row-alt: #f5f9f4;
+    --pmis-row-hover: #e8f1e7;
 }
 
 .dark {
@@ -182,6 +191,11 @@
     --pmis-head: #1f3a30;
     --pmis-head-foreground: #e7efe7;
     --pmis-head-border: #325747;
+    --pmis-page: var(--background);
+    --pmis-card-border: var(--border);
+    --pmis-card-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+    --pmis-row-alt: #2a2e2b;
+    --pmis-row-hover: #303933;
 }
 
 @layer base {
@@ -192,6 +206,28 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/*
+ * Lifted cards: the Card component and the hand-built "rounded-xl border
+ * bg-card" boxes. The shadow goes through --tw-shadow so focus rings still show.
+ */
+@layer components {
+    :where([data-slot='card']:not(.shadow-2xl), .bg-card.rounded-xl.border) {
+        border-color: var(--pmis-card-border);
+        box-shadow: var(--pmis-card-shadow);
+    }
+
+    /* Striped rows for tables using the THEAD token (the DataTable does its own). */
+    .pmis-thead ~ tbody > tr:nth-child(even) {
+        background-color: var(--pmis-row-alt);
+    }
+}
+
+[data-slot='card']:not(.shadow-2xl),
+.bg-card.rounded-xl.border {
+    --tw-shadow: var(--pmis-card-shadow);
+    border-radius: 0.875rem;
 }
 
 /* Fills the bar under "Welcome back" while the dashboard loads. */

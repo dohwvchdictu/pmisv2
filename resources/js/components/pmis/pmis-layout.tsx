@@ -76,7 +76,7 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
 
     return (
         <PageHeaderContext.Provider value={ctx}>
-            <div className="min-h-dvh bg-muted/40 text-foreground dark:bg-background">
+            <div className="min-h-dvh bg-pmis-page text-foreground">
                 <PmisNavbar onToggleSidebar={toggleSidebar} />
 
                 <aside

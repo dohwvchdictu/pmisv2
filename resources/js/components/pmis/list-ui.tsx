@@ -1,13 +1,13 @@
 import { IconX as X } from '@tabler/icons-react';
 
-/** Table tokens shared by the list pages (tinted header, quiet rows). */
+/** Table tokens shared by the list pages (tinted header, striped rows). */
 export const THEAD =
-    'border-pmis-head-border bg-pmis-head text-pmis-head-foreground [&_tr]:border-pmis-head-border [&_th]:text-pmis-head-foreground [&_th]:shadow-[inset_0_-1px_0_var(--pmis-head-border)]';
+    'pmis-thead border-pmis-head-border bg-pmis-head text-pmis-head-foreground [&_tr]:border-pmis-head-border [&_th]:text-pmis-head-foreground [&_th]:shadow-[inset_0_-1px_0_var(--pmis-head-border)]';
 export const TH =
     'h-9 px-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground';
 export const TD = 'px-2.5 py-2 text-sm';
 export const TROW =
-    'border-b transition-colors last:border-0 hover:bg-muted/40';
+    'border-b transition-colors last:border-0 hover:bg-pmis-hover';
 
 export type FilterChip = {
     key: string;
