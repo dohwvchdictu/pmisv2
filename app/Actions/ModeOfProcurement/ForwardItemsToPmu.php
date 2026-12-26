@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\DB;
  *   then                pmus (by NOA number) gets the date; pmu_po gets the
  *                       date ten days after the supplier got the NOA.
  *
- * v1 writes that date to pmu_po.po_date here (Update per Lot writes
- * po_date_deadline); kept as v1 does.
+ * That date is the deadline (po_date_deadline), as Update per Lot writes it. v1
+ * wrote it to po_date here, over any PO date already entered in PMU.
  */
 final class ForwardItemsToPmu
 {
@@ -132,7 +132,7 @@ final class ForwardItemsToPmu
                 );
                 $date = MopRules::poDateDeadline($post->date_receipt_of_supplier_noa);
                 if ($date !== null) {
-                    PmuPo::query()->updateOrCreate(['pmu_id' => $pmu->getKey(), 'ref_id' => $id], ['po_date' => $date]);
+                    PmuPo::query()->updateOrCreate(['pmu_id' => $pmu->getKey(), 'ref_id' => $id], ['po_date_deadline' => $date]);
                 }
             }
         });

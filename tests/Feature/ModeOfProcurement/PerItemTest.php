@@ -341,14 +341,17 @@ class PerItemTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'stage_history' => '17', 'actual_date_forwarded' => '2026-02-20 10:00:00']);
         $this->assertDatabaseHas('pr_item_remark', ['prItemID' => $this->id('B'), 'remarks_id' => 1]);
-        // v1 per item writes the 10-day date to po_date (Feb 23).
-        $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->id('B'), 'po_date' => '2026-02-23']);
+        // The 10-day date (Feb 23) is the deadline, as Update per Lot writes it; v1 put it in po_date.
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->id('B'), 'po_date_deadline' => '2026-02-23', 'po_date' => null]);
+        DB::table('pmu_po')->where('ref_id', $this->id('B'))->update(['po_date' => '2026-02-19']);
 
         // Re-forwarding updates the date; like v1, the server doesn't check edit_mode::of::procurement.
         $this->actingAs($this->user)->post($this->url('/forward'), ['items' => [$this->id('B')], 'actual_date_forwarded' => '2026-02-21T10:00'])
             ->assertSessionHasNoErrors();
         $this->assertSame('Forwarded date updated for 1 procurement(s).', session('inertia.flash_data')['alert']['text'] ?? null);
         $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => $this->id('B'), 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-21 10:00:00']);
+        // The PO date entered in PMU survives.
+        $this->assertDatabaseHas('pmu_po', ['ref_id' => $this->id('B'), 'po_date' => '2026-02-19']);
     }
 
     public function test_a_failed_forward_is_reported_like_v1(): void

@@ -24,8 +24,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -255,6 +257,24 @@ class ProcurementSaveTest extends TestCase
         $this->assertDatabaseHas('procurements', ['pr_number' => '2026-0042']);
         $this->assertSame('Saved without the PDF', session('inertia.flash_data.alert.title'));
         $this->assertDatabaseCount('bac_approved_prs', 0);
+    }
+
+    public function test_an_unexpected_error_attaching_the_pdf_does_not_read_as_a_failed_save(): void
+    {
+        Exceptions::fake();
+        $paths = [];
+        $this->fakeDmas($paths);
+        BACApprovedPR::saving(fn (): never => throw new RuntimeException('boom'));
+
+        $this->actingAs($this->user)
+            ->from('/procurements?create=1')
+            ->post('/procurements?create=1', [...$this->form, 'document' => $this->pdf()])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('procurements', ['pr_number' => '2026-0042']);
+        $this->assertSame('Saved without the PDF', session('inertia.flash_data.alert.title'));
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_only_a_pdf_is_accepted_and_review_does_not_upload(): void

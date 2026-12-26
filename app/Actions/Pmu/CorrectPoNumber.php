@@ -7,6 +7,7 @@ use App\Models\PmuPo;
 use App\Models\Supply;
 use App\Models\SupplyPo;
 use App\Models\User;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -72,8 +73,33 @@ final class CorrectPoNumber
         if ($new === '') {
             $this->refuse('The PO / Contract Number cannot be cleared after forwarding to Supply.');
         }
+        $this->refuseMixedReceipts($changed);
 
         return $changed;
+    }
+
+    /**
+     * Rows of different numbers moved onto one would all share a receipt that
+     * only some of them had.
+     *
+     * @param  Collection<int, PmuPo>  $changed
+     *
+     * @throws ValidationException
+     */
+    private function refuseMixedReceipts(Collection $changed): void
+    {
+        $numbers = $changed->map(fn (PmuPo $po): string => (string) $po->po_contract_number)->all();
+        // The database ignores letter case, so these are one Supply record.
+        if (count(array_unique(array_map(fn (string $n): string => mb_strtolower(trim($n)), $numbers))) < 2) {
+            return;
+        }
+
+        $received = Supply::query()->whereIn('po_contract_number', $numbers)
+            ->where(fn (Builder $q) => $q->whereNotNull('date_received')->orWhere('remarks', '!=', ''))
+            ->exists();
+        if ($received) {
+            $this->refuse('The selected items have different PO / Contract Numbers and one already has a Supply receipt. Correct them one at a time.');
+        }
     }
 
     /**
@@ -94,12 +120,6 @@ final class CorrectPoNumber
 
             return;
         }
-        if ($from instanceof Supply && ! $target instanceof Supply && ! $shared) {
-            $from->update(['po_contract_number' => $new]);
-
-            return;
-        }
-
         if ($target instanceof Supply && ($target->date_received !== null || filled($target->getAttribute('remarks')) || $target->supplyPos()->exists())) {
             $this->refuse("The PO / Contract Number {$new} already has its own Supply data, so the records cannot be merged automatically.");
         }
@@ -108,6 +128,12 @@ final class CorrectPoNumber
         $used = PmuPo::query()->where('po_contract_number', $new)->whereKeyNot($ids)->exists();
         if ($used && $from instanceof Supply && ($from->date_received !== null || filled($from->getAttribute('remarks')))) {
             $this->refuse("The PO / Contract Number {$new} is used by other records, so the Supply receipt cannot be moved to it automatically.");
+        }
+
+        if ($from instanceof Supply && ! $target instanceof Supply && ! $shared) {
+            $from->update(['po_contract_number' => $new]);
+
+            return;
         }
 
         $carried = [

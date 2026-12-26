@@ -3,12 +3,14 @@
 use App\Http\Middleware\EnforceHrisSession;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireApiToken;
 use App\Support\Alert;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        // Otherwise the framework runs the limit first, and calls without the API
+        // token use it up.
+        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: RequireApiToken::class);
 
         $middleware->web(append: [
             EnforceHrisSession::class,

@@ -7,6 +7,7 @@ use App\Models\BACApprovedPR;
 use App\Models\Procurement;
 use App\Services\Dmas\DmasClient;
 use Illuminate\Http\UploadedFile;
+use Throwable;
 
 /**
  * Create / update a PR together with its approved PDF. A chosen PDF is uploaded to DMAS at the path
@@ -50,13 +51,17 @@ final readonly class SaveProcurementWithDocument
             return null;
         }
 
+        // The PR is already saved: no error from here on may read as a failed save.
         try {
             $link = $this->dmas->upload($this->dmas->approvedPrPath((string) $procurement->pr_number), (string) $document->get());
+            BACApprovedPR::query()->updateOrCreate(['procID' => $procurement->procID], ['filepath' => $link]);
         } catch (DmasException $e) {
             return $e->getMessage();
-        }
+        } catch (Throwable $e) {
+            report($e);
 
-        BACApprovedPR::query()->updateOrCreate(['procID' => $procurement->procID], ['filepath' => $link]);
+            return 'Something went wrong while attaching it.';
+        }
 
         return null;
     }
