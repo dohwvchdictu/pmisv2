@@ -23,11 +23,12 @@ use Spatie\Permission\Models\Role;
 /**
  * Settings > Roles: v1's Filament Shield RoleResource at /administrator/shield/roles.
  *
- *   list    Name, Guard Name, Permissions (count), Updated At; Edit, Delete
+ *   list    Name, Guard Name, Permissions (count), Updated At; Edit
  *   form    Name, Guard Name, Select All, and tabs Resources / Pages / Custom Permissions
  *
  * Who can open it: v1 RoleResource::canViewAny() (Registry::canViewRoles()).
- * Create / edit / delete: Shield's RolePolicy (create_role, update_role, delete_role).
+ * Create / edit: Shield's RolePolicy (create_role, update_role).
+ * No delete (unlike v1): nothing in the Administrator module is removed.
  * v1's rule kept: a role named super_admin always gets every permission.
  */
 class RoleController extends Controller
@@ -68,7 +69,6 @@ class RoleController extends Controller
             'abilities' => [
                 'create' => $user->can('create_role'),
                 'update' => $user->can('update_role'),
-                'delete' => $user->can('delete_role'),
                 'superAdmin' => $user->isSuperAdmin(),
             ],
             'matrix' => RoleMatrix::build(...),
@@ -96,21 +96,6 @@ class RoleController extends Controller
         $this->save($role, $request);
 
         Alert::success(__('Role saved'));
-
-        return to_route('administrator.roles.index');
-    }
-
-    public function destroy(Role $role, #[CurrentUser] User $user): RedirectResponse
-    {
-        abort_unless(Registry::canViewRoles($user) && $user->can('delete_role'), 403);
-
-        // v2 safeguard: deleting super_admin would lock everyone out of the admin.
-        abort_if($this->isSuperAdminRole($role), 403);
-
-        $role->delete();
-        Cache::forget(self::ROLE_OPTIONS_CACHE);
-
-        Alert::success(__('Role deleted'));
 
         return to_route('administrator.roles.index');
     }

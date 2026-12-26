@@ -667,4 +667,27 @@ class ProcurementSaveTest extends TestCase
             $this->assertDatabaseHas('procurements', ['procID' => $procurement->procID, 'procurement_program_project' => 'Renamed '.$type]);
         }
     }
+
+    public function test_an_inactive_record_cannot_be_picked_but_a_saved_one_stays(): void
+    {
+        Division::query()->whereKey($this->form['divisions_id'])->update(['is_active' => false]);
+
+        $this->actingAs($this->user)->post('/procurements', $this->form)
+            ->assertSessionHasErrors(['divisions_id' => 'The selected Division is inactive or does not exist.']);
+        $this->assertDatabaseCount('procurements', 0);
+
+        // Saved while active, deactivated later: the PR can still be edited.
+        Division::query()->whereKey($this->form['divisions_id'])->update(['is_active' => true]);
+        $this->actingAs($this->user)->post('/procurements', $this->form)->assertSessionHasNoErrors();
+        Division::query()->whereKey($this->form['divisions_id'])->update(['is_active' => false]);
+        $procurement = Procurement::query()->firstOrFail();
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$procurement->procID}", [...$this->form, 'unicode' => 'UC-2'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('UC-2', $procurement->refresh()->unicode);
+
+        $this->actingAs($this->user)->get('/procurements?create=1')
+            ->assertInertia(fn (Assert $page): Assert => $page->where('form.options.divisions.0.active', false));
+    }
 }

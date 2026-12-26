@@ -328,23 +328,24 @@ class ProcurementController extends Controller
     private function formOptions(): array
     {
         $pairs = fn (iterable $rows, string $label): array => array_values(collect($rows)
-            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label)])
+            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label), 'active' => (bool) $row->getAttribute('is_active')])
             ->all());
 
         return [
-            'divisions' => $pairs(Division::query()->orderBy('divisions')->get(['id', 'divisions']), 'divisions'),
+            'divisions' => $pairs(Division::query()->orderBy('divisions')->get(['id', 'divisions', 'is_active']), 'divisions'),
             'categories' => array_values(Category::query()->with(['categoryType:id,category_type', 'bacType:id,abbreviation'])->orderBy('category')->get()
                 ->map(fn (Category $category): array => [
                     'value' => (int) $category->getKey(),
                     'label' => (string) $category->category,
                     'category_type' => $category->categoryType?->category_type,
                     'bac' => $category->bacType?->abbreviation,
+                    'active' => (bool) $category->getAttribute('is_active'),
                 ])->all()),
-            'clusters' => $pairs(ClusterCommittee::query()->get(['id', 'clustercommittee']), 'clustercommittee'),
-            'venue_specifics' => $pairs(VenueSpecific::query()->orderBy('name')->get(['id', 'name']), 'name'),
-            'venue_provinces' => $pairs(ProvinceHuc::query()->orderBy('province_huc')->get(['id', 'province_huc']), 'province_huc'),
-            'end_users' => $pairs(EndUser::query()->get(['id', 'endusers']), 'endusers'),
-            'fund_sources' => $pairs(FundSource::query()->orderBy('fundsources')->get(['id', 'fundsources']), 'fundsources'),
+            'clusters' => $pairs(ClusterCommittee::query()->get(['id', 'clustercommittee', 'is_active']), 'clustercommittee'),
+            'venue_specifics' => $pairs(VenueSpecific::query()->orderBy('name')->get(['id', 'name', 'is_active']), 'name'),
+            'venue_provinces' => $pairs(ProvinceHuc::query()->orderBy('province_huc')->get(['id', 'province_huc', 'is_active']), 'province_huc'),
+            'end_users' => $pairs(EndUser::query()->get(['id', 'endusers', 'is_active']), 'endusers'),
+            'fund_sources' => $pairs(FundSource::query()->orderBy('fundsources')->get(['id', 'fundsources', 'is_active']), 'fundsources'),
         ];
     }
 

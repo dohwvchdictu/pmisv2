@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { EmptyState } from '@/components/pmis/empty-state';
 import { router } from '@inertiajs/react';
@@ -98,8 +99,8 @@ export type ItemUpdateData = {
     /** Items whose NOA number is locked for this user (forwarded to PMU). */
     noaLocked: string[];
     now: string;
-    modes: { id: number; name: string }[];
-    suppliers: { id: number; name: string }[];
+    modes: { id: number; name: string; active?: boolean }[];
+    suppliers: { id: number; name: string; active?: boolean }[];
 };
 
 type Props = ItemUpdateData;
@@ -1313,7 +1314,11 @@ function BulkDialog({
                                         )}
                                     >
                                         <option value="">Select Mode...</option>
-                                        {modes.map((m) => (
+                                        {pickable(
+                                            modes,
+                                            (m) => m.id,
+                                            bulk.mode,
+                                        ).map((m) => (
                                             <option key={m.id} value={m.id}>
                                                 {m.name}
                                             </option>

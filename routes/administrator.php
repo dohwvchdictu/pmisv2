@@ -29,7 +29,6 @@ Route::middleware(['auth', ShareAdminNavigation::class])->prefix('administrator'
     Route::get('shield/roles', [RoleController::class, 'index'])->name('roles.index');
     Route::post('shield/roles', [RoleController::class, 'store'])->name('roles.store');
     Route::put('shield/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
-    Route::delete('shield/roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
     Route::get('shield/roles/create', fn (): RedirectResponse => to_route('administrator.roles.index', ['create' => 1]))
         ->name('roles.create');
     Route::get('shield/roles/{role}/edit', fn (string $role): RedirectResponse => to_route('administrator.roles.index', ['edit' => $role]))

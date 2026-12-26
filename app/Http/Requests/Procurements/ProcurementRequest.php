@@ -3,10 +3,19 @@
 namespace App\Http\Requests\Procurements;
 
 use App\Actions\Auth\ConfirmPassword;
+use App\Models\Category;
+use App\Models\ClusterCommittee;
+use App\Models\Division;
+use App\Models\EndUser;
+use App\Models\FundSource;
 use App\Models\Procurement;
+use App\Models\ProvinceHuc;
 use App\Models\User;
+use App\Models\VenueSpecific;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -89,17 +98,17 @@ class ProcurementRequest extends FormRequest
                 ? ['nullable', 'regex:/^\d{4}-\d{4}$/', Rule::unique('procurements', 'pr_number')->ignore($procurement->getAttribute('id'))]
                 : ['required', 'regex:/^\d{4}-\d{4}$/', 'unique:procurements,pr_number'],
             'procurement_program_project' => ['required', 'string', 'max:1000'],
-            'divisions_id' => ['required', 'integer', 'exists:divisions,id'],
-            'cluster_committees_id' => ['required', 'integer', 'exists:cluster_committees,id'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'fund_source_id' => ['required', 'integer', 'exists:fund_sources,id'],
+            'divisions_id' => ['required', 'integer', $this->lookup(Division::class, 'divisions_id')],
+            'cluster_committees_id' => ['required', 'integer', $this->lookup(ClusterCommittee::class, 'cluster_committees_id')],
+            'category_id' => ['required', 'integer', $this->lookup(Category::class, 'category_id')],
+            'fund_source_id' => ['required', 'integer', $this->lookup(FundSource::class, 'fund_source_id')],
             'abc' => ['required', 'numeric', 'min:1'],
             'procurement_type' => ['required', 'in:perItem,perLot'],
             'date_receipt' => ['required', 'date', new ReasonableDate],
             'unicode' => ['required', 'string', 'max:255'],
             'immediate_date_needed' => ['required', 'string', 'max:255'],
             'date_needed' => ['required', 'string', 'max:255'],
-            'end_users_id' => ['required', 'integer', 'exists:end_users,id'],
+            'end_users_id' => ['required', 'integer', $this->lookup(EndUser::class, 'end_users_id')],
             'items.*.item_no' => ['required'],
             'items.*.description' => ['required'],
             'items.*.amount' => ['required', 'numeric', 'min:0'],
@@ -115,12 +124,20 @@ class ProcurementRequest extends FormRequest
             'app_updated' => ['boolean'],
             'early_procurement' => ['boolean'],
             'dtrack_no' => ['nullable', 'string', 'max:255'],
-            'venue_specific_id' => ['nullable', 'integer'],
-            'venue_province_huc_id' => ['nullable', 'integer'],
+            'venue_specific_id' => ['nullable', 'integer', $this->lookup(VenueSpecific::class, 'venue_specific_id')],
+            'venue_province_huc_id' => ['nullable', 'integer', $this->lookup(ProvinceHuc::class, 'venue_province_huc_id')],
             'expense_class' => ['nullable', 'string', 'max:255'],
             // The approved PR's PDF: uploaded to DMAS and saved as the PR's BAC Approved PR link.
             'document' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('dmas.max_upload_kb')],
         ];
+    }
+
+    /**
+     * @param  class-string<Model>  $model
+     */
+    private function lookup(string $model, string $column): ActiveOrSaved
+    {
+        return new ActiveOrSaved($model, [$this->procurement()?->getAttribute($column)]);
     }
 
     /**

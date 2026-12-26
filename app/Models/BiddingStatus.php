@@ -8,6 +8,17 @@ use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
     'name',
+    'is_active',
 ])]
 #[Table(name: 'bidding_status')]
-class BiddingStatus extends Model {}
+class BiddingStatus extends Model
+{
+    /**
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean'];
+    }
+}

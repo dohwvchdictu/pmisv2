@@ -86,15 +86,15 @@ class BacPrsReceivedController extends Controller
             'options' => Inertia::once(fn (): array => [
                 'clusters' => ClusterCommittee::query()->orderBy('clustercommittee')->get()
                     ->map(fn (ClusterCommittee $c): array => ['value' => (string) $c->id, 'label' => (string) $c->clustercommittee])->all(),
-                'stages' => ProcurementStage::query()->where('is_active', true)->orderBy('procurementstage')->get()
+                'stages' => ProcurementStage::query()->orderBy('procurementstage')->get()
                     ->map(fn (ProcurementStage $s): array => ['value' => (string) $s->id, 'label' => (string) $s->procurementstage])->all(),
                 'fund_sources' => FundSource::query()->orderBy('fundsources')->get()
                     ->map(fn (FundSource $f): array => ['value' => (string) $f->id, 'label' => (string) $f->fundsources])->all(),
-                'fund_source_groups' => FundSourceGroup::query()->where('is_active', true)->orderBy('name')->get()
+                'fund_source_groups' => FundSourceGroup::query()->orderBy('name')->get()
                     ->map(fn (FundSourceGroup $g): array => ['value' => (string) $g->id, 'label' => (string) $g->name])->all(),
                 'modes' => ModeOfProcurement::query()->orderBy('id')->get()
                     ->map(fn (ModeOfProcurement $m): array => ['value' => (string) $m->id, 'label' => (string) $m->modeofprocurements])->all(),
-                'remarks' => Remarks::query()->where('is_active', true)->orderBy('remarks')->get()
+                'remarks' => Remarks::query()->orderBy('remarks')->get()
                     ->map(fn (Remarks $r): array => ['value' => (string) $r->id, 'label' => (string) $r->remarks])->all(),
             ]),
         ]);

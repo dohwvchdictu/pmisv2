@@ -10,13 +10,13 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The Update Status modal's data (v1 PRUpdateStatus): the PR, its current lot
- * or item stage / remark / notes (v1 pre-selects them), and the active stages
- * and remarks by name.
+ * or item stage / remark / notes (v1 pre-selects them), and every stage
+ * and remark by name (inactive ones are flagged; the pickers hide them).
  */
 final class ProcurementStatusData
 {
     /**
-     * @return array{procurement: array<string, mixed>, stages: list<array{value: int, label: string}>, remarks: list<array{value: int, label: string}>}
+     * @return array{procurement: array<string, mixed>, stages: list<array{value: int, label: string, active: bool}>, remarks: list<array{value: int, label: string, active: bool}>}
      */
     public static function for(Procurement $procurement): array
     {
@@ -54,10 +54,10 @@ final class ProcurementStatusData
 
     /**
      * The bulk Update Status modal's data: the Per Lot PRs among the picked
-     * ones (in the picked order) and the active stages and remarks.
+     * ones (in the picked order) and the stages and remarks.
      *
      * @param  list<string>  $ids
-     * @return array{procurements: list<array<string, mixed>>, stages: list<array{value: int, label: string}>, remarks: list<array{value: int, label: string}>}
+     * @return array{procurements: list<array<string, mixed>>, stages: list<array{value: int, label: string, active: bool}>, remarks: list<array{value: int, label: string, active: bool}>}
      */
     public static function forMany(array $ids): array
     {
@@ -84,24 +84,24 @@ final class ProcurementStatusData
     }
 
     /**
-     * @return array{stages: list<array{value: int, label: string}>, remarks: list<array{value: int, label: string}>}
+     * @return array{stages: list<array{value: int, label: string, active: bool}>, remarks: list<array{value: int, label: string, active: bool}>}
      */
     private static function options(): array
     {
         return [
-            'stages' => self::option(ProcurementStage::query()->where('is_active', true)->orderBy('procurementstage')->get(['id', 'procurementstage']), 'procurementstage'),
-            'remarks' => self::option(Remarks::query()->where('is_active', true)->orderBy('remarks')->get(['id', 'remarks']), 'remarks'),
+            'stages' => self::option(ProcurementStage::query()->orderBy('procurementstage')->get(['id', 'procurementstage', 'is_active']), 'procurementstage'),
+            'remarks' => self::option(Remarks::query()->orderBy('remarks')->get(['id', 'remarks', 'is_active']), 'remarks'),
         ];
     }
 
     /**
      * @param  iterable<Model>  $rows
-     * @return list<array{value: int, label: string}>
+     * @return list<array{value: int, label: string, active: bool}>
      */
     private static function option(iterable $rows, string $label): array
     {
         return array_values(collect($rows)
-            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label)])
+            ->map(fn ($row): array => ['value' => (int) $row->getKey(), 'label' => (string) $row->getAttribute($label), 'active' => (bool) $row->getAttribute('is_active')])
             ->all());
     }
 }

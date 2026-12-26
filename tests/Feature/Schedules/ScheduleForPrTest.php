@@ -264,4 +264,13 @@ class ScheduleForPrTest extends TestCase
         $this->assertDatabaseCount('schedule_procurement_items', 1);
         $this->assertDatabaseHas('schedule_procurement_items', ['itemable_UID' => $two->prItemID, 'itemable_type' => 'perItem']);
     }
+
+    public function test_an_inactive_bidding_status_cannot_be_picked(): void
+    {
+        $status = BiddingStatus::query()->forceCreate(['name' => 'Old', 'is_active' => false]);
+
+        $this->actingAs($this->user)
+            ->post('/schedule-for-procurement?type=perLot', [...$this->form, 'status_id' => $status->id])
+            ->assertSessionHasErrors('status_id');
+    }
 }

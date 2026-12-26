@@ -1,3 +1,4 @@
+import { pickable } from '@/lib/pickable';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { router } from '@inertiajs/react';
 import type { Page as InertiaPage } from '@inertiajs/core';
@@ -79,7 +80,7 @@ export type BulkEditData = {
     canForward: string[];
     forwarded: Record<string, { at: string; input: string }>;
     now: string;
-    modes: { id: number; name: string }[];
+    modes: { id: number; name: string; active?: boolean }[];
     suppliers: Supplier[];
     ids: string[];
 };
@@ -144,7 +145,7 @@ const toTarget = (g: Group): EditTarget => ({
 /** Mirrors the server's check (BulkEditLots::selectionErrors): why these PRs can't be edited together. */
 function bulkErrors(
     groups: Group[],
-    modes: { id: number; name: string }[],
+    modes: { id: number; name: string; active?: boolean }[],
     ids: string[],
 ): string[] {
     const picked = groups.filter((g) => ids.includes(g.procID));
@@ -205,7 +206,7 @@ const bulkOnlyAdd = (bulk: Bulk, rows: MopRow[]) =>
 /** The Edit form for every picked PR (null when they can't be edited together). */
 const freshBulk = (
     groups: Group[],
-    modes: { id: number; name: string }[],
+    modes: { id: number; name: string; active?: boolean }[],
 ): Bulk | null => {
     const ids = groups.map((g) => g.procID);
     if (ids.length === 0 || bulkErrors(groups, modes, ids).length > 0) {
@@ -991,7 +992,11 @@ function BulkForm({
                                     )}
                                 >
                                     <option value="">Select Mode...</option>
-                                    {modes.map((m) => (
+                                    {pickable(
+                                        modes,
+                                        (m) => m.id,
+                                        bulk.mode,
+                                    ).map((m) => (
                                         <option key={m.id} value={m.id}>
                                             {m.name}
                                         </option>

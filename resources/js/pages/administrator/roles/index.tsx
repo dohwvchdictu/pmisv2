@@ -1,10 +1,9 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import {
     IconChevronRight as ChevronRight,
     IconPencil as Pencil,
     IconPlus as Plus,
     IconSearch as Search,
-    IconTrash as Trash2,
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import { AdminDialog } from '@/components/admin/admin-dialog';
@@ -22,7 +21,6 @@ import { StatusBadge } from '@/components/pmis/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { confirmAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 
@@ -50,7 +48,6 @@ type Props = {
     abilities: {
         create: boolean;
         update: boolean;
-        delete: boolean;
         superAdmin: boolean;
     };
     matrix: Matrix;
@@ -72,21 +69,6 @@ export default function RolesIndex({
 }: Props) {
     const { url } = usePage();
     const creating = abilities.create && wantsCreate(url);
-
-    const remove = async (row: RoleRow) => {
-        const confirmed = await confirmAlert({
-            title: `Delete ${headline(row.name)}?`,
-            text: 'Users with this role lose its permissions. This cannot be undone.',
-            confirmText: 'Delete',
-            danger: true,
-        });
-
-        if (confirmed) {
-            router.delete(`/administrator/shield/roles/${row.id}`, {
-                preserveScroll: true,
-            });
-        }
-    };
 
     const columns: DataTableColumn<RoleRow>[] = [
         {
@@ -152,18 +134,6 @@ export default function RolesIndex({
                                 <Pencil className="size-4" />
                             </Button>
                         )}
-                    {abilities.delete && row.original.name !== SUPER_ADMIN && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-muted-foreground hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-300"
-                            onClick={() => void remove(row.original)}
-                            aria-label="Delete"
-                            title="Delete"
-                        >
-                            <Trash2 className="size-4" />
-                        </Button>
-                    )}
                 </div>
             ),
         },

@@ -9,6 +9,7 @@ use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Models\ScheduleForProcurement;
 use App\Models\ScheduleForProcurementItems;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\DataTable;
@@ -144,11 +145,11 @@ class ScheduleForPrController extends Controller
         return $filters;
     }
 
-    /** @return list<array{value: int, label: string}> */
+    /** @return list<array{value: int, label: string, active: bool}> */
     private function statuses(): array
     {
-        return array_values(BiddingStatus::query()->orderBy('name')->get(['id', 'name'])
-            ->map(fn (BiddingStatus $s): array => ['value' => (int) $s->getKey(), 'label' => (string) $s->getAttribute('name')])
+        return array_values(BiddingStatus::query()->orderBy('name')->get(['id', 'name', 'is_active'])
+            ->map(fn (BiddingStatus $s): array => ['value' => (int) $s->getKey(), 'label' => (string) $s->getAttribute('name'), 'active' => (bool) $s->getAttribute('is_active')])
             ->all());
     }
 
@@ -413,7 +414,7 @@ class ScheduleForPrController extends Controller
             'opening_of_bids' => ['required', 'date', new ReasonableDate],
             'project_name' => ['required', 'string', 'max:1000'],
             'is_framework' => ['required', 'boolean'],
-            'status_id' => ['nullable', 'integer', 'exists:bidding_status,id'],
+            'status_id' => ['nullable', 'integer', new ActiveOrSaved(BiddingStatus::class, [$schedule?->status_id])],
             'action_taken' => ['nullable', 'string', 'max:50'],
             'next_bidding_schedule' => ['nullable', 'date', new ReasonableDate],
             'filepath' => ['required', 'url'],

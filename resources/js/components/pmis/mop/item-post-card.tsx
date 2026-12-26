@@ -53,8 +53,8 @@ export function ItemPostCard({
 }: {
     item: CardItem;
     post: Post | undefined;
-    suppliers: { id: number; name: string }[];
-    modes: { id: number; name: string }[];
+    suppliers: { id: number; name: string; active?: boolean }[];
+    modes: { id: number; name: string; active?: boolean }[];
     /** Set when the item was forwarded to PMU. */
     sent: { at: string; input: string } | undefined;
     selected: boolean;

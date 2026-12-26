@@ -164,16 +164,28 @@ class ResourceTest extends TestCase
                 ->where('records.data.1.fund_sources_count', 1));
     }
 
-    public function test_select_options_respect_the_v1_where(): void
+    public function test_select_options_flag_inactive_records_and_a_saved_one_can_stay(): void
     {
-        FundSourceGroup::query()->forceCreate(['name' => 'Active group', 'slug' => 'active', 'is_active' => true]);
-        FundSourceGroup::query()->forceCreate(['name' => 'Old group', 'slug' => 'old', 'is_active' => false]);
+        $active = FundSourceGroup::query()->forceCreate(['name' => 'Active group', 'slug' => 'active', 'is_active' => true]);
+        $old = FundSourceGroup::query()->forceCreate(['name' => 'Old group', 'slug' => 'old', 'is_active' => false]);
+        $user = $this->userWith(['view_any_fund::source', 'create_fund::source', 'update_fund::source']);
 
-        $this->actingAs($this->userWith(['view_any_fund::source', 'create_fund::source']))
+        $this->actingAs($user)
             ->get('/administrator/fund-sources')
             ->assertInertia(fn (Assert $page): Assert => $page
-                ->has('options.fund_source_group_id', 1)
-                ->where('options.fund_source_group_id.0.label', 'Active group'));
+                ->where('options.fund_source_group_id.0.active', true)
+                ->where('options.fund_source_group_id.1.active', false));
+
+        $form = ['fundsources' => 'GAA', 'slug' => 'gaa', 'fund_source_group_id' => $old->id, 'is_active' => true];
+        $this->actingAs($user)->post('/administrator/fund-sources', $form)->assertSessionHasErrors('fund_source_group_id');
+
+        $source = FundSource::query()->forceCreate([...$form, 'fund_source_group_id' => $active->id]);
+        $active->forceFill(['is_active' => false])->save();
+        $url = "/administrator/fund-sources/{$source->id}";
+
+        // The saved group stays; another inactive one cannot be picked.
+        $this->actingAs($user)->put($url, [...$form, 'fund_source_group_id' => $active->id])->assertSessionHasNoErrors();
+        $this->actingAs($user)->put($url, $form)->assertSessionHasErrors('fund_source_group_id');
     }
 
     public function test_create_generates_the_slug_and_needs_permission(): void
@@ -244,5 +256,25 @@ class ResourceTest extends TestCase
         $this->actingAs($this->userWith(['view_any_bidding::status', 'create_bidding::status']))
             ->post('/administrator/bidding-statuses', ['name' => 'Open'])
             ->assertSessionHasErrors('name');
+    }
+
+    public function test_bidding_status_can_be_deactivated(): void
+    {
+        $status = BiddingStatus::query()->forceCreate(['name' => 'Open']);
+        $this->assertTrue($status->refresh()->is_active);
+
+        $user = $this->userWith(['view_any_bidding::status', 'update_bidding::status']);
+
+        $this->actingAs($user)
+            ->put("/administrator/bidding-statuses/{$status->id}", ['name' => 'Open', 'is_active' => false])
+            ->assertSessionHasNoErrors();
+        $this->assertFalse($status->refresh()->is_active);
+
+        $this->actingAs($user)
+            ->get('/administrator/bidding-statuses?filter[is_active]=0')
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('activeFilter', true)
+                ->has('records.data', 1)
+                ->where('records.data.0.is_active', false));
     }
 }

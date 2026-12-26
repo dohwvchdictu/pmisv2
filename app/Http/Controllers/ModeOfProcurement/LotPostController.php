@@ -4,7 +4,10 @@ namespace App\Http\Controllers\ModeOfProcurement;
 
 use App\Actions\ModeOfProcurement\SaveLotPost;
 use App\Http\Controllers\Controller;
+use App\Models\PostProcurement;
 use App\Models\Procurement;
+use App\Models\Supplier;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
@@ -41,7 +44,9 @@ class LotPostController extends Controller
             'awarded_amount' => ['nullable', 'regex:/^[0-9,]+\.?[0-9]{0,2}$/'],
             'philgeps_notice_of_award_no' => ['nullable', 'string', 'max:255'],
             'philgeps_posting_of_award' => ['nullable', 'date', new ReasonableDate],
-            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'supplier_id' => ['nullable', 'integer', new ActiveOrSaved(Supplier::class, [
+                PostProcurement::query()->where('ref_id', $procurement->procID)->value('supplier_id'),
+            ])],
             'date_receipt_of_supplier_noa' => ['nullable', 'date', new ReasonableDate],
         ], [
             'resolution_award_number.required' => 'Resolution Award Number is required when entering post-procurement data.',

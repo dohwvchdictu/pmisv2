@@ -2,6 +2,8 @@
 
 namespace App\Admin;
 
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * One form field of an admin resource, mirroring a Filament form component
  * from PMIS v1 (TextInput, Select, Toggle, Textarea): same name, label,
@@ -11,7 +13,7 @@ final readonly class Field
 {
     /**
      * @param  'text'|'email'|'tel'|'textarea'|'toggle'|'select'|'slug'  $type
-     * @param  array{model: class-string, label: string, where?: array<string, mixed>}|null  $relation  Select options source
+     * @param  array{model: class-string<Model>, label: string}|null  $relation  Select options source
      * @param  string|null  $slugFrom  For 'slug' fields: the field it is generated from (on create only)
      * @param  string|null  $section  Form section heading (v1 Section::make())
      */
@@ -52,12 +54,11 @@ final readonly class Field
     }
 
     /**
-     * @param  class-string  $model
-     * @param  array<string, mixed>  $where  Restrict the options (e.g. only active rows)
+     * @param  class-string<Model>  $model
      */
-    public static function belongsTo(string $name, string $label, string $model, string $titleColumn, bool $required = true, array $where = [], ?string $section = null): self
+    public static function belongsTo(string $name, string $label, string $model, string $titleColumn, bool $required = true, ?string $section = null): self
     {
-        return new self($name, $label, 'select', $required, null, relation: ['model' => $model, 'label' => $titleColumn, 'where' => $where], section: $section);
+        return new self($name, $label, 'select', $required, null, relation: ['model' => $model, 'label' => $titleColumn], section: $section);
     }
 
     /**

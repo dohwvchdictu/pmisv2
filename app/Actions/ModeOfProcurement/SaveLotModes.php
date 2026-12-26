@@ -8,6 +8,7 @@ use App\Models\MopLot;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
 use App\Models\PrSvp;
+use App\Rules\ActiveOrSaved;
 use App\Rules\ReasonableDate;
 use App\Support\Mop\MopRules;
 use App\Support\Mop\SaveFailure;
@@ -53,6 +54,14 @@ final readonly class SaveLotModes
         }
         if ($missing !== []) {
             throw ValidationException::withMessages(['modes' => 'Please check the following errors: '.implode(' ', $missing)]);
+        }
+
+        // A newly picked mode must be Active; the PR's saved modes may stay.
+        $saved = MopLot::query()->where('procID', $procID)->pluck('mode_of_procurement_id')->all();
+        foreach ($rows as $row) {
+            if (! ActiveOrSaved::allows(ModeOfProcurement::class, MopRules::modeId($row), $saved)) {
+                throw ValidationException::withMessages(['modes' => 'The selected Mode of Procurement is inactive or does not exist.']);
+            }
         }
 
         $errors = $this->scheduleErrors($procID, $rows, $editingIndex, $abc);
