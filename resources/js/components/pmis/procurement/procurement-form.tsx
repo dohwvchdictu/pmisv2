@@ -65,6 +65,8 @@ type ProcurementForm = {
     expense_class: string | null;
     abc: number | null;
     items: Item[];
+    /** Edit only: sent back so a save over someone else's is refused. */
+    version?: string;
 };
 
 /** The form's state: the PR's values plus the approved PR's PDF, when one is picked. */

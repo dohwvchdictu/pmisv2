@@ -2,6 +2,7 @@
 
 namespace App\Actions\ModeOfProcurement;
 
+use App\Actions\Pmu\CorrectNoaNumber;
 use App\Models\ModeOfProcurement;
 use App\Models\PostProcurement;
 use App\Models\Procurement;
@@ -44,7 +45,7 @@ final readonly class SaveItemPosts
         'supplier_id', 'date_receipt_of_supplier_noa',
     ];
 
-    public function __construct(private UpdateItemStage $stages) {}
+    public function __construct(private UpdateItemStage $stages, private CorrectNoaNumber $correct) {}
 
     /**
      * @param  array<string, array<string, mixed>>  $posts  by prItemID
@@ -99,6 +100,14 @@ final readonly class SaveItemPosts
 
         $flags = ['added' => false, 'updated' => false];
         DB::transaction(function () use ($current, $posts, &$flags): void {
+            $numbers = [];
+            foreach (array_keys($current) as $id) {
+                if (MopRules::hasAny($posts[$id] ?? [], self::SAVED_WHEN)) {
+                    $numbers[$id] = $this->values($id, $posts[$id])['notice_of_award_number'];
+                }
+            }
+            $this->correct->handle($numbers);
+
             foreach (array_keys($current) as $id) {
                 $post = $posts[$id] ?? [];
                 if (! MopRules::hasAny($post, self::SAVED_WHEN)) {
@@ -152,6 +161,8 @@ final readonly class SaveItemPosts
         }
 
         DB::transaction(function () use ($selected, $data): void {
+            $this->correct->handle(array_fill_keys($selected, $this->values('', $data)['notice_of_award_number']));
+
             foreach ($selected as $id) {
                 PostProcurement::query()->updateOrCreate(['ref_id' => $id], $this->values($id, $data));
             }

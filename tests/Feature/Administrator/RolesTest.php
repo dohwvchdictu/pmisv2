@@ -75,7 +75,7 @@ class RolesTest extends TestCase
                 ->where('roles.data.0.name', 'BAC Encoder')
                 ->where('roles.data.0.permissions_count', 2)
                 ->where('roles.data.0.guard_name', 'web')
-                ->where('abilities', ['create' => true, 'update' => true, 'delete' => true])
+                ->where('abilities', ['create' => true, 'update' => true, 'delete' => true, 'superAdmin' => true])
                 // Resources: one section per Shield entity, Shield's prefix labels, v1 order.
                 ->where('matrix.resources', fn ($sections): bool => collect($sections)->firstWhere('entity', 'division') === [
                     'entity' => 'division',
@@ -206,6 +206,6 @@ class RolesTest extends TestCase
             ->get('/administrator')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('adminNav', fn ($groups): bool => collect($groups[0]['items'])->doesntContain('label', 'Permissions')
-                    && collect($groups[1]['items'])->pluck('label')->all() === ['Roles', 'Permissions', 'Audit Trail']));
+                    && collect($groups[1]['items'])->pluck('label')->all() === ['Roles', 'Permissions', 'Audit Trail', 'System']));
     }
 }

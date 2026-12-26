@@ -292,6 +292,9 @@ final class Registry
         if (self::canViewAudits($user)) {
             $settings[] = ['label' => 'Audit Trail', 'href' => '/administrator/audits', 'icon' => 'heroicon-o-clipboard-document-list'];
         }
+        if ($user->isSuperAdmin()) {
+            $settings[] = ['label' => 'System', 'href' => '/administrator/system', 'icon' => 'heroicon-o-shield-check'];
+        }
 
         return array_values(array_filter([
             ['label' => AdminResource::SYSTEM, 'items' => $system],

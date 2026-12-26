@@ -9,6 +9,7 @@ use App\Support\QueuedExports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
@@ -171,5 +172,19 @@ class ExportsTest extends TestCase
 
         $this->assertTrue($found);
         $this->assertNotContains(true, $formulas);
+    }
+
+    public function test_a_user_cannot_queue_more_than_two_exports_at_once(): void
+    {
+        $this->makeExport($this->admin, Export::QUEUED);
+        $this->makeExport($this->admin, Export::PROCESSING);
+
+        $this->assertThrows(fn (): Export => QueuedExports::start($this->admin, 'users', 'users', [], 0, fn (int $id): UsersExport => new UsersExport($id, [])), ValidationException::class);
+        $this->assertDatabaseCount('exports', 2);
+
+        // Ones stuck for over an hour no longer count.
+        $this->travel(2)->hours();
+        QueuedExports::start($this->admin, 'users', 'users', [], 0, fn (int $id): UsersExport => new UsersExport($id, []));
+        $this->assertDatabaseCount('exports', 3);
     }
 }

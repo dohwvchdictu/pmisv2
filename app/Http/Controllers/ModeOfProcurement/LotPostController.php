@@ -9,6 +9,7 @@ use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
 use App\Support\Mop\MopRules;
+use App\Support\Mop\PerLotOnly;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +21,8 @@ class LotPostController extends Controller
 {
     public function __invoke(Request $request, Procurement $procurement, SaveLotPost $save): RedirectResponse
     {
+        PerLotOnly::check($procurement);
+
         $rows = LotData::rows((string) $procurement->procID);
         if (! MopRules::postAvailable($rows, $procurement->abc === null ? null : (float) $procurement->abc)) {
             throw ValidationException::withMessages(['post' => 'Cannot save post-procurement data. Prerequisites not met.']);

@@ -95,6 +95,8 @@ export type ItemUpdateData = {
     /** Items whose seven award fields are saved (v1 canForwardToPmu). */
     canForward: string[];
     forwarded: Record<string, { at: string; input: string }>;
+    /** Items whose NOA number is locked for this user (forwarded to PMU). */
+    noaLocked: string[];
     now: string;
     modes: { id: number; name: string }[];
     suppliers: { id: number; name: string }[];
@@ -1123,6 +1125,9 @@ export function ItemUpdateDialog({
                         ask={ASK.postBulk}
                         onChange={setPostBulk}
                         onApply={applyPostBulk}
+                        lockNoa={postBulkIds.some((id) =>
+                            saved.noaLocked.includes(id),
+                        )}
                         onClose={() => setPostBulk(null)}
                     />
                 )}

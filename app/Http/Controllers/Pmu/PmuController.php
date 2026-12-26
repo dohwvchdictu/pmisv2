@@ -87,7 +87,11 @@ class PmuController extends Controller
                 'received' => $received ? $page->total() : $other(true),
             ],
             // The NOA's View Details modal (its PRs / items), on demand.
-            'noaDetails' => Inertia::optional(fn (): ?array => $this->details($request->string('view')->toString())),
+            'noaDetails' => Inertia::optional(function () use ($request): ?array {
+                abort_unless(Gate::allows('view_pmu'), 403);
+
+                return $this->details($request->string('view')->toString());
+            }),
             // A PR number opens the Procurements View Details modal over the
             // list (?pr=procID, view_procurement): `details` + `stageHistory`.
             ...ProcurementViewData::modalProps($request, 'pr'),

@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Actions\Auth\AuthenticateUser;
 use App\Http\Responses\LoginResponse;
+use App\Support\BlockedLogins;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -30,9 +32,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(fn (Request $request) => resolve(AuthenticateUser::class)($request));
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->string(Fortify::username())->toString()).'|'.$request->ip());
+            $email = Str::lower($request->string(Fortify::username())->toString());
+            $throttleKey = Str::transliterate($email.'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return Limit::perMinute(5)->by($throttleKey)->response(function (Request $request, array $headers) use ($email, $throttleKey): never {
+                BlockedLogins::record($email, $throttleKey);
+
+                // The same error the middleware raises without this callback.
+                throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
+            });
         });
     }
 }

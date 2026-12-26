@@ -117,7 +117,8 @@ final class UpdateItemStage
             ->latest()->orderByDesc('id')->first();
         $current = $latest instanceof PrItemPrstage ? (int) $latest->pr_stage_id : null;
 
-        if ($current === 7 || $current === $target) {
+        // v2: nor is 14 (Forwarded to Supply); v1 only protected 7.
+        if (in_array($current, [7, 14, $target], true)) {
             return;
         }
         if ($placeholder && $current !== null && ! in_array($current, self::PLACEHOLDERS, true)) {

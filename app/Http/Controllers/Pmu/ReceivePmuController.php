@@ -33,15 +33,17 @@ class ReceivePmuController extends Controller
 
         $at = Date::parse($data['date_received']);
 
-        foreach ($data['noas'] as $noa) {
-            Pmu::query()->where('notice_of_award_number', $noa)->first()?->update([
+        // A stale Pending tab must not overwrite an earlier receipt.
+        $pending = Pmu::query()->whereIn('notice_of_award_number', $data['noas'])->whereNull('date_received')->get();
+        foreach ($pending as $pmu) {
+            $pmu->update([
                 'date_received' => $at,
                 'received_remarks' => ($data['remarks'] ?? '') !== '' ? $data['remarks'] : null,
             ]);
         }
 
-        $count = count($data['noas']);
-        Alert::success('Bulk Receive Successful!', "{$count} NOA(s) have been marked as received.");
+        $skipped = count(array_unique($data['noas'])) - $pending->count();
+        Alert::success('Bulk Receive Successful!', "{$pending->count()} NOA(s) have been marked as received.".($skipped > 0 ? " {$skipped} already received and left as it was." : ''));
 
         return back();
     }

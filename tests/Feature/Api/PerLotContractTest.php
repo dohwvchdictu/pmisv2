@@ -18,6 +18,14 @@ class PerLotContractTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.api.token' => 'secret-token']);
+        $this->withToken('secret-token');
+    }
+
     /**
      * A PR with an award, a PMU row and a pmu_po row carrying $po.
      *
@@ -32,7 +40,7 @@ class PerLotContractTest extends TestCase
         return PmuPo::query()->create(['pmu_id' => $pmu->id, 'ref_id' => $procurement->procID, 'po_contract_number' => $po]);
     }
 
-    public function test_it_is_public_and_lists_per_lot_contracts_in_v1_shape(): void
+    public function test_it_lists_per_lot_contracts_in_v1_shape(): void
     {
         $category = Category::factory()->create(['category' => 'Drugs']);
         $supplier = Supplier::factory()->create(['name' => 'ACME']);
@@ -45,6 +53,16 @@ class PerLotContractTest extends TestCase
                 ['pr_number' => '2026-0001', 'procurement_program_project' => 'First', 'category' => null, 'po_contract_number' => 'PO-1', 'supplier_name' => null],
                 ['pr_number' => '2026-0002', 'procurement_program_project' => 'Second', 'category' => 'Drugs', 'po_contract_number' => 'PO-2', 'supplier_name' => 'ACME'],
             ]]);
+    }
+
+    public function test_it_needs_the_token(): void
+    {
+        $this->withToken('wrong')->getJson('/api/spr-per-lot-prs')->assertUnauthorized();
+        $this->withoutToken()->getJson('/api/procurements')->assertUnauthorized();
+
+        // No token configured: closed, even to an empty bearer.
+        config(['services.api.token' => '']);
+        $this->withToken('')->getJson('/api/spr-per-lot-prs')->assertUnauthorized();
     }
 
     public function test_it_skips_per_item_blank_po_and_deleted_rows(): void

@@ -323,6 +323,9 @@ class ScheduleForPrController extends Controller
      */
     private function picker(Request $request, string $type): array
     {
+        // The picker feeds the New / Edit form only.
+        abort_unless(Gate::allows('create_schedule::for::procurement') || Gate::allows('edit_schedule::for::procurement'), 403);
+
         $search = trim($request->string('picker_search')->toString());
         $page = max(1, $request->integer('picker_page', 1));
         $like = '%'.$search.'%';

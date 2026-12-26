@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ModeOfProcurement;
 
+use App\Actions\ModeOfProcurement\UpdateLotStage;
 use App\Models\ModeOfProcurement;
 use App\Models\MopLot;
 use App\Models\PrLotPrstage;
@@ -46,7 +47,7 @@ class PerLotTest extends TestCase
         foreach ([1 => 'Pending', 2 => 'Public Bidding', 3 => 'Limited Source Bidding', 8 => 'Small Value Procurement'] as $id => $name) {
             ModeOfProcurement::factory()->create(['id' => $id, 'modeofprocurements' => $name]);
         }
-        foreach ([1, 3, 4, 7, 15, 16, 17, 29, 31, 32] as $id) {
+        foreach ([1, 3, 4, 7, 14, 15, 16, 17, 29, 31, 32] as $id) {
             ProcurementStage::factory()->create(['id' => $id]);
         }
         foreach ([1, 3] as $id) {
@@ -281,6 +282,22 @@ class PerLotTest extends TestCase
         $this->assertSame('PHL-BID', $row['philgeps_posting_ref_no']);
     }
 
+    public function test_a_pr_forwarded_to_supply_stays_there(): void
+    {
+        $this->forwardablePr();
+        DB::table('pr_lot_prstage')->insert(['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-19 10:00:00', 'created_at' => '2026-02-19 10:00:00']);
+        DB::table('pr_lot_prstage')->insert(['procID' => $this->pr->procID, 'pr_stage_id' => 14, 'created_at' => '2026-02-25 10:00:00']);
+        $stages = DB::table('pr_lot_prstage')->where('procID', $this->pr->procID)->count();
+
+        // Changing the PMU date updates the stage 7 row and adds nothing on top.
+        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $this->pr->procID, 'pr_stage_id' => 7, 'actual_date_forwarded' => '2026-02-20 10:00:00']);
+        // Nor does the SVP data move it back to NOA (17).
+        resolve(UpdateLotStage::class)->afterPost((string) $this->pr->procID, [['mode_of_procurement_id' => 8]], ['notice_of_award' => '2026-02-12', 'supplier_id' => 1]);
+
+        $this->assertSame($stages, DB::table('pr_lot_prstage')->where('procID', $this->pr->procID)->count());
+    }
+
     private function forwardablePr(): void
     {
         $supplier = Supplier::query()->create(['name' => 'ACME Medical', 'slug' => 'acme-medical']);
@@ -302,5 +319,16 @@ class PerLotTest extends TestCase
         Date::setTestNow();
 
         parent::tearDown();
+    }
+
+    public function test_an_old_per_lot_window_cannot_write_to_a_pr_that_is_now_per_item(): void
+    {
+        $rows = $this->rows();
+        DB::table('procurements')->where('procID', $this->pr->procID)->update(['procurement_type' => 'perItem']);
+
+        foreach (['/modes' => ['rows' => $rows], '/post' => []] as $suffix => $data) {
+            $this->actingAs($this->user)->put($this->url($suffix), $data)->assertSessionHasErrors('type');
+        }
+        $this->actingAs($this->user)->post($this->url('/forward'), ['actual_date_forwarded' => '2026-02-20T10:00'])->assertSessionHasErrors('type');
     }
 }

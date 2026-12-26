@@ -108,5 +108,6 @@ echo "$(date -Is) $(git rev-parse HEAD)" >> "$BACKUP_DIR/deployed.log"
 
 step 'Remove old images'
 docker image prune -f >/dev/null
+docker builder prune -f --filter until=168h >/dev/null
 
 printf '\n\033[32mDeployed. Check /up and sign in.\033[0m\n'

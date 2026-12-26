@@ -24,7 +24,15 @@ class ProcurementApiTest extends TestCase
         'expense_class', 'abc', 'abc_50k',
     ];
 
-    public function test_index_is_public_and_lists_every_live_pr_in_v1_shape(): void
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.api.token' => 'secret-token']);
+        $this->withToken('secret-token');
+    }
+
+    public function test_index_lists_every_live_pr_in_v1_shape(): void
     {
         $division = Division::factory()->create(['divisions' => 'Finance']);
         $category = Category::factory()->create(['category' => 'Drugs']);

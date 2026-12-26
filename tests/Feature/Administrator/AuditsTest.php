@@ -79,7 +79,7 @@ class AuditsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('administrator/audits/index')
-                ->where('adminNav.0.items', fn ($items): bool => collect($items)->last()['label'] === 'Audit Trail'));
+                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->slice(-2)->values()->all() === ['Audit Trail', 'System']));
     }
 
     public function test_rows_use_v1_formats_and_manila_time(): void
@@ -176,5 +176,20 @@ class AuditsTest extends TestCase
                     ['field' => 'Is Active', 'old' => '1', 'new' => null],
                     ['field' => 'Abbreviation', 'old' => null, 'new' => 'RS'],
                 ]));
+    }
+
+    public function test_v1_era_utc_values_are_shown_in_manila_time(): void
+    {
+        config(['app.v1_audits_until' => '2026-12-04 00:00:00']);
+        $values = ['new_values' => ['date_forwarded' => '2026-12-03 01:00:00', 'po_date' => '2026-12-03']];
+        $v1 = $this->audit('updated', '2026-12-03 10:00:00', $values);
+        $v2 = $this->audit('updated', '2026-12-05 10:00:00', $values);
+
+        foreach ([[$v1, '2026-12-03 09:00:00'], [$v2, '2026-12-03 01:00:00']] as [$audit, $shown]) {
+            $this->actingAs($this->admin)->get("/administrator/audits?view={$audit->id}")
+                ->assertInertia(fn (Assert $page): Assert => $page
+                    ->where('dialog.changes.0.new', $shown)
+                    ->where('dialog.changes.1.new', '2026-12-03'));
+        }
     }
 }

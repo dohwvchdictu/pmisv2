@@ -946,3 +946,25 @@ These differ from v1, or add a safeguard v1 never needed.
   rows, as v1's `canModifySuccessfulBids()` does.
 - **Server error while saving:** a signed-in user stays on the form with their
   typed values and a "Not saved" toast, instead of the 500 page.
+
+## Changed after the system review (2026-12-26, user approved)
+
+- **Forwarded to Supply stays.** The automatic stage updates skip a PR or item
+  whose latest stage is 14, and changing the forwarded-to-PMU date then only
+  updates the existing stage 7 row. v1 added an earlier stage on top.
+- **PO / Contract No. and Notice of Award No. are locked** once forwarded to
+  Supply and to PMU respectively. A super admin may correct them; the Supply or
+  PMU record moves with the number, and is never merged into one that already
+  has its own data. v1 let anyone change them and the record left the lists.
+- **Bulk Edit per Lot, Post tab:** every selected PR must have a successful mode,
+  as the single save requires. v1 did not check.
+- **API:** `/api/*` needs `Authorization: Bearer <API_TOKEN>` and is limited to
+  300 requests a minute. With no token set it is closed. v1's was public.
+- **PDF uploads run after the save.** If DMAS fails, the PR stays saved and a
+  warning says the PDF is missing (before, the whole save was undone). On the
+  PMU form a PO PDF that uploaded is kept when the NTP PDF then fails.
+- Editing a PR is refused if someone else saved it after the form was opened (v1 overwrote, and could delete items added since).
+- "Mark as Received" in PMU and Supply skips records already received and keeps their first date.
+- A Per Lot save, post or forward is refused when the PR is now Per Item.
+- A user can have at most two exports in progress; ones older than an hour don't count.
+- A super_admin correction of a PO / NOA number is also refused when it would give other records this one's receipt.

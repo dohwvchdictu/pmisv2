@@ -9,6 +9,10 @@
     SSLCertificateFile    /etc/apache2/pmisv2-tls/server.crt
     SSLCertificateKeyFile /etc/apache2/pmisv2-tls/server.key
     SSLProtocol -all +TLSv1.2 +TLSv1.3
+    # HSTS: only once every PC trusts the certificate. Browsers then refuse plain
+    # HTTP and certificate warnings cannot be skipped, so a bad certificate
+    # locks users out.
+    # Header always set Strict-Transport-Security "max-age=86400"
 
     <Directory /var/www/html/public>
         AllowOverride All

@@ -59,6 +59,8 @@ export type LotUpdateData = {
     canForward: boolean;
     forwarded: boolean;
     forwardedAt: string | null;
+    /** The NOA number is locked for this user (forwarded to PMU). */
+    noaLocked: boolean;
     forwardDefault: string;
     modes: { id: number; name: string }[];
     suppliers: { id: number; name: string }[];
@@ -425,6 +427,7 @@ export function LotUpdateDialog({
                             forwardedAt={props.forwardedAt}
                             canForward={props.canForward}
                             canEditMop={canEditMop}
+                            noaLocked={props.noaLocked}
                             onForward={() => setForwarding(true)}
                         />
                     )}
@@ -522,6 +525,7 @@ function PostTab({
     forwardedAt,
     canForward,
     canEditMop,
+    noaLocked,
     onForward,
 }: {
     form: ReturnType<typeof useForm<Post>>;
@@ -531,6 +535,7 @@ function PostTab({
     forwardedAt: string | null;
     canForward: boolean;
     canEditMop: boolean;
+    noaLocked: boolean;
     onForward: () => void;
 }) {
     const { data, setData } = form;
@@ -622,6 +627,7 @@ function PostTab({
                     suppliers={suppliers}
                     idPrefix="post"
                     marks
+                    lockNoa={noaLocked}
                     onChange={(key, value) => setData(key, value as never)}
                 />
             </div>

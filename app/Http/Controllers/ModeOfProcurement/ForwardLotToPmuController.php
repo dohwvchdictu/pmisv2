@@ -10,6 +10,7 @@ use App\Models\Procurement;
 use App\Rules\ReasonableDate;
 use App\Support\Alert;
 use App\Support\Mop\LotData;
+use App\Support\Mop\PerLotOnly;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -23,6 +24,8 @@ class ForwardLotToPmuController extends Controller
 {
     public function __invoke(Request $request, Procurement $procurement, ForwardLotToPmu $forward): RedirectResponse
     {
+        PerLotOnly::check($procurement);
+
         $data = $request->validate(['actual_date_forwarded' => ['required', 'date', new ReasonableDate]], [
             'actual_date_forwarded.required' => 'Please enter the actual date and time forwarded.',
             'actual_date_forwarded.date' => 'Please enter a valid date and time.',

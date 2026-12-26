@@ -375,4 +375,14 @@ class SupplyTest extends TestCase
         $this->actingAs($this->user)->put("/supply/{$id}/remarks", ['remarks' => ''])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('supplies', ['id' => $id, 'remarks' => null]);
     }
+
+    public function test_receiving_again_keeps_the_first_receipt(): void
+    {
+        $this->forwarded('PO-1', '2026-0001', '2026-12-01');
+        $id = Supply::query()->value('id');
+
+        $this->actingAs($this->user)->post('/supply/receive', ['ids' => [$id], 'date_received' => '2026-12-07'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('supplies', ['id' => $id, 'date_received' => '2026-12-01']);
+    }
 }

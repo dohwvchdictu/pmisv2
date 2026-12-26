@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Bearer token other systems send to read /api. Empty: the API is closed.
+    'api' => [
+        'token' => env('API_TOKEN'),
+    ],
+
 ];

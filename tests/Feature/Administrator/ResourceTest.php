@@ -118,7 +118,7 @@ class ResourceTest extends TestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->has('adminNav', 1)
                 // Permissions needs the permission too (not granted here); Roles and Audit Trail follow the super_admin role.
-                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Users', 'Roles', 'Audit Trail']));
+                ->where('adminNav.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Users', 'Roles', 'Audit Trail', 'System']));
     }
 
     public function test_lists_searches_and_filters_records(): void

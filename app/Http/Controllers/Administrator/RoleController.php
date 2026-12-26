@@ -69,6 +69,7 @@ class RoleController extends Controller
                 'create' => $user->can('create_role'),
                 'update' => $user->can('update_role'),
                 'delete' => $user->can('delete_role'),
+                'superAdmin' => $user->isSuperAdmin(),
             ],
             'matrix' => RoleMatrix::build(...),
             'dialog' => fn (): ?array => $this->dialog($request, $user),
@@ -89,6 +90,8 @@ class RoleController extends Controller
     public function update(Request $request, Role $role, #[CurrentUser] User $user): RedirectResponse
     {
         abort_unless(Registry::canViewRoles($user) && $user->can('update_role'), 403);
+        // v2 safeguard: the super_admin role belongs to super admins alone.
+        abort_if($this->isSuperAdminRole($role) && ! $user->isSuperAdmin(), 403);
 
         $this->save($role, $request);
 
@@ -102,7 +105,7 @@ class RoleController extends Controller
         abort_unless(Registry::canViewRoles($user) && $user->can('delete_role'), 403);
 
         // v2 safeguard: deleting super_admin would lock everyone out of the admin.
-        abort_if($role->getAttribute('name') === PermissionCatalog::SUPER_ADMIN, 403);
+        abort_if($this->isSuperAdminRole($role), 403);
 
         $role->delete();
         Cache::forget(self::ROLE_OPTIONS_CACHE);
@@ -110,6 +113,11 @@ class RoleController extends Controller
         Alert::success(__('Role deleted'));
 
         return to_route('administrator.roles.index');
+    }
+
+    private function isSuperAdminRole(Role $role): bool
+    {
+        return $role->getAttribute('name') === PermissionCatalog::SUPER_ADMIN;
     }
 
     /**
@@ -126,6 +134,10 @@ class RoleController extends Controller
         }
 
         $role = Role::query()->with('permissions:id,name')->findOrFail($key);
+
+        if ($this->isSuperAdminRole($role) && ! $user->isSuperAdmin()) {
+            return null;
+        }
 
         return [
             'mode' => 'edit',
@@ -146,12 +158,15 @@ class RoleController extends Controller
      */
     private function save(Role $role, Request $request): void
     {
+        // The code finds super admins by this name, so nobody may rename it.
+        $keepName = $this->isSuperAdminRole($role) ? [Rule::in([PermissionCatalog::SUPER_ADMIN])] : [];
+
         /** @var array{name: string, permissions?: list<string>} $data */
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->getKey())],
+            'name' => ['required', 'string', 'max:255', Rule::unique('roles', 'name')->ignore($role->getKey()), ...$keepName],
             'permissions' => ['array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', PermissionCatalog::GUARD)],
-        ], [], ['name' => 'Name']);
+        ], ['name.in' => 'The super_admin role cannot be renamed.'], ['name' => 'Name']);
 
         $permissions = $data['name'] === PermissionCatalog::SUPER_ADMIN
             ? Permission::query()->where('guard_name', PermissionCatalog::GUARD)->pluck('name')->all()

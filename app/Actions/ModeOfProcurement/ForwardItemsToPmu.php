@@ -2,6 +2,7 @@
 
 namespace App\Actions\ModeOfProcurement;
 
+use App\Actions\Pmu\ForwardToSupply;
 use App\Models\Pmu;
 use App\Models\PmuPo;
 use App\Models\PostProcurement;
@@ -86,6 +87,15 @@ final class ForwardItemsToPmu
                         'stage_history' => $previous instanceof PrItemPrstage ? (string) $previous->pr_stage_id : null,
                         'actual_date_forwarded' => $at,
                     ]);
+                    $updated++;
+
+                    continue;
+                }
+
+                // v2: an item already Forwarded to Supply stays there (see ForwardLotToPmu).
+                if ($latest instanceof PrItemPrstage && (int) $latest->pr_stage_id === ForwardToSupply::STAGE) {
+                    PrItemPrstage::query()->where('procID', $procID)->where('prItemID', $id)->where('pr_stage_id', self::STAGE)
+                        ->latest()->orderByDesc('id')->first()?->update(['actual_date_forwarded' => $at]);
                     $updated++;
 
                     continue;

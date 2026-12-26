@@ -2,9 +2,12 @@
 
 namespace App\Actions\ModeOfProcurement;
 
+use App\Actions\Pmu\CorrectNoaNumber;
 use App\Models\PostProcurement;
+use App\Models\Procurement;
 use App\Models\Supplier;
 use App\Support\Mop\BulkLotData;
+use App\Support\Mop\LotData;
 use App\Support\Mop\MopRules;
 use App\Support\Mop\SaveFailure;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +22,10 @@ use Illuminate\Validation\ValidationException;
  *   handle()  savePostBulkEdit(): each filled field goes to every selected PR;
  *             blank fields leave the PR's value as it is
  */
-final class BulkEditLotPosts
+final readonly class BulkEditLotPosts
 {
+    public function __construct(private CorrectNoaNumber $correct) {}
+
     /** The award columns, with the label v1 names them by. */
     public const array FIELDS = [
         'resolution_award_number' => 'Resolution Award Number',
@@ -96,11 +101,24 @@ final class BulkEditLotPosts
         $updated = 0;
         $ids = array_column(BulkLotData::groups($procIDs), 'procID');
 
+        // v2: the single save's prerequisite, per PR (v1 did not check it here).
+        $rows = LotData::rowsFor($ids);
+        $blocked = Procurement::query()->whereIn('procID', $ids)->orderBy('pr_number')->get()
+            ->reject(fn (Procurement $p): bool => MopRules::postAvailable($rows[(string) $p->procID] ?? [], $p->abc === null ? null : (float) $p->abc))
+            ->pluck('pr_number');
+        if ($blocked->isNotEmpty()) {
+            throw ValidationException::withMessages(['post_bulk' => 'Cannot save post-procurement data. Prerequisites not met for PR: '.$blocked->implode(', ').'.']);
+        }
+
         // v1's try/catch: "Error!" with the error's own text, not logged
         // (user, 2026-12-10: follow v1, module-wide).
         SaveFailure::guard(
             function () use ($ids, $data, &$updated): void {
                 DB::transaction(function () use ($ids, $data, &$updated): void {
+                    if (MopRules::hasValue($data['notice_of_award_number'] ?? null)) {
+                        $this->correct->handle(array_fill_keys($ids, (string) $data['notice_of_award_number']));
+                    }
+
                     foreach ($ids as $procID) {
                         $post = PostProcurement::query()->firstOrNew(['ref_id' => $procID]);
                         $changed = false;
