@@ -320,20 +320,16 @@ final readonly class HomeDashboard
     }
 
     /**
-     * PRs received per month (and their ABC). A specific year shows its 12
-     * months by date_receipt; "all" the latest 24 months with data.
+     * PRs received per month (and their ABC), by date_receipt: a PR year
+     * includes the months early procurement was received in the year before.
+     * "all" shows the latest 24 months with data.
      *
      * @return list<array{month: string, count: int, abc: float}>
      */
     private function monthly(): array
     {
-        $query = $this->baseQuery()->whereNotNull('procurements.date_receipt');
-
-        if ($this->year !== 'all') {
-            $query->whereYear('procurements.date_receipt', (int) $this->year);
-        }
-
-        $rows = $query
+        $rows = $this->baseQuery()
+            ->whereNotNull('procurements.date_receipt')
             ->selectRaw("DATE_FORMAT(procurements.date_receipt, '%Y-%m') as ym, COUNT(*) as count, COALESCE(SUM(procurements.abc), 0) as total_abc")
             ->groupBy('ym')
             ->orderBy('ym')
@@ -365,10 +361,6 @@ final readonly class HomeDashboard
         $query = $this->baseQuery()
             ->whereNotNull('procurements.date_receipt')
             ->join('bac_types', 'procurements.bac_type_id', '=', 'bac_types.id');
-
-        if ($this->year !== 'all') {
-            $query->whereYear('procurements.date_receipt', (int) $this->year);
-        }
 
         $counts = [];
         $rows = $query
