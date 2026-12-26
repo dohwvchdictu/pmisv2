@@ -163,10 +163,48 @@ class UsersManageTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame('Juan Dela Cruz', $user->fresh()?->name);
 
-        // Picking a different employee needs HRIS.
-        $this->actingAs($admin)
-            ->put("/administrator/users/{$user->id}", ['hris_id' => 777, 'role' => 'User'])
-            ->assertSessionHasErrors(['hris_id' => 'HRIS cannot be reached right now. Please try again later.']);
+    }
+
+    public function test_edit_cannot_change_the_employee(): void
+    {
+        $this->fakeDirectory();
+        $user = User::factory()->create(['hris_id' => 501, 'name' => 'Juan Dela Cruz']);
+        $user->assignRole('User');
+
+        $this->actingAs($this->admin())
+            ->put("/administrator/users/{$user->id}", ['hris_id' => 502, 'role' => 'BAC Encoder'])
+            ->assertSessionHasErrors(['hris_id' => 'The employee of an existing user cannot be changed.']);
+
+        $user->refresh();
+        $this->assertSame(501, $user->hris_id);
+        $this->assertSame('Juan Dela Cruz', $user->name);
+        $this->assertSame(['User'], $user->getRoleNames()->all());
+    }
+
+    public function test_the_role_can_change_for_an_employee_no_longer_in_hris(): void
+    {
+        $this->fakeDirectory();
+        $user = User::factory()->create(['hris_id' => 999, 'name' => 'Former Employee']);
+
+        $this->actingAs($this->admin())
+            ->put("/administrator/users/{$user->id}", ['hris_id' => 999, 'role' => 'User'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Former Employee', $user->fresh()?->name);
+        $this->assertSame(['User'], $user->fresh()?->getRoleNames()->all());
+    }
+
+    public function test_a_user_without_an_hris_id_can_be_linked(): void
+    {
+        $this->fakeDirectory();
+        $user = User::factory()->create(['hris_id' => null]);
+
+        $this->actingAs($this->admin())
+            ->put("/administrator/users/{$user->id}", ['hris_id' => 502, 'role' => 'User'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(502, $user->fresh()?->hris_id);
+        $this->assertSame('Maria Clara', $user->fresh()?->name);
     }
 
     public function test_only_a_super_admin_can_edit_a_super_admin(): void
