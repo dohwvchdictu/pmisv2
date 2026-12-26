@@ -308,7 +308,7 @@ export default function ProcurementsIndex({
                                 setSelected(selectAll ? [] : pageRows);
                                 setSelectAll(!selectAll);
                             }}
-                            className="block size-4 accent-emerald-600"
+                            className="block size-4 accent-pmis-accent"
                         />
                     )}
                     <span className="sr-only">Actions</span>
@@ -336,9 +336,9 @@ export default function ProcurementsIndex({
                             onClick={() => toggleExpanded(row.original.procID)}
                         >
                             {expanded.has(row.original.procID) ? (
-                                <ChevronDown className="text-emerald-600 dark:text-emerald-400" />
+                                <ChevronDown className="text-pmis-accent" />
                             ) : (
-                                <ChevronRight className="text-emerald-600 dark:text-emerald-400" />
+                                <ChevronRight className="text-pmis-accent" />
                             )}
                         </Button>
                     ) : (
@@ -353,7 +353,7 @@ export default function ProcurementsIndex({
                                 row.original.procurement_type === 'perItem'
                             }
                             onChange={() => toggle(row.original)}
-                            className="size-4 shrink-0 accent-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="size-4 shrink-0 accent-pmis-accent disabled:cursor-not-allowed disabled:opacity-50"
                         />
                     )}
                     <RowMenu procID={row.original.procID} can={can} />
@@ -395,7 +395,7 @@ export default function ProcurementsIndex({
                                 }}
                                 className={cn(
                                     chip,
-                                    'whitespace-nowrap hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
+                                    'whitespace-nowrap hover:border-pmis-accent hover:text-pmis-head-foreground',
                                 )}
                             >
                                 {p.pr_number}
@@ -608,7 +608,7 @@ export default function ProcurementsIndex({
                         return items ? (
                             <ItemsPanel items={items} />
                         ) : (
-                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-emerald-500 bg-muted/40 py-5 text-sm text-muted-foreground">
+                            <div className="sticky left-0 flex w-[100cqw] items-center justify-center gap-2 border-l-2 border-pmis-accent bg-muted/40 py-5 text-sm text-muted-foreground">
                                 <Spinner />
                                 Loading items…
                             </div>
@@ -796,10 +796,10 @@ function ItemsPanel({ items }: { items: Item[] }) {
 
     return (
         // Pinned to the visible width while the wide list scrolls sideways.
-        <div className="sticky left-0 w-[100cqw] border-l-2 border-emerald-500 bg-muted/30 px-4 py-3 shadow-[inset_0_6px_6px_-6px_rgb(0_0_0/0.12)]">
+        <div className="sticky left-0 w-[100cqw] border-l-2 border-pmis-accent bg-muted/30 px-4 py-3 shadow-[inset_0_6px_6px_-6px_rgb(0_0_0/0.12)]">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                 Items
-                <span className="rounded-full bg-emerald-600/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-400">
+                <span className="rounded-full bg-pmis-head px-2 py-0.5 text-pmis-head-foreground">
                     {items.length}
                 </span>
             </div>

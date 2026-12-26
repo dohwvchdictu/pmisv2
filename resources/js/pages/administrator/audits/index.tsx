@@ -187,7 +187,7 @@ export default function AuditsIndex({
             cell: ({ row }) => (
                 <span className="inline-flex items-center gap-1.5">
                     <User
-                        className="size-4 text-emerald-600 dark:text-emerald-300"
+                        className="size-4 text-pmis-accent"
                         aria-hidden="true"
                     />
                     {row.original.user}
@@ -253,7 +253,7 @@ export default function AuditsIndex({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
+                        className="text-muted-foreground hover:bg-pmis-hover hover:text-pmis-head-foreground"
                         onClick={() => visitDialog({ view: row.original.id })}
                     >
                         <Eye className="size-4" />
@@ -456,7 +456,7 @@ function MultiFilter({
                     className={cn(
                         'font-normal',
                         selected.length > 0 &&
-                            'border-emerald-500 text-emerald-700 dark:text-emerald-300',
+                            'border-pmis-accent text-pmis-head-foreground',
                     )}
                 >
                     {label}
@@ -493,7 +493,7 @@ function MultiFilter({
                         <button
                             type="button"
                             onClick={() => onChange(null)}
-                            className="w-full px-2 py-1.5 text-left text-sm text-emerald-700 hover:underline dark:text-emerald-300"
+                            className="w-full px-2 py-1.5 text-left text-sm text-pmis-head-foreground hover:underline"
                         >
                             Clear
                         </button>

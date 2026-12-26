@@ -155,7 +155,7 @@ export default function BacApprovedPrIndex({
                         }}
                         className={cn(
                             chip,
-                            'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
+                            'hover:border-pmis-accent hover:text-pmis-head-foreground',
                         )}
                     >
                         {row.original.pr_number}

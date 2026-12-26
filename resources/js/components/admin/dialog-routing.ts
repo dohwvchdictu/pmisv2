@@ -3,7 +3,7 @@ import { openModal } from '@/components/pmis/modal-visit';
 
 /** Classes for the icon buttons in a table row (view / edit). */
 export const ROW_ACTION =
-    'size-8 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300';
+    'size-8 text-muted-foreground hover:bg-pmis-hover hover:text-pmis-head-foreground';
 
 export function currentQuery(): Record<string, string> {
     return Object.fromEntries(new URLSearchParams(window.location.search));

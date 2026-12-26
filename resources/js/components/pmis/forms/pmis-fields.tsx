@@ -349,7 +349,7 @@ export function PmisReadonlySelect({
     );
 }
 
-/** x-forms.toggle (emerald switch) */
+/** x-forms.toggle (brand green switch) */
 export function PmisToggle({
     id,
     label,
@@ -402,7 +402,7 @@ export function PmisToggle({
                         disabled={disabled}
                         required={required}
                     />
-                    <div className="peer h-5 w-9 rounded-full bg-muted peer-checked:bg-emerald-600 peer-focus:ring-2 peer-focus:ring-emerald-300 after:absolute after:start-[2px] after:top-0.5 after:h-4 after:w-4 after:rounded-full after:border after:border-border after:bg-background after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white dark:peer-focus:ring-emerald-800" />
+                    <div className="peer h-5 w-9 rounded-full bg-muted peer-checked:bg-primary peer-focus:ring-2 peer-focus:ring-ring after:absolute after:start-[2px] after:top-0.5 after:h-4 after:w-4 after:rounded-full after:border after:border-border after:bg-background after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
                     <span className="ms-3 text-sm font-medium text-foreground">
                         <LabelText label={label} />
                         {required && (

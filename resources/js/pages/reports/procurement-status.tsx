@@ -16,6 +16,7 @@ import type {
 } from '@/components/pmis/procurement/procurement-details';
 import { ProcurementDetailsDialog } from '@/components/pmis/procurement/procurement-details-dialog';
 import SearchInput from '@/components/pmis/search-input';
+import { SectionTile } from '@/components/pmis/section-tile';
 import type { Page } from '@/components/pmis/server-pager';
 import { ServerPager } from '@/components/pmis/server-pager';
 import { Button } from '@/components/ui/button';
@@ -111,7 +112,7 @@ const DATE_LABELS = [
 ];
 
 const SELECT =
-    'h-8 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+    'h-8 rounded-lg border bg-card px-3 text-sm text-foreground dark:[color-scheme:dark]';
 
 /** The current query without the PR modal's params. */
 function queryWithout(...drop: string[]): Record<string, string> {
@@ -246,12 +247,14 @@ export default function ProcurementStatus({
             <div className="space-y-4">
                 <div>
                     <div className="flex items-center gap-2">
-                        <BarChart3 className="size-6 text-emerald-600 dark:text-emerald-400" />
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pmis-head text-pmis-head-foreground dark:bg-pmis-mid">
+                            <BarChart3 className="size-4" aria-hidden="true" />
+                        </span>
                         <h1 className="text-lg font-bold text-foreground">
                             Procurement Status Report
                         </h1>
                     </div>
-                    <p className="mt-0.5 pl-8 text-xs text-muted-foreground">
+                    <p className="mt-0.5 pl-10 text-xs text-muted-foreground">
                         As of {quarterName} Quarter {filters.year} — DEPARTMENT
                         OF HEALTH –WESTERN VISAYAS CENTER FOR HEALTH DEVELOPMENT
                     </p>
@@ -266,33 +269,43 @@ export default function ProcurementStatus({
                             label="Search"
                             className="w-full flex-1 sm:max-w-md"
                         />
-                        <select
-                            aria-label="Year"
-                            value={filters.year}
-                            onChange={(e) =>
-                                visit({ year: Number(e.target.value) })
-                            }
-                            className={SELECT}
-                        >
-                            {years.map((y) => (
-                                <option key={y} value={y}>
-                                    {y}
+                        <div className="pmis-brand-fields flex flex-wrap items-center gap-2">
+                            <select
+                                aria-label="Year"
+                                value={filters.year}
+                                onChange={(e) =>
+                                    visit({ year: Number(e.target.value) })
+                                }
+                                className={SELECT}
+                            >
+                                {years.map((y) => (
+                                    <option key={y} value={y}>
+                                        {y}
+                                    </option>
+                                ))}
+                            </select>
+                            <select
+                                aria-label="Quarter"
+                                value={filters.quarter}
+                                onChange={(e) =>
+                                    visit({ quarter: Number(e.target.value) })
+                                }
+                                className={SELECT}
+                            >
+                                <option value={1}>
+                                    1st Quarter (Jan – Mar)
                                 </option>
-                            ))}
-                        </select>
-                        <select
-                            aria-label="Quarter"
-                            value={filters.quarter}
-                            onChange={(e) =>
-                                visit({ quarter: Number(e.target.value) })
-                            }
-                            className={SELECT}
-                        >
-                            <option value={1}>1st Quarter (Jan – Mar)</option>
-                            <option value={2}>2nd Quarter (Apr – Jun)</option>
-                            <option value={3}>3rd Quarter (Jul – Sep)</option>
-                            <option value={4}>4th Quarter (Oct – Dec)</option>
-                        </select>
+                                <option value={2}>
+                                    2nd Quarter (Apr – Jun)
+                                </option>
+                                <option value={3}>
+                                    3rd Quarter (Jul – Sep)
+                                </option>
+                                <option value={4}>
+                                    4th Quarter (Oct – Dec)
+                                </option>
+                            </select>
+                        </div>
                         <FilterPanel
                             api={filterApi}
                             fields={fields}
@@ -314,36 +327,34 @@ export default function ProcurementStatus({
                     </div>
                 </FilterSlotProvider>
 
-                <section className="overflow-hidden rounded-xl border border-emerald-200 bg-card shadow-xs dark:border-emerald-800">
+                <section className="overflow-hidden rounded-xl border border-t-4 border-t-pmis-mid bg-card shadow-xs dark:border-t-[#50a684]">
                     <StatusTable
+                        tone="done"
                         rows={completed.data}
                         title="COMPLETED PROCUREMENT ACTIVITIES"
                         empty={`No procurement records found for ${quarterName} Quarter ${filters.year}.`}
                     />
-                    <div className="border-t border-border p-4">
-                        <ServerPager
-                            page={{
-                                ...completed,
-                                total:
-                                    totals?.completed_rows ?? completed.total,
-                            }}
-                            perPage={filters.per_page}
-                            options={[5, 10, 25, 50, 100]}
-                            onPage={(page) =>
-                                visit({
-                                    page,
-                                    ongoing_page: ongoing.current_page,
-                                })
-                            }
-                            onPerPage={(per_page) =>
-                                visit({
-                                    per_page,
-                                    ongoing_page: ongoing.current_page,
-                                })
-                            }
-                        />
-                    </div>
-                    <TotalsStrip tone="emerald">
+                    <ServerPager
+                        page={{
+                            ...completed,
+                            total: totals?.completed_rows ?? completed.total,
+                        }}
+                        perPage={filters.per_page}
+                        options={[5, 10, 25, 50, 100]}
+                        onPage={(page) =>
+                            visit({
+                                page,
+                                ongoing_page: ongoing.current_page,
+                            })
+                        }
+                        onPerPage={(per_page) =>
+                            visit({
+                                per_page,
+                                ongoing_page: ongoing.current_page,
+                            })
+                        }
+                    />
+                    <TotalsStrip tone="done">
                         <Amount
                             label="Total Allotted Budget"
                             value={totals?.completed_abc}
@@ -356,35 +367,34 @@ export default function ProcurementStatus({
                     </TotalsStrip>
                 </section>
 
-                <section className="overflow-hidden rounded-xl border border-amber-200 bg-card shadow-xs dark:border-amber-700">
+                <section className="overflow-hidden rounded-xl border border-t-4 border-t-amber-500 bg-card shadow-xs">
                     <StatusTable
+                        tone="ongoing"
                         rows={ongoing.data}
                         title="ON-GOING PROCUREMENT ACTIVITIES"
                         empty={`No procurement records found for ${quarterName} Quarter ${filters.year}.`}
                     />
-                    <div className="border-t border-border p-4">
-                        <ServerPager
-                            page={{
-                                ...ongoing,
-                                total: totals?.ongoing_rows ?? ongoing.total,
-                            }}
-                            perPage={filters.ongoing_per_page}
-                            options={[5, 10, 25, 50, 100]}
-                            onPage={(ongoing_page) =>
-                                visit({
-                                    ongoing_page,
-                                    page: completed.current_page,
-                                })
-                            }
-                            onPerPage={(ongoing_per_page) =>
-                                visit({
-                                    ongoing_per_page,
-                                    page: completed.current_page,
-                                })
-                            }
-                        />
-                    </div>
-                    <TotalsStrip tone="amber">
+                    <ServerPager
+                        page={{
+                            ...ongoing,
+                            total: totals?.ongoing_rows ?? ongoing.total,
+                        }}
+                        perPage={filters.ongoing_per_page}
+                        options={[5, 10, 25, 50, 100]}
+                        onPage={(ongoing_page) =>
+                            visit({
+                                ongoing_page,
+                                page: completed.current_page,
+                            })
+                        }
+                        onPerPage={(ongoing_per_page) =>
+                            visit({
+                                ongoing_per_page,
+                                page: completed.current_page,
+                            })
+                        }
+                    />
+                    <TotalsStrip tone="ongoing">
                         <Amount
                             label="Total Allotted Budget of On-Going Procurement Activities"
                             value={totals?.ongoing_abc}
@@ -406,11 +416,22 @@ export default function ProcurementStatus({
     );
 }
 
+/** Completed is brand green, On-Going amber: the title band and totals. */
+type Tone = 'done' | 'ongoing';
+
+const BAND: Record<Tone, string> = {
+    done: 'border-pmis-head-border bg-pmis-band',
+    ongoing:
+        'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-[#3a2e12]',
+};
+
 function StatusTable({
+    tone,
     rows,
     title,
     empty,
 }: {
+    tone: Tone;
     rows: Row[];
     title: string;
     empty: string;
@@ -487,9 +508,26 @@ function StatusTable({
                     <tr>
                         <td
                             colSpan={23}
-                            className="border border-border bg-muted px-2.5 py-1.5 text-xs font-bold tracking-widest text-foreground/80 uppercase"
+                            className={cn(
+                                'border px-2.5 py-1.5 text-xs font-bold tracking-widest uppercase',
+                                BAND[tone],
+                                tone === 'done'
+                                    ? 'text-pmis-head-foreground'
+                                    : 'text-amber-800 dark:text-amber-300',
+                            )}
                         >
-                            {title}
+                            <span className="flex items-center gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-2 rounded-full',
+                                        tone === 'done'
+                                            ? 'bg-pmis-mid dark:bg-[#50a684]'
+                                            : 'bg-amber-500',
+                                    )}
+                                />
+                                {title}
+                            </span>
                         </td>
                     </tr>
                     {rows.length === 0 ? (
@@ -505,12 +543,16 @@ function StatusTable({
                         rows.map((r, i) => (
                             <tr
                                 key={`${r.proc_id}-${i}`}
-                                className="hover:bg-emerald-50/40 dark:hover:bg-emerald-900/10"
+                                className={cn(
+                                    'group/row hover:bg-pmis-hover',
+                                    i % 2 === 1 && 'bg-pmis-alt',
+                                )}
                             >
                                 <td
                                     className={cn(
                                         cell,
-                                        'sticky left-0 z-10 bg-card text-center whitespace-nowrap',
+                                        'sticky left-0 z-10 text-center whitespace-nowrap group-hover/row:bg-pmis-hover',
+                                        i % 2 === 1 ? 'bg-pmis-alt' : 'bg-card',
                                     )}
                                 >
                                     {can('view_procurement') ? (
@@ -634,16 +676,14 @@ function TotalsStrip({
     tone,
     children,
 }: {
-    tone: 'emerald' | 'amber';
+    tone: Tone;
     children: React.ReactNode;
 }) {
     return (
         <div
             className={cn(
                 'flex flex-wrap items-center justify-end gap-x-6 gap-y-1.5 border-t px-5 py-3',
-                tone === 'emerald'
-                    ? 'border-emerald-100 bg-emerald-50/60 dark:border-emerald-900/30 dark:bg-emerald-900/10'
-                    : 'border-amber-100 bg-amber-50/60 dark:border-amber-900/30 dark:bg-amber-900/10',
+                BAND[tone],
             )}
         >
             {children}
@@ -679,8 +719,8 @@ function Summary({ totals }: { totals?: Totals }) {
     return (
         <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <div className="flex items-center gap-2 border-b border-border px-5 py-3">
-                <BarChart3 className="size-5 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-sm font-bold text-foreground">
+                <SectionTile icon={BarChart3} />
+                <h3 className="text-sm font-semibold text-pmis-head-foreground">
                     Procurement Summary
                 </h3>
             </div>
@@ -692,7 +732,7 @@ function Summary({ totals }: { totals?: Totals }) {
                 <div className="space-y-3 p-5">
                     <div className="flex h-3 overflow-hidden rounded-full bg-muted">
                         <div
-                            className="bg-emerald-500"
+                            className="bg-[#50a684]"
                             style={{ width: `${totals.pct_completed}%` }}
                         />
                         <div
@@ -706,7 +746,7 @@ function Summary({ totals }: { totals?: Totals }) {
                                 'Completed',
                                 totals.completed_abc,
                                 totals.pct_completed,
-                                'bg-emerald-500',
+                                'bg-[#50a684]',
                             ],
                             [
                                 'On-Going',

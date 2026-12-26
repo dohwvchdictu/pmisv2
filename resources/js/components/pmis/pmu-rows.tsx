@@ -125,7 +125,7 @@ export function PrLink({
                 e.preventDefault();
                 onOpen(procID);
             }}
-            className="font-medium whitespace-nowrap text-foreground hover:text-emerald-700 hover:underline dark:hover:text-emerald-300"
+            className="font-medium whitespace-nowrap text-foreground hover:text-pmis-head-foreground hover:underline"
         >
             {pr}
         </a>

@@ -187,7 +187,7 @@ export const FIELDS: Field[] = [
 ];
 
 export const INPUT =
-    'w-full rounded border border-border px-2 py-1 text-xs focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
+    'w-full rounded border border-border px-2 py-1 text-xs focus:border-pmis-accent focus:ring-[3px] focus:ring-[#50a684]/35 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
 
 export const fieldShown = (
     field: Field,
@@ -421,7 +421,7 @@ export function SectionTitle({
 
 /** Roomier, left-aligned input for the form-card layout (per-lot dialog). */
 export const FORM_INPUT =
-    'w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:ring-2 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
+    'w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:border-pmis-accent focus:ring-[3px] focus:ring-[#50a684]/35 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white';
 
 export function FieldInput({
     field,

@@ -337,7 +337,7 @@ export default function PmuIndex({
                                                 ],
                                       )
                                   }
-                                  className="size-4 accent-emerald-600"
+                                  className="size-4 accent-pmis-accent"
                               />
                           </div>
                       ),
@@ -357,7 +357,7 @@ export default function PmuIndex({
                                               : [...s, row.original.noa],
                                       )
                                   }
-                                  className="size-4 accent-emerald-600"
+                                  className="size-4 accent-pmis-accent"
                               />
                           </div>
                       ),
@@ -406,7 +406,7 @@ export default function PmuIndex({
                         type="button"
                         onClick={() => openDetails(g.noa)}
                         title="View the PRs / items of this NOA"
-                        className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
+                        className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums hover:border-pmis-accent hover:text-pmis-head-foreground"
                     >
                         {g.noa}
                     </button>
@@ -632,7 +632,7 @@ export default function PmuIndex({
                                                     : 'border-amber-400 bg-card text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10'
                                                 : tab === t.key
                                                   ? 'border-primary bg-primary text-primary-foreground'
-                                                  : 'border-emerald-500 bg-card text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10',
+                                                  : 'border-pmis-accent bg-card text-pmis-head-foreground hover:bg-pmis-hover',
                                         )}
                                     >
                                         {t.key === 'pending' && (
@@ -646,7 +646,7 @@ export default function PmuIndex({
                                                     ? 'bg-white/20'
                                                     : t.key === 'pending'
                                                       ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
-                                                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+                                                      : 'bg-pmis-head text-pmis-head-foreground',
                                             )}
                                         >
                                             {counts[t.key].toLocaleString()}
@@ -679,14 +679,14 @@ export default function PmuIndex({
 
                 {canReceive && tab === 'pending' && selected.length > 0 && (
                     <div className="sticky bottom-4 z-30 flex justify-center">
-                        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
+                        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-pmis-accent bg-card px-4 py-1.5 shadow-lg">
                             <button
                                 type="button"
                                 onClick={() => setReviewingSelection(true)}
                                 title="Review the selected NOAs"
-                                className="flex items-center gap-2 rounded-md text-sm font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+                                className="flex items-center gap-2 rounded-md text-sm font-semibold text-pmis-head-foreground hover:underline"
                             >
-                                <ClipboardCheck className="size-4 text-emerald-600" />
+                                <ClipboardCheck className="size-4 text-pmis-accent" />
                                 {selected.length} NOA
                                 {selected.length === 1 ? '' : 's'} selected
                                 <ChevronDown className="size-3.5" />

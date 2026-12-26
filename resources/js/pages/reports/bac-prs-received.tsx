@@ -55,7 +55,7 @@ type Props = {
 const ONLY = ['rows', 'table', 'filters'];
 
 const DATE =
-    'h-8 w-36 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500 focus:outline-none dark:[color-scheme:dark]';
+    'h-8 w-36 rounded-lg border bg-card px-2.5 text-sm text-foreground dark:[color-scheme:dark]';
 
 /** The current query without the PR modal's params. */
 function queryWithout(...drop: string[]): Record<string, string> {
@@ -176,7 +176,7 @@ export default function BacPrsReceived({
                         .map((c) => c.key)}
                     toolbar={(api) => (
                         <>
-                            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                            <div className="pmis-brand-fields flex items-center gap-2 text-sm font-medium text-muted-foreground">
                                 Date received
                                 <DateInput
                                     aria-label="Date received from"

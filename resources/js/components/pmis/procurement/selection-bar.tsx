@@ -22,9 +22,9 @@ export function SelectionBar({
 }) {
     return (
         <div className="sticky bottom-4 z-30 flex justify-center">
-            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-emerald-400 bg-card px-4 py-1.5 shadow-lg">
-                <span className="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                    <ClipboardCheck className="size-4 text-emerald-600" />
+            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-pmis-accent bg-card px-4 py-1.5 shadow-lg">
+                <span className="flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
+                    <ClipboardCheck className="size-4 text-pmis-accent" />
                     {count} PR{count === 1 ? '' : 's'} selected
                 </span>
                 <span className="text-xs text-muted-foreground">

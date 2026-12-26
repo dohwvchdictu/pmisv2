@@ -1017,3 +1017,33 @@ Look only: no data, validation or behaviour changes, and no fields moved.
 - **Added (user):** a PR Type filter (Per Lot / Per Item) on Procurements and
   Mode of Procurement. v1 had none. Light and dark
   mode both have their own values.
+
+## Report pages and main green (2026-12-26, user approved)
+
+Look only: no data, validation or behaviour changes, and no fields moved.
+
+- **Changed (user):** the main colour (`--primary`) is Malunggay instead of
+  emerald, app-wide: primary buttons, the current page number, the shared checkbox, tooltips, loading skeletons and the
+  popups' confirm button.
+- **Changed (user):** on the Procurement Status report, Completed (green) and
+  On-Going (amber) have a top stripe, a tinted title band and matching totals.
+  Rows are striped, the Completed summary bar is Sambong green, and the doubled
+  line above each pager is gone.
+- **Changed (user):** the year, quarter and date inputs on the report pages use
+  the brand field style.
+
+## Report dropdown lists (2026-12-26)
+
+- **FIXED (user, 2026-12-26):** opening Procurement Status from PMR or PR's
+  Received showed a white page until a refresh (v2 bug: the three reports
+  cached their dropdown lists under one name, so one reused another's).
+
+## Leftover emerald (2026-12-26, user approved)
+
+Look only: no data, validation or behaviour changes, and no fields moved.
+
+- **Changed (user):** tick boxes, selected and expanded rows, selection bars,
+  PMU and Supply tabs, links, hover colours, field focus and keyboard focus
+  rings use the brand greens instead of emerald.
+- Status colours are unchanged (Awarded, status pills, Yes / No, success).
+  The dashboard and error page are left for their own steps.
