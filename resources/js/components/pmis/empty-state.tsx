@@ -30,7 +30,7 @@ export function EmptyState({
         >
             <span
                 className={cn(
-                    'flex items-center justify-center rounded-full bg-muted',
+                    'flex items-center justify-center rounded-full bg-pmis-band text-pmis-accent',
                     compact ? 'size-8' : 'mb-1 size-10',
                 )}
             >

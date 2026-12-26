@@ -1,13 +1,27 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import {
+    IconAlertTriangle,
     IconArrowLeft as ArrowLeft,
+    IconCompass,
     IconHome as Home,
+    IconHourglass,
+    IconLock,
+    IconTool,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import PmisLayout from '@/components/pmis/pmis-layout';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 type Props = { status: number };
+
+const ICONS: Record<number, typeof IconLock> = {
+    403: IconLock,
+    404: IconCompass,
+    429: IconHourglass,
+    500: IconAlertTriangle,
+    503: IconTool,
+};
 
 const MESSAGES: Record<number, { title: string; text: string }> = {
     403: {
@@ -40,17 +54,19 @@ const MESSAGES: Record<number, { title: string; text: string }> = {
 export default function ErrorPage({ status }: Props) {
     const user = (usePage().props as { auth?: { user?: unknown } }).auth?.user;
     const message = MESSAGES[status] ?? MESSAGES[500]!;
+    const StatusIcon = ICONS[status] ?? IconAlertTriangle;
 
     const body = (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-12 text-center">
-            <p className="text-6xl font-bold text-emerald-600">{status}</p>
-            <h1 className="mt-3 text-xl font-semibold text-gray-900 dark:text-white">
-                {message.title}
-            </h1>
-            <p className="mt-2 max-w-md text-sm text-gray-600 dark:text-gray-400">
-                {message.text}
+        <Card className="pmis-brand-buttons w-full max-w-md items-center gap-3 px-5 py-8 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-pmis-band text-pmis-accent">
+                <StatusIcon className="size-7" aria-hidden="true" />
+            </span>
+            <p className="rounded-full bg-pmis-head px-2.5 py-0.5 text-xs font-bold text-pmis-head-foreground">
+                Error {status}
             </p>
-            <div className="mt-5 flex gap-3">
+            <h1 className="text-xl font-semibold">{message.title}</h1>
+            <p className="text-sm text-muted-foreground">{message.text}</p>
+            <div className="mt-2 flex gap-3">
                 <Button variant="outline" onClick={() => window.history.back()}>
                     <ArrowLeft />
                     Go back
@@ -63,14 +79,18 @@ export default function ErrorPage({ status }: Props) {
                     {user ? 'Dashboard' : 'Sign in'}
                 </Button>
             </div>
-        </div>
+        </Card>
     );
 
     return (
         <>
             <Head title={message.title} />
             {user ? (
-                <PmisLayout>{body}</PmisLayout>
+                <PmisLayout>
+                    <div className="flex min-h-[60vh] items-center justify-center py-8">
+                        {body}
+                    </div>
+                </PmisLayout>
             ) : (
                 <Standalone>{body}</Standalone>
             )}
@@ -78,9 +98,19 @@ export default function ErrorPage({ status }: Props) {
     );
 }
 
+/** Signed out, or an address that runs no session: the logos over the card. */
 function Standalone({ children }: { children: ReactNode }) {
     return (
-        <div className="min-h-dvh bg-gray-50 text-gray-800 dark:bg-neutral-900 dark:text-neutral-200">
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-pmis-page px-4 py-12 text-foreground">
+            <div className="flex items-center gap-2">
+                <img src="/img/doh.png" alt="" className="size-10" />
+                <img
+                    src="/img/bagongpilipinas.png"
+                    alt=""
+                    className="size-10 scale-[1.2]"
+                />
+                <span className="ml-1 text-sm font-bold">PMIS</span>
+            </div>
             {children}
         </div>
     );

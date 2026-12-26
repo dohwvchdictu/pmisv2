@@ -1047,3 +1047,63 @@ Look only: no data, validation or behaviour changes, and no fields moved.
   rings use the brand greens instead of emerald.
 - Status colours are unchanged (Awarded, status pills, Yes / No, success).
   The dashboard and error page are left for their own steps.
+
+## Loading skeletons (2026-12-26, user picked L1 from the mockup)
+
+Look only: no data, validation or behaviour changes, and no fields moved.
+
+- **Changed (user):** the loading blocks use their own colour
+  (`--pmis-skeleton`), visible on cards and on the page in light and dark, and
+  stop pulsing when the computer asks for reduced motion.
+- **Changed (user):** the loading screen keeps the page colour; the list
+  skeleton matches the list pages (no title row, their toolbar, green table head
+  and striped rows); opening the dashboard shows the same skeleton as its
+  figures loading.
+
+## Empty messages (2026-12-26, user picked N1 from the mockup)
+
+Look only: the wording is unchanged.
+
+- **Changed (user):** every "no records" message has its icon in a pale brand
+  green circle (dark: the band green).
+- **Changed (user):** the messages that were plain text now look the same:
+  Procurement Status (also centred in what is on screen), Supply's linked
+  records, the item list in New / Edit Procurement, Stage History, and
+  Administrator's blocked sign-ins and failed jobs.
+
+## Error page (2026-12-26, user picked E3 from the mockup)
+
+Look only: the wording and both buttons are unchanged.
+
+- **Changed (user):** the 403, 404, 429, 500 and 503 page is a card with an icon
+  for the error and the number in a small "Error 404" tag (it was a large
+  emerald number). Signed out, the two logos and "PMIS" sit above the card.
+
+## Toasts, popups and dropdown highlight (2026-12-26, user picked T1 and C1)
+
+Look only: wording, buttons, timers and keyboard behaviour are unchanged.
+
+- **Changed (user):** toasts have a solid round icon in their status colour, a
+  matching edge and timer bar, and a brand border and shadow. The animated
+  icons are gone.
+- **Changed (user):** centred messages (Page expired, Saved without the PDF,
+  NTP not uploaded) have the icon on the left like the confirm popups, and now
+  follow dark mode.
+- **Changed (user):** the question icon on a confirm popup is pale brand green;
+  on "Forward to PMU?" it is pale blue, like its button. Forward stays blue.
+- **Changed (user):** dropdown lists and menus highlight in brand green, not
+  indigo or grey, and field focus borders are brand green. Plain browser
+  dropdowns keep the browser's own highlight.
+- Removed unused code: the SweetAlert confirm prompt and the old report frame.
+
+## Dashboard colours (2026-12-26, user picked D2 from the mockup)
+
+Look only: the same cards, order, charts and wording.
+
+- **Changed (user):** division bars, the selected and hovered division rows,
+  and the division side panel (green header, green count chips) use the brand
+  greens instead of emerald, indigo and grey.
+- **Changed (user):** the Total ABC card and the monthly PRs trend line are
+  brand green (they were indigo and blue). The ABC trend line stays orange.
+- **Changed (user):** the dashboard's "no data" messages (the donut, the monthly
+  chart and the side panel) look like the other empty messages.

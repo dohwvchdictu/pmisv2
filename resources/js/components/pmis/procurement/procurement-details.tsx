@@ -1682,14 +1682,11 @@ function StageHistoryDialog({
                             <Spinner />
                         </div>
                     ) : rows.length === 0 ? (
-                        <div className="py-6 text-center">
-                            <h3 className="font-semibold text-foreground">
-                                No Stage History
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                                No stage transitions have been recorded yet.
-                            </p>
-                        </div>
+                        <EmptyState
+                            compact
+                            title="No Stage History"
+                            message="No stage transitions have been recorded yet."
+                        />
                     ) : (
                         <>
                             <ol className="relative space-y-3 border-s-2 border-pmis-head-border ps-6">

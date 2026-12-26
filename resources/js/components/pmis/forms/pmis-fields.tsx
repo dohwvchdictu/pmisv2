@@ -652,7 +652,7 @@ export function PmisFile({
                                 ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
                                 : file
                                   ? 'border-green-500 focus:border-green-500 focus:ring-green-500'
-                                  : 'border-input focus:border-indigo-500 focus:ring-indigo-500',
+                                  : 'border-input focus:border-pmis-accent focus:ring-pmis-accent',
                         )}
                     />
                     {uploading && (

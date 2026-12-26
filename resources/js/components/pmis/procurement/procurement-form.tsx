@@ -16,6 +16,7 @@ import {
     IconTrash as Trash2,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
+import { EmptyState } from '@/components/pmis/empty-state';
 import { formatDate } from '@/components/pmis/cells';
 import { useEffect, useRef, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
@@ -1143,16 +1144,12 @@ function ItemsTable({
                 <tbody className="divide-y divide-border">
                     {rows.length === 0 ? (
                         <tr>
-                            <td
-                                colSpan={4}
-                                className="px-3 py-8 text-center text-sm text-muted-foreground"
-                            >
-                                <p className="font-medium">
-                                    No items added yet
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Click the "Add Item" button to get started
-                                </p>
+                            <td colSpan={4}>
+                                <EmptyState
+                                    compact
+                                    title="No items added yet"
+                                    message='Click the "Add Item" button to get started'
+                                />
                             </td>
                         </tr>
                     ) : (

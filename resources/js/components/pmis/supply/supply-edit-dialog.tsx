@@ -5,6 +5,7 @@ import {
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { EmptyState } from '@/components/pmis/empty-state';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { DateInput } from '@/components/pmis/forms/date-input';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
@@ -243,11 +244,11 @@ export function SupplyEditDialog({
                             <tbody className="divide-y divide-border">
                                 {pager.shown.length === 0 ? (
                                     <tr>
-                                        <td
-                                            colSpan={SUPPLY_COLUMNS.length + 1}
-                                            className="px-2.5 py-6 text-center text-sm text-muted-foreground"
-                                        >
-                                            No linked procurement records found.
+                                        <td colSpan={SUPPLY_COLUMNS.length + 1}>
+                                            <EmptyState
+                                                compact
+                                                title="No linked procurement records found."
+                                            />
                                         </td>
                                     </tr>
                                 ) : (

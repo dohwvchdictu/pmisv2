@@ -407,7 +407,7 @@ export function PmisSelect({
                                     aria-selected={!hasValue}
                                     onMouseDown={(e) => e.preventDefault()}
                                     onClick={() => select(null)}
-                                    className="relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none hover:bg-indigo-50 dark:hover:bg-pmis-mid"
+                                    className="relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none hover:bg-pmis-band dark:hover:bg-pmis-mid"
                                 >
                                     <span className="block truncate text-muted-foreground italic">
                                         Select
@@ -426,9 +426,9 @@ export function PmisSelect({
                                         className={cn(
                                             'relative cursor-default py-1.5 pr-9 pl-3 text-foreground select-none',
                                             isSelected(option) &&
-                                                'bg-indigo-100 dark:bg-indigo-900',
+                                                'bg-pmis-head dark:bg-pmis-deep',
                                             highlight === index &&
-                                                'bg-indigo-50 dark:bg-pmis-mid',
+                                                'bg-pmis-band dark:bg-pmis-mid',
                                         )}
                                     >
                                         <span
@@ -444,7 +444,7 @@ export function PmisSelect({
                                             />
                                         </span>
                                         {isSelected(option) && (
-                                            <span className="absolute inset-y-0 right-0 flex items-center pr-2 text-indigo-600 dark:text-pmis-akapulko">
+                                            <span className="absolute inset-y-0 right-0 flex items-center pr-2 text-pmis-accent dark:text-pmis-akapulko">
                                                 <svg
                                                     className="h-5 w-5"
                                                     viewBox="0 0 20 20"

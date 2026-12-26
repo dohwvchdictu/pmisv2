@@ -4,6 +4,7 @@ import {
     IconFileSpreadsheet as FileSpreadsheet,
 } from '@tabler/icons-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { EmptyState } from '@/components/pmis/empty-state';
 import type { DataTableApi } from '@/components/data-table';
 import { useReportExport } from '@/components/pmis/export-progress-dialog';
 import type { FilterField } from '@/components/pmis/filter-panel';
@@ -445,7 +446,7 @@ function StatusTable({
         n === null || (hideZero && n === 0) ? dash : money.format(n);
 
     return (
-        <div className="overflow-x-auto">
+        <div className="@container overflow-x-auto">
             <table className="w-full min-w-[1800px] border-collapse text-xs">
                 <thead>
                     <tr className="bg-pmis-head text-pmis-head-foreground">
@@ -532,11 +533,13 @@ function StatusTable({
                     </tr>
                     {rows.length === 0 ? (
                         <tr>
-                            <td
-                                colSpan={23}
-                                className="px-6 py-8 text-center text-sm text-muted-foreground"
-                            >
-                                {empty}
+                            <td colSpan={23}>
+                                {/* Centred in the visible width, not the full scrolling width. */}
+                                <EmptyState
+                                    compact
+                                    className="sticky left-0 w-[100cqw]"
+                                    title={empty}
+                                />
                             </td>
                         </tr>
                     ) : (
