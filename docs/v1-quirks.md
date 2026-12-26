@@ -1047,3 +1047,34 @@ Look only: no data, validation or behaviour changes, and no fields moved.
   rings use the brand greens instead of emerald.
 - Status colours are unchanged (Awarded, status pills, Yes / No, success).
   The dashboard and error page are left for their own steps.
+
+## Loading skeletons (2026-12-26, user picked L1 from the mockup)
+
+Look only: no data, validation or behaviour changes, and no fields moved.
+
+- **Changed (user):** the loading blocks use their own colour
+  (`--pmis-skeleton`), visible on cards and on the page in light and dark, and
+  stop pulsing when the computer asks for reduced motion.
+- **Changed (user):** the loading screen keeps the page colour; the list
+  skeleton matches the list pages (no title row, their toolbar, green table head
+  and striped rows); opening the dashboard shows the same skeleton as its
+  figures loading.
+
+## Empty messages (2026-12-26, user picked N1 from the mockup)
+
+Look only: the wording is unchanged.
+
+- **Changed (user):** every "no records" message has its icon in a pale brand
+  green circle (dark: the band green).
+- **Changed (user):** the messages that were plain text now look the same:
+  Procurement Status (also centred in what is on screen), Supply's linked
+  records, the item list in New / Edit Procurement, Stage History, and
+  Administrator's blocked sign-ins and failed jobs.
+
+## Error page (2026-12-26, user picked E3 from the mockup)
+
+Look only: the wording and both buttons are unchanged.
+
+- **Changed (user):** the 403, 404, 429, 500 and 503 page is a card with an icon
+  for the error and the number in a small "Error 404" tag (it was a large
+  emerald number). Signed out, the two logos and "PMIS" sit above the card.

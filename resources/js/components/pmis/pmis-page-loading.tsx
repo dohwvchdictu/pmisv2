@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 /** Quick navigations finish before this, so they never flash the skeleton. */
 const SHOW_AFTER_MS = 150;
@@ -60,35 +61,46 @@ function TitleSkeleton({ action = false }: { action?: boolean }) {
     );
 }
 
-function DashboardSkeleton() {
+/** The dashboard cards and charts, for the page load and its deferred figures. */
+export function DashboardSkeleton() {
     return (
-        <>
-            <TitleSkeleton />
-            <Skeleton className="h-12 rounded-xl" />
-            <Card className="overflow-hidden p-0">
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-px bg-border">
-                    {Array.from({ length: 4 }, (_, i) => (
-                        <div
+        <div className="space-y-4" aria-hidden="true">
+            {/* KpiStrip's grid; importing it would pull the charts into the layout. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3">
+                {Array.from({ length: 4 }, (_, i) => {
+                    // The first card is the solid green one.
+                    const bar = i === 0 ? 'bg-white/15' : undefined;
+
+                    return (
+                        <Card
                             key={i}
-                            className="flex flex-col gap-2 bg-card p-4"
+                            className={cn(
+                                'gap-2 p-4',
+                                i === 0 && 'border-pmis-mid bg-pmis-mid',
+                            )}
                         >
-                            <Skeleton className="h-4 w-28" />
-                            <Skeleton className="h-8 w-32" />
-                            <Skeleton className="h-3 w-24" />
-                            <Skeleton className="mt-2 h-7 w-full" />
-                        </div>
-                    ))}
-                </div>
-            </Card>
+                            <div className="flex items-center gap-2.5">
+                                <Skeleton
+                                    className={cn('size-8 rounded-xl', bar)}
+                                />
+                                <Skeleton className={cn('h-4 w-28', bar)} />
+                            </div>
+                            <Skeleton className={cn('h-8 w-32', bar)} />
+                            <Skeleton className={cn('h-3 w-24', bar)} />
+                            <Skeleton className={cn('mt-2 h-7 w-full', bar)} />
+                        </Card>
+                    );
+                })}
+            </div>
             <div className="grid gap-4 lg:grid-cols-3">
                 <Skeleton className="h-[22rem] rounded-xl lg:col-span-2" />
                 <Skeleton className="h-[22rem] rounded-xl" />
             </div>
             <div className="grid gap-4 lg:grid-cols-3">
-                <Skeleton className="h-56 rounded-xl lg:col-span-2" />
-                <Skeleton className="h-56 rounded-xl" />
+                <Skeleton className="h-64 rounded-xl lg:col-span-2" />
+                <Skeleton className="h-64 rounded-xl" />
             </div>
-        </>
+        </div>
     );
 }
 
@@ -106,25 +118,31 @@ const LIST_COLUMNS: { w: string; pill?: boolean; hide?: string }[] = [
 function ListSkeleton() {
     return (
         <>
-            <TitleSkeleton action />
-            {/* Toolbar: search box + filter button */}
+            {/* Toolbar: search box, Filters, then the list's buttons */}
             <div className="flex items-center gap-2 rounded-xl border bg-card p-2">
-                <Skeleton className="h-8 w-full max-w-sm" />
-                <Skeleton className="h-8 w-24" />
+                <Skeleton className="h-8 w-full max-w-md" />
+                <Skeleton className="h-8 w-24 shrink-0" />
+                <div className="ml-auto hidden gap-2 sm:flex">
+                    <Skeleton className="h-8 w-24" />
+                    <Skeleton className="h-8 w-36" />
+                </div>
             </div>
             <Card className="gap-0 overflow-hidden p-0">
-                <div className="flex items-center gap-6 bg-muted/40 px-4 py-3">
+                <div className="flex items-center gap-6 bg-pmis-head px-4 py-3">
                     {LIST_COLUMNS.map((c, i) => (
                         <Skeleton
                             key={i}
-                            className={`h-3 ${c.w} ${c.hide ?? ''}`}
+                            className={`h-3 bg-pmis-head-foreground/15 ${c.w} ${c.hide ?? ''}`}
                         />
                     ))}
                 </div>
                 {Array.from({ length: 8 }, (_, r) => (
                     <div
                         key={r}
-                        className="flex items-center gap-6 border-t px-4 py-2"
+                        className={cn(
+                            'flex items-center gap-6 border-t px-4 py-2',
+                            r % 2 === 1 && 'bg-pmis-alt',
+                        )}
                     >
                         {LIST_COLUMNS.map((c, i) => (
                             <Skeleton
@@ -277,12 +295,18 @@ export function PageLoadingSkeleton({ target }: { target: string | null }) {
 
     return (
         <div
-            className="absolute inset-0 z-30 bg-background"
+            className="absolute inset-0 z-30 bg-pmis-page"
             role="status"
             aria-label="Loading page"
         >
-            <div className="min-h-full space-y-4 bg-muted/40 p-4 sm:p-5 lg:p-6">
-                {shape === 'dashboard' && <DashboardSkeleton />}
+            <div className="min-h-full space-y-4 p-4 sm:p-5 lg:p-6">
+                {/* The bar stands for the filter bar above the figures. */}
+                {shape === 'dashboard' && (
+                    <>
+                        <Skeleton className="h-12 rounded-xl" />
+                        <DashboardSkeleton />
+                    </>
+                )}
                 {shape === 'form' && <FormSkeleton />}
                 {shape === 'detail' && <DetailSkeleton />}
                 {shape === 'list' && <ListSkeleton />}

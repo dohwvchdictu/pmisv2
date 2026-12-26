@@ -87,6 +87,7 @@
     --color-pmis-page: var(--pmis-page);
     --color-pmis-alt: var(--pmis-row-alt);
     --color-pmis-hover: var(--pmis-row-hover);
+    --color-pmis-skeleton: var(--pmis-skeleton);
 }
 
 :root {
@@ -152,6 +153,8 @@
     --pmis-card-shadow: 0 4px 14px rgb(27 64 52 / 0.12);
     --pmis-row-alt: #f5f9f4;
     --pmis-row-hover: #e8f1e7;
+    /* Loading blocks: enough to show on the card and the page. */
+    --pmis-skeleton: #cfddd2;
     /* Behind every dialog and alert: a deep brand green. */
     --pmis-overlay: rgb(27 64 52 / 0.45);
     --pmis-dialog-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
@@ -211,6 +214,7 @@
         inset 0 1px 0 rgb(255 255 255 / 0.09), 0 4px 14px rgb(0 0 0 / 0.45);
     --pmis-row-alt: #212925;
     --pmis-row-hover: #303933;
+    --pmis-skeleton: #33423b;
     --pmis-overlay: rgb(6 16 12 / 0.65);
     --pmis-dialog-shadow: 0 16px 40px rgb(0 0 0 / 0.6);
 }

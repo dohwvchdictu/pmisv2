@@ -4,6 +4,7 @@ import {
     IconCircleCheck as CircleCheck,
     IconLockOpen as LockOpen,
 } from '@tabler/icons-react';
+import { EmptyState } from '@/components/pmis/empty-state';
 import { AdminPage } from '@/components/admin/admin-page';
 import { Button } from '@/components/ui/button';
 
@@ -19,7 +20,6 @@ type Props = {
 
 const CARD = 'rounded-xl border border-border bg-card p-4 shadow-xs';
 const HEADING = 'mb-3 text-base font-semibold';
-const EMPTY = 'text-sm text-muted-foreground';
 
 const unlock = (url: string) => router.delete(url, { preserveScroll: true });
 
@@ -89,7 +89,7 @@ export default function System({
                     </div>
                 )}
                 {blocked.length === 0 ? (
-                    <p className={EMPTY}>No blocked sign-ins.</p>
+                    <EmptyState compact title="No blocked sign-ins." />
                 ) : (
                     <ul className="divide-y divide-border">
                         {blocked.map((b) => (
@@ -129,7 +129,7 @@ export default function System({
             <section className={CARD}>
                 <h2 className={HEADING}>Failed jobs ({failed.total})</h2>
                 {failed.latest.length === 0 ? (
-                    <p className={EMPTY}>No failed jobs.</p>
+                    <EmptyState compact title="No failed jobs." />
                 ) : (
                     <ul className="divide-y divide-border">
                         {failed.latest.map((j, i) => (

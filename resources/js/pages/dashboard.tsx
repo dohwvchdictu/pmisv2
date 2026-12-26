@@ -20,6 +20,7 @@ import {
     toNumber,
 } from '@/components/pmis/dashboard-parts';
 import type { Count, MonthlyPoint } from '@/components/pmis/dashboard-parts';
+import { DashboardSkeleton } from '@/components/pmis/pmis-page-loading';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -35,7 +36,6 @@ import {
     SheetDescription,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 
@@ -165,47 +165,6 @@ function DivisionSquare({
         >
             {initials}
         </span>
-    );
-}
-
-function DashboardSkeleton() {
-    return (
-        <div className="space-y-4" aria-hidden="true">
-            <KpiStrip>
-                {Array.from({ length: 4 }, (_, i) => {
-                    // The first card is the solid green one.
-                    const bar = i === 0 ? 'bg-white/15' : undefined;
-
-                    return (
-                        <Card
-                            key={i}
-                            className={cn(
-                                'gap-2 p-4',
-                                i === 0 && 'border-pmis-mid bg-pmis-mid',
-                            )}
-                        >
-                            <div className="flex items-center gap-2.5">
-                                <Skeleton
-                                    className={cn('size-8 rounded-xl', bar)}
-                                />
-                                <Skeleton className={cn('h-4 w-28', bar)} />
-                            </div>
-                            <Skeleton className={cn('h-8 w-32', bar)} />
-                            <Skeleton className={cn('h-3 w-24', bar)} />
-                            <Skeleton className={cn('mt-2 h-7 w-full', bar)} />
-                        </Card>
-                    );
-                })}
-            </KpiStrip>
-            <div className="grid gap-4 lg:grid-cols-3">
-                <Skeleton className="h-[22rem] rounded-xl lg:col-span-2" />
-                <Skeleton className="h-[22rem] rounded-xl" />
-            </div>
-            <div className="grid gap-4 lg:grid-cols-3">
-                <Skeleton className="h-64 rounded-xl lg:col-span-2" />
-                <Skeleton className="h-64 rounded-xl" />
-            </div>
-        </div>
     );
 }
 
