@@ -20,7 +20,6 @@ import {
     toNumber,
 } from '@/components/pmis/dashboard-parts';
 import type { Count, MonthlyPoint } from '@/components/pmis/dashboard-parts';
-import { PageHeader } from '@/components/pmis/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -295,21 +294,10 @@ export default function Dashboard({
     return (
         <>
             <Head title="Dashboard" />
-            <PageHeader
-                title="Dashboard"
-                actions={
-                    <p className="text-sm text-muted-foreground">
-                        {new Intl.DateTimeFormat('en-PH', {
-                            weekday: 'long',
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                        }).format(new Date())}
-                    </p>
-                }
-            />
+            {/* No visible title: the sidebar marks the page. */}
+            <h1 className="sr-only">Dashboard</h1>
 
-            <div className="top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-background/90 p-2 backdrop-blur sm:sticky">
+            <div className="top-18 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 sm:sticky">
                 <Funnel className="mx-2 size-4 text-muted-foreground" />
 
                 <Select
@@ -395,8 +383,13 @@ export default function Dashboard({
                     </Button>
                 )}
 
-                <p className="ml-auto hidden px-2 text-sm text-muted-foreground md:block">
-                    {periodLabel}
+                <p className="ml-auto px-2 text-sm text-muted-foreground">
+                    {new Intl.DateTimeFormat('en-PH', {
+                        weekday: 'long',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                    }).format(new Date())}
                 </p>
             </div>
 
