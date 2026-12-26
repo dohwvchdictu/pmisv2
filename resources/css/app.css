@@ -111,8 +111,7 @@
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
     --ring: #50a684;
-    /* Dashboard charts (ddms): categorical slots 1-2, ink and grid. */
-    --chart-series-1: #2a78d6;
+    /* Dashboard charts (ddms): the ABC trend line, ink and grid. */
     --chart-series-2: #eb6834;
     --chart-grid: #e1e0d9;
     --chart-axis: #898781;
@@ -182,7 +181,6 @@
     --border: oklch(0.39 0 0);
     --input: var(--color-neutral-600);
     --ring: #50a684;
-    --chart-series-1: #3987e5;
     --chart-series-2: #d95926;
     --chart-grid: #404040;
     --chart-axis: #898781;

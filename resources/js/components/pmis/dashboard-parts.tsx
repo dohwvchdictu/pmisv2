@@ -13,6 +13,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { EmptyState } from '@/components/pmis/empty-state';
 import { Rings } from '@/components/pmis/rings';
 import { Card } from '@/components/ui/card';
 import {
@@ -68,9 +69,9 @@ const TONES = {
         tile: 'bg-pmis-gold text-pmis-deep',
         spark: 'text-pmis-akapulko',
     },
-    indigo: {
-        tile: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300',
-        spark: 'text-indigo-600 dark:text-indigo-400',
+    brand: {
+        tile: 'bg-pmis-band text-pmis-accent',
+        spark: 'text-pmis-accent',
     },
     sky: {
         tile: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
@@ -287,9 +288,11 @@ export function DonutCard({
                 {action}
             </div>
             {data.length === 0 ? (
-                <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">
-                    {empty}
-                </p>
+                <EmptyState
+                    compact
+                    title={empty}
+                    className="h-56 justify-center"
+                />
             ) : (
                 <div
                     className={cn(
@@ -432,7 +435,7 @@ const monthLabel = (ym: string, withYear: boolean): string =>
     });
 
 const config = {
-    count: { label: 'PRs received', color: 'var(--chart-series-1)' },
+    count: { label: 'PRs received', color: 'var(--pmis-accent)' },
     abc: { label: 'ABC', color: 'var(--chart-series-2)' },
 } satisfies ChartConfig;
 
@@ -507,9 +510,11 @@ export function TrendCard({
             </div>
 
             {data.length === 0 ? (
-                <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">
-                    No PRs received in this period
-                </p>
+                <EmptyState
+                    compact
+                    title="No PRs received in this period"
+                    className="h-56 justify-center"
+                />
             ) : (
                 <>
                     <ChartContainer
@@ -694,11 +699,11 @@ export function BarRow({
                     )}
                 </div>
                 <div
-                    className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
+                    className="mt-1.5 h-2 overflow-hidden rounded-full bg-pmis-head-foreground/10"
                     aria-hidden="true"
                 >
                     <div
-                        className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                        className="h-full rounded-full bg-pmis-accent"
                         style={{
                             width: `${(value / Math.max(1, max)) * 100}%`,
                         }}

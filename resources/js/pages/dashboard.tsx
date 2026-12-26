@@ -20,6 +20,7 @@ import {
     toNumber,
 } from '@/components/pmis/dashboard-parts';
 import type { Count, MonthlyPoint } from '@/components/pmis/dashboard-parts';
+import { EmptyState } from '@/components/pmis/empty-state';
 import { DashboardSkeleton } from '@/components/pmis/pmis-page-loading';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -369,7 +370,7 @@ export default function Dashboard({
                                 label="Total ABC"
                                 value={`₱${compactPeso.format(toNumber(stats.summary.totalAbc))}`}
                                 hint={`₱${stats.summary.totalAbc}`}
-                                tone="indigo"
+                                tone="brand"
                                 icon={IconCurrencyPeso}
                                 spark={stats.monthly.map((m) => m.abc)}
                                 help="Total approved budget for the contract (ABC) of those PRs."
@@ -467,10 +468,10 @@ export default function Dashboard({
                                                             div.id
                                                         }
                                                         className={cn(
-                                                            'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50',
+                                                            'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-pmis-hover focus-visible:ring-2 focus-visible:ring-ring/50',
                                                             divisionDetail?.id ===
                                                                 div.id &&
-                                                                'bg-emerald-50 dark:bg-emerald-500/10',
+                                                                'bg-pmis-band hover:bg-pmis-band',
                                                         )}
                                                     >
                                                         <DivisionSquare
@@ -496,11 +497,11 @@ export default function Dashboard({
                                                                 </span>
                                                             </span>
                                                             <span
-                                                                className="h-1.5 overflow-hidden rounded-full bg-muted"
+                                                                className="h-1.5 overflow-hidden rounded-full bg-pmis-head-foreground/10"
                                                                 aria-hidden="true"
                                                             >
                                                                 <span
-                                                                    className="block h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                                                                    className="block h-full rounded-full bg-pmis-accent"
                                                                     style={{
                                                                         width: `${(div.count / top) * 100}%`,
                                                                     }}
@@ -592,19 +593,26 @@ export default function Dashboard({
                     }
                 }}
             >
-                <SheetContent side="right" className="w-full sm:max-w-sm">
-                    <div className="border-b p-4 pr-10">
-                        <SheetTitle className="text-base">
+                <SheetContent
+                    side="right"
+                    // The close button sits on the green header.
+                    className="w-full gap-0 sm:max-w-sm [&>button:last-child]:text-white [&>button:last-child]:focus:ring-white/70"
+                >
+                    <div className="bg-pmis-chrome p-4 pr-10 text-white">
+                        <SheetTitle className="text-base text-white">
                             {divisionDetail?.division}
                         </SheetTitle>
-                        <SheetDescription>
+                        <SheetDescription className="text-white/85">
                             Cluster/Committee breakdown · {periodLabel}
                         </SheetDescription>
                     </div>
                     <ul className="pmis-scrollbar grid flex-1 content-start gap-2 overflow-y-auto p-4">
                         {divisionDetail?.clusters.length === 0 && (
-                            <li className="text-sm text-muted-foreground">
-                                No clusters for this period.
+                            <li>
+                                <EmptyState
+                                    compact
+                                    title="No clusters for this period."
+                                />
                             </li>
                         )}
                         {divisionDetail?.clusters.map((cluster) => (
@@ -620,7 +628,7 @@ export default function Dashboard({
                                         ABC ₱{cluster.totalAbc}
                                     </p>
                                 </div>
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-semibold text-indigo-600 tabular-nums dark:bg-indigo-500/20 dark:text-indigo-400">
+                                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pmis-band text-sm font-semibold text-pmis-head-foreground tabular-nums">
                                     {cluster.count}
                                 </span>
                             </li>

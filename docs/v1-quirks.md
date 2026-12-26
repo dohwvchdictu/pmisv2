@@ -1095,3 +1095,15 @@ Look only: wording, buttons, timers and keyboard behaviour are unchanged.
   indigo or grey, and field focus borders are brand green. Plain browser
   dropdowns keep the browser's own highlight.
 - Removed unused code: the SweetAlert confirm prompt and the old report frame.
+
+## Dashboard colours (2026-12-26, user picked D2 from the mockup)
+
+Look only: the same cards, order, charts and wording.
+
+- **Changed (user):** division bars, the selected and hovered division rows,
+  and the division side panel (green header, green count chips) use the brand
+  greens instead of emerald, indigo and grey.
+- **Changed (user):** the Total ABC card and the monthly PRs trend line are
+  brand green (they were indigo and blue). The ABC trend line stays orange.
+- **Changed (user):** the dashboard's "no data" messages (the donut, the monthly
+  chart and the side panel) look like the other empty messages.
