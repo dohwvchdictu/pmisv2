@@ -77,6 +77,9 @@ kept for the policies.
   receipt date. In the current data every PR number starts with `2026-`, so
   "2026" and "All Years" show the same 1,203 PRs. The quarter filter does use
   `date_receipt`.
+- **Monthly trend includes early procurement** (2026-12-26): a PR year's chart
+  follows the receipt dates, including the year before. It used to cut them to
+  the PR year and dropped those PRs.
 - **Charts (UI redesign)**: v1 drew the category and fund source doughnuts
   side by side with Chart.js and a right-hand legend. v2 uses Recharts: the
   two are tabs of one breakdown card (default tab: Mode of Procurement, new

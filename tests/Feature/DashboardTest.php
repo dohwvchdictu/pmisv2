@@ -98,6 +98,16 @@ class DashboardTest extends TestCase
         $this->assertSame('100.00', $stats['summary']['totalAbc']);
     }
 
+    public function test_the_monthly_trend_includes_early_procurement_received_the_year_before(): void
+    {
+        $this->pr('2026-0001', 100, $this->msd, ['date_receipt' => '2025-12-30']);
+        $this->pr('2026-0002', 200, $this->msd, ['date_receipt' => '2026-01-05']);
+
+        $monthly = new HomeDashboard('2026', 'all', 'all')->stats()['monthly'];
+
+        $this->assertSame(['2025-12', '2026-01'], array_column($monthly, 'month'));
+    }
+
     public function test_quarter_filter_uses_the_receipt_date_within_the_year(): void
     {
         $this->pr('2026-0001', 100, $this->msd, ['date_receipt' => '2026-02-10']);

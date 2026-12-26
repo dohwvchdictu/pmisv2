@@ -341,7 +341,13 @@ export default function Dashboard({
                             <TrendCard
                                 className="lg:col-span-2"
                                 data={stats.monthly}
-                                withYear={filters.selectedYear === 'all'}
+                                withYear={
+                                    new Set(
+                                        stats.monthly.map((m) =>
+                                            m.month.slice(0, 4),
+                                        ),
+                                    ).size > 1
+                                }
                             />
                             <BreakdownCard
                                 views={[
