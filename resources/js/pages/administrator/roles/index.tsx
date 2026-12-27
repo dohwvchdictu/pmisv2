@@ -1,6 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import {
     IconChevronRight as ChevronRight,
+    IconEye as Eye,
     IconPencil as Pencil,
     IconPlus as Plus,
     IconSearch as Search,
@@ -128,10 +129,23 @@ export default function RolesIndex({
                                 onClick={() =>
                                     visitDialog({ edit: row.original.id })
                                 }
-                                aria-label="Edit"
-                                title="Edit"
+                                // super_admin has everything: nothing to edit.
+                                aria-label={
+                                    row.original.name === SUPER_ADMIN
+                                        ? 'View'
+                                        : 'Edit'
+                                }
+                                title={
+                                    row.original.name === SUPER_ADMIN
+                                        ? 'View'
+                                        : 'Edit'
+                                }
                             >
-                                <Pencil className="size-4" />
+                                {row.original.name === SUPER_ADMIN ? (
+                                    <Eye className="size-4" />
+                                ) : (
+                                    <Pencil className="size-4" />
+                                )}
                             </Button>
                         )}
                 </div>
@@ -183,7 +197,7 @@ export default function RolesIndex({
             {dialog && (
                 <RoleDialog
                     key={dialog.id}
-                    mode="edit"
+                    mode={dialog.values.name === SUPER_ADMIN ? 'view' : 'edit'}
                     id={dialog.id}
                     title={`Role: ${headline(dialog.title)}`}
                     initial={dialog.values}
@@ -205,7 +219,7 @@ function RoleDialog({
     matrix,
     onClose,
 }: {
-    mode: 'create' | 'edit';
+    mode: 'create' | 'edit' | 'view';
     id?: number;
     title: string;
     initial: Values;
@@ -372,7 +386,8 @@ function RoleDialog({
                         label="Name"
                         value={form.data.name}
                         onChange={(value) => form.setData('name', value)}
-                        required
+                        required={mode !== 'view'}
+                        readOnly={mode === 'view'}
                         maxLength={255}
                         error={form.errors.name}
                     />
