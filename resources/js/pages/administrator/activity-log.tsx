@@ -4,6 +4,7 @@ import { AdminPage } from '@/components/admin/admin-page';
 import type { DataTableColumn } from '@/components/data-table';
 import { DataTable } from '@/components/data-table';
 import { DateInput } from '@/components/pmis/forms/date-input';
+import { PmisSearchableSelect } from '@/components/pmis/forms/pmis-select';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -156,12 +157,16 @@ export default function ActivityLog({ activity, table, options }: Props) {
                 getRowId={(row) => `${row.id}-${row.procID}`}
                 toolbar={({ state, setFilter, setFilters }) => (
                     <>
-                        <Choice
-                            all="All users"
-                            options={options.users}
-                            value={state.filter.user}
-                            onChange={(v) => setFilter('user', v)}
-                        />
+                        <div className="w-56">
+                            <PmisSearchableSelect
+                                value={state.filter.user}
+                                options={options.users}
+                                placeholder="All users"
+                                onChange={(v) =>
+                                    setFilter('user', v ? String(v) : null)
+                                }
+                            />
+                        </div>
                         <Choice
                             all="All changes"
                             options={options.types}
