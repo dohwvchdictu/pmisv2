@@ -299,7 +299,7 @@ final class ActivityLog
             }
 
             $rows = $this->rowsOf($model, $table, $column, $filters);
-            $union = $union === null ? $rows : $union->unionAll($rows);
+            $union = $union?->unionAll($rows) ?? $rows;
         }
 
         // An unknown type filter matches nothing.

@@ -78,7 +78,7 @@ class ConnectionsTest extends TestCase
 
     public function test_only_plain_words_are_kept(): void
     {
-        Http::fake(fn () => throw new ConnectionException('cURL error 60: certificate problem for https://hris.example/api?token=abc'));
+        Http::fake(fn (): never => throw new ConnectionException('cURL error 60: certificate problem for https://hris.example/api?token=abc'));
         $this->signIn();
 
         $this->assertStringContainsString('could not verify', (string) $this->hris()['lastError']);
@@ -162,14 +162,14 @@ class ConnectionsTest extends TestCase
     {
         $expired = $this->soap('success="false" error="[901]Invalid ticket"');
         $ticket = $this->soap('success="true" ticket="t"');
-        $dmas = $this->upload(fn (Request $request) => str_contains($request->body(), '<AuthenticateUser ') ? $ticket : $expired);
+        $dmas = $this->upload(fn (Request $request): PromiseInterface => str_contains($request->body(), '<AuthenticateUser ') ? $ticket : $expired);
 
         $this->assertSame('problem', $dmas['status']);
     }
 
     public function test_an_unreachable_dmas_is_a_problem(): void
     {
-        $dmas = $this->upload(fn () => throw new ConnectionException('cURL error 7: refused'));
+        $dmas = $this->upload(fn (): never => throw new ConnectionException('cURL error 7: refused'));
 
         $this->assertSame('problem', $dmas['status']);
         $this->assertStringContainsString('could not reach DMAS', (string) $dmas['lastError']);

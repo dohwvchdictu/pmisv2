@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\PermissionCatalog;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Migrations\Migration;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -20,7 +21,7 @@ return new class extends Migration
 
         $roles = Role::query()
             ->where('name', PermissionCatalog::SUPER_ADMIN)
-            ->orWhereHas('permissions', fn ($q) => $q->where('name', 'view_administrator'))
+            ->orWhereHas('permissions', fn (Builder $q) => $q->where('name', 'view_administrator'))
             ->get();
 
         // An empty database gets it from permissions:sync like every other permission.
@@ -29,7 +30,7 @@ return new class extends Migration
         }
 
         $permission = Permission::query()->firstOrCreate(['name' => self::NAME, 'guard_name' => PermissionCatalog::GUARD]);
-        $roles->each(fn (Role $role) => $role->givePermissionTo($permission));
+        $roles->each(fn (Role $role): Role => $role->givePermissionTo($permission));
 
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
     }
