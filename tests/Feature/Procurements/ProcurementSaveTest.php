@@ -4,6 +4,7 @@ namespace Tests\Feature\Procurements;
 
 use App\Actions\Procurements\UpdateProcurement;
 use App\Http\Requests\Procurements\ProcurementRequest;
+use App\Models\Audit;
 use App\Models\BACApprovedPR;
 use App\Models\BACType;
 use App\Models\Category;
@@ -582,6 +583,31 @@ class ProcurementSaveTest extends TestCase
         $this->assertDatabaseMissing('pr_items', ['prItemID' => $id.'-2']);
         $this->assertDatabaseCount('pr_items', 2);
         $this->assertSame('50.00', (string) $procurement->fresh()?->abc);
+    }
+
+    public function test_the_edit_form_audits_each_item_it_adds_changes_or_removes(): void
+    {
+        $pr = Procurement::factory()->perItem()->create(['pr_number' => '2026-0044']);
+        $id = $pr->procID;
+        foreach ([1 => 'Edited', 2 => 'Untouched', 3 => 'Removed'] as $no => $description) {
+            PrItem::factory()->create(['procID' => $id, 'prItemID' => "{$id}-{$no}", 'item_no' => (string) $no, 'description' => $description, 'amount' => 10]);
+        }
+        config(['audit.console' => true]);
+
+        $row = fn (?string $itemId, int $no, string $description, string $amount): array => ['uid' => $itemId ?? 'new', 'prItemID' => $itemId, 'item_no' => $no, 'description' => $description, 'amount' => $amount];
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}", [...$this->form, 'pr_number' => '2026-0044', 'procurement_type' => 'perItem', 'items' => [
+                $row("{$id}-1", 1, 'Edited', '25'),
+                $row("{$id}-2", 2, 'Untouched', '10'),
+                $row(null, 3, 'Added', '30'),
+            ]])
+            ->assertSessionHasNoErrors();
+
+        $rows = Audit::query()->where('auditable_type', PrItem::class)->get()
+            ->map(fn (Audit $a): string => $a->getAttribute('event').' '.$a->getAttribute('auditable_id'))->sort()->values()->all();
+
+        $this->assertSame(["created {$id}-4", "deleted {$id}-3", "updated {$id}-1"], $rows);
     }
 
     public function test_edit_rejects_an_empty_item_amount(): void

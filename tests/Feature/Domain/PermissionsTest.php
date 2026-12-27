@@ -26,12 +26,12 @@ class PermissionsTest extends TestCase
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
-    public function test_catalog_has_v1s_171_permission_names(): void
+    public function test_catalog_has_v1s_names_and_the_history_one(): void
     {
         $names = PermissionCatalog::names();
 
-        $this->assertCount(171, $names);
-        $this->assertCount(171, array_unique($names));
+        $this->assertCount(172, $names);
+        $this->assertCount(172, array_unique($names));
         $this->assertContains('view_any_b::a::c::approved::p::r', $names);
         $this->assertContains('edit_mode::of::procurement', $names);
         $this->assertContains('delete_any_role', $names);
@@ -55,13 +55,13 @@ class PermissionsTest extends TestCase
     {
         $this->artisan('permissions:sync')->assertSuccessful();
 
-        $this->assertSame(171, Permission::query()->count());
+        $this->assertSame(172, Permission::query()->count());
         $superAdmin = Role::findByName(PermissionCatalog::SUPER_ADMIN);
-        $this->assertSame(171, $superAdmin->permissions()->count());
+        $this->assertSame(172, $superAdmin->permissions()->count());
 
         // Idempotent.
         $this->artisan('permissions:sync')->expectsOutputToContain('Nothing to do')->assertSuccessful();
-        $this->assertSame(171, Permission::query()->count());
+        $this->assertSame(172, Permission::query()->count());
     }
 
     public function test_sync_is_additive_only(): void
@@ -80,7 +80,7 @@ class PermissionsTest extends TestCase
     public function test_dry_run_writes_nothing(): void
     {
         $this->artisan('permissions:sync', ['--dry-run' => true])
-            ->expectsOutputToContain('Missing: 171')
+            ->expectsOutputToContain('Missing: 172')
             ->assertSuccessful();
 
         $this->assertSame(0, Permission::query()->count());

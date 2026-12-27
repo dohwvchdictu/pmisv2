@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Administrator\ActivityLogController;
 use App\Http\Controllers\Administrator\AuditController;
+use App\Http\Controllers\Administrator\CheckConnectionController;
 use App\Http\Controllers\Administrator\ClearHrisBlockController;
 use App\Http\Controllers\Administrator\OverviewController;
 use App\Http\Controllers\Administrator\ResourceController;
@@ -41,10 +43,16 @@ Route::middleware(['auth', ShareAdminNavigation::class])->prefix('administrator'
         ->whereNumber('audit')
         ->name('audits.show');
 
+    // Monitoring > Activity Log (view_activity_log, checked in the controller).
+    Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
+
     // Monitoring > System Health (super admins, checked in the controllers).
     Route::get('system', [SystemController::class, 'index'])->name('system.index');
     Route::delete('system/blocked-logins/{id}', UnlockLoginController::class)->name('system.unlock');
     Route::delete('system/hris-block', ClearHrisBlockController::class)->name('system.hris-block');
+    Route::post('system/connections/{system}/check', CheckConnectionController::class)
+        ->whereIn('system', ['hris', 'dmas'])
+        ->name('system.check');
 
     // System Management lookup tables (App\Admin\Registry), v1 Filament slugs.
     // Permission checks are per resource, inside the controller.

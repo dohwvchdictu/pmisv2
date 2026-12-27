@@ -3,6 +3,7 @@
 namespace App\Services\Dmas;
 
 use App\Exceptions\DmasException;
+use App\Support\Connections;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +28,45 @@ class DmasClient
      * public /docs/ link.
      */
     public function upload(string $path, string $contents): string
+    {
+        try {
+            $link = $this->store($path, $contents);
+        } catch (DmasException $e) {
+            // For System Health. Missing settings have neither, and are shown from the config.
+            // A ticket still invalid after signing in again stops every upload.
+            $problem = $e->dmasCode === DmasException::INVALID_TICKET ? Connections::SIGN_IN_REFUSED : $e->problem;
+
+            if ($problem !== null) {
+                Connections::failed(Connections::DMAS, Connections::UPLOAD, $problem);
+            } elseif ($e->refused) {
+                Connections::refused(Connections::DMAS, Connections::UPLOAD);
+            }
+
+            throw $e;
+        }
+
+        Connections::succeeded(Connections::DMAS, Connections::UPLOAD);
+
+        return $link;
+    }
+
+    /**
+     * "Check now": only whether the service answers. No sign-in, so neither the
+     * account's password nor one of DMAS's limited sessions is used. Null when it
+     * answered, else a Connections error code.
+     */
+    public function ping(): ?string
+    {
+        try {
+            $response = Http::timeout(10)->get(config('dmas.base_url').'/srv.asmx');
+        } catch (ConnectionException $e) {
+            return Connections::transportCode($e);
+        }
+
+        return $response->successful() ? null : Connections::statusCode($response->status());
+    }
+
+    private function store(string $path, string $contents): string
     {
         $path = '/'.ltrim($path, '/');
 
@@ -237,7 +277,7 @@ class DmasClient
             $response = $this->request('AuthenticateUser', ['UID' => $user, 'PWD' => $password]);
         } catch (DmasException $e) {
             // A refused sign-in is not a refused operation.
-            throw new DmasException($e->getMessage(), $e->dmasCode);
+            throw new DmasException($e->getMessage(), $e->dmasCode, problem: $e->problem ?? Connections::SIGN_IN_REFUSED);
         }
 
         $ticket = null;
@@ -248,7 +288,7 @@ class DmasClient
         }
 
         if ($ticket === null || $ticket === '') {
-            throw new DmasException('DMAS sign-in did not return a ticket.');
+            throw new DmasException('DMAS sign-in did not return a ticket.', problem: Connections::UNEXPECTED);
         }
 
         Cache::put(self::TICKET_KEY, $ticket, now()->addMinutes(max(1, (int) config('dmas.ticket_cache_minutes'))));
@@ -274,8 +314,8 @@ class DmasClient
                 ->withHeaders(['SOAPAction' => '"'.self::NAMESPACE.$operation.'"'])
                 ->withBody($envelope, 'text/xml; charset=utf-8')
                 ->post(config('dmas.base_url').'/srv.asmx');
-        } catch (ConnectionException) {
-            throw new DmasException('Unable to reach DMAS. Please try again shortly.');
+        } catch (ConnectionException $e) {
+            throw new DmasException('Unable to reach DMAS. Please try again shortly.', problem: Connections::transportCode($e));
         }
 
         $xml = @simplexml_load_string($http->body());
@@ -285,7 +325,7 @@ class DmasClient
         if (! is_array($response) || $response === []) {
             // DMAS was reached, so this counts as a refusal: an upload into a missing folder
             // may answer this way (a SOAP fault), and the folder must still be created.
-            throw new DmasException('DMAS returned an unexpected answer (HTTP '.$http->status().').', refused: true);
+            throw new DmasException('DMAS returned an unexpected answer (HTTP '.$http->status().').', refused: true, problem: Connections::statusCode($http->status()));
         }
 
         $node = $response[0];

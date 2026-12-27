@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Hris\HrisClient;
 use App\Support\BlockedLogins;
+use App\Support\Connections;
 use App\Support\SystemStatus;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +27,7 @@ class SystemController extends Controller
             'blocked' => BlockedLogins::all(),
             'hrisBlocked' => Cache::has(HrisClient::COOLDOWN_KEY),
             'services' => SystemStatus::services(),
+            'connections' => Connections::all(),
             'failed' => SystemStatus::failedJobs(),
         ]);
     }

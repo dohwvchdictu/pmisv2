@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\ModeOfProcurement;
 
+use App\Models\Audit;
 use App\Models\ModeOfProcurement;
+use App\Models\MopLot;
 use App\Models\PostProcurement;
 use App\Models\PrLotPrstage;
 use App\Models\Procurement;
@@ -92,6 +94,16 @@ class BulkEditTest extends TestCase
     private function modal(array $ids, array $query = []): string
     {
         return '/mode-of-procurement?'.http_build_query([...$query, 'bulk' => $ids]);
+    }
+
+    public function test_a_mode_changed_in_place_is_audited(): void
+    {
+        config(['audit.console' => true]);
+
+        $this->actingAs($this->user)->put(self::URL.'/modes', ['items' => $this->ids(), 'mode_of_procurement_id' => 2])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Audit::query()->where('auditable_type', MopLot::class)->where('event', 'updated')->count());
     }
 
     public function test_it_needs_update_permission(): void
