@@ -11,17 +11,17 @@ rollback.
 
 # 1. Docker Desktop (Windows Server 2022)
 
-| Piece        | How                                                                                       |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up)      |
-| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`; port 3306 on `127.0.0.1` only (G)     |
-| Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)        |
-| Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                            |
-| Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)            |
-| Code         | `C:\PMIS\app` (git clone of `main`); `.env` lives here                                    |
-| Config       | `C:\PMIS\config` (HRIS CA certificate, later the TLS certificate)                         |
+| Piece        | How                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| Web          | Container `app`: Apache + PHP 8.5 (`Dockerfile`), port 80 (443 when HTTPS is set up)     |
+| Database     | Container `mysql` (MySQL 8.4), volume `mysql-data`; port 3306 on `127.0.0.1` only (G)    |
+| Queue worker | Container `queue` (`queue:work`, recycles hourly or at 512 MB; Docker restarts it)       |
+| Scheduler    | Container `scheduler` (`schedule:work`, daily export clean-up)                           |
+| Files        | Volume `storage` shared by app/queue/scheduler (exports, logs, compiled views)           |
+| Code         | `C:\PMIS\app` (git clone of `main`); `.env` lives here                                   |
+| Config       | `C:\PMIS\config` (HRIS CA certificate, later the TLS certificate)                        |
 | Backups      | Task `PMISv2 DB Backup` → `deploy/docker/backup-db.sh` → `C:\PMIS\backups` and the NAS   |
-| Boot         | Windows auto-logon → Docker Desktop starts on sign-in → containers restart by themselves  |
+| Boot         | Windows auto-logon → Docker Desktop starts on sign-in → containers restart by themselves |
 
 **Docker Desktop caveats.** Docker does not support Docker Desktop on Windows
 Server, it needs a paid subscription for government entities, and it only runs
@@ -173,12 +173,14 @@ multi-line blocks one line at a time.
 7. **Deploy**: `bash deploy/docker/deploy.sh --no-pull --sync-permissions`
 8. **Backups** (**PS**), daily at 2:00. Set up the NAS folder and sign-in first
    ("NAS copy" below), or the first run ends with result `3`:
+
     ```
     $a = New-ScheduledTaskAction -Execute "C:\Program Files\Git\bin\bash.exe" -Argument '-lc "BACKUP_DIR=/c/PMIS/backups bash /c/PMIS/app/deploy/docker/backup-db.sh >> /c/PMIS/backups/backup.log 2>&1"'
     $t = New-ScheduledTaskTrigger -Daily -At 2:00AM
     Register-ScheduledTask -TaskName "PMISv2 DB Backup" -Action $a -Trigger $t -User "$env:USERDOMAIN\$env:USERNAME" -Force
     Start-ScheduledTask "PMISv2 DB Backup"; Start-Sleep 30; Get-Content C:\PMIS\backups\backup.log -Tail 1
     ```
+
     **NAS copy.** Each dump is also copied to
     `\\192.168.100.40\db-backup\pmisv2-docker`, checked byte for byte, and old
     dumps there are deleted after the same 14 days. Create that folder once; the
@@ -194,22 +196,24 @@ multi-line blocks one line at a time.
     not see the saved sign-in, and a task with "Do not store password" ticked
     cannot reach a network share.
 
-    | Task result | Meaning                                                             |
-    | ----------- | ------------------------------------------------------------------- |
-    | `0`         | Local dump and NAS copy are good                                    |
-    | `1`         | No dump                                                             |
-    | `3`         | Local dump is good; the NAS copy or clean-up failed (see the log)   |
+    | Task result | Meaning                                                           |
+    | ----------- | ----------------------------------------------------------------- |
+    | `0`         | Local dump and NAS copy are good                                  |
+    | `1`         | No dump                                                           |
+    | `3`         | Local dump is good; the NAS copy or clean-up failed (see the log) |
 
     A missed NAS copy is not retried: the next run copies only its own dump. Copy
     the missed file by hand if you need it. The dumps hold all of PMIS, so only
     administrators should be able to open the NAS folder. **Test a restore**
     (**Bash**):
+
     ```
     bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE restore_test"'
     gzip -dc "$(ls -t /c/PMIS/backups/pmis_db_*.sql.gz | head -1)" | bash deploy/docker/dc.sh exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" restore_test'
     bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT (SELECT COUNT(*) FROM pmis_db.procurements), (SELECT COUNT(*) FROM restore_test.procurements)"'
     bash deploy/docker/dc.sh exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE restore_test"'
     ```
+
 9. **Check**:
     - `bash deploy/docker/dc.sh ps`: app (healthy), queue, scheduler, mysql (healthy).
     - From another PC: `http://<server IP>/up` → 200. Sign in through HRIS, open a
