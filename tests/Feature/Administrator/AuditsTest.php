@@ -69,10 +69,12 @@ class AuditsTest extends TestCase
 
     public function test_only_super_admins_can_open_it(): void
     {
-        // v1: hasRole('super_admin') || hasRole('Admin'); there is no "Admin" role.
-        $other = User::factory()->create();
-        $other->assignRole(Role::findOrCreate('BAC Admin', 'web'));
-        $this->actingAs($other)->get('/administrator/audits')->assertForbidden();
+        // Not even a role named "Admin", which v1's rule let in.
+        foreach (['BAC Admin', 'Admin'] as $role) {
+            $other = User::factory()->create();
+            $other->assignRole(Role::findOrCreate($role, 'web'));
+            $this->actingAs($other)->get('/administrator/audits')->assertForbidden();
+        }
 
         $this->actingAs($this->admin)
             ->get('/administrator/audits')

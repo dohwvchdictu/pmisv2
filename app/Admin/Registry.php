@@ -320,12 +320,12 @@ final class Registry
     }
 
     /**
-     * v1 AuditResource::canViewAny(): hasRole('super_admin') || hasRole('Admin').
-     * There is no "Admin" role, so in practice super admins only (as in v1).
+     * Super admins only: the Audit Trail shows IP addresses and field names.
+     * v1 also named an "Admin" role that never existed.
      */
     public static function canViewAudits(User $user): bool
     {
-        return $user->hasAnyRole([PermissionCatalog::SUPER_ADMIN, 'Admin']);
+        return $user->isSuperAdmin();
     }
 
     /**
