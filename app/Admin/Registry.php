@@ -19,6 +19,7 @@ use App\Models\Remarks;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\VenueSpecific;
+use App\Support\ActivityLog;
 use App\Support\PermissionCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Models\Permission;
@@ -294,6 +295,9 @@ final class Registry
         $monitoring = [];
         if (self::canViewAudits($user)) {
             $monitoring[] = ['label' => 'Audit Trail', 'href' => '/administrator/audits', 'icon' => 'heroicon-o-clipboard-document-list'];
+        }
+        if ($user->can(ActivityLog::PERMISSION)) {
+            $monitoring[] = ['label' => 'Activity Log', 'href' => '/administrator/activity-log', 'icon' => 'heroicon-o-clock'];
         }
         if ($user->isSuperAdmin()) {
             $monitoring[] = ['label' => 'System Health', 'href' => '/administrator/system', 'icon' => 'heroicon-o-shield-check'];

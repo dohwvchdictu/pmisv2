@@ -7,8 +7,8 @@ namespace App\Support;
  * v1 (e.g. "view_any_b::a::c::approved::p::r"). The names must not change
  * while v1 and v2 share the database: roles are shared between both apps.
  *
- * v1 has 171: 28 resources x (view_any, view, create, update, delete, edit),
- * no edit_role, plus 4 extras.
+ * v1 had 171: 28 resources x (view_any, view, create, update, delete, edit),
+ * no edit_role, plus 4 extras. v2 adds view_activity_log.
  */
 final class PermissionCatalog
 {
@@ -54,6 +54,8 @@ final class PermissionCatalog
         'view_reports',
         'view_bac_reports',
         'page_BulkEditProcurements',
+        // v2: a PR's History (App\Support\ActivityLog).
+        'view_activity_log',
     ];
 
     public const string SUPER_ADMIN = 'super_admin';

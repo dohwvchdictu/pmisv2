@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Audit;
 use App\Models\User;
 use App\Support\DataTable;
+use App\Support\V1Times;
 use Carbon\CarbonInterface;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,12 +31,6 @@ use Inertia\Response;
 class AuditController extends Controller
 {
     private const array EVENTS = ['created' => 'Created', 'updated' => 'Updated', 'deleted' => 'Deleted', 'restored' => 'Restored'];
-
-    /** Fields v1 logged in UTC. Dates, and values saved as typed, are not listed. */
-    private const array UTC_FIELDS = [
-        'created_at', 'updated_at', 'deleted_at', 'email_verified_at',
-        'date_forwarded', 'date_received', 'actual_date_forwarded', 'forwarded_to_supply_at',
-    ];
 
     private const array TABS = ['all', 'today', 'this_week', 'this_month', 'created', 'updated', 'deleted'];
 
@@ -199,10 +194,8 @@ class AuditController extends Controller
         /** @var array<string, mixed> $new */
         $new = (array) ($audit->getAttribute('new_values') ?? []);
 
-        if ($audit->created_at !== null && $audit->created_at->lt(Date::parse((string) config('app.v1_audits_until')))) {
-            $old = $this->fromUtc($old);
-            $new = $this->fromUtc($new);
-        }
+        $old = V1Times::toManila($audit, $old);
+        $new = V1Times::toManila($audit, $new);
 
         $changes = [];
         foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $field) {
@@ -231,24 +224,6 @@ class AuditController extends Controller
             'old_json' => (string) json_encode($old, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'new_json' => (string) json_encode($new, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $values
-     * @return array<string, mixed>
-     */
-    private function fromUtc(array $values): array
-    {
-        foreach (self::UTC_FIELDS as $field) {
-            $value = $values[$field] ?? null;
-
-            // A time of day only: a plain date has nothing to shift.
-            if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $value) === 1) {
-                $values[$field] = Date::parse($value, 'UTC')->setTimezone((string) config('app.timezone'))->format('Y-m-d H:i:s');
-            }
-        }
-
-        return $values;
     }
 
     private function userName(Audit $audit): string

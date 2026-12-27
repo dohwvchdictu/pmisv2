@@ -116,8 +116,8 @@ final class UpdateProcurement
 
                 $removed = array_values(array_diff($existing, $submitted));
                 if ($removed !== []) {
-                    // v1 deleted only the pr_items rows (a query delete, not audited).
-                    $procurement->pr_items()->whereIn('prItemID', $removed)->delete();
+                    // As v1, only the pr_items rows go. One by one, so each removal is audited.
+                    $procurement->pr_items()->whereIn('prItemID', $removed)->get()->each->delete();
                 }
             }
 

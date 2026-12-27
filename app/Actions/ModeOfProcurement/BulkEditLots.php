@@ -395,9 +395,10 @@ final readonly class BulkEditLots
 
         if ($changed && ! MopRules::hasSchedule($current)) {
             // No schedule yet: the mode is changed in place.
-            MopLot::query()->whereKey($current['id'])->update(['mode_of_procurement_id' => $modeId]);
+            // Through the model, so the change is audited.
+            $mop = MopLot::query()->whereKey($current['id'])->first();
+            $mop?->update(['mode_of_procurement_id' => $modeId]);
             $flags['mopUpdated'] = true;
-            $mop = MopLot::query()->find($current['id']);
         } elseif ($adding && $modeId !== MopRules::PENDING) {
             $order = (int) ($current['mode_order'] ?? 0) + 1;
             $mop = MopLot::query()->create([

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use OwenIt\Auditing\Contracts\Auditable;
 
 #[Fillable([
     'procID',
@@ -25,10 +26,21 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 ])]
 #[Table(name: 'pr_items', key: 'prItemID', keyType: 'string')]
 #[WithoutIncrementing]
-class PrItem extends Model
+class PrItem extends Model implements Auditable
 {
     /** @use HasFactory<PrItemFactory> */
     use HasFactory;
+
+    use \OwenIt\Auditing\Auditable;
+
+    /** @var list<string> */
+    protected $auditInclude = [
+        'procID',
+        'prItemID',
+        'item_no',
+        'description',
+        'amount',
+    ];
 
     /**
      * @return BelongsTo<Procurement, $this>
@@ -45,6 +57,15 @@ class PrItem extends Model
     {
         return $this->hasOne(PrItemPrstage::class, 'prItemID', 'prItemID')
             ->latest('id'); // Get the most recently inserted stage record
+    }
+
+    /**
+     * Compared as money: without it every save would see "100" as a change from
+     * the stored "100.00", and record one for each untouched item.
+     */
+    protected function casts(): array
+    {
+        return ['amount' => 'decimal:2'];
     }
 
     /**
