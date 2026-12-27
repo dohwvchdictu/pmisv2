@@ -78,7 +78,16 @@ if [ -n "$(dc ps -q --status running app)" ]; then
 fi
 
 step 'Back up the database'
-bash "$ROOT/deploy/docker/backup-db.sh"
+# Exit code 3: the local dump is fine, only the NAS copy or clean-up failed. That
+# does not stop the deploy; any other failure does.
+NAS_FAILED=0
+status=0
+bash "$ROOT/deploy/docker/backup-db.sh" || status=$?
+if [ "$status" = 3 ]; then
+    NAS_FAILED=1
+elif [ "$status" != 0 ]; then
+    exit "$status"
+fi
 
 step 'Start containers on the new image'
 # The maintenance flag lives in the storage volume, so the new containers stay
@@ -111,3 +120,6 @@ docker image prune -f >/dev/null
 docker builder prune -f --filter until=168h >/dev/null
 
 printf '\n\033[32mDeployed. Check /up and sign in.\033[0m\n'
+if [ "$NAS_FAILED" = 1 ]; then
+    printf '\033[33mWARNING: the NAS copy or clean-up of the backup failed (see the message above).\nThe local backup is in %s. See deploy/README.md, B.8.\033[0m\n' "$BACKUP_DIR"
+fi
