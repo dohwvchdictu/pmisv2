@@ -80,7 +80,7 @@ final class ActivityLog
         BACApprovedPR::class => ['documents', 'bac_approved_prs', 'procID'],
     ];
 
-    /** What a row of these models is called, before the name of one of its fields. */
+    /** What a row of these models is called when it is removed. */
     private const array SECTIONS = [
         BidSchedule::class => 'Bidding schedule',
         PrSvp::class => 'Canvass',
@@ -487,10 +487,12 @@ final class ActivityLog
         $number = $this->text($this->items[$ref]['item_no'] ?? null);
         // A PMU record covers every row under its NOA, so it names no single item.
         $prefix = $number === '' || $model === Pmu::class ? '' : "Item {$number}: ";
-        $section = isset(self::SECTIONS[$model]) ? self::SECTIONS[$model].', ' : '';
 
         if ($event === 'deleted') {
-            return [$this->line($prefix.'Removed a record of '.Str::lower(self::SECTIONS[$model] ?? self::TYPES[self::SOURCES[$model][0] ?? 'details']))];
+            // A deleted PR stays one line: listing its fields would read as clearing them.
+            $lines = $model === Procurement::class ? [] : $this->deletedLines($prefix, $old);
+
+            return $lines !== [] ? $lines : [$this->line($prefix.'Removed a record of '.Str::lower(self::SECTIONS[$model] ?? self::TYPES[self::SOURCES[$model][0] ?? 'details']))];
         }
 
         $lines = [];
@@ -512,7 +514,7 @@ final class ActivityLog
                 continue;
             }
 
-            $label = $prefix.$section.self::FIELDS[$field];
+            $label = $prefix.self::FIELDS[$field];
 
             if ($event === 'created') {
                 if ($this->text($value) !== '') {
@@ -528,6 +530,31 @@ final class ActivityLog
             // "50000.00" saved again as 50000 is not a change.
             if ($from !== $to) {
                 $lines[] = $this->line($label, $from, $to);
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * What a deleted record held, each value going to blank.
+     *
+     * @param  array<string, mixed>  $old
+     * @return list<array{text: string, old: string|null, new: string|null}>
+     */
+    private function deletedLines(string $prefix, array $old): array
+    {
+        $lines = [];
+
+        foreach ($old as $field => $value) {
+            if ($this->text($value) === '') {
+                continue;
+            }
+
+            if (isset(self::DOCUMENTS[$field])) {
+                $lines[] = $this->line("{$prefix}Removed the ".self::DOCUMENTS[$field]);
+            } elseif (isset(self::FIELDS[$field])) {
+                $lines[] = $this->line($prefix.self::FIELDS[$field], $this->show($field, $value), 'blank');
             }
         }
 

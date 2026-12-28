@@ -128,7 +128,18 @@ class ActivityLogTest extends TestCase
         Audit::query()->delete();
         $pmu->update(['received_remarks' => 'Complete']);
 
-        $this->assertSame(['PMU, Receiving Remarks: blank > Complete'], $this->words($this->entries()[0]));
+        $this->assertSame(['Receiving Remarks: blank > Complete'], $this->words($this->entries()[0]));
+    }
+
+    public function test_a_deleted_record_shows_its_values_going_to_blank(): void
+    {
+        ModeOfProcurement::factory()->create(['id' => 2, 'modeofprocurements' => 'Public Bidding']);
+        $pr = Procurement::factory()->create();
+        $mode = MopLot::query()->create(['procID' => $pr->procID, 'uid' => 'MOP-2-1', 'mode_of_procurement_id' => 2, 'mode_order' => 1]);
+        Audit::query()->delete();
+        $mode->delete();
+
+        $this->assertSame(['Mode of Procurement: Public Bidding > blank'], $this->words($this->entries()[0]));
     }
 
     public function test_the_rows_pmis_adds_by_itself_are_not_changes(): void
