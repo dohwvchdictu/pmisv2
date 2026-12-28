@@ -100,6 +100,22 @@ class HrisLoginTest extends TestCase
         $this->assertSame(1, User::query()->where('hris_id', 501)->count());
     }
 
+    public function test_the_sync_at_sign_in_is_audited_under_the_person_signing_in(): void
+    {
+        config(['audit.console' => true]);
+        $user = User::factory()->create(['name' => 'Juan Dela Cruz', 'email' => null]);
+        $user->forceFill(['hris_id' => 501])->save();
+        $this->fakeHrisLogin();
+
+        $this->post(route('login.store'), ['email' => 'juan@doh.test', 'password' => 'secret']);
+
+        $audit = Audit::query()->where('auditable_type', User::class)->where('auditable_id', $user->id)
+            ->where('event', 'updated')->latest('id')->firstOrFail();
+
+        $this->assertSame('juan@doh.test', $audit->getAttribute('new_values')['email'] ?? null);
+        $this->assertSame($user->id, (int) $audit->getAttribute('user_id'));
+    }
+
     public function test_hris_email_already_used_by_another_user_is_not_taken(): void
     {
         User::factory()->create(['email' => 'juan@doh.test']);

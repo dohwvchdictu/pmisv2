@@ -9,6 +9,7 @@ use App\Services\Hris\HrisTokenStore;
 use App\Support\EmployeePhoto;
 use App\Support\HrisSession;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -125,6 +126,9 @@ class AuthenticateUser
 
             if ($user->isDirty()) {
                 Log::info('HRIS sign-in synced PMIS user', ['user_id' => $user->id, 'changed' => array_keys($user->getDirty())]);
+                // HRIS has accepted the credentials but Fortify has not signed
+                // the person in yet; without this the audit row says "System".
+                Auth::guard('web')->setUser($user);
                 $user->save();
             }
 
