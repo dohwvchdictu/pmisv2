@@ -208,6 +208,7 @@ class ProcurementController extends Controller
     {
         $procurement->load('pr_items');
         $perItem = $procurement->procurement_type === 'perItem';
+        $convertible = $procurement->canConvertWithReset();
 
         $items = $perItem
             ? $procurement->pr_items
@@ -254,9 +255,11 @@ class ProcurementController extends Controller
                 'version' => UpdateProcurement::version($procurement),
             ],
             'options' => $this->formOptions(),
-            // Silent when untouched; otherwise convertible only by deleting the lot's MOP data.
-            'canConvertType' => $procurement->canConvertToPerItem() || $procurement->canConvertWithReset(),
+            // Per Lot -> Per Item: whether it is allowed, what it deletes, and what to warn about.
+            'canConvertType' => $convertible,
             'conversionNeedsConfirm' => $procurement->conversionNeedsConfirm(),
+            'conversionVersion' => $convertible ? $procurement->conversionVersion() : null,
+            'lotSchedules' => $convertible ? $procurement->lotSchedules() : [],
             'lotMopSummary' => $procurement->conversionNeedsConfirm() ? $procurement->lotMopSummary() : [],
             'approvedPrUrl' => $procurement->bacApprovedPr?->filepath ?: null,
             'maxUploadMb' => round(config('dmas.max_upload_kb') / 1024, 1),

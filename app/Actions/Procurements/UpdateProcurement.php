@@ -18,10 +18,11 @@ use OwenIt\Auditing\Events\AuditCustom;
  *   - Per Item: items are renumbered 1..n in form order; each is matched by
  *     its prItemID (new ones get "{procID}-{item_no}"), new rows get the
  *     default Mode (1) and Stage (1), and items no longer in the form are
- *     deleted. This is also how a Per Lot PR is converted to Per Item. An
- *     untouched PR keeps its lot rows (mop_lot, pr_lot_prstage, pr_lot_remark) as
- *     history; one with Mode of Procurement data has them cleared first
- *     (DeleteLotMopData), so it restarts as a fresh Per Item PR.
+ *     deleted. This is also how a Per Lot PR is converted to Per Item (never
+ *     once it is forwarded or has a purchase order). An untouched PR keeps its
+ *     lot rows (mop_lot, pr_lot_prstage, pr_lot_remark) as history; one with
+ *     Mode of Procurement data has them cleared first (DeleteLotMopData), so it
+ *     restarts as a fresh Per Item PR.
  *
  * v1 wrote these rows one by one; v2 writes them in one transaction.
  */
@@ -72,11 +73,16 @@ final class UpdateProcurement
             $this->assertUnchanged($stored, $form['version'] ?? null);
 
             if ($stored->procurement_type === 'perLot' && $attributes['procurement_type'] === 'perItem') {
-                if (! $stored->canConvertToPerItem()) {
-                    if (! $stored->canConvertWithReset()) {
-                        throw ValidationException::withMessages(['procurement_type' => Procurement::TYPE_LOCKED]);
-                    }
+                if (! $stored->canConvertWithReset()) {
+                    throw ValidationException::withMessages(['procurement_type' => Procurement::TYPE_LOCKED]);
+                }
 
+                // Nothing is deleted that the user was not shown.
+                if (($form['conversion_version'] ?? null) !== $stored->conversionVersion()) {
+                    throw ValidationException::withMessages(['conversion_version' => Procurement::CONVERSION_STALE]);
+                }
+
+                if (! $stored->canConvertToPerItem()) {
                     $deleted = resolve(DeleteLotMopData::class)->handle($stored);
                     $this->auditReset($stored, $deleted);
                 }

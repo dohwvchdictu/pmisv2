@@ -208,7 +208,57 @@ final class ProcurementViewData
 
         usort($history, fn (array $a, array $b): int => $b['timestamp'] <=> $a['timestamp']);
 
+        // Last, so it sits under the item's first stage, which is saved in the same second.
+        $conversion = $prItemID !== null ? self::conversion($procurement) : null;
+        if ($conversion !== null) {
+            $history[] = $conversion;
+        }
+
         return array_map(fn (array $h): array => ['stage' => $h['stage'], 'user' => $h['user'], 'date' => $h['date']], $history);
+    }
+
+    /**
+     * The "Change to per item" entry of a PR that was Per Lot, from the audit of
+     * its type change.
+     *
+     * @return array{stage: string, user: string, date: string, timestamp: int}|null
+     */
+    private static function conversion(Procurement $procurement): ?array
+    {
+        $audit = Audit::query()
+            ->where('auditable_type', Procurement::class)
+            ->where('auditable_id', $procurement->procID)
+            ->where('event', 'updated')
+            ->where('new_values', 'like', '%"procurement_type"%')
+            ->with('user')
+            ->orderBy('id')
+            ->get()
+            ->first(fn (Audit $audit): bool => (self::auditValues($audit, 'old_values')['procurement_type'] ?? null) === 'perLot'
+                && (self::auditValues($audit, 'new_values')['procurement_type'] ?? null) === 'perItem');
+
+        if (! $audit instanceof Audit) {
+            return null;
+        }
+
+        $user = $audit->user;
+
+        return [
+            'stage' => 'Change to per item',
+            'user' => $user instanceof User ? (($user->name ?: $user->email) ?? 'System') : 'System',
+            'date' => $audit->created_at?->format('M j, Y g:i A') ?? 'N/A',
+            'timestamp' => $audit->created_at?->getTimestamp() ?? 0,
+        ];
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function auditValues(Audit $audit, string $attribute): array
+    {
+        $values = $audit->getAttribute($attribute);
+        $values = is_string($values) ? json_decode($values, true) : $values;
+
+        return is_array($values) ? $values : [];
     }
 
     /**

@@ -53,6 +53,8 @@ class Procurement extends Model implements Auditable
 {
     public const string TYPE_LOCKED = 'Procurement Type can only be changed from Per Lot to Per Item, and not once the PR has been forwarded from the Mode of Procurement stage or has a purchase order.';
 
+    public const string CONVERSION_STALE = 'The Mode of Procurement data changed while you were reviewing. Check what will be removed, then confirm again.';
+
     /** @use HasFactory<ProcurementFactory> */
     use HasFactory;
 
@@ -384,9 +386,10 @@ class Procurement extends Model implements Auditable
     }
 
     /**
-     * A PR may only be converted from Per Lot to Per Item, and only while it is
-     * still untouched: lot stage never moved off 1 and the Mode of Procurement is
-     * still the default seeded at creation. The reverse direction is never allowed.
+     * Untouched: a Per Lot PR whose lot stage never moved off 1 and whose Mode of
+     * Procurement is still the default seeded at creation. Converting it to Per
+     * Item keeps its lot rows. Whether it may be converted at all is
+     * canConvertWithReset(); the reverse direction is never allowed.
      */
     public function canConvertToPerItem(): bool
     {
@@ -408,10 +411,10 @@ class Procurement extends Model implements Auditable
     }
 
     /**
-     * A Per Lot PR that already has Mode of Procurement data may still become Per
-     * Item, but only by discarding that data (DeleteLotMopData) so it restarts as a
-     * fresh Per Item PR. It is refused once the lot moved on: forwarded from the MOP
-     * stage, or purchase-order records exist for it.
+     * Whether a Per Lot PR may become Per Item at all. It is refused once the lot
+     * moved on: forwarded from the MOP stage, or purchase-order records exist for
+     * it. One with Mode of Procurement data loses that data (DeleteLotMopData) so
+     * it restarts as a fresh Per Item PR.
      */
     public function canConvertWithReset(): bool
     {
@@ -462,6 +465,50 @@ class Procurement extends Model implements Auditable
         }
 
         return $rows;
+    }
+
+    /**
+     * A fingerprint of everything a conversion would delete. The form sends back
+     * the one it showed; if the MOP page saved since, the conversion is refused.
+     * Contents, not counts: an edited row must change it too.
+     */
+    public function conversionVersion(): string
+    {
+        $id = $this->procID;
+
+        $queries = [
+            MopLot::query()->where('procID', $id),
+            BidSchedule::query()->where('ref_id', $id),
+            NtfBidSchedule::query()->where('ref_id', $id),
+            PrSvp::query()->where('ref_id', $id),
+            PostProcurement::query()->where('ref_id', $id),
+            PrLotPrstage::query()->where('procID', $id),
+            PrLotRemark::query()->where('procID', $id),
+        ];
+
+        $rows = array_map(
+            fn (Builder $query): array => $query->orderBy('id')->get()->map(fn (Model $row): array => $row->getAttributes())->all(),
+            $queries,
+        );
+
+        return hash('sha256', serialize($rows));
+    }
+
+    /**
+     * The Schedule for PR entries that list this PR as a lot.
+     *
+     * @return list<array{ib_number: string, project_name: string}>
+     */
+    public function lotSchedules(): array
+    {
+        return array_values(ScheduleForProcurement::query()
+            ->whereHas('items', fn (Builder $q) => $q->where('itemable_type', 'perLot')->where('itemable_UID', $this->procID))
+            ->orderBy('ib_number')
+            ->get(['ib_number', 'project_name'])
+            ->map(fn (ScheduleForProcurement $schedule): array => [
+                'ib_number' => (string) $schedule->ib_number,
+                'project_name' => (string) $schedule->project_name,
+            ])->all());
     }
 
     /**

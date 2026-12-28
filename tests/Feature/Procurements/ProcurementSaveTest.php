@@ -18,8 +18,10 @@ use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Models\ProcurementStage;
 use App\Models\ProvinceHuc;
+use App\Models\ScheduleForProcurement;
 use App\Models\User;
 use App\Models\VenueSpecific;
+use App\Support\ProcurementViewData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -433,9 +435,7 @@ class ProcurementSaveTest extends TestCase
         DB::table('pr_lot_prstage')->insert(['procID' => $lot->procID, 'pr_stage_id' => 1, 'stage_history' => '1']);
 
         $this->actingAs($this->user)
-            ->put("/procurements/{$lot->procID}", [...$this->form, 'procurement_type' => 'perItem', 'items' => [
-                ['uid' => 'x', 'item_no' => 1, 'description' => 'Gloves', 'amount' => '100'],
-            ]])
+            ->put("/procurements/{$lot->procID}", [...$this->convertForm(), ...$this->confirmation($lot)])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('perItem', $lot->fresh()?->procurement_type);
@@ -486,14 +486,124 @@ class ProcurementSaveTest extends TestCase
         ]];
     }
 
+    /** @return array<string, mixed> what the password dialog adds on the final save */
+    private function confirmation(Procurement $pr): array
+    {
+        return ['confirm_conversion' => true, 'current_password' => 'password', 'conversion_version' => $pr->conversionVersion()];
+    }
+
+    private function untouchedPr(string $prNumber = '2026-0042'): Procurement
+    {
+        $pr = Procurement::factory()->create(['pr_number' => $prNumber]);
+        MopLot::query()->create(['procID' => $pr->procID, 'uid' => 'MOP-1-1', 'mode_of_procurement_id' => 1, 'mode_order' => 1]);
+        DB::table('pr_lot_prstage')->insert(['procID' => $pr->procID, 'pr_stage_id' => 1]);
+
+        return $pr;
+    }
+
+    public function test_an_untouched_pr_needs_the_password_and_keeps_its_lot_rows(): void
+    {
+        $pr = $this->untouchedPr();
+        $url = "/procurements/{$pr->procID}";
+
+        $this->actingAs($this->user)->put($url, $this->convertForm())
+            ->assertSessionHasErrors('conversion_version');
+        $this->actingAs($this->user)->put($url, [...$this->convertForm(), ...$this->confirmation($pr), 'confirm_conversion' => false])
+            ->assertSessionHasErrors('confirm_conversion');
+        $this->actingAs($this->user)->put($url, [...$this->convertForm(), ...$this->confirmation($pr), 'current_password' => 'wrong'])
+            ->assertSessionHasErrors('current_password');
+        $this->assertSame('perLot', $pr->fresh()?->procurement_type);
+
+        $this->actingAs($this->user)->put($url, [...$this->convertForm(), ...$this->confirmation($pr)])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('perItem', $pr->fresh()?->procurement_type);
+        $this->assertDatabaseHas('mop_lot', ['procID' => $pr->procID]);
+        $this->assertDatabaseHas('pr_lot_prstage', ['procID' => $pr->procID]);
+    }
+
+    public function test_an_untouched_pr_with_a_purchase_order_cannot_be_converted(): void
+    {
+        $pr = $this->untouchedPr();
+        DB::table('pmu_po')->insert(['ref_id' => $pr->procID]);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$pr->procID}", [...$this->convertForm(), ...$this->confirmation($pr)])
+            ->assertSessionHasErrors(['procurement_type' => ProcurementRequest::TYPE_LOCKED]);
+        $this->assertSame('perLot', $pr->fresh()?->procurement_type);
+    }
+
+    public function test_mop_data_changed_after_the_review_refuses_the_conversion(): void
+    {
+        $edited = $this->prWithMopData();
+        $confirmation = $this->confirmation($edited);
+        // Same number of rows, different content.
+        DB::table('bid_schedules')->where('ref_id', $edited->procID)->update(['ib_number' => 'IB-2']);
+
+        $gained = $this->untouchedPr('2026-0050');
+        $stale = $this->confirmation($gained);
+        DB::table('pr_svps')->insert(['ref_id' => $gained->procID, 'mop_uid' => 'MOP-1-1']);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$edited->procID}", [...$this->convertForm(), ...$confirmation])
+            ->assertSessionHasErrors(['conversion_version' => Procurement::CONVERSION_STALE]);
+        $this->actingAs($this->user)
+            ->put("/procurements/{$gained->procID}", [...$this->convertForm(), 'pr_number' => '2026-0050', ...$stale])
+            ->assertSessionHasErrors('conversion_version');
+
+        $this->assertDatabaseHas('mop_lot', ['procID' => $edited->procID]);
+        $this->assertDatabaseHas('pr_svps', ['ref_id' => $gained->procID, 'deleted_at' => null]);
+        $this->assertDatabaseCount('pr_items', 0);
+
+        // Editing the PR without converting is not affected by MOP saves.
+        $this->actingAs($this->user)
+            ->put("/procurements/{$edited->procID}", $this->form)
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_item_history_shows_the_change_to_per_item(): void
+    {
+        // Auditing is off in the console, where tests run.
+        config(['audit.console' => true]);
+
+        foreach (['untouched' => $this->untouchedPr('2026-0051'), 'reset' => $this->prWithMopData()] as $case => $pr) {
+            $this->actingAs($this->user)
+                ->put("/procurements/{$pr->procID}", [...$this->convertForm(), 'pr_number' => $pr->pr_number, ...$this->confirmation($pr)])
+                ->assertSessionHasNoErrors();
+
+            $history = ProcurementViewData::stageHistory($pr->refresh(), "{$pr->procID}-1");
+            $this->assertSame(1, collect($history)->where('stage', 'Change to per item')->count(), $case);
+            $this->assertSame('Change to per item', $history[count($history) - 1]['stage'], $case);
+        }
+
+        $created = Procurement::factory()->perItem()->create(['pr_number' => '2026-0060']);
+        $this->assertSame([], ProcurementViewData::stageHistory($created, "{$created->procID}-1"));
+    }
+
+    public function test_the_edit_form_lists_the_lot_schedules(): void
+    {
+        $pr = $this->untouchedPr();
+        $schedule = ScheduleForProcurement::query()->create(['ib_number' => 'IB-9', 'opening_of_bids' => '2026-12-01', 'project_name' => 'Gloves', 'google_drive_link' => 'https://example.com', 'ABC' => 100, 'two_percent' => 2, 'five_percent' => 5, 'thirty_percent' => 30]);
+        $schedule->items()->create(['itemable_UID' => $pr->procID, 'itemable_type' => 'perLot']);
+
+        $this->actingAs($this->user)
+            ->get("/procurements?edit={$pr->procID}")
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('form.conversionVersion', $pr->conversionVersion())
+                ->where('form.lotSchedules', [['ib_number' => 'IB-9', 'project_name' => 'Gloves']]));
+    }
+
     public function test_a_per_lot_pr_with_mop_data_converts_after_confirmation_and_password(): void
     {
         $pr = $this->prWithMopData();
         $other = Procurement::query()->where('pr_number', '2026-0099')->sole();
         $this->assertTrue($pr->conversionNeedsConfirm());
+        foreach ([$pr->procID, $other->procID] as $ref) {
+            DB::table('pr_lot_remark')->insert(['procID' => $ref, 'remark_history' => now()]);
+            DB::table('ntf_bid_schedules')->insert(['uid' => 'MOP-2-1-1', 'ref_id' => $ref, 'mop_uid' => 'MOP-2-1']);
+        }
 
         $this->actingAs($this->user)
-            ->put("/procurements/{$pr->procID}", [...$this->convertForm(), 'confirm_conversion' => true, 'current_password' => 'password'])
+            ->put("/procurements/{$pr->procID}", [...$this->convertForm(), ...$this->confirmation($pr)])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('perItem', $pr->fresh()?->procurement_type);
@@ -501,7 +611,7 @@ class ProcurementSaveTest extends TestCase
         $this->assertDatabaseHas('mop_item', ['prItemID' => "{$pr->procID}-1", 'mode_of_procurement_id' => 1]);
         $this->assertDatabaseHas('pr_item_prstage', ['prItemID' => "{$pr->procID}-1", 'pr_stage_id' => 1]);
         // [key column, soft-deleted?]
-        $tables = ['mop_lot' => ['procID', false], 'pr_lot_prstage' => ['procID', false], 'bid_schedules' => ['ref_id', true], 'pr_svps' => ['ref_id', true], 'post_procurements' => ['ref_id', true]];
+        $tables = ['mop_lot' => ['procID', false], 'pr_lot_prstage' => ['procID', false], 'bid_schedules' => ['ref_id', true], 'pr_svps' => ['ref_id', true], 'post_procurements' => ['ref_id', true], 'pr_lot_remark' => ['procID', false], 'ntf_bid_schedules' => ['ref_id', true]];
         foreach ($tables as $table => [$column, $soft]) {
             $live = fn (string $ref): int => DB::table($table)->where($column, $ref)->when($soft, fn ($q) => $q->whereNull('deleted_at'))->count();
             $this->assertSame(0, $live($pr->procID), $table);
@@ -515,12 +625,13 @@ class ProcurementSaveTest extends TestCase
     {
         $pr = $this->prWithMopData();
         $url = "/procurements/{$pr->procID}";
+        $version = ['conversion_version' => $pr->conversionVersion()];
 
-        $this->actingAs($this->user)->put($url, $this->convertForm())
+        $this->actingAs($this->user)->put($url, [...$this->convertForm(), ...$version])
             ->assertSessionHasErrors('confirm_conversion');
-        $this->actingAs($this->user)->put($url, [...$this->convertForm(), 'confirm_conversion' => true])
+        $this->actingAs($this->user)->put($url, [...$this->convertForm(), ...$version, 'confirm_conversion' => true])
             ->assertSessionHasErrors('current_password');
-        $this->actingAs($this->user)->put($url, [...$this->convertForm(), 'confirm_conversion' => true, 'current_password' => 'wrong'])
+        $this->actingAs($this->user)->put($url, [...$this->convertForm(), ...$version, 'confirm_conversion' => true, 'current_password' => 'wrong'])
             ->assertSessionHasErrors('current_password');
 
         $this->assertSame('perLot', $pr->fresh()?->procurement_type);
