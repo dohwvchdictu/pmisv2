@@ -10,13 +10,15 @@ use App\Models\PrItem;
 use App\Models\Procurement;
 use App\Models\Remarks;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 
 /**
  * The Procurements list (v1 ProcurementIndexPage): search, the six filters,
  * the cascading filter options and v1's "Last Updated" column, all in SQL.
  *
- *   ?filter[search]=      PR number or program/project (LIKE)
+ *   ?filter[search]=      PR number, program/project, or the IB number of the
+ *                         current mode (a PR's own or an item's) (LIKE)
  *   ?filter[division]=    divisions_id
  *   ?filter[cluster]=     cluster_committees_id
  *   ?filter[end_user]=    end_users_id
@@ -136,7 +138,8 @@ final class ProcurementIndexQuery
             $term = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $filters['search']).'%';
             $query->where(fn (Builder $q) => $q
                 ->where('procurements.pr_number', 'like', $term)
-                ->orWhere('procurements.procurement_program_project', 'like', $term));
+                ->orWhere('procurements.procurement_program_project', 'like', $term)
+                ->orWhere(fn (Builder $ib) => ModeOfProcurementIndexQuery::currentIb($ib, fn (QueryBuilder $b) => $b->where('bid_schedules.ib_number', 'like', $term))));
         }
 
         foreach (self::COLUMNS as $key => $column) {

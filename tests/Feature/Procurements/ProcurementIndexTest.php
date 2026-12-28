@@ -166,6 +166,18 @@ class ProcurementIndexTest extends TestCase
             ->get('/procurements?expand='.$items->procID)
             ->assertJsonPath('props.expanded.items.0.ib_number', 'IB-ITEM')
             ->assertJsonPath('props.expanded.items.1.ib_number', null);
+
+        // The search box finds the same numbers, whole or in part.
+        $search = fn (string $term) => $this->flushHeaders()->actingAs($this->user)->get('/procurements?filter[search]='.$term);
+
+        $search('IB-2026-0003')->assertInertia(fn (Assert $page): Assert => $page
+            ->has('procurements.data', 1)
+            ->where('procurements.data.0.pr_number', '2026-0003'));
+        $search('B-ITE')->assertInertia(fn (Assert $page): Assert => $page
+            ->has('procurements.data', 1)
+            ->where('procurements.data.0.pr_number', '2026-0001'));
+        // Not an earlier mode's number.
+        $search('OLD-2026')->assertInertia(fn (Assert $page): Assert => $page->has('procurements.data', 0));
     }
 
     public function test_search_and_filters(): void
