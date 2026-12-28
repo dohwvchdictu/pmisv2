@@ -116,7 +116,7 @@ final class ModeOfProcurementIndexQuery
      * @param  Builder<Procurement>  $q
      * @param  callable(QueryBuilder): mixed  $match
      */
-    private static function currentIb(Builder $q, callable $match): void
+    public static function currentIb(Builder $q, callable $match): void
     {
         $q->where(fn (Builder $lot) => $lot->where('procurement_type', 'perLot')
             ->whereExists(fn (QueryBuilder $e) => self::currentLotMop($e)

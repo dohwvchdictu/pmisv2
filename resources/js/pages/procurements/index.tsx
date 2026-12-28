@@ -569,7 +569,7 @@ export default function ProcurementsIndex({
                     rows={procurements}
                     state={table}
                     only={['procurements', 'table', 'options']}
-                    searchPlaceholder="Search PR number or program / project…"
+                    searchPlaceholder="Search PR number, IB No. or program / project…"
                     getRowId={(row) => row.procID}
                     hasTitleRow={false}
                     rightAlignedColumns={['abc']}
