@@ -59,7 +59,7 @@ class ModeOfProcurementController extends Controller
             ]));
         }
 
-        $perPage = DataTable::perPage($request, ModeOfProcurementIndexQuery::PER_PAGE_OPTIONS, ModeOfProcurementIndexQuery::DEFAULT_PER_PAGE);
+        $perPage = DataTable::perPage($request, ModeOfProcurementIndexQuery::PER_PAGE_OPTIONS);
         $page = ModeOfProcurementIndexQuery::make($request)
             ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
             ->withQueryString();
@@ -72,7 +72,7 @@ class ModeOfProcurementController extends Controller
             'procurements' => JsonResource::collection($page->through(fn (Procurement $p): array => $this->row($p, $bids))),
             // Lazy, so an "expanded" partial reload doesn't re-run the list query.
             'expanded' => Inertia::optional(fn (): array => $this->expandedItems($request->string('expand')->toString())),
-            'table' => DataTable::state($request, '', ModeOfProcurementIndexQuery::PER_PAGE_OPTIONS, ModeOfProcurementIndexQuery::DEFAULT_PER_PAGE),
+            'table' => DataTable::state($request, '', ModeOfProcurementIndexQuery::PER_PAGE_OPTIONS),
             'options' => fn (): array => ModeOfProcurementIndexQuery::options(ModeOfProcurementIndexQuery::filters($request)),
             // The PR number opens the Procurements View Details modal over this
             // list (?pr=procID, docs/modal-pattern.md 2c; user, 2026-12-10).

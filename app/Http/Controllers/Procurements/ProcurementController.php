@@ -62,7 +62,7 @@ class ProcurementController extends Controller
             ]));
         }
 
-        $perPage = DataTable::perPage($request, ProcurementIndexQuery::PER_PAGE_OPTIONS, ProcurementIndexQuery::DEFAULT_PER_PAGE);
+        $perPage = DataTable::perPage($request, ProcurementIndexQuery::PER_PAGE_OPTIONS);
 
         // A remark filter also narrows the items shown under a Per Item PR.
         $remark = ProcurementIndexQuery::filters($request)['remark'] ?? null;
@@ -93,7 +93,6 @@ class ProcurementController extends Controller
                 $request,
                 ProcurementIndexQuery::DEFAULT_SORT,
                 ProcurementIndexQuery::PER_PAGE_OPTIONS,
-                ProcurementIndexQuery::DEFAULT_PER_PAGE,
             ),
             // Options ignore the search box, so paging, sorting and typing reuse
             // one short-lived result per filter combination.

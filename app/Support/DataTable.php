@@ -13,21 +13,32 @@ use Spatie\QueryBuilder\QueryBuilder;
  *   ?filter[search]=...&filter[<name>]=...  whitelisted per query class
  *   ?sort=name | ?sort=-created_at           whitelisted per query class
  *   ?page=2&per_page=25
+ *
+ * Without per_page, the size last picked in the Rows dropdown is used (a
+ * cookie, so it is kept per browser), else DEFAULT_PER_PAGE.
  */
 class DataTable
 {
-    public const array PER_PAGE_OPTIONS = [10, 25, 50, 100];
+    public const array PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
     public const int DEFAULT_PER_PAGE = 25;
+
+    /** Written by resources/js/lib/rows-per-page.ts, so it is not encrypted. */
+    public const string PER_PAGE_COOKIE = 'rows_per_page';
 
     /**
      * @param  list<int>  $options
      */
-    public static function perPage(Request $request, array $options = self::PER_PAGE_OPTIONS, int $default = self::DEFAULT_PER_PAGE): int
+    public static function perPage(Request $request, array $options = self::PER_PAGE_OPTIONS, string $key = 'per_page'): int
     {
-        $perPage = $request->integer('per_page', $default);
+        // A value this list does not offer is skipped, not rounded.
+        foreach ([$request->integer($key), (int) $request->cookie(self::PER_PAGE_COOKIE)] as $perPage) {
+            if (in_array($perPage, $options, true)) {
+                return $perPage;
+            }
+        }
 
-        return in_array($perPage, $options, true) ? $perPage : $default;
+        return self::DEFAULT_PER_PAGE;
     }
 
     /**
@@ -49,7 +60,7 @@ class DataTable
      * @param  list<int>  $options
      * @return array{filter: array<string, string>, sort: string|null, per_page: int, per_page_options: list<int>}
      */
-    public static function state(Request $request, string $defaultSort, array $options = self::PER_PAGE_OPTIONS, int $default = self::DEFAULT_PER_PAGE): array
+    public static function state(Request $request, string $defaultSort, array $options = self::PER_PAGE_OPTIONS): array
     {
         /** @var array<string, string> $filter */
         $filter = array_filter(
@@ -60,7 +71,7 @@ class DataTable
         return [
             'filter' => $filter,
             'sort' => $request->string('sort')->toString() ?: $defaultSort,
-            'per_page' => self::perPage($request, $options, $default),
+            'per_page' => self::perPage($request, $options),
             'per_page_options' => $options,
         ];
     }

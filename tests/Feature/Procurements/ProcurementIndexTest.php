@@ -99,7 +99,7 @@ class ProcurementIndexTest extends TestCase
             ->get('/procurements')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->component('procurements/index')
-                ->where('table.per_page', 10)
+                ->where('table.per_page', 25)
                 ->where('table.per_page_options', [5, 10, 25, 50, 100])
                 // v1: pr_number DESC.
                 ->where('procurements.data.0.pr_number', '2026-0002')

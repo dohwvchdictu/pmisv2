@@ -60,9 +60,9 @@ class ScheduleForPrController extends Controller
     public function index(Request $request): Response
     {
         $search = trim($request->string('filter.search')->toString());
-        $perPage = DataTable::perPage($request, self::PER_PAGE_OPTIONS, 10);
+        $perPage = DataTable::perPage($request, self::PER_PAGE_OPTIONS);
         $filters = $this->filters($request);
-        $table = DataTable::state($request, '-created_at', self::PER_PAGE_OPTIONS, 10);
+        $table = DataTable::state($request, '-created_at', self::PER_PAGE_OPTIONS);
         // The echoed state (chips, count) holds only the filters applied.
         $table['filter'] = array_filter(['search' => $search, ...$filters], fn (string $v): bool => $v !== '');
 

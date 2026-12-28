@@ -145,7 +145,7 @@ class PmuTest extends TestCase
 
         $get('sort=notice_of_award_number&per_page=7')->assertInertia(fn (Assert $page): Assert => $page
             ->where('noas.data.0.noa', 'NOA-A')
-            ->where('table.per_page', 10));
+            ->where('table.per_page', 25));
         $get('sort=-notice_of_award_number&per_page=25')->assertInertia(fn (Assert $page): Assert => $page
             ->where('noas.data.0.noa', 'NOA-B')
             ->where('table.per_page', 25));

@@ -2,6 +2,7 @@ import {
     IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
 } from '@tabler/icons-react';
+import { rememberRowsPerPage } from '@/lib/rows-per-page';
 import { cn } from '@/lib/utils';
 
 /** One page of a server-paginated list (PMU, Supply, reports). */
@@ -67,7 +68,10 @@ export function ServerPager({
                     Rows
                     <select
                         value={perPage}
-                        onChange={(e) => onPerPage(Number(e.target.value))}
+                        onChange={(e) => {
+                            rememberRowsPerPage(Number(e.target.value));
+                            onPerPage(Number(e.target.value));
+                        }}
                         className="h-7 rounded-md border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                         {options.map((n) => (

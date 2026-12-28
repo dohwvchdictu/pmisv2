@@ -49,6 +49,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { rememberRowsPerPage } from '@/lib/rows-per-page';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 
@@ -641,11 +642,12 @@ export function DataTable<T extends RowData>({
                             <span>Rows</span>
                             <Select
                                 value={String(state.per_page)}
-                                onValueChange={(value) =>
-                                    visit({ per_page: Number(value), page: 1 })
-                                }
+                                onValueChange={(value) => {
+                                    rememberRowsPerPage(Number(value));
+                                    visit({ per_page: Number(value), page: 1 });
+                                }}
                             >
-                                <SelectTrigger className="h-7 w-16 bg-background">
+                                <SelectTrigger className="h-7 w-20 bg-background">
                                     <SelectValue />
                                 </SelectTrigger>
                                 {/* The pager is pinned to the bottom of the screen, so open

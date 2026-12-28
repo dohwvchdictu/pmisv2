@@ -27,12 +27,12 @@ use Inertia\Response;
  */
 class PmrController extends Controller
 {
-    private const array PER_PAGE = [10, 25, 50, 100];
+    private const array PER_PAGE = [5, 10, 25, 50, 100];
 
     public function index(Request $request): Response
     {
         $filters = $this->filters($request);
-        $perPage = DataTable::perPage($request, self::PER_PAGE, 10);
+        $perPage = DataTable::perPage($request, self::PER_PAGE);
 
         // v1 pages by PR; a CAT B Per Item PR shows a row per item.
         $page = PmrIndexQuery::make($filters)
@@ -52,7 +52,7 @@ class PmrController extends Controller
         // The list pages' table state (docs/modal-pattern.md): the filters in
         // the URL as filter[...], echoed back for the toolbar. No sort: v1's
         // report has none (PR number order).
-        $table = DataTable::state($request, '', self::PER_PAGE, 10);
+        $table = DataTable::state($request, '', self::PER_PAGE);
         $table['sort'] = null;
         $table['filter'] = $this->activeFilters($request, $filters);
 

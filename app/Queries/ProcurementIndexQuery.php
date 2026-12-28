@@ -32,8 +32,6 @@ final class ProcurementIndexQuery
     /** v1's per-page choices and default. */
     public const array PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
-    public const int DEFAULT_PER_PAGE = 10;
-
     /** Filter key => procurements column. */
     private const array COLUMNS = [
         'division' => 'divisions_id',

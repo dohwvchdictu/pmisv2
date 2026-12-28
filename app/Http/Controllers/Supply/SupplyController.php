@@ -46,7 +46,7 @@ class SupplyController extends Controller
             ->getCountForPagination();
 
         // The echoed state: tab and search as sent, dates only when applied.
-        $table = DataTable::state($request, $received ? '-date_received' : '-forwarded_at', SupplyIndexQuery::PER_PAGE_OPTIONS, SupplyIndexQuery::DEFAULT_PER_PAGE);
+        $table = DataTable::state($request, $received ? '-date_received' : '-forwarded_at', SupplyIndexQuery::PER_PAGE_OPTIONS);
         $table['filter'] = array_filter(
             [...Arr::except($table['filter'], ['from', 'to']), ...$dates],
             fn (?string $value): bool => $value !== null, // keeps a search for "0"
@@ -54,7 +54,7 @@ class SupplyController extends Controller
 
         $page = SupplyIndexQuery::make($search, $received, $sort, ...$dates)
             ->paginate(
-                DataTable::perPage($request, SupplyIndexQuery::PER_PAGE_OPTIONS, SupplyIndexQuery::DEFAULT_PER_PAGE),
+                DataTable::perPage($request, SupplyIndexQuery::PER_PAGE_OPTIONS),
                 ['*'],
                 'page',
                 max(1, $request->integer('page', 1)),
