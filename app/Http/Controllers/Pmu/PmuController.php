@@ -40,7 +40,7 @@ class PmuController extends Controller
             'po_issuance' => $request->string('filter.po_issuance')->toString(),
             'sort' => $request->string('sort')->toString(),
         ];
-        $perPage = DataTable::perPage($request, PmuIndexQuery::PER_PAGE_OPTIONS, PmuIndexQuery::DEFAULT_PER_PAGE);
+        $perPage = DataTable::perPage($request, PmuIndexQuery::PER_PAGE_OPTIONS);
         $pageNumber = max(1, $request->integer('page', 1));
 
         if ($received) {
@@ -80,7 +80,7 @@ class PmuController extends Controller
 
         return Inertia::render('pmu/index', [
             'noas' => JsonResource::collection($rows),
-            'table' => DataTable::state($request, $received ? '-date_received' : '-notice_of_award_number', PmuIndexQuery::PER_PAGE_OPTIONS, PmuIndexQuery::DEFAULT_PER_PAGE),
+            'table' => DataTable::state($request, $received ? '-date_received' : '-notice_of_award_number', PmuIndexQuery::PER_PAGE_OPTIONS),
             'tab' => $received ? 'received' : 'pending',
             'counts' => [
                 'pending' => $received ? $other(false) : $page->total(),

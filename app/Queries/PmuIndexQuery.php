@@ -22,9 +22,7 @@ final class PmuIndexQuery
 
     public const array PO_STATUSES = ['not_started', 'pending_entry', 'po_prep', 'usec', 'return_to_bac', 'for_end_user_compliance', 'forwarded_to_supply'];
 
-    public const array PER_PAGE_OPTIONS = [5, 10, 25, 50];
-
-    public const int DEFAULT_PER_PAGE = 10;
+    public const array PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
     /** Sortable columns (both tabs). */
     public const array SORTS = ['notice_of_award_number', 'date_forwarded', 'date_received', 'notice_of_award'];

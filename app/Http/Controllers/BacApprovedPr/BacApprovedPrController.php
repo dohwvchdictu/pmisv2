@@ -48,7 +48,7 @@ class BacApprovedPrController extends Controller
 
     public function index(Request $request): Response
     {
-        $perPage = DataTable::perPage($request, BacApprovedPrIndexQuery::PER_PAGE_OPTIONS, BacApprovedPrIndexQuery::DEFAULT_PER_PAGE);
+        $perPage = DataTable::perPage($request, BacApprovedPrIndexQuery::PER_PAGE_OPTIONS);
 
         $rows = BacApprovedPrIndexQuery::make($request)
             ->paginate($perPage, ['*'], 'page', max(1, $request->integer('page', 1)))
@@ -75,7 +75,7 @@ class BacApprovedPrController extends Controller
 
         return Inertia::render('bac-approved-pr/index', [
             'approvedPrs' => JsonResource::collection($rows),
-            'table' => DataTable::state($request, '-created_at', BacApprovedPrIndexQuery::PER_PAGE_OPTIONS, BacApprovedPrIndexQuery::DEFAULT_PER_PAGE),
+            'table' => DataTable::state($request, '-created_at', BacApprovedPrIndexQuery::PER_PAGE_OPTIONS),
             'options' => fn (): array => BacApprovedPrIndexQuery::options(Arr::except(ProcurementIndexQuery::filters($request), 'pr_type')),
             // The form modal, open while the URL has ?create=1, ?edit= or ?view=procID.
             'form' => fn (): ?array => $this->formDialog($request),

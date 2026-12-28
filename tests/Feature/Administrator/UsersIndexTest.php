@@ -120,6 +120,19 @@ class UsersIndexTest extends TestCase
             ->assertStatus(400);
     }
 
+    public function test_picked_page_size_is_remembered_in_a_cookie(): void
+    {
+        $get = fn (string $cookie, array $query = []) => $this->actingAs($this->admin)
+            ->withUnencryptedCookie('rows_per_page', $cookie)
+            ->get(route('administrator.users.index', $query));
+
+        $get('10')->assertInertia(fn (Assert $page): Assert => $page->where('table.per_page', 10));
+        // The address wins; an unknown value falls back to the cookie, then 25.
+        $get('10', ['per_page' => 50])->assertInertia(fn (Assert $page): Assert => $page->where('table.per_page', 50));
+        $get('10', ['per_page' => 7])->assertInertia(fn (Assert $page): Assert => $page->where('table.per_page', 10));
+        $get('7')->assertInertia(fn (Assert $page): Assert => $page->where('table.per_page', 25));
+    }
+
     public function test_per_page_outside_the_allowed_options_falls_back_to_default(): void
     {
         $this->actingAs($this->admin)

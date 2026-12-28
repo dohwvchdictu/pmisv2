@@ -21,9 +21,7 @@ final class SupplyIndexQuery
 {
     public const int STAGE = 14;
 
-    public const array PER_PAGE_OPTIONS = [5, 10, 25, 50];
-
-    public const int DEFAULT_PER_PAGE = 10;
+    public const array PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
     /** Sortable columns: the table's column id => the query column. */
     private const array SORTS = [

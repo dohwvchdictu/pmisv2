@@ -193,7 +193,7 @@ class SupplyTest extends TestCase
             ->get('/supply?filter[tab]=pending&sort=po_contract_number&per_page=7')
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('supplies.data.0.po_contract_number', 'PO-1')
-                ->where('table.per_page', 10));
+                ->where('table.per_page', 25));
 
         $this->actingAs($this->user)
             ->get('/supply?filter[tab]=pending&sort=-po_contract_number&per_page=25')

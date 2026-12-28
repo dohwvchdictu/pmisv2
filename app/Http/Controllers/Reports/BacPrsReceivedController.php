@@ -30,13 +30,13 @@ use Inertia\Response;
  */
 class BacPrsReceivedController extends Controller
 {
-    private const array PER_PAGE = [10, 25, 50, 100];
+    private const array PER_PAGE = [5, 10, 25, 50, 100];
 
     public function index(Request $request): Response
     {
         $filters = $this->filters($request);
         $category = $filters['category'];
-        $perPage = DataTable::perPage($request, self::PER_PAGE, 10);
+        $perPage = DataTable::perPage($request, self::PER_PAGE);
 
         $query = BacPrsReceivedIndexQuery::make($filters);
         $page = $query->clone()->paginate($perPage)->withQueryString();
@@ -140,7 +140,7 @@ class BacPrsReceivedController extends Controller
      */
     private function table(Request $request, array $filters): array
     {
-        $state = DataTable::state($request, '', self::PER_PAGE, 10);
+        $state = DataTable::state($request, '', self::PER_PAGE);
         unset($filters['category']);
 
         return [

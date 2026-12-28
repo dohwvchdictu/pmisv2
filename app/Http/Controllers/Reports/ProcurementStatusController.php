@@ -10,6 +10,7 @@ use App\Models\FundSource;
 use App\Models\Procurement;
 use App\Models\User;
 use App\Queries\ProcurementStatusIndexQuery;
+use App\Support\DataTable;
 use App\Support\ProcurementViewData;
 use App\Support\QueuedExports;
 use App\Support\Reports\ProcurementStatus;
@@ -31,7 +32,7 @@ class ProcurementStatusController extends Controller
     public function index(Request $request): Response
     {
         $filters = $this->filters($request);
-        $perPage = fn (string $key): int => in_array($request->integer($key), self::PER_PAGE, true) ? $request->integer($key) : 5;
+        $perPage = fn (string $key): int => DataTable::perPage($request, self::PER_PAGE, $key);
 
         $completed = ProcurementStatusIndexQuery::make($filters, 'completed')
             ->paginate($perPage('per_page'), ['*'], 'page')->withQueryString();

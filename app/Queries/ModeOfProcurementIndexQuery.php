@@ -28,8 +28,6 @@ final class ModeOfProcurementIndexQuery
 {
     public const array PER_PAGE_OPTIONS = [5, 10, 25, 50, 100];
 
-    public const int DEFAULT_PER_PAGE = 10;
-
     /** Sortable columns (v1 was newest first); last_updated_at is the PR's newest activity. */
     public const array SORTS = ['pr_number', 'date_receipt', 'abc', 'last_updated_at'];
 
