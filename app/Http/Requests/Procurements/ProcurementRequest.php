@@ -23,7 +23,8 @@ use Illuminate\Validation\Rule;
  * v1 ProcurementCreatePage / ProcurementEditPage validateForm(): the same
  * normalisation, rules, field names and item messages. On edit the PR number
  * is optional (a blank one is generated on save) and the type may only go from
- * Per Lot to Per Item while the PR is untouched.
+ * Per Lot to Per Item, confirmed with the user's password, before the lot is
+ * forwarded or has a purchase order.
  *
  * `review: true` validates only (v1's "Save" before "Confirm & Save").
  */
@@ -117,7 +118,8 @@ class ProcurementRequest extends FormRequest
             'items.*.prItemID' => ['nullable', 'string'],
             // The edit form's snapshot marker (UpdateProcurement::version()).
             'version' => ['nullable', 'string'],
-            // Per Lot -> Per Item on a PR with MOP data: checked in after(), never saved.
+            // Per Lot -> Per Item: checked in after(), never saved.
+            'conversion_version' => ['nullable', 'string'],
             'confirm_conversion' => ['nullable', 'boolean'],
             'current_password' => ['nullable', 'string'],
             'approved_ppmp' => ['boolean'],
@@ -181,7 +183,7 @@ class ProcurementRequest extends FormRequest
 
     /**
      * v1 edit guard: Per Item -> Per Lot is never allowed; Per Lot -> Per
-     * Item only while canConvertToPerItem().
+     * Item only while canConvertWithReset().
      *
      * @return list<callable(Validator): void>
      */
@@ -201,18 +203,24 @@ class ProcurementRequest extends FormRequest
             }
 
             $perLotToItem = $original === 'perLot' && $requested === 'perItem';
-            if (! $perLotToItem || ! $procurement->canConvertToPerItem() && ! $procurement->canConvertWithReset()) {
+            if (! $perLotToItem || ! $procurement->canConvertWithReset()) {
                 $validator->errors()->add('procurement_type', self::TYPE_LOCKED);
 
                 return;
             }
 
-            // Discarding the lot's MOP data needs the user's confirmation and password on the
-            // final save (the "Save" review step only validates). The password goes last, so
+            // Every conversion needs the user's confirmation and password on the final
+            // save (the "Save" review step only validates). The password goes last, so
             // the HRIS call is made only once everything else is valid.
-            if ($procurement->conversionNeedsConfirm() && ! $this->boolean('review') && $validator->errors()->isEmpty()) {
+            if (! $this->boolean('review') && $validator->errors()->isEmpty()) {
+                if ($this->input('conversion_version') !== $procurement->conversionVersion()) {
+                    $validator->errors()->add('conversion_version', Procurement::CONVERSION_STALE);
+
+                    return;
+                }
+
                 if (! $this->boolean('confirm_conversion')) {
-                    $validator->errors()->add('confirm_conversion', 'Please confirm that the Mode of Procurement data will be deleted.');
+                    $validator->errors()->add('confirm_conversion', 'Please confirm the change to Per Item.');
 
                     return;
                 }

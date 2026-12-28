@@ -20,8 +20,15 @@ import { EmptyState } from '@/components/pmis/empty-state';
 import { formatDate } from '@/components/pmis/cells';
 import { useEffect, useRef, useState } from 'react';
 import { DiscardChangesDialog } from '@/components/pmis/discard-changes-dialog';
-import type { LotMopSummary } from '@/components/pmis/procurement/convert-per-item-dialog';
-import { ConvertPerItemDialog } from '@/components/pmis/procurement/convert-per-item-dialog';
+import type {
+    LotMopSummary,
+    LotSchedule,
+} from '@/components/pmis/procurement/convert-per-item-dialog';
+import {
+    ChangeToPerItemDialog,
+    ConvertPerItemDialog,
+    LotScheduleWarning,
+} from '@/components/pmis/procurement/convert-per-item-dialog';
 import { FieldLabel } from '@/components/pmis/forms/field-label';
 import { PmisDocument } from '@/components/pmis/forms/pmis-document';
 import {
@@ -105,6 +112,10 @@ export type ProcurementFormData = {
     conversionNeedsConfirm?: boolean;
     /** What that conversion deletes (rows per kind). */
     lotMopSummary?: LotMopSummary[];
+    /** Sent back on conversion: refused if the MOP data changed since. */
+    conversionVersion?: string | null;
+    /** Schedule for PR entries that list this PR as a lot. */
+    lotSchedules?: LotSchedule[];
     /** The PR's BAC Approved PR link, if it has one. */
     approvedPrUrl: string | null;
     /** Largest PDF DMAS accepts, in MB. */
@@ -202,6 +213,8 @@ export function ProcurementFormBody({
         canConvertType,
         conversionNeedsConfirm = false,
         lotMopSummary = [],
+        conversionVersion = null,
+        lotSchedules = [],
         approvedPrUrl,
         maxUploadMb,
     },
@@ -221,6 +234,7 @@ export function ProcurementFormBody({
     const [reviewing, setReviewing] = useState(false);
     const [confirmingClose, setConfirmingClose] = useState(false);
     const [confirmingConvert, setConfirmingConvert] = useState(false);
+    const [askingPerItem, setAskingPerItem] = useState(false);
     const formRef = useRef<HTMLDivElement>(null);
     // Bumped by a failed save; the effect runs after the errors have rendered.
     const [errorRound, setErrorRound] = useState(0);
@@ -297,7 +311,7 @@ export function ProcurementFormBody({
     };
 
     const setType = (type: 'perLot' | 'perItem') => {
-        // v1: only Per Lot -> Per Item on an untouched PR (undo allowed until saved).
+        // Only Per Lot -> Per Item on an existing PR (undo allowed until saved).
         if (isEdit && type !== storedType && !canConvertType) {
             return;
         }
@@ -308,9 +322,21 @@ export function ProcurementFormBody({
             return;
         }
 
+        // Changing a saved Per Lot PR: ask first.
+        if (isEdit && storedType === 'perLot') {
+            setAskingPerItem(true);
+
+            return;
+        }
+
+        applyPerItem();
+    };
+
+    const applyPerItem = () => {
+        setAskingPerItem(false);
         setData((d) => ({
             ...d,
-            procurement_type: type,
+            procurement_type: 'perItem',
             items: renumber(d.items.length > 0 ? d.items : [newItem()]),
         }));
     };
@@ -322,9 +348,6 @@ export function ProcurementFormBody({
                 i === index ? { ...item, ...changes } : item,
             ),
         );
-
-    // Deleting the lot's MOP data: the final save asks for a password first.
-    const deletesMopData = converting && conversionNeedsConfirm;
 
     const submit = (review: boolean, extra: Record<string, unknown> = {}) => {
         // A PDF makes the request multipart, which PHP only reads on POST: Edit then posts
@@ -346,7 +369,8 @@ export function ProcurementFormBody({
                 // Password / confirmation problems show in the dialog, which stays open.
                 if (
                     'current_password' in errs ||
-                    'confirm_conversion' in errs
+                    'confirm_conversion' in errs ||
+                    'conversion_version' in errs
                 ) {
                     return;
                 }
@@ -902,6 +926,8 @@ export function ProcurementFormBody({
             options={options}
             categoryVenue={categoryVenue}
             converting={converting}
+            previousAbc={toAmount(procurement.abc)}
+            schedules={lotSchedules}
         />
     );
 
@@ -919,7 +945,7 @@ export function ProcurementFormBody({
             <Button
                 type="button"
                 onClick={() =>
-                    deletesMopData ? setConfirmingConvert(true) : submit(false)
+                    converting ? setConfirmingConvert(true) : submit(false)
                 }
                 disabled={form.processing}
             >
@@ -953,22 +979,36 @@ export function ProcurementFormBody({
     // Not form fields (sent only with the conversion), so not in useForm's error type.
     const extraErrors: Record<string, string | undefined> = errors;
 
-    const convertDialog = deletesMopData && (
-        <ConvertPerItemDialog
-            open={confirmingConvert}
-            summary={lotMopSummary}
-            itemCount={data.items.length}
-            processing={form.processing}
-            error={extraErrors.current_password}
-            confirmError={extraErrors.confirm_conversion}
-            onCancel={() => setConfirmingConvert(false)}
-            onConfirm={(password) =>
-                submit(false, {
-                    confirm_conversion: true,
-                    current_password: password,
-                })
-            }
-        />
+    const convertDialog = isEdit && storedType === 'perLot' && (
+        <>
+            <ChangeToPerItemDialog
+                open={askingPerItem}
+                summary={conversionNeedsConfirm ? lotMopSummary : []}
+                schedules={lotSchedules}
+                onCancel={() => setAskingPerItem(false)}
+                onConfirm={applyPerItem}
+            />
+            <ConvertPerItemDialog
+                open={confirmingConvert}
+                version={conversionVersion}
+                summary={conversionNeedsConfirm ? lotMopSummary : []}
+                schedules={lotSchedules}
+                itemCount={data.items.length}
+                processing={form.processing}
+                error={extraErrors.current_password}
+                confirmError={extraErrors.confirm_conversion}
+                staleError={extraErrors.conversion_version}
+                onCancel={() => setConfirmingConvert(false)}
+                onConfirm={(password) =>
+                    // From the props, so it matches the list on screen.
+                    submit(false, {
+                        confirm_conversion: true,
+                        conversion_version: conversionVersion,
+                        current_password: password,
+                    })
+                }
+            />
+        </>
     );
 
     const reviewIntro = (
@@ -1291,13 +1331,21 @@ function ReviewPanel({
     options,
     categoryVenue,
     converting,
+    previousAbc,
+    schedules,
 }: {
     data: ProcurementForm;
     abc: number;
     options: ProcurementFormData['options'];
     categoryVenue: string | null;
     converting: boolean;
+    /** The saved Per Lot ABC, which the item total replaces. */
+    previousAbc: number;
+    schedules: LotSchedule[];
 }) {
+    // In centavos, so floating point sums do not count as a difference.
+    const abcDifference =
+        (Math.round(abc * 100) - Math.round(previousAbc * 100)) / 100;
     const label = (list: Option[], id: number | null) =>
         list.find((o) => o.value === id)?.label ?? '—';
     const category = options.categories.find(
@@ -1320,6 +1368,18 @@ function ReviewPanel({
                     back.
                 </div>
             )}
+            {converting && abcDifference !== 0 && (
+                <div
+                    role="alert"
+                    className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200"
+                >
+                    <span className="font-semibold">The ABC will change.</span>{' '}
+                    Old: ₱ {peso(previousAbc)} · New (item total): ₱ {peso(abc)}{' '}
+                    · {abcDifference > 0 ? 'Higher' : 'Lower'} by ₱{' '}
+                    {peso(Math.abs(abcDifference))}
+                </div>
+            )}
+            {converting && <LotScheduleWarning schedules={schedules} />}
 
             <ReviewBox title="Purchase Request" className="md:grid-cols-10">
                 <Cell label="PR No." value={text(data.pr_number)} />
