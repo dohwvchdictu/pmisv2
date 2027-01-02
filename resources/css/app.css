@@ -142,6 +142,10 @@
     --pmis-head: #dcead9;
     --pmis-head-foreground: var(--pmis-deep);
     --pmis-head-border: #cfddcf;
+    /* List and report headers: Fresh Buko with a Malunggay line. */
+    --th-bg: #e7efe7;
+    --th-fg: var(--pmis-mid);
+    --th-line: var(--pmis-mid);
     /* Fresh Buko: a title band or totals strip under a table head. */
     --pmis-band: #e7efe7;
     /* Brand icons, ticks and edges; lighter on dark so they still show. */
@@ -202,6 +206,9 @@
     --pmis-head: #1f3a30;
     --pmis-head-foreground: #e7efe7;
     --pmis-head-border: #325747;
+    --th-bg: #24352e;
+    --th-fg: #e7efe7;
+    --th-line: #50a684;
     --pmis-band: #2c3d35;
     --pmis-accent: #50a684;
     /* A shadow barely shows on dark, so depth is a darker page, lighter
@@ -755,33 +762,16 @@
     }
 }
 
-/*
- * Table header in Fresh Buko with a Malunggay line under it (DataTable reads
- * the --th-* variables). On a page's wrapper, so each list opts in.
- */
-.pmis-lined-head {
-    --th-bg: #e7efe7;
-    --th-fg: var(--pmis-mid);
-    --th-line: var(--pmis-mid);
-    --th-line-w: 2px;
-}
-
-.dark .pmis-lined-head {
-    --th-bg: #24352e;
-    --th-fg: #e7efe7;
-    --th-line: #50a684;
-}
-
-/* The filters header matches it, without the line. */
-.pmis-lined-head [data-slot='filters-header'] {
-    background-color: var(--th-bg);
-    color: var(--th-fg);
-}
-
-.pmis-lined-head [data-slot='table-header'] th {
+/* List and report table headers (the colours are the --th-* tokens). */
+[data-slot='table-header'] th {
     font-weight: 600;
 }
 
-.pmis-lined-head [data-slot='table-header'] th[aria-sort] {
+[data-slot='table-header'] th[aria-sort] {
     font-weight: 700;
+}
+
+/* The status report's two-row header: the same line under it. */
+.pmis-report-head {
+    border-bottom: 2px solid var(--th-line);
 }

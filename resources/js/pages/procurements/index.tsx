@@ -58,6 +58,7 @@ import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
+import { SUB_THEAD } from '@/components/pmis/list-ui';
 
 type Item = {
     prItemID: string;
@@ -555,7 +556,7 @@ export default function ProcurementsIndex({
             <Head title="Procurement" />
             {/* No title row: the breadcrumb names the page; this only widens the shell. */}
             <PageHeader fullWidth />
-            <div className="pmis-lined-head space-y-4">
+            <div className="space-y-4">
                 <DataTable
                     columns={columns.filter(
                         (c) => !columnVisibility.isHidden(c.id ?? ''),
@@ -804,8 +805,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
             <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        {/* Quieter than the list's own header above it. */}
-                        <thead className="pmis-thead border-b bg-[#f0f6ec] dark:bg-pmis-alt">
+                        <thead className={SUB_THEAD}>
                             <tr className="text-xs font-medium text-muted-foreground">
                                 <th className="w-20 px-3 py-2 text-left">
                                     Item #

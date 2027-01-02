@@ -175,9 +175,8 @@ export function FilterPanel({
         // No overflow-hidden: the dropdown lists reach past the card.
         <div className="rounded-xl border bg-card shadow-xs">
             <div
-                data-slot="filters-header"
                 className={cn(
-                    'flex flex-wrap items-center gap-1.5 rounded-t-xl bg-pmis-head px-3 py-2 text-pmis-head-foreground',
+                    'flex flex-wrap items-center gap-1.5 rounded-t-xl bg-(--th-bg) px-3 py-2 text-(--th-fg)',
                     !open && 'rounded-b-xl',
                 )}
             >

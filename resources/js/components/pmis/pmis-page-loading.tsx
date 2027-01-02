@@ -128,7 +128,7 @@ function ListSkeleton() {
                 </div>
             </div>
             <Card className="gap-0 overflow-hidden p-0">
-                <div className="flex items-center gap-6 bg-pmis-head px-4 py-3">
+                <div className="flex items-center gap-6 bg-(--th-bg) px-4 py-3">
                     {LIST_COLUMNS.map((c, i) => (
                         <Skeleton
                             key={i}

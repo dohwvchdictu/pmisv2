@@ -448,13 +448,13 @@ function StatusTable({
     return (
         <div className="@container overflow-x-auto">
             <table className="w-full min-w-[1800px] border-collapse text-xs">
-                <thead>
-                    <tr className="bg-pmis-head text-pmis-head-foreground">
+                <thead className="pmis-report-head">
+                    <tr className="bg-(--th-bg) text-(--th-fg)">
                         <th
                             rowSpan={2}
                             className={cn(
                                 head,
-                                'sticky left-0 z-20 min-w-[90px] bg-pmis-head whitespace-nowrap',
+                                'sticky left-0 z-20 min-w-[90px] bg-(--th-bg) whitespace-nowrap',
                             )}
                         >
                             Code (PAP)
@@ -481,7 +481,7 @@ function StatusTable({
                             Contract Cost (PhP)
                         </th>
                     </tr>
-                    <tr className="bg-pmis-head text-pmis-head-foreground">
+                    <tr className="bg-(--th-bg) text-(--th-fg)">
                         {DATE_LABELS.map((l) => (
                             <th
                                 key={l}

@@ -56,7 +56,7 @@ import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
-import { THEAD } from '@/components/pmis/list-ui';
+import { SUB_THEAD } from '@/components/pmis/list-ui';
 
 type Item = {
     prItemID: string;
@@ -1108,7 +1108,7 @@ function ItemsPanel({
             <div className="overflow-hidden rounded-lg border border-input bg-card">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className={THEAD}>
+                        <thead className={SUB_THEAD}>
                             <tr>
                                 <th className={cn(th, 'min-w-20 text-center')}>
                                     Item #
