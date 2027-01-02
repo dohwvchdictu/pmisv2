@@ -128,6 +128,10 @@ const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 const STICKY_CELL =
     'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-pmis-head group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=warning]/row:bg-amber-950';
 
+/** The pager's quiet outlined buttons. */
+const PAGE_BUTTON =
+    'size-7 border-(--pmis-card-border) bg-card shadow-none hover:bg-(--row-hover) dark:border-(--pmis-card-border) dark:bg-card dark:hover:bg-(--row-hover)';
+
 const SEARCH_DEBOUNCE_MS = 350;
 
 /** Page numbers to show: first, last, and a window around the current page (null = gap). */
@@ -613,7 +617,7 @@ export function DataTable<T extends RowData>({
                 </Table>
 
                 {/* Pinned to the bottom of the screen so paging is always in reach. */}
-                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-2 text-sm text-muted-foreground">
+                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-(--row-line) bg-card px-4 py-2 text-sm text-muted-foreground">
                     <div>
                         {meta.total > 0 ? (
                             <>
@@ -663,9 +667,9 @@ export function DataTable<T extends RowData>({
                                 aria-label="Pagination"
                             >
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={meta.current_page <= 1 || loading}
                                     onClick={() => visit({ page: 1 })}
                                     aria-label="First page"
@@ -673,9 +677,9 @@ export function DataTable<T extends RowData>({
                                     <ChevronsLeft />
                                 </Button>
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={meta.current_page <= 1 || loading}
                                     onClick={() =>
                                         visit({ page: meta.current_page - 1 })
@@ -699,12 +703,13 @@ export function DataTable<T extends RowData>({
                                     ) : (
                                         <Button
                                             key={p}
-                                            variant="ghost"
+                                            variant="outline"
                                             size="icon"
                                             className={cn(
-                                                'size-7 text-xs tabular-nums',
+                                                PAGE_BUTTON,
+                                                'text-xs tabular-nums',
                                                 p === meta.current_page &&
-                                                    'bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground',
+                                                    'border-pmis-accent bg-(--row-selected) font-bold text-(--th-fg) hover:bg-(--row-selected) hover:text-(--th-fg) dark:border-pmis-accent dark:bg-(--row-selected) dark:hover:bg-(--row-selected)',
                                             )}
                                             disabled={loading}
                                             aria-current={
@@ -719,9 +724,9 @@ export function DataTable<T extends RowData>({
                                     ),
                                 )}
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={
                                         meta.current_page >= meta.last_page ||
                                         loading
@@ -734,9 +739,9 @@ export function DataTable<T extends RowData>({
                                     <ChevronRight />
                                 </Button>
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={
                                         meta.current_page >= meta.last_page ||
                                         loading
