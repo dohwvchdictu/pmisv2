@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\DB;
  *           changes; stage_history holds the previous stage id (null if none).
  *   Remark  a new pr_lot_remark / pr_item_remark row whenever a remark or
  *           notes are given (also when unchanged), remark_history = now.
+ *
+ * Remark and notes share that row. In the bulk edits (many PRs, or items) a
+ * blank one is copied from the current row, so it keeps its value. The Per Lot
+ * form sends every field, so a blank there clears it.
  */
 final class UpdateStatus
 {
@@ -49,7 +53,7 @@ final class UpdateStatus
                     continue;
                 }
 
-                $result = $this->writeLot($procurement->procID, $stageId, $remarksId, $notes);
+                $result = $this->writeLot($procurement->procID, $stageId, $remarksId, $notes, keepBlank: true);
                 $written['stages'] += (int) $result['stage'];
                 $written['remarks'] += (int) $result['remark'];
             }
@@ -61,7 +65,7 @@ final class UpdateStatus
     /**
      * @return array{stage: bool, remark: bool} what was written
      */
-    private function writeLot(string $procID, ?int $stageId, ?int $remarksId, ?string $notes): array
+    private function writeLot(string $procID, ?int $stageId, ?int $remarksId, ?string $notes, bool $keepBlank = false): array
     {
         $stage = false;
         $remark = false;
@@ -83,6 +87,16 @@ final class UpdateStatus
         }
 
         if ($remarksId !== null || ($notes !== null && $notes !== '')) {
+            if ($keepBlank) {
+                $last = PrLotRemark::query()
+                    ->where('procID', $procID)
+                    ->latest('remark_history')
+                    ->orderByDesc('id')
+                    ->first();
+                $remarksId ??= $last?->remarks_id;
+                $notes = $notes === null || $notes === '' ? $last?->notes : $notes;
+            }
+
             PrLotRemark::query()->create([
                 'procID' => $procID,
                 'remarks_id' => $remarksId,
@@ -146,6 +160,15 @@ final class UpdateStatus
         }
 
         if ($remarksId !== null || ($notes !== null && $notes !== '')) {
+            // Per Item saves only through Bulk Edit and the row's pencil.
+            $last = PrItemRemark::query()
+                ->where('prItemID', $prItemID)
+                ->latest('remark_history')
+                ->orderByDesc('id')
+                ->first();
+            $remarksId ??= $last?->remarks_id;
+            $notes = $notes === null || $notes === '' ? $last?->notes : $notes;
+
             PrItemRemark::query()->create([
                 'procID' => $procID,
                 'prItemID' => $prItemID,

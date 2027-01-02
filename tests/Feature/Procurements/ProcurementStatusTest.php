@@ -165,6 +165,52 @@ class ProcurementStatusTest extends TestCase
         $this->assertSame('No Changes', session('inertia.flash_data')['alert']['title'] ?? null);
     }
 
+    public function test_a_blank_remark_or_note_keeps_each_items_current_one(): void
+    {
+        $procurement = Procurement::factory()->perItem()->create();
+        $id = $procurement->procID;
+        [$old, $new] = [Remarks::factory()->create(), Remarks::factory()->create()];
+        foreach ([1, 2] as $n) {
+            PrItem::factory()->create(['procID' => $id, 'prItemID' => "{$id}-{$n}"]);
+            DB::table('pr_item_remark')->insert(['procID' => $id, 'prItemID' => "{$id}-{$n}", 'remarks_id' => $old->id, 'notes' => "Note {$n}", 'remark_history' => '2026-01-01']);
+        }
+        $save = fn (?int $remarksId, string $notes, array $items) => $this->actingAs($this->user)
+            ->put("/procurements/{$id}/update_status", ['items' => array_map(
+                fn (int $n): array => ['prItemID' => "{$id}-{$n}", 'stage_id' => null, 'remarks_id' => $remarksId, 'notes' => $notes],
+                $items,
+            )])
+            ->assertSessionHasNoErrors();
+
+        // Remark only: each item keeps its own note.
+        $save($new->id, '', [1, 2]);
+        foreach ([1, 2] as $n) {
+            $this->assertDatabaseHas('pr_item_remark', ['prItemID' => "{$id}-{$n}", 'remarks_id' => $new->id, 'notes' => "Note {$n}"]);
+        }
+
+        // Note only: the remark stays.
+        Date::setTestNow('2026-12-07 11:00:00');
+        $save(null, 'Changed', [1]);
+        $this->assertDatabaseHas('pr_item_remark', ['prItemID' => "{$id}-1", 'remarks_id' => $new->id, 'notes' => 'Changed']);
+
+        // Neither: no remark row.
+        $save(null, '', [1]);
+        $this->assertDatabaseCount('pr_item_remark', 5);
+    }
+
+    public function test_the_per_lot_form_can_still_clear_a_note(): void
+    {
+        $procurement = Procurement::factory()->create(['procurement_type' => 'perLot']);
+        $id = $procurement->procID;
+        $remark = Remarks::factory()->create();
+        DB::table('pr_lot_remark')->insert(['procID' => $id, 'remarks_id' => $remark->id, 'notes' => 'Old', 'remark_history' => '2026-01-01']);
+
+        $this->actingAs($this->user)
+            ->put("/procurements/{$id}/update_status", ['selectedStageId' => 1, 'remarksId' => $remark->id, 'lotNotes' => ''])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pr_lot_remark', ['procID' => $id, 'remark_history' => '2026-12-07 10:00:00', 'notes' => null]);
+    }
+
     public function test_keep_open_stays_on_the_modal_after_saving_items(): void
     {
         $procurement = Procurement::factory()->create(['procurement_type' => 'perItem']);
