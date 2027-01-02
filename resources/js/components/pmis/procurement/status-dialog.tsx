@@ -3,8 +3,6 @@ import { EmptyState } from '@/components/pmis/empty-state';
 import { useForm } from '@inertiajs/react';
 import {
     IconCheck as Check,
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
     IconListDetails as ListDetails,
     IconPencil as Pencil,
@@ -34,6 +32,7 @@ import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Option = { value: number; label: string };
 
@@ -434,33 +433,11 @@ export function StatusDialog({
                                         )}{' '}
                                         of {procurement.items.length} items
                                     </span>
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className="size-7"
-                                            disabled={page <= 1}
-                                            onClick={() => setPage(page - 1)}
-                                            aria-label="Previous items"
-                                        >
-                                            <ChevronLeft />
-                                        </Button>
-                                        <span className="px-2">
-                                            {Math.min(page, pages)} / {pages}
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className="size-7"
-                                            disabled={page >= pages}
-                                            onClick={() => setPage(page + 1)}
-                                            aria-label="Next items"
-                                        >
-                                            <ChevronRight />
-                                        </Button>
-                                    </div>
+                                    <PageButtons
+                                        page={Math.min(page, pages)}
+                                        pages={pages}
+                                        onPage={setPage}
+                                    />
                                 </div>
                             )}
                         </div>

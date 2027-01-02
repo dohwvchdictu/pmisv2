@@ -2,8 +2,6 @@ import { SectionHeading } from '@/components/pmis/section-tile';
 import { useForm } from '@inertiajs/react';
 import {
     IconCheck as Check,
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
     IconListDetails as ListDetails,
 } from '@tabler/icons-react';
@@ -18,6 +16,7 @@ import { showAlert } from '@/lib/pmis-alert';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { cn } from '@/lib/utils';
 import { THEAD } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 /** Selected PRs shown per page in the modal. */
 const PRS_PER_PAGE = 5;
@@ -182,33 +181,11 @@ export function BulkStatusDialog({
                                     )}{' '}
                                     of {procurements.length} PRs
                                 </span>
-                                <div className="flex items-center gap-1">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        className="size-7"
-                                        disabled={current <= 1}
-                                        onClick={() => setPage(current - 1)}
-                                        aria-label="Previous PRs"
-                                    >
-                                        <ChevronLeft />
-                                    </Button>
-                                    <span className="px-2">
-                                        {current} / {pages}
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        className="size-7"
-                                        disabled={current >= pages}
-                                        onClick={() => setPage(current + 1)}
-                                        aria-label="Next PRs"
-                                    >
-                                        <ChevronRight />
-                                    </Button>
-                                </div>
+                                <PageButtons
+                                    page={current}
+                                    pages={pages}
+                                    onPage={setPage}
+                                />
                             </div>
                         )}
                     </div>

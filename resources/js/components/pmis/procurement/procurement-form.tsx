@@ -5,7 +5,6 @@ import {
     IconCalendar as Calendar,
     IconCheck as Check,
     IconChevronDown as ChevronDown,
-    IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconClipboardCheck as ClipboardCheck,
     IconCoin as Coin,
@@ -50,6 +49,7 @@ import { ErrorCount } from '@/components/pmis/error-count';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Item = {
     uid: string;
@@ -666,43 +666,11 @@ export function ProcurementFormBody({
                                         )}{' '}
                                         of {indexed.length} items
                                     </span>
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className={cn(
-                                                'size-7',
-                                                OUTLINE_BUTTON,
-                                            )}
-                                            disabled={currentPage <= 1}
-                                            onClick={() =>
-                                                setPage(currentPage - 1)
-                                            }
-                                            aria-label="Previous items"
-                                        >
-                                            <ChevronLeft />
-                                        </Button>
-                                        <span className="px-2">
-                                            {currentPage} / {pages}
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className={cn(
-                                                'size-7',
-                                                OUTLINE_BUTTON,
-                                            )}
-                                            disabled={currentPage >= pages}
-                                            onClick={() =>
-                                                setPage(currentPage + 1)
-                                            }
-                                            aria-label="Next items"
-                                        >
-                                            <ChevronRight />
-                                        </Button>
-                                    </div>
+                                    <PageButtons
+                                        page={currentPage}
+                                        pages={pages}
+                                        onPage={setPage}
+                                    />
                                 </div>
                             )}
                         </div>

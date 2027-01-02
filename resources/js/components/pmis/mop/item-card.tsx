@@ -1,7 +1,6 @@
 import { StatusBadge } from '@/components/pmis/status-badge';
 import {
     IconChevronDown as ChevronDown,
-    IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconExternalLink as ExternalLink,
     IconPencil as Pencil,
@@ -18,6 +17,7 @@ import {
     postRequiredFields,
 } from '@/lib/mop-rules';
 import { cn } from '@/lib/utils';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 export type CardItem = {
     prItemID: string;
@@ -203,31 +203,7 @@ export function ItemsFooter({
                 Showing {offset + 1} to {Math.min(offset + perPage, total)} of{' '}
                 {total} items
             </span>
-            <div className="flex items-center gap-1">
-                <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-7"
-                    disabled={page <= 1}
-                    onClick={() => onPage(page - 1)}
-                    aria-label="Previous items"
-                >
-                    <ChevronLeft />
-                </Button>
-                <span className="px-2">
-                    {page} / {pages}
-                </span>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-7"
-                    disabled={page >= pages}
-                    onClick={() => onPage(page + 1)}
-                    aria-label="Next items"
-                >
-                    <ChevronRight />
-                </Button>
-            </div>
+            <PageButtons page={page} pages={pages} onPage={onPage} />
         </div>
     );
 }

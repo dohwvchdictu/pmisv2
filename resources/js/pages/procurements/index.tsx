@@ -2,7 +2,6 @@ import { EmptyState } from '@/components/pmis/empty-state';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     IconChevronDown as ChevronDown,
-    IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
     IconEye as Eye,
@@ -59,6 +58,7 @@ import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
 import { SUB_THEAD, ROW_LINK, ROW_NUMBER } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Item = {
     prItemID: string;
@@ -889,31 +889,11 @@ function ItemsPanel({ items }: { items: Item[] }) {
                             {Math.min(offset + ITEMS_PER_PAGE, items.length)} of{' '}
                             {items.length} items
                         </span>
-                        <div className="flex items-center gap-1">
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="size-7"
-                                disabled={page <= 1}
-                                onClick={() => setPage(page - 1)}
-                                aria-label="Previous items"
-                            >
-                                <ChevronLeft />
-                            </Button>
-                            <span className="px-2">
-                                {page} / {pages}
-                            </span>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="size-7"
-                                disabled={page >= pages}
-                                onClick={() => setPage(page + 1)}
-                                aria-label="Next items"
-                            >
-                                <ChevronRight />
-                            </Button>
-                        </div>
+                        <PageButtons
+                            page={page}
+                            pages={pages}
+                            onPage={setPage}
+                        />
                     </div>
                 )}
             </div>
