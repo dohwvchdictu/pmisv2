@@ -112,9 +112,11 @@ export function ApprovedPrDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && requestClose()}>
-            {/* Short form: no scrolling body, so the PR dropdown is never clipped. */}
+            {/* The body scrolls only on a short window, where Save would fall off
+                screen: scrolling always would clip the PR No. dropdown. The
+                narrow (stacked) layout is taller, so it starts sooner. */}
             <DialogContent
-                className="gap-0 p-0 sm:max-w-4xl"
+                className="flex max-h-[92dvh] flex-col gap-0 p-0 sm:max-w-4xl"
                 // Don't focus the first field: the PR No. dropdown opens on focus
                 // and would look picked. Edit starts in the URL, the first field
                 // that can change.
@@ -147,7 +149,7 @@ export function ApprovedPrDialog({
                     }
                 />
 
-                <div className="pmis-brand-fields pmis-brand-buttons space-y-3 bg-pmis-page p-5">
+                <div className="pmis-brand-fields pmis-brand-buttons pmis-scrollbar min-h-0 space-y-3 bg-pmis-page p-5 [@media(max-height:560px)]:overflow-y-auto max-md:[@media(max-height:860px)]:overflow-y-auto">
                     <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
                         <div className="grid grid-cols-2 gap-3 md:grid-cols-10">
                             {isCreate ? (
