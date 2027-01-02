@@ -119,9 +119,10 @@ type Props<T extends RowData> = {
 };
 
 /** Pinned cells need an opaque background (rows tint with a translucent hover). */
-const HEAD_BG = 'bg-pmis-head';
+/* A page may restyle its header with the --th-* variables (app.css). */
+const HEAD_BG = 'bg-(--th-bg,var(--pmis-head))';
 /** Header cells stick to the top of the table viewport, above every body cell. */
-const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--pmis-head-border)] ${HEAD_BG}`;
+const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_calc(-1*var(--th-line-w,1px))_0_var(--th-line,var(--pmis-head-border))] ${HEAD_BG}`;
 /** Pinned header cells also stick left, above the other header cells. */
 const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 // Columns pin sideways from `md` up: on a phone they would fill the screen.
@@ -461,7 +462,12 @@ export function DataTable<T extends RowData>({
                               : 'max-h-[calc(100dvh-13.5rem)]',
                     )}
                 >
-                    <TableHeader className="bg-pmis-head [&_tr]:border-pmis-head-border">
+                    <TableHeader
+                        className={cn(
+                            HEAD_BG,
+                            '[&_tr]:border-pmis-head-border',
+                        )}
+                    >
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -482,7 +488,7 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-9 text-xs font-medium whitespace-nowrap text-pmis-head-foreground',
+                                                'h-9 text-xs font-medium whitespace-nowrap text-(--th-fg,var(--pmis-head-foreground))',
                                                 direction && 'font-semibold',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
@@ -494,7 +500,7 @@ export function DataTable<T extends RowData>({
                                                 // Keep the header's bottom line on the last pinned column too.
                                                 header.column.id ===
                                                     lastStickyId &&
-                                                    'md:shadow-[1px_0_0_var(--pmis-head-border),inset_0_-1px_0_var(--pmis-head-border)]',
+                                                    'md:shadow-[1px_0_0_var(--pmis-head-border),inset_0_calc(-1*var(--th-line-w,1px))_0_var(--th-line,var(--pmis-head-border))]',
                                             )}
                                             aria-sort={
                                                 direction === 'asc'

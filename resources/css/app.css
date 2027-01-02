@@ -754,3 +754,34 @@
         background-color: #2f6e5b;
     }
 }
+
+/*
+ * Table header in Fresh Buko with a Malunggay line under it (DataTable reads
+ * the --th-* variables). On a page's wrapper, so each list opts in.
+ */
+.pmis-lined-head {
+    --th-bg: #e7efe7;
+    --th-fg: var(--pmis-mid);
+    --th-line: var(--pmis-mid);
+    --th-line-w: 2px;
+}
+
+.dark .pmis-lined-head {
+    --th-bg: #24352e;
+    --th-fg: #e7efe7;
+    --th-line: #50a684;
+}
+
+/* The filters header matches it, without the line. */
+.pmis-lined-head [data-slot='filters-header'] {
+    background-color: var(--th-bg);
+    color: var(--th-fg);
+}
+
+.pmis-lined-head [data-slot='table-header'] th {
+    font-weight: 600;
+}
+
+.pmis-lined-head [data-slot='table-header'] th[aria-sort] {
+    font-weight: 700;
+}
