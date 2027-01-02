@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * The BAC Approved PR list (v1 BacApprovedPrIndexPage): the same search and
- * six filters as Procurements, applied to the PR of each approved PR.
+ * The BAC Approved PR list (v1 BacApprovedPrIndexPage): search and six
+ * filters (v1's, with End User), applied to the PR of each approved PR.
  *
  * Differences from the Procurements list, as in v1: every filter option is
  * limited to PRs that have an approved PR. The Remarks filter matches the
@@ -35,12 +35,19 @@ final class BacApprovedPrIndexQuery
     ];
 
     /**
+     * @return array<string, string>
+     */
+    public static function filters(Request $request): array
+    {
+        return ProcurementIndexQuery::filters($request, ['search', 'division', 'cluster', 'end_user', 'fund_source', 'remark', 'early']);
+    }
+
+    /**
      * @return Builder<BACApprovedPR>
      */
     public static function make(Request $request): Builder
     {
-        $filters = ProcurementIndexQuery::filters($request);
-        unset($filters['pr_type']); // Not offered on this list.
+        $filters = self::filters($request);
 
         $query = BACApprovedPR::query()
             ->select((new BACApprovedPR)->qualifyColumn('*'))

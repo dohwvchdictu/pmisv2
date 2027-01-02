@@ -616,7 +616,6 @@ export default function ProcurementsIndex({
                     }}
                     toolbar={(api) => (
                         <ProcurementFilters
-                            withPrType
                             api={api}
                             options={options}
                             trailing={
