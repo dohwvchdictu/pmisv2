@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import type { DataTableApi } from '@/components/data-table';
 import type { FilterField, FilterOption } from '@/components/pmis/filter-panel';
-import { FilterPanel, PR_TYPE_FIELD } from '@/components/pmis/filter-panel';
+import { FilterPanel } from '@/components/pmis/filter-panel';
 
 export type ProcurementFilterOptions = {
     divisions: FilterOption[];
     clusters: FilterOption[];
-    end_users: FilterOption[];
+    /** BAC Approved PR only. */
+    end_users?: FilterOption[];
+    /** Procurements only. */
+    bac_types?: FilterOption[];
     fund_sources: FilterOption[];
     remarks: FilterOption[];
 };
@@ -17,22 +20,20 @@ const EARLY_OPTIONS: FilterOption[] = [
 ];
 
 /**
- * v1's filters for PR lists (Procurements, BAC Approved PR): Division,
- * Cluster, End User, Fund Source, Remarks and Early Procurement, in the
- * shared <FilterPanel>. Render it from a DataTable `toolbar`.
+ * Filters for PR lists (Procurements, BAC Approved PR): Division, Cluster,
+ * End User, Fund Source, Remarks, Early Procurement and BAC Category (End User
+ * and BAC Category only when the page's options carry them), in the shared
+ * <FilterPanel>. Render it from a DataTable `toolbar`.
  */
 export function ProcurementFilters({
     api,
     options,
     trailing,
-    withPrType = false,
 }: {
     api: DataTableApi;
     options: ProcurementFilterOptions;
     /** Pinned to the right end of the toolbar row (the page's "New …" button). */
     trailing?: ReactNode;
-    /** Adds PR Type (Per Lot / Per Item); Procurements only. */
-    withPrType?: boolean;
 }) {
     const fields: FilterField[] = [
         {
@@ -47,12 +48,16 @@ export function ProcurementFilters({
             type: 'select',
             options: options.clusters,
         },
-        {
-            key: 'end_user',
-            label: 'End User',
-            type: 'select',
-            options: options.end_users,
-        },
+        ...(options.end_users
+            ? [
+                  {
+                      key: 'end_user',
+                      label: 'End User',
+                      type: 'select' as const,
+                      options: options.end_users,
+                  },
+              ]
+            : []),
         {
             key: 'fund_source',
             label: 'Fund Source',
@@ -71,7 +76,16 @@ export function ProcurementFilters({
             type: 'segmented',
             options: EARLY_OPTIONS,
         },
-        ...(withPrType ? [PR_TYPE_FIELD] : []),
+        ...(options.bac_types
+            ? [
+                  {
+                      key: 'bac',
+                      label: 'BAC Category',
+                      type: 'select' as const,
+                      options: options.bac_types,
+                  },
+              ]
+            : []),
     ];
 
     return <FilterPanel api={api} fields={fields} trailing={trailing} />;

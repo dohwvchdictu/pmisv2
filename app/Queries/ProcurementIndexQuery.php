@@ -2,9 +2,10 @@
 
 namespace App\Queries;
 
+use App\Models\BACType;
+use App\Models\Category;
 use App\Models\ClusterCommittee;
 use App\Models\Division;
-use App\Models\EndUser;
 use App\Models\FundSource;
 use App\Models\PrItem;
 use App\Models\Procurement;
@@ -21,11 +22,10 @@ use Illuminate\Http\Request;
  *                         current mode (a PR's own or an item's) (LIKE)
  *   ?filter[division]=    divisions_id
  *   ?filter[cluster]=     cluster_committees_id
- *   ?filter[end_user]=    end_users_id
+ *   ?filter[bac]=         bac_type_id of the PR's category (Category A / B)
  *   ?filter[fund_source]= fund_source_id
  *   ?filter[remark]=      remarks_id (lot remark for Per Lot, item remarks for Per Item)
  *   ?filter[early]=       1 | 0
- *   ?filter[pr_type]=     perLot | perItem
  */
 final class ProcurementIndexQuery
 {
@@ -38,9 +38,11 @@ final class ProcurementIndexQuery
     private const array COLUMNS = [
         'division' => 'divisions_id',
         'cluster' => 'cluster_committees_id',
-        'end_user' => 'end_users_id',
         'fund_source' => 'fund_source_id',
     ];
+
+    /** The filters this list offers. */
+    private const array FILTERS = ['search', 'division', 'cluster', 'bac', 'fund_source', 'remark', 'early'];
 
     /** Sortable columns (v1 had a fixed pr_number DESC order). */
     public const array SORTS = ['pr_number', 'date_receipt', 'abc', 'last_updated_at'];
@@ -50,19 +52,19 @@ final class ProcurementIndexQuery
         'search' => 'search',
         'divisionFilter' => 'division',
         'clusterCommitteeFilter' => 'cluster',
-        'endUserFilter' => 'end_user',
         'fundSourceFilter' => 'fund_source',
         'remarkFilter' => 'remark',
         'earlyProcurementFilter' => 'early',
     ];
 
     /**
+     * @param  list<string>  $keys  the filters the calling list offers
      * @return array<string, string>
      */
-    public static function filters(Request $request): array
+    public static function filters(Request $request, array $keys = self::FILTERS): array
     {
         $filters = [];
-        foreach (['search', 'division', 'cluster', 'end_user', 'fund_source', 'remark', 'early', 'pr_type'] as $key) {
+        foreach ($keys as $key) {
             $value = trim($request->string("filter.{$key}")->toString());
 
             if ($value !== '') {
@@ -72,10 +74,6 @@ final class ProcurementIndexQuery
 
         if (isset($filters['early']) && ! in_array($filters['early'], ['0', '1'], true)) {
             unset($filters['early']);
-        }
-
-        if (isset($filters['pr_type']) && ! in_array($filters['pr_type'], ['perLot', 'perItem'], true)) {
-            unset($filters['pr_type']);
         }
 
         return $filters;
@@ -94,7 +92,7 @@ final class ProcurementIndexQuery
                 'division:id,abbreviation',
                 'clusterCommittee:id,clustercommittee',
                 'category:id,category,bac_type_id',
-                'category.bacType:id,abbreviation',
+                'category.bacType:id,name',
                 'fundSource:id,fundsources',
                 'currentLotRemark.remark',
                 // The current mode's IB number (Per Lot).
@@ -148,16 +146,17 @@ final class ProcurementIndexQuery
             }
         }
 
+        // Through the category, which the row's CAT badge also reads.
+        if (isset($filters['bac']) && $except !== 'bac') {
+            $query->whereHas('category', fn (Builder $q) => $q->where('bac_type_id', $filters['bac']));
+        }
+
         if (isset($filters['remark']) && $except !== 'remark') {
             $query->filterByRemark($filters['remark']);
         }
 
         if (isset($filters['early']) && $except !== 'early') {
             $query->where('procurements.early_procurement', (int) $filters['early']);
-        }
-
-        if (isset($filters['pr_type']) && $except !== 'pr_type') {
-            $query->where('procurements.procurement_type', $filters['pr_type']);
         }
     }
 
@@ -198,10 +197,30 @@ final class ProcurementIndexQuery
         return [
             'divisions' => $list(Division::query(), 'abbreviation', $ids('division')),
             'clusters' => $list(ClusterCommittee::query(), 'clustercommittee', $ids('cluster')),
-            'end_users' => $list(EndUser::query(), 'endusers', $ids('end_user')),
+            'bac_types' => $list(BACType::query(), 'name', $narrowed ? self::bacTypeIds($filters) : null),
             'fund_sources' => $list(FundSource::query(), 'fundsources', $ids('fund_source')),
             'remarks' => $list(Remarks::query(), 'remarks', $narrowed ? self::currentRemarkIds($filters) : null),
         ];
+    }
+
+    /**
+     * The BAC types of the matching PRs' categories.
+     *
+     * @param  array<string, string>  $filters
+     * @return list<int>
+     */
+    private static function bacTypeIds(array $filters): array
+    {
+        $base = Procurement::query();
+        self::apply($base, $filters, 'bac');
+
+        return array_values(Category::query()
+            ->whereIn('id', $base->select('procurements.category_id'))
+            ->distinct()
+            ->pluck('bac_type_id')
+            ->filter()
+            ->map(intval(...))
+            ->all());
     }
 
     /**

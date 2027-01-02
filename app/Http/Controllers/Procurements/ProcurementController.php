@@ -375,7 +375,7 @@ class ProcurementController extends Controller
             'stage' => $perItem ? null : $procurement->currentPrStage?->procurementStage?->procurementstage,
             'remark' => $perItem ? null : $procurement->currentLotRemark?->remark?->remarks,
             'date_receipt' => $procurement->getRawOriginal('date_receipt'),
-            'bac_category' => $procurement->category?->bacType->abbreviation ?? 'N/A',
+            'bac_category' => $procurement->category?->bacType->name ?? 'N/A',
             'division' => $procurement->division?->abbreviation,
             'cluster' => $procurement->clusterCommittee?->clustercommittee,
             'category' => $procurement->category?->category,

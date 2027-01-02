@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\BACApprovedPR;
 use App\Models\Procurement;
 use App\Queries\BacApprovedPrIndexQuery;
-use App\Queries\ProcurementIndexQuery;
 use App\Services\Dmas\DmasClient;
 use App\Services\Dmas\UploadsToDmas;
 use App\Support\Alert;
@@ -76,7 +75,7 @@ class BacApprovedPrController extends Controller
         return Inertia::render('bac-approved-pr/index', [
             'approvedPrs' => JsonResource::collection($rows),
             'table' => DataTable::state($request, '-created_at', BacApprovedPrIndexQuery::PER_PAGE_OPTIONS),
-            'options' => fn (): array => BacApprovedPrIndexQuery::options(Arr::except(ProcurementIndexQuery::filters($request), 'pr_type')),
+            'options' => fn (): array => BacApprovedPrIndexQuery::options(BacApprovedPrIndexQuery::filters($request)),
             // The form modal, open while the URL has ?create=1, ?edit= or ?view=procID.
             'form' => fn (): ?array => $this->formDialog($request),
             // The PR number opens the Procurements View Details modal over this
