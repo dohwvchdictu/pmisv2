@@ -379,7 +379,7 @@ export function PmuEditDialog({
                                                             }
                                                             className={cn(
                                                                 r.forwarded &&
-                                                                    'data-[state=checked]:border-teal-600 data-[state=checked]:bg-teal-600',
+                                                                    'data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600',
                                                             )}
                                                         />
                                                     </td>
@@ -600,7 +600,7 @@ export function PmuEditDialog({
                                 {allComplete && anyNotForwarded && (
                                     <Button
                                         onClick={() => setForwarding(true)}
-                                        className="h-8 bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-700"
+                                        className="h-8 bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                                     >
                                         <Send />
                                         Forward to Supply
@@ -1058,7 +1058,7 @@ function ForwardDialog({
                         <Button
                             onClick={submit}
                             disabled={form.processing}
-                            className="bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-700"
+                            className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                         >
                             {form.processing && <Spinner />}
                             Confirm Forward
@@ -1075,7 +1075,7 @@ function ForwardDialog({
                         <Button
                             onClick={() => setReviewing(true)}
                             disabled={!form.data.actual_date_forwarded}
-                            className="bg-teal-600 text-white hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-700"
+                            className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                         >
                             Forward to Supply
                         </Button>
