@@ -259,6 +259,9 @@ export function ProcurementFormBody({
     // the Add Item button.
     const pendingFocus = useRef<string | null>(null);
     const addButton = useRef<HTMLButtonElement>(null);
+    // Removed rows, newest last, for Undo.
+    const [removed, setRemoved] = useState<{ item: Item; index: number }[]>([]);
+    const lastRemoved = removed.at(-1);
     useEffect(() => {
         const uid = pendingFocus.current;
 
@@ -319,6 +322,7 @@ export function ProcurementFormBody({
 
         if (type === 'perLot') {
             setData((d) => ({ ...d, procurement_type: type, items: [] }));
+            setRemoved([]);
 
             return;
         }
@@ -403,6 +407,23 @@ export function ProcurementFormBody({
         } else {
             form.post(submitUrl, options);
         }
+    };
+
+    // Back where it was, on its page, with the cursor on it.
+    const undoRemove = () => {
+        if (!lastRemoved) {
+            return;
+        }
+
+        const items = [...data.items];
+        const at = Math.min(lastRemoved.index, items.length);
+        items.splice(at, 0, lastRemoved.item);
+        pendingFocus.current = lastRemoved.item.uid;
+        setData('items', renumber(items));
+        setRemoved(removed.slice(0, -1));
+        setSearch('');
+        // Newest first, so the row's place is counted from the end.
+        setPage(Math.floor((items.length - 1 - at) / perPage) + 1);
     };
 
     // Newest items first (v1's prItems-table reverses the list).
@@ -574,6 +595,15 @@ export function ProcurementFormBody({
                                     pendingFocus.current =
                                         (indexed[at + 1] ?? indexed[at - 1])
                                             ?.item.uid ?? '';
+                                    const gone = data.items[index];
+
+                                    if (gone) {
+                                        setRemoved((rows) => [
+                                            ...rows,
+                                            { item: gone, index },
+                                        ]);
+                                    }
+
                                     setData(
                                         'items',
                                         renumber(
@@ -584,6 +614,27 @@ export function ProcurementFormBody({
                                     );
                                 }}
                             />
+
+                            {lastRemoved && (
+                                <div className="mx-4 my-2 flex items-center justify-between gap-3 rounded-lg bg-pmis-deep px-3 py-2 text-sm text-white">
+                                    <span role="status" className="truncate">
+                                        Removed{' '}
+                                        {lastRemoved.item.description
+                                            ? `“${lastRemoved.item.description}”`
+                                            : `item ${lastRemoved.item.item_no}`}
+                                        .
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={undoRemove}
+                                        className="shrink-0 text-foreground"
+                                    >
+                                        Undo
+                                    </Button>
+                                </div>
+                            )}
 
                             {indexed.length > 0 && (
                                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-(--pmis-card-border) px-4 py-3 text-xs text-muted-foreground">
