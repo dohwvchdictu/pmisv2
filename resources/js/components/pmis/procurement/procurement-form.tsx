@@ -46,6 +46,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { SectionTile } from '@/components/pmis/section-tile';
+import { ErrorCount } from '@/components/pmis/error-count';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
@@ -377,6 +378,13 @@ export function ProcurementFormBody({
 
                 setConfirmingConvert(false);
                 setReviewing(false);
+
+                // Open the item list, so its errors can be reached.
+                if (Object.keys(errs).some((key) => key.startsWith('items.'))) {
+                    setShowTable(true);
+                    setSearch('');
+                }
+
                 setErrorRound((n) => n + 1);
                 // v1 showed every message in one error toast.
                 showAlert({
@@ -411,10 +419,16 @@ export function ProcurementFormBody({
                     .toLowerCase()
                     .includes(search.toLowerCase()),
         );
-    const pages = Math.max(1, Math.ceil(indexed.length / perPage));
+    // With an item error, every row shows, so none hides on another page.
+    const rowsPerPage = Object.keys(errors).some((key) =>
+        key.startsWith('items.'),
+    )
+        ? Math.max(1, indexed.length)
+        : perPage;
+    const pages = Math.max(1, Math.ceil(indexed.length / rowsPerPage));
     const currentPage = Math.min(page, pages);
-    const offset = (currentPage - 1) * perPage;
-    const shown = indexed.slice(offset, offset + perPage);
+    const offset = (currentPage - 1) * rowsPerPage;
+    const shown = indexed.slice(offset, offset + rowsPerPage);
 
     const fields = (
         <div className="pmis-brand-fields space-y-5">
@@ -596,7 +610,7 @@ export function ProcurementFormBody({
                                     <span>
                                         Showing {offset + 1} to{' '}
                                         {Math.min(
-                                            offset + perPage,
+                                            offset + rowsPerPage,
                                             indexed.length,
                                         )}{' '}
                                         of {indexed.length} items
@@ -955,6 +969,7 @@ export function ProcurementFormBody({
         </>
     ) : (
         <>
+            <ErrorCount key={errorRound} rootRef={formRef} />
             {onCancel && (
                 <Button
                     type="button"
