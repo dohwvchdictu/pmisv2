@@ -141,7 +141,6 @@ function ListSkeleton() {
                         key={r}
                         className={cn(
                             'flex items-center gap-6 border-t px-4 py-2',
-                            r % 2 === 1 && 'bg-pmis-alt',
                         )}
                     >
                         {LIST_COLUMNS.map((c, i) => (

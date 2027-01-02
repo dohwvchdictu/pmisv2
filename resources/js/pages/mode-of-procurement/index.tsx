@@ -56,7 +56,7 @@ import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
-import { SUB_THEAD } from '@/components/pmis/list-ui';
+import { SUB_THEAD, ROW_LINK, ROW_NUMBER } from '@/components/pmis/list-ui';
 
 type Item = {
     prItemID: string;
@@ -719,9 +719,6 @@ function RowMenu({ onUpdate }: { onUpdate: () => void }) {
 }
 
 function PrChip({ row, canView }: { row: Row; canView: boolean }) {
-    const chip =
-        'inline-flex items-center whitespace-nowrap rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-foreground';
-
     return canView ? (
         // A click opens the Procurements View Details modal over this list
         // (user, 2026-12-10; v1 opened the View page in a new tab);
@@ -741,15 +738,12 @@ function PrChip({ row, canView }: { row: Row; canView: boolean }) {
                 e.preventDefault();
                 openDialog('pr', row.procID);
             }}
-            className={cn(
-                chip,
-                'hover:border-pmis-accent hover:text-pmis-head-foreground',
-            )}
+            className={ROW_LINK}
         >
             {row.pr_number}
         </a>
     ) : (
-        <span className={chip}>{row.pr_number}</span>
+        <span className={ROW_NUMBER}>{row.pr_number}</span>
     );
 }
 

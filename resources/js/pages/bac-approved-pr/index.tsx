@@ -34,6 +34,7 @@ import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
+import { ROW_LINK, ROW_NUMBER } from '@/components/pmis/list-ui';
 
 type Row = {
     procID: string;
@@ -131,8 +132,6 @@ export default function BacApprovedPrIndex({
             header: 'PR Number',
             enableSorting: true,
             cell: ({ row }) => {
-                const chip =
-                    'inline-flex rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold whitespace-nowrap text-foreground';
                 const procID = row.original.procID;
 
                 return can('view_procurement') ? (
@@ -153,15 +152,12 @@ export default function BacApprovedPrIndex({
                             e.preventDefault();
                             openDialog('pr', procID);
                         }}
-                        className={cn(
-                            chip,
-                            'hover:border-pmis-accent hover:text-pmis-head-foreground',
-                        )}
+                        className={ROW_LINK}
                     >
                         {row.original.pr_number}
                     </a>
                 ) : (
-                    <span className={chip}>{row.original.pr_number}</span>
+                    <span className={ROW_NUMBER}>{row.original.pr_number}</span>
                 );
             },
         },

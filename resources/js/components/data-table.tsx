@@ -349,24 +349,17 @@ export function DataTable<T extends RowData>({
     ) extends { rows: (infer R)[] }
         ? R
         : never;
-    const bodyRow = (
-        t: typeof table,
-        row: BodyRow,
-        position: number,
-        keyPrefix = '',
-    ) => {
+    const bodyRow = (t: typeof table, row: BodyRow, keyPrefix = '') => {
         const sub = renderSubRow?.(row.original);
-        // Striped by position, so expanded panels don't upset the pattern.
-        const alt = position % 2 === 1 && 'bg-pmis-alt';
 
         return (
             <Fragment key={`${keyPrefix}${row.id}`}>
                 <TableRow
+                    data-row
                     data-open={sub != null || undefined}
                     data-tone={rowTone?.(row.original)}
                     className={cn(
                         'group/row border-border/60 transition-colors focus-within:bg-pmis-hover hover:bg-pmis-hover',
-                        alt,
                         'data-[tone=selected]:bg-pmis-head data-[tone=warning]:bg-amber-50 dark:data-[tone=warning]:bg-amber-950',
                         // An expanded row joins the panel under it.
                         sub != null &&
@@ -376,19 +369,14 @@ export function DataTable<T extends RowData>({
                     {row.getAllCells().map((cell, index) => (
                         <TableCell
                             key={cell.id}
-                            {...stickyProps(
-                                cell.column.id,
-                                cn(STICKY_CELL, alt),
-                            )}
+                            {...stickyProps(cell.column.id, STICKY_CELL)}
                             className={cn(
                                 'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
                                     'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-pmis-accent group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-pmis-accent group-data-[tone=warning]/row:before:bg-amber-500',
-                                stickyProps(
-                                    cell.column.id,
-                                    cn(STICKY_CELL, alt),
-                                ).className,
+                                stickyProps(cell.column.id, STICKY_CELL)
+                                    .className,
                             )}
                         >
                             <t.FlexRender cell={cell} />
@@ -436,6 +424,7 @@ export function DataTable<T extends RowData>({
                 the viewport. */}
             <div
                 ref={fill.ref}
+                data-rows="calm"
                 className="overflow-clip rounded-xl border bg-card"
                 style={
                     fill.height === null
@@ -559,11 +548,10 @@ export function DataTable<T extends RowData>({
                                 </TableRow>
                                 {pinnedTable
                                     .getRowModel()
-                                    .rows.map((row, i) =>
+                                    .rows.map((row) =>
                                         bodyRow(
                                             pinnedTable as unknown as typeof table,
                                             row as BodyRow,
-                                            i,
                                             'pin-',
                                         ),
                                     )}
@@ -572,7 +560,7 @@ export function DataTable<T extends RowData>({
                         {table.getRowModel().rows.length > 0 ? (
                             table
                                 .getRowModel()
-                                .rows.map((row, i) => bodyRow(table, row, i))
+                                .rows.map((row) => bodyRow(table, row))
                         ) : (
                             <TableRow>
                                 <TableCell
