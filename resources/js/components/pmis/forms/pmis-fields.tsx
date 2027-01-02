@@ -480,10 +480,10 @@ export function PmisYesNoToggle({
                             )}
                         />
                         <span className="absolute start-0.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-card shadow-xs transition-transform duration-200 ease-in-out peer-checked:translate-x-[1.75rem]" />
-                        <span className="absolute inset-y-0 start-1.5 flex items-center justify-center text-xs font-semibold text-red-600 peer-checked:text-muted-foreground">
+                        <span className="absolute inset-y-0 start-0.5 flex w-6 items-center justify-center text-xs font-semibold text-red-600 peer-checked:text-muted-foreground">
                             No
                         </span>
-                        <span className="absolute inset-y-0 end-1.5 flex items-center justify-center text-xs font-semibold text-muted-foreground peer-checked:text-emerald-600">
+                        <span className="absolute inset-y-0 end-0.5 flex w-6 items-center justify-center text-xs font-semibold text-muted-foreground peer-checked:text-emerald-600">
                             Yes
                         </span>
                     </div>
