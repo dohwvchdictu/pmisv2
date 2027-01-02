@@ -25,7 +25,7 @@ export default function HrisAuthLayout({ children }: Props) {
             />
             <div
                 aria-hidden="true"
-                className="fixed inset-0 -z-10 bg-pmis-deep/88 dark:bg-[rgb(6_16_12/0.86)]"
+                className="fixed inset-0 -z-10 bg-pmis-deep/88"
             />
 
             <main className="mx-auto flex min-h-dvh w-full max-w-6xl items-center px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
