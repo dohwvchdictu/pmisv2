@@ -3,10 +3,9 @@ import { EmptyState } from '@/components/pmis/empty-state';
 import { useForm } from '@inertiajs/react';
 import {
     IconCheck as Check,
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
     IconListDetails as ListDetails,
+    IconPencil as Pencil,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import {
@@ -21,6 +20,7 @@ import { PmisSelect } from '@/components/pmis/forms/pmis-select';
 import {
     BulkEditModal,
     BulkReviewDialog,
+    changesFrom,
     EMPTY_BULK,
     ItemSelectionBar,
 } from '@/components/pmis/procurement/item-status-dialogs';
@@ -32,6 +32,7 @@ import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Option = { value: number; label: string };
 
@@ -105,6 +106,8 @@ export function StatusDialog({
     const [bulkStep, setBulkStep] = useState<'closed' | 'edit' | 'review'>(
         'closed',
     );
+    // The one item opened with its pencil; the ticked rows stay as they are.
+    const [editing, setEditing] = useState<string | null>(null);
     const [page, setPage] = useState(1);
     const pages = Math.max(
         1,
@@ -141,27 +144,49 @@ export function StatusDialog({
 
             return next;
         });
-    const pickedItems = procurement.items.filter((i) => picked.has(i.prItemID));
+    const targets = editing === null ? picked : new Set([editing]);
+    const targetItems = procurement.items.filter((i) =>
+        targets.has(i.prItemID),
+    );
+    const valuesOf = (prItemID: string | null): BulkValues => {
+        const item = data.items.find((i) => i.prItemID === prItemID);
+
+        return item
+            ? {
+                  stage_id: item.stage_id,
+                  remarks_id: item.remarks_id,
+                  notes: item.notes,
+              }
+            : EMPTY_BULK;
+    };
+    const initial = valuesOf(editing);
+    const changes = changesFrom(bulk, initial);
+    const editItem = (prItemID: string) => {
+        setEditing(prItemID);
+        setBulk(valuesOf(prItemID));
+        setBulkStep('edit');
+    };
     const closeBulk = () => {
         setBulkStep('closed');
         setBulk(EMPTY_BULK);
+        setEditing(null);
     };
-    // Apply saves right away: only the ticked items are sent, with just the
-    // bulk values (blank = null/empty, so nothing is written for that part).
+    // Apply saves right away: only the target items are sent, with just the
+    // changes (blank = null/empty, so nothing is written for that part).
     const applyBulk = () => {
-        const applied = bulk;
-        const ids = new Set(picked);
+        const applied = changes;
+        const ids = targets;
         form.transform((d) => ({
             ...d,
             // Stay on the Update Status modal after saving.
             keep_open: true,
             items: d.items
-                .filter((item) => picked.has(item.prItemID))
+                .filter((item) => ids.has(item.prItemID))
                 .map((item) => ({
                     ...item,
-                    stage_id: bulk.stage_id,
-                    remarks_id: bulk.remarks_id,
-                    notes: bulk.notes.trim(),
+                    stage_id: applied.stage_id,
+                    remarks_id: applied.remarks_id,
+                    notes: applied.notes.trim(),
                 })),
         }));
         form.put(
@@ -190,7 +215,10 @@ export function StatusDialog({
                                 : item,
                         ),
                     );
-                    setPicked(new Set());
+                    if (editing === null) {
+                        setPicked(new Set());
+                    }
+
                     closeBulk();
                 },
                 onError: (errs) => {
@@ -291,6 +319,12 @@ export function StatusDialog({
                             <SectionHeading icon={ListDetails}>
                                 Update Item Status
                             </SectionHeading>
+                            {procurement.items.length > 0 && (
+                                <p className="mb-2 rounded-lg bg-pmis-band px-3 py-2 text-sm text-pmis-head-foreground">
+                                    Tick items to edit them together, or use the
+                                    pencil for one.
+                                </p>
+                            )}
                             <div className="overflow-x-auto rounded-lg border border-border">
                                 <table className="min-w-full divide-y divide-border">
                                     <thead className={THEAD}>
@@ -322,12 +356,17 @@ export function StatusDialog({
                                             <th className="w-64 px-2.5 py-1.5 text-center">
                                                 Notes
                                             </th>
+                                            <th className="w-12 px-2.5 py-1.5">
+                                                <span className="sr-only">
+                                                    Edit
+                                                </span>
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border">
                                         {procurement.items.length === 0 ? (
                                             <tr>
-                                                <td colSpan={7} className="p-0">
+                                                <td colSpan={8} className="p-0">
                                                     <EmptyState
                                                         compact
                                                         title="No items found"
@@ -355,6 +394,11 @@ export function StatusDialog({
                                                             )}
                                                             onToggle={() =>
                                                                 togglePicked(
+                                                                    item.prItemID,
+                                                                )
+                                                            }
+                                                            onEdit={() =>
+                                                                editItem(
                                                                     item.prItemID,
                                                                 )
                                                             }
@@ -389,41 +433,12 @@ export function StatusDialog({
                                         )}{' '}
                                         of {procurement.items.length} items
                                     </span>
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className="size-7"
-                                            disabled={page <= 1}
-                                            onClick={() => setPage(page - 1)}
-                                            aria-label="Previous items"
-                                        >
-                                            <ChevronLeft />
-                                        </Button>
-                                        <span className="px-2">
-                                            {Math.min(page, pages)} / {pages}
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className="size-7"
-                                            disabled={page >= pages}
-                                            onClick={() => setPage(page + 1)}
-                                            aria-label="Next items"
-                                        >
-                                            <ChevronRight />
-                                        </Button>
-                                    </div>
+                                    <PageButtons
+                                        page={Math.min(page, pages)}
+                                        pages={pages}
+                                        onPage={setPage}
+                                    />
                                 </div>
-                            )}
-                            {picked.size > 0 && (
-                                <ItemSelectionBar
-                                    count={picked.size}
-                                    onClear={() => setPicked(new Set())}
-                                    onBulkEdit={() => setBulkStep('edit')}
-                                />
                             )}
                         </div>
                     ) : (
@@ -476,6 +491,13 @@ export function StatusDialog({
                     padded
                     className={cn(isPerItem && 'sticky -bottom-5')}
                 >
+                    {picked.size > 0 && (
+                        <ItemSelectionBar
+                            count={picked.size}
+                            onClear={() => setPicked(new Set())}
+                            onBulkEdit={() => setBulkStep('edit')}
+                        />
+                    )}
                     <Button
                         type="button"
                         variant="outline"
@@ -500,7 +522,13 @@ export function StatusDialog({
 
                 {bulkStep === 'edit' && (
                     <BulkEditModal
-                        count={picked.size}
+                        count={targets.size}
+                        itemNo={
+                            editing === null
+                                ? undefined
+                                : targetItems[0]?.item_no
+                        }
+                        initial={initial}
                         values={bulk}
                         onChange={setBulk}
                         stages={stages}
@@ -511,8 +539,11 @@ export function StatusDialog({
                 )}
                 {bulkStep === 'review' && (
                     <BulkReviewDialog
-                        items={pickedItems}
-                        values={bulk}
+                        title={
+                            editing === null ? undefined : 'Review item edit'
+                        }
+                        items={targetItems}
+                        values={changes}
                         stages={stages}
                         remarks={remarks}
                         onBack={() => setBulkStep('edit')}
@@ -531,14 +562,15 @@ export function StatusDialog({
 }
 
 /**
- * One item: its stage, remark and notes, read-only. They change through
- * Bulk Edit (tick the item).
+ * One item: its stage, remark and notes, read-only. They change through its
+ * pencil, or Bulk Edit (tick the item).
  */
 function ItemRow({
     item,
     value,
     checked,
     onToggle,
+    onEdit,
     stage,
     remark,
 }: {
@@ -546,6 +578,7 @@ function ItemRow({
     value: ItemValue;
     checked: boolean;
     onToggle: () => void;
+    onEdit: () => void;
     stage: string | undefined;
     remark: string | undefined;
 }) {
@@ -575,6 +608,19 @@ function ItemRow({
             </td>
             <td className="px-2.5 py-1.5 text-sm whitespace-pre-wrap">
                 {value.notes || <Muted>—</Muted>}
+            </td>
+            <td className="px-2.5 py-1.5 text-center">
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="size-7"
+                    onClick={onEdit}
+                    title={`Edit item ${item.item_no ?? ''}`}
+                    aria-label={`Edit item ${item.item_no ?? ''}`}
+                >
+                    <Pencil />
+                </Button>
             </td>
         </tr>
     );

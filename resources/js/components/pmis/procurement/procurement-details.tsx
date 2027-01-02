@@ -7,7 +7,6 @@ import {
     IconCheck as Check,
     IconCalendarClock as CalendarClock,
     IconChevronDown as ChevronDown,
-    IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconCircleCheck as CircleCheck,
     IconClipboardList as ClipboardList,
@@ -33,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
 import { SectionTile } from '@/components/pmis/section-tile';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Schedule = Record<string, string | null>;
 
@@ -637,28 +637,12 @@ function Pager({ paged }: { paged: ReturnType<typeof usePaged> }) {
     }
 
     return (
-        <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Button
-                variant="outline"
-                size="icon"
-                className="size-8"
-                disabled={paged.page <= 1}
-                onClick={() => paged.setPage(paged.page - 1)}
-                aria-label="Previous page"
-            >
-                <ChevronLeft />
-            </Button>
-            Page {paged.page} of {paged.pages}
-            <Button
-                variant="outline"
-                size="icon"
-                className="size-8"
-                disabled={paged.page >= paged.pages}
-                onClick={() => paged.setPage(paged.page + 1)}
-                aria-label="Next page"
-            >
-                <ChevronRight />
-            </Button>
+        <div className="flex justify-center">
+            <PageButtons
+                page={paged.page}
+                pages={paged.pages}
+                onPage={paged.setPage}
+            />
         </div>
     );
 }

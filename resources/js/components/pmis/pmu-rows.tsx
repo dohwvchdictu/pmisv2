@@ -1,14 +1,10 @@
 import { EmptyState } from '@/components/pmis/empty-state';
-import {
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
-} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
 import { TD, TH, SUB_THEAD, TROW } from '@/components/pmis/list-ui';
 import { cn } from '@/lib/utils';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 export type PmuRow = {
     procID: string;
@@ -211,33 +207,11 @@ export function Pager({
                 {Math.min(pager.offset + pager.perPage, pager.total)} of{' '}
                 {pager.total} items
             </span>
-            <div className="flex items-center gap-1">
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-7"
-                    disabled={pager.page <= 1}
-                    onClick={() => pager.setPage(pager.page - 1)}
-                    aria-label="Previous page"
-                >
-                    <ChevronLeft />
-                </Button>
-                <span className="px-2">
-                    {pager.page} / {pager.pages}
-                </span>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-7"
-                    disabled={pager.page >= pager.pages}
-                    onClick={() => pager.setPage(pager.page + 1)}
-                    aria-label="Next page"
-                >
-                    <ChevronRight />
-                </Button>
-            </div>
+            <PageButtons
+                page={pager.page}
+                pages={pager.pages}
+                onPage={pager.setPage}
+            />
         </div>
     );
 }

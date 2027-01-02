@@ -4,8 +4,6 @@ import { router, useForm } from '@inertiajs/react';
 import {
     IconCalendarPlus as CalendarPlus,
     IconCheck as Check,
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
     IconPlaylistAdd as ListPlus,
     IconListDetails as ListDetails,
     IconPencil as Pencil,
@@ -31,6 +29,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { THEAD } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Pick = {
     id: number;
@@ -478,33 +477,7 @@ function Pager({
             <span>
                 Showing {from} to {to} of {total} items
             </span>
-            <div className="flex items-center gap-1">
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-7"
-                    disabled={page <= 1}
-                    onClick={() => onPage(page - 1)}
-                    aria-label="Previous page"
-                >
-                    <ChevronLeft />
-                </Button>
-                <span className="px-2">
-                    {page} of {lastPage}
-                </span>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-7"
-                    disabled={page >= lastPage}
-                    onClick={() => onPage(page + 1)}
-                    aria-label="Next page"
-                >
-                    <ChevronRight />
-                </Button>
-            </div>
+            <PageButtons page={page} pages={lastPage} onPage={onPage} />
         </div>
     );
 }

@@ -635,7 +635,7 @@ export function ForwardDialog({
                             })
                         }
                         disabled={form.processing}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90"
+                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                     >
                         {form.processing ? <Spinner /> : <ArrowRight />}
                         Confirm Forward
@@ -927,7 +927,7 @@ export function ForwardManyDialog({
                     <Button
                         onClick={confirm.request}
                         disabled={busy}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90"
+                        className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
                     >
                         {busy ? <Spinner /> : <ArrowRight />}
                         Confirm Forward

@@ -90,6 +90,31 @@ class BulkStatusTest extends TestCase
         $this->assertSame(1, PrLotRemark::query()->where('procID', $lot->procID)->count());
     }
 
+    public function test_a_blank_remark_or_note_keeps_each_prs_current_one(): void
+    {
+        $lots = Procurement::factory()->count(2)->create(['procurement_type' => 'perLot']);
+        [$old, $new] = [Remarks::factory()->create(), Remarks::factory()->create()];
+        foreach ($lots as $i => $lot) {
+            PrLotRemark::query()->create(['procID' => $lot->procID, 'remarks_id' => $old->id, 'notes' => "Note {$i}", 'remark_history' => '2026-01-01']);
+        }
+        $ids = $lots->pluck('procID')->all();
+
+        $this->actingAs($this->user)
+            ->put('/procurements/bulk-status', ['items' => $ids, 'remarksId' => $new->id])
+            ->assertSessionHasNoErrors();
+        foreach ($lots as $i => $lot) {
+            $this->assertDatabaseHas('pr_lot_remark', ['procID' => $lot->procID, 'remarks_id' => $new->id, 'notes' => "Note {$i}"]);
+        }
+
+        $this->travel(1)->minutes();
+        $this->actingAs($this->user)
+            ->put('/procurements/bulk-status', ['items' => $ids, 'lotNotes' => 'Changed'])
+            ->assertSessionHasNoErrors();
+        foreach ($lots as $lot) {
+            $this->assertDatabaseHas('pr_lot_remark', ['procID' => $lot->procID, 'remarks_id' => $new->id, 'notes' => 'Changed']);
+        }
+    }
+
     public function test_it_needs_something_to_apply(): void
     {
         $lot = Procurement::factory()->create(['procurement_type' => 'perLot']);

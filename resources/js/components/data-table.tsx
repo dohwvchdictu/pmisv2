@@ -14,10 +14,6 @@ import {
 import {
     IconArrowDown as ArrowDown,
     IconArrowUp as ArrowUp,
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
-    IconChevronsLeft as ChevronsLeft,
-    IconChevronsRight as ChevronsRight,
     IconSelector as ChevronsUpDown,
     IconSearchOff as SearchX,
 } from '@tabler/icons-react';
@@ -52,6 +48,7 @@ import {
 import { rememberRowsPerPage } from '@/lib/rows-per-page';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Query = {
     filter?: Record<string, string>;
@@ -128,34 +125,7 @@ const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 const STICKY_CELL =
     'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-pmis-head group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=warning]/row:bg-amber-950';
 
-/** The pager's quiet outlined buttons. */
-const PAGE_BUTTON =
-    'size-7 border-(--pmis-card-border) bg-card shadow-none hover:bg-(--row-hover) dark:border-(--pmis-card-border) dark:bg-card dark:hover:bg-(--row-hover)';
-
 const SEARCH_DEBOUNCE_MS = 350;
-
-/** Page numbers to show: first, last, and a window around the current page (null = gap). */
-function pageWindow(current: number, last: number): (number | null)[] {
-    const pages = new Set(
-        [1, last, current - 1, current, current + 1].filter(
-            (p) => p >= 1 && p <= last,
-        ),
-    );
-    const sorted = [...pages].sort((a, b) => a - b);
-    const out: (number | null)[] = [];
-
-    sorted.forEach((p, i) => {
-        const prev = sorted[i - 1];
-
-        if (prev !== undefined && p - prev > 1) {
-            out.push(p - prev === 2 ? p - 1 : null);
-        }
-
-        out.push(p);
-    });
-
-    return out;
-}
 
 function toSorting(sort: string | null): SortingState {
     if (!sort) {
@@ -662,98 +632,13 @@ export function DataTable<T extends RowData>({
                             </Select>
                         </div>
                         {meta.last_page > 1 && (
-                            <nav
-                                className="flex items-center gap-1"
-                                aria-label="Pagination"
-                            >
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className={PAGE_BUTTON}
-                                    disabled={meta.current_page <= 1 || loading}
-                                    onClick={() => visit({ page: 1 })}
-                                    aria-label="First page"
-                                >
-                                    <ChevronsLeft />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className={PAGE_BUTTON}
-                                    disabled={meta.current_page <= 1 || loading}
-                                    onClick={() =>
-                                        visit({ page: meta.current_page - 1 })
-                                    }
-                                    aria-label="Previous page"
-                                >
-                                    <ChevronLeft />
-                                </Button>
-                                {pageWindow(
-                                    meta.current_page,
-                                    Math.max(meta.last_page, 1),
-                                ).map((p, i) =>
-                                    p === null ? (
-                                        <span
-                                            key={`gap-${i}`}
-                                            className="px-1"
-                                            aria-hidden
-                                        >
-                                            …
-                                        </span>
-                                    ) : (
-                                        <Button
-                                            key={p}
-                                            variant="outline"
-                                            size="icon"
-                                            className={cn(
-                                                PAGE_BUTTON,
-                                                'text-xs tabular-nums',
-                                                p === meta.current_page &&
-                                                    'border-pmis-accent bg-(--row-selected) font-bold text-(--th-fg) hover:bg-(--row-selected) hover:text-(--th-fg) dark:border-pmis-accent dark:bg-(--row-selected) dark:hover:bg-(--row-selected)',
-                                            )}
-                                            disabled={loading}
-                                            aria-current={
-                                                p === meta.current_page
-                                                    ? 'page'
-                                                    : undefined
-                                            }
-                                            onClick={() => visit({ page: p })}
-                                        >
-                                            {p}
-                                        </Button>
-                                    ),
-                                )}
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className={PAGE_BUTTON}
-                                    disabled={
-                                        meta.current_page >= meta.last_page ||
-                                        loading
-                                    }
-                                    onClick={() =>
-                                        visit({ page: meta.current_page + 1 })
-                                    }
-                                    aria-label="Next page"
-                                >
-                                    <ChevronRight />
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className={PAGE_BUTTON}
-                                    disabled={
-                                        meta.current_page >= meta.last_page ||
-                                        loading
-                                    }
-                                    onClick={() =>
-                                        visit({ page: meta.last_page })
-                                    }
-                                    aria-label="Last page"
-                                >
-                                    <ChevronsRight />
-                                </Button>
-                            </nav>
+                            <PageButtons
+                                ends
+                                page={meta.current_page}
+                                pages={meta.last_page}
+                                disabled={loading}
+                                onPage={(page) => visit({ page })}
+                            />
                         )}
                     </div>
                 </div>

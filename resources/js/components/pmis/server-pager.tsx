@@ -1,9 +1,5 @@
-import {
-    IconChevronLeft as ChevronLeft,
-    IconChevronRight as ChevronRight,
-} from '@tabler/icons-react';
 import { rememberRowsPerPage } from '@/lib/rows-per-page';
-import { cn } from '@/lib/utils';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 /** One page of a server-paginated list (PMU, Supply, reports). */
 export type Page<T> = {
@@ -17,12 +13,9 @@ export type Page<T> = {
 
 const number = new Intl.NumberFormat('en-PH');
 
-const BTN =
-    'flex size-7 items-center justify-center rounded-md border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
-
 /**
  * A list's footer (ddms): "Showing 1–25 of 312", rows per page, the page
- * and previous / next. Same props as before.
+ * and the page buttons. Same props as before.
  */
 export function ServerPager({
     page,
@@ -42,9 +35,6 @@ export function ServerPager({
     if (page.total === 0) {
         return null;
     }
-
-    const prev = page.current_page <= 1;
-    const next = page.current_page >= page.last_page;
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2 text-sm">
@@ -81,28 +71,11 @@ export function ServerPager({
                         ))}
                     </select>
                 </label>
-                <span className="text-muted-foreground">
-                    Page {number.format(page.current_page)} of{' '}
-                    {number.format(page.last_page)}
-                </span>
-                <button
-                    type="button"
-                    disabled={prev}
-                    onClick={() => onPage(page.current_page - 1)}
-                    aria-label="Previous page"
-                    className={cn(BTN, prev ? 'opacity-50' : 'hover:bg-accent')}
-                >
-                    <ChevronLeft className="size-3.5" />
-                </button>
-                <button
-                    type="button"
-                    disabled={next}
-                    onClick={() => onPage(page.current_page + 1)}
-                    aria-label="Next page"
-                    className={cn(BTN, next ? 'opacity-50' : 'hover:bg-accent')}
-                >
-                    <ChevronRight className="size-3.5" />
-                </button>
+                <PageButtons
+                    page={page.current_page}
+                    pages={page.last_page}
+                    onPage={onPage}
+                />
             </div>
         </div>
     );

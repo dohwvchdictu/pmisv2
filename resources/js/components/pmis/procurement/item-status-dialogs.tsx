@@ -27,6 +27,22 @@ export const EMPTY_BULK: BulkValues = {
     notes: '',
 };
 
+/**
+ * The fields that differ from `initial`; the rest go blank, so they are not
+ * written. Against EMPTY_BULK that is every filled field.
+ */
+export function changesFrom(
+    values: BulkValues,
+    initial: BulkValues,
+): BulkValues {
+    return {
+        stage_id: values.stage_id === initial.stage_id ? null : values.stage_id,
+        remarks_id:
+            values.remarks_id === initial.remarks_id ? null : values.remarks_id,
+        notes: values.notes.trim() === initial.notes.trim() ? '' : values.notes,
+    };
+}
+
 /** The item as the review shows it. */
 type ReviewItem = {
     item_no: string | null;
@@ -36,7 +52,7 @@ type ReviewItem = {
 const labelOf = (options: Option[], id: number | null) =>
     options.find((o) => o.value === id)?.label;
 
-/** The floating bar over the items table while items are ticked. */
+/** At the left of the dialog footer while items are ticked. */
 export function ItemSelectionBar({
     count,
     onClear,
@@ -47,35 +63,38 @@ export function ItemSelectionBar({
     onBulkEdit: () => void;
 }) {
     return (
-        <div className="pmis-brand-buttons sticky bottom-20 z-20 mt-3 flex justify-center">
-            <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-full border border-[#50a684] bg-card px-4 py-1.5 shadow-lg">
-                <span className="flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
-                    <ClipboardCheck className="size-4" />
-                    {count} item{count === 1 ? '' : 's'} selected
-                </span>
-                <button
-                    type="button"
-                    onClick={onClear}
-                    className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
-                >
-                    Clear
-                </button>
-                <Button
-                    type="button"
-                    onClick={onBulkEdit}
-                    className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                    <Pencil />
-                    Bulk Edit ({count})
-                </Button>
-            </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:mr-auto">
+            <span className="flex items-center gap-2 text-sm font-semibold text-pmis-head-foreground">
+                <ClipboardCheck className="size-4" />
+                {count} item{count === 1 ? '' : 's'} selected
+            </span>
+            <button
+                type="button"
+                onClick={onClear}
+                className="text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400"
+            >
+                Clear
+            </button>
+            <Button
+                type="button"
+                onClick={onBulkEdit}
+                className="h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+                <Pencil />
+                Bulk Edit ({count})
+            </Button>
         </div>
     );
 }
 
-/** Step 1: the Update Status fields to apply to the ticked items. */
+/**
+ * Step 1: the Update Status fields to apply to the ticked items, or to the one
+ * item opened with its pencil (`itemNo`, filled with its current values).
+ */
 export function BulkEditModal({
     count,
+    itemNo,
+    initial = EMPTY_BULK,
     values,
     onChange,
     stages,
@@ -84,6 +103,8 @@ export function BulkEditModal({
     onReview,
 }: {
     count: number;
+    itemNo?: string | null;
+    initial?: BulkValues;
     values: BulkValues;
     onChange: (values: BulkValues) => void;
     stages: Option[];
@@ -91,10 +112,12 @@ export function BulkEditModal({
     onCancel: () => void;
     onReview: () => void;
 }) {
+    const single = itemNo !== undefined;
+    const changes = changesFrom(values, initial);
     const canReview =
-        values.stage_id !== null ||
-        values.remarks_id !== null ||
-        values.notes.trim() !== '';
+        changes.stage_id !== null ||
+        changes.remarks_id !== null ||
+        changes.notes.trim() !== '';
 
     return (
         <Dialog open onOpenChange={(open) => !open && onCancel()}>
@@ -106,13 +129,17 @@ export function BulkEditModal({
                 <ModalHeader
                     padded
                     icon={Pencil}
-                    title="Bulk Edit"
+                    title={single ? `Edit Item ${itemNo ?? ''}` : 'Bulk Edit'}
                     description={
-                        <>
-                            Set the status of {count} selected item
-                            {count === 1 ? '' : 's'}. A blank field keeps each
-                            item's current value.
-                        </>
+                        single ? (
+                            'Change what you need to.'
+                        ) : (
+                            <>
+                                Set the status of {count} selected item
+                                {count === 1 ? '' : 's'}. A blank field keeps
+                                each item's current value.
+                            </>
+                        )
                     }
                 />
                 <div className="pmis-brand-fields pmis-brand-buttons grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-5">
@@ -153,6 +180,12 @@ export function BulkEditModal({
                         autoResize
                         colspan="md:col-span-5"
                     />
+                    {single && (
+                        <p className="text-xs text-muted-foreground md:col-span-5">
+                            Emptying a field keeps its current value, so a saved
+                            note can't be erased here.
+                        </p>
+                    )}
                 </div>
                 <ModalFooter padded>
                     <Button type="button" variant="outline" onClick={onCancel}>
@@ -174,6 +207,7 @@ export function BulkEditModal({
 
 /** Step 2: what the bulk edit will fill in, and for which items. */
 export function BulkReviewDialog({
+    title = 'Review bulk edit',
     items,
     values,
     stages,
@@ -182,6 +216,7 @@ export function BulkReviewDialog({
     onBack,
     onApply,
 }: {
+    title?: string;
     items: ReviewItem[];
     values: BulkValues;
     stages: Option[];
@@ -195,7 +230,7 @@ export function BulkReviewDialog({
             <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-pmis-page sm:max-w-2xl">
                 <ModalHeader
                     padded
-                    title="Review bulk edit"
+                    title={title}
                     description={
                         <>
                             This updates and saves {items.length} item

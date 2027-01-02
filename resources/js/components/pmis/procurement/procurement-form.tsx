@@ -5,7 +5,6 @@ import {
     IconCalendar as Calendar,
     IconCheck as Check,
     IconChevronDown as ChevronDown,
-    IconChevronLeft as ChevronLeft,
     IconChevronRight as ChevronRight,
     IconClipboardCheck as ClipboardCheck,
     IconCoin as Coin,
@@ -46,9 +45,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import { SectionTile } from '@/components/pmis/section-tile';
+import { ErrorCount } from '@/components/pmis/error-count';
 import { focusFirstError } from '@/components/pmis/focus-first-error';
 import { ModalFooter, ModalHeader } from '@/components/pmis/modal-frame';
 import { THEAD } from '@/components/pmis/list-ui';
+import { PageButtons } from '@/components/pmis/page-buttons';
 
 type Item = {
     uid: string;
@@ -258,6 +259,9 @@ export function ProcurementFormBody({
     // the Add Item button.
     const pendingFocus = useRef<string | null>(null);
     const addButton = useRef<HTMLButtonElement>(null);
+    // Removed rows, newest last, for Undo.
+    const [removed, setRemoved] = useState<{ item: Item; index: number }[]>([]);
+    const lastRemoved = removed.at(-1);
     useEffect(() => {
         const uid = pendingFocus.current;
 
@@ -318,6 +322,7 @@ export function ProcurementFormBody({
 
         if (type === 'perLot') {
             setData((d) => ({ ...d, procurement_type: type, items: [] }));
+            setRemoved([]);
 
             return;
         }
@@ -377,6 +382,13 @@ export function ProcurementFormBody({
 
                 setConfirmingConvert(false);
                 setReviewing(false);
+
+                // Open the item list, so its errors can be reached.
+                if (Object.keys(errs).some((key) => key.startsWith('items.'))) {
+                    setShowTable(true);
+                    setSearch('');
+                }
+
                 setErrorRound((n) => n + 1);
                 // v1 showed every message in one error toast.
                 showAlert({
@@ -397,6 +409,23 @@ export function ProcurementFormBody({
         }
     };
 
+    // Back where it was, on its page, with the cursor on it.
+    const undoRemove = () => {
+        if (!lastRemoved) {
+            return;
+        }
+
+        const items = [...data.items];
+        const at = Math.min(lastRemoved.index, items.length);
+        items.splice(at, 0, lastRemoved.item);
+        pendingFocus.current = lastRemoved.item.uid;
+        setData('items', renumber(items));
+        setRemoved(removed.slice(0, -1));
+        setSearch('');
+        // Newest first, so the row's place is counted from the end.
+        setPage(Math.floor((items.length - 1 - at) / perPage) + 1);
+    };
+
     // Newest items first (v1's prItems-table reverses the list).
     const indexed = data.items
         .map((item, index) => ({ item, index }))
@@ -411,10 +440,16 @@ export function ProcurementFormBody({
                     .toLowerCase()
                     .includes(search.toLowerCase()),
         );
-    const pages = Math.max(1, Math.ceil(indexed.length / perPage));
+    // With an item error, every row shows, so none hides on another page.
+    const rowsPerPage = Object.keys(errors).some((key) =>
+        key.startsWith('items.'),
+    )
+        ? Math.max(1, indexed.length)
+        : perPage;
+    const pages = Math.max(1, Math.ceil(indexed.length / rowsPerPage));
     const currentPage = Math.min(page, pages);
-    const offset = (currentPage - 1) * perPage;
-    const shown = indexed.slice(offset, offset + perPage);
+    const offset = (currentPage - 1) * rowsPerPage;
+    const shown = indexed.slice(offset, offset + rowsPerPage);
 
     const fields = (
         <div className="pmis-brand-fields space-y-5">
@@ -560,6 +595,15 @@ export function ProcurementFormBody({
                                     pendingFocus.current =
                                         (indexed[at + 1] ?? indexed[at - 1])
                                             ?.item.uid ?? '';
+                                    const gone = data.items[index];
+
+                                    if (gone) {
+                                        setRemoved((rows) => [
+                                            ...rows,
+                                            { item: gone, index },
+                                        ]);
+                                    }
+
                                     setData(
                                         'items',
                                         renumber(
@@ -570,6 +614,27 @@ export function ProcurementFormBody({
                                     );
                                 }}
                             />
+
+                            {lastRemoved && (
+                                <div className="mx-4 my-2 flex items-center justify-between gap-3 rounded-lg bg-pmis-deep px-3 py-2 text-sm text-white">
+                                    <span role="status" className="truncate">
+                                        Removed{' '}
+                                        {lastRemoved.item.description
+                                            ? `“${lastRemoved.item.description}”`
+                                            : `item ${lastRemoved.item.item_no}`}
+                                        .
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={undoRemove}
+                                        className="shrink-0 text-foreground"
+                                    >
+                                        Undo
+                                    </Button>
+                                </div>
+                            )}
 
                             {indexed.length > 0 && (
                                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-(--pmis-card-border) px-4 py-3 text-xs text-muted-foreground">
@@ -596,48 +661,16 @@ export function ProcurementFormBody({
                                     <span>
                                         Showing {offset + 1} to{' '}
                                         {Math.min(
-                                            offset + perPage,
+                                            offset + rowsPerPage,
                                             indexed.length,
                                         )}{' '}
                                         of {indexed.length} items
                                     </span>
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className={cn(
-                                                'size-7',
-                                                OUTLINE_BUTTON,
-                                            )}
-                                            disabled={currentPage <= 1}
-                                            onClick={() =>
-                                                setPage(currentPage - 1)
-                                            }
-                                            aria-label="Previous items"
-                                        >
-                                            <ChevronLeft />
-                                        </Button>
-                                        <span className="px-2">
-                                            {currentPage} / {pages}
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            className={cn(
-                                                'size-7',
-                                                OUTLINE_BUTTON,
-                                            )}
-                                            disabled={currentPage >= pages}
-                                            onClick={() =>
-                                                setPage(currentPage + 1)
-                                            }
-                                            aria-label="Next items"
-                                        >
-                                            <ChevronRight />
-                                        </Button>
-                                    </div>
+                                    <PageButtons
+                                        page={currentPage}
+                                        pages={pages}
+                                        onPage={setPage}
+                                    />
                                 </div>
                             )}
                         </div>
@@ -955,6 +988,7 @@ export function ProcurementFormBody({
         </>
     ) : (
         <>
+            <ErrorCount key={errorRound} rootRef={formRef} />
             {onCancel && (
                 <Button
                     type="button"
