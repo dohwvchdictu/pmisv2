@@ -142,6 +142,14 @@
     --pmis-head: #dcead9;
     --pmis-head-foreground: var(--pmis-deep);
     --pmis-head-border: #cfddcf;
+    /* List and report headers: Fresh Buko with a Malunggay line. */
+    --th-bg: #e7efe7;
+    --th-fg: var(--pmis-mid);
+    --th-line: var(--pmis-mid);
+    /* Calm rows: hairlines and the selected row in Fresh Buko, hover in Labong. */
+    --row-line: #e7efe7;
+    --row-hover: #f0f6ec;
+    --row-selected: #e7efe7;
     /* Fresh Buko: a title band or totals strip under a table head. */
     --pmis-band: #e7efe7;
     /* Brand icons, ticks and edges; lighter on dark so they still show. */
@@ -202,6 +210,12 @@
     --pmis-head: #1f3a30;
     --pmis-head-foreground: #e7efe7;
     --pmis-head-border: #325747;
+    --th-bg: #24352e;
+    --th-fg: #e7efe7;
+    --th-line: #50a684;
+    --row-line: #37403b;
+    --row-hover: #212925;
+    --row-selected: #2c3d35;
     --pmis-band: #2c3d35;
     --pmis-accent: #50a684;
     /* A shadow barely shows on dark, so depth is a darker page, lighter
@@ -753,4 +767,67 @@
     & input[data-switch]:checked ~ div {
         background-color: #2f6e5b;
     }
+}
+
+/* List and report table headers (the colours are the --th-* tokens). */
+[data-slot='table-header'] th {
+    font-weight: 600;
+}
+
+[data-slot='table-header'] th[aria-sort] {
+    font-weight: 700;
+}
+
+/* The status report's two-row header: the same line under it. */
+.pmis-report-head {
+    border-bottom: 2px solid var(--th-line);
+}
+
+/*
+ * Calm list rows (every DataTable): no stripes, and a green line on the
+ * selected or open row. Unlayered, so it wins over the shared row utilities.
+ */
+[data-rows='calm'] tr[data-row] {
+    border-color: var(--row-line);
+
+    & > td {
+        padding-block: 0.625rem;
+        background-color: var(--card);
+    }
+
+    &:is(:hover, :focus-within) > td {
+        background-color: var(--row-hover);
+    }
+
+    &[data-tone='selected'] > td {
+        background-color: var(--row-selected);
+    }
+
+    &[data-tone='warning'] > td {
+        background-color: var(--color-amber-50);
+    }
+
+    & > td:first-child::before {
+        width: 3px;
+        background-color: var(--pmis-accent);
+        opacity: 0;
+    }
+
+    &:is([data-tone='selected'], [data-open]) > td:first-child::before {
+        opacity: 1;
+    }
+}
+
+/* Dark keeps its own amber on a warning row, and the bar stays amber. */
+.dark [data-rows='calm'] tr[data-row][data-tone='warning'] > td {
+    background-color: var(--color-amber-950);
+}
+
+[data-rows='calm'] tr[data-row][data-tone='warning'] > td:first-child::before {
+    background-color: var(--color-amber-500);
+}
+
+/* The items opened under a row are not striped either. */
+[data-rows='calm'] .pmis-thead ~ tbody > tr:nth-child(even) {
+    background-color: transparent;
 }

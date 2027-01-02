@@ -191,7 +191,7 @@ export default function ScheduleIndex({
             header: 'IB Number',
             enableSorting: true,
             cell: ({ row }) => (
-                <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums">
+                <span className="text-sm whitespace-nowrap text-foreground/80 tabular-nums">
                     {row.original.ib_number}
                 </span>
             ),

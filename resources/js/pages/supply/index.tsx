@@ -41,6 +41,7 @@ import { showAlert } from '@/lib/pmis-alert';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
+import { ROW_LINK } from '@/components/pmis/list-ui';
 
 type Supply = {
     id: number;
@@ -388,7 +389,7 @@ export default function SupplyIndex({
                     type="button"
                     onClick={() => openPoModal(row.original.po_contract_number)}
                     title="View the PRs / items of this PO / Contract"
-                    className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-bold whitespace-nowrap text-foreground tabular-nums hover:border-pmis-accent hover:text-pmis-head-foreground"
+                    className={ROW_LINK}
                 >
                     {row.original.po_contract_number}
                 </button>

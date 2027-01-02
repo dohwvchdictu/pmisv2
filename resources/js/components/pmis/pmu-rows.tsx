@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
-import { TD, TH, THEAD, TROW } from '@/components/pmis/list-ui';
+import { TD, TH, SUB_THEAD, TROW } from '@/components/pmis/list-ui';
 import { cn } from '@/lib/utils';
 
 export type PmuRow = {
@@ -260,7 +260,7 @@ export function PmuRowsTable({
         <div className="space-y-3">
             <div className="overflow-x-auto rounded-lg border bg-card">
                 <table className="min-w-full">
-                    <thead className={THEAD}>
+                    <thead className={SUB_THEAD}>
                         <tr>
                             <th className={th}>PR Number</th>
                             <th className={th}>Title / Description</th>

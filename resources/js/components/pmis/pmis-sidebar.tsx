@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { IconChevronDown as ChevronDown } from '@tabler/icons-react';
+import { IconChevronRight as ChevronRight } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -55,7 +55,7 @@ function CountBadge({ count }: { count: number }) {
     ) : null;
 }
 
-/** Sits on the corner of the icon tile; ringed in the colour behind it. */
+/** Sits on the corner of the icon; ringed in the colour behind it. */
 function RailBadge({ count, active }: { count: number; active: boolean }) {
     return count > 0 ? (
         <span
@@ -86,31 +86,50 @@ const flyoutRow = {
     active: 'bg-pmis-mid font-semibold text-white shadow-[0_4px_10px_rgb(27_64_52/0.35)] dark:shadow-none',
 };
 
-const TILE_TONES = {
-    idle: 'bg-pmis-head text-pmis-head-foreground',
+const ICON_TONES = {
+    idle: 'text-muted-foreground group-hover/row:text-pmis-accent',
     /** Inside the green pill that marks the current page. */
-    onPill: 'bg-white/20 text-white',
-    /** An open group holding the current page: no pill, so a solid tile. */
-    section: 'bg-pmis-mid text-white',
+    onPill: 'text-white',
+    /** An open or closed group holding the current page: no pill. */
+    section: 'text-pmis-accent',
 };
 
-/** The rounded square behind a top-level icon. */
-function IconTile({
+/** The box a top-level icon sits in; no background of its own. */
+function IconSlot({
     tone,
     children,
 }: {
-    tone: keyof typeof TILE_TONES;
+    tone: keyof typeof ICON_TONES;
     children: ReactNode;
 }) {
     return (
         <span
             className={cn(
-                'relative flex size-6.5 shrink-0 items-center justify-center rounded-lg',
-                TILE_TONES[tone],
+                'relative flex size-6.5 shrink-0 items-center justify-center',
+                ICON_TONES[tone],
             )}
         >
             {children}
         </span>
+    );
+}
+
+/**
+ * How far a row's left side is from the sidebar's edge: a top-level row, a row
+ * in a group, and a row in a group inside a group.
+ */
+const EDGE_OFFSETS = ['-left-3', '-left-[39.5px]', '-left-[45.5px]'];
+
+/** The line on the sidebar's edge that marks where you are. */
+function EdgeLine({ depth }: { depth: number }) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cn(
+                'absolute inset-y-[5px] w-1 rounded-r-sm bg-pmis-accent',
+                EDGE_OFFSETS[depth],
+            )}
+        />
     );
 }
 
@@ -212,11 +231,8 @@ export function PmisSidebar({
         }
     };
 
-    const renderItem = (
-        item: NavLinkItem,
-        nested = false,
-        inFlyout = false,
-    ) => {
+    const renderItem = (item: NavLinkItem, depth = 0, inFlyout = false) => {
+        const nested = depth > 0;
         const active = isActiveUrl(path, item);
         const Icon = active ? item.activeIcon : item.icon;
         const n = count(item.badge);
@@ -245,14 +261,16 @@ export function PmisSidebar({
                             active ? row.active : row.idle,
                         )}
                     >
+                        {/* A flyout is not on the sidebar's edge. */}
+                        {active && !inFlyout && <EdgeLine depth={depth} />}
                         {/* Links under a group are told apart by name alone. */}
                         {!nested && (
-                            <IconTile tone={active ? 'onPill' : 'idle'}>
-                                <Icon className="size-4" />
+                            <IconSlot tone={active ? 'onPill' : 'idle'}>
+                                <Icon className="size-5" />
                                 {rail && (
                                     <RailBadge count={n} active={active} />
                                 )}
-                            </IconTile>
+                            </IconSlot>
                         )}
                         {!rail && (
                             <>
@@ -272,7 +290,8 @@ export function PmisSidebar({
         );
     };
 
-    const renderGroup = (g: NavGroup, nested = false) => {
+    const renderGroup = (g: NavGroup, depth = 0) => {
+        const nested = depth > 0;
         const active = groupActive(g);
         const Icon = active ? g.activeIcon : g.icon;
 
@@ -306,13 +325,14 @@ export function PmisSidebar({
                                         'bg-pmis-hover',
                                 )}
                             >
-                                <IconTile tone={active ? 'onPill' : 'idle'}>
-                                    <Icon className="size-4" />
+                                {active && <EdgeLine depth={0} />}
+                                <IconSlot tone={active ? 'onPill' : 'idle'}>
+                                    <Icon className="size-5" />
                                     <RailBadge
                                         count={count(g.badge)}
                                         active={active}
                                     />
-                                </IconTile>
+                                </IconSlot>
                             </button>
                         </HoverCardTrigger>
                         <HoverCardContent
@@ -333,16 +353,12 @@ export function PmisSidebar({
                                             </p>
                                             <ul className="space-y-0.5">
                                                 {links(e.items).map((item) =>
-                                                    renderItem(
-                                                        item,
-                                                        true,
-                                                        true,
-                                                    ),
+                                                    renderItem(item, 1, true),
                                                 )}
                                             </ul>
                                         </li>
                                     ) : (
-                                        renderItem(e, true, true)
+                                        renderItem(e, 1, true)
                                     ),
                                 )}
                             </ul>
@@ -372,11 +388,13 @@ export function PmisSidebar({
                         active && 'font-semibold text-foreground',
                     )}
                 >
+                    {/* Closed over the current page, the group marks it. */}
+                    {active && !open && <EdgeLine depth={depth} />}
                     {/* A group inside a group is told apart by its name alone. */}
                     {!nested && (
-                        <IconTile tone={active ? 'section' : 'idle'}>
-                            <Icon className="size-4" />
-                        </IconTile>
+                        <IconSlot tone={active ? 'section' : 'idle'}>
+                            <Icon className="size-5" />
+                        </IconSlot>
                     )}
                     <span
                         className={
@@ -386,11 +404,11 @@ export function PmisSidebar({
                         {g.title}
                     </span>
                     {!open && <CountBadge count={count(g.badge)} />}
-                    <ChevronDown
+                    <ChevronRight
                         className={cn(
-                            'size-4 shrink-0 text-muted-foreground transition-transform duration-200',
+                            'size-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-200',
                             (open || !count(g.badge)) && 'ml-auto',
-                            open && 'rotate-180',
+                            open && 'rotate-90',
                         )}
                         aria-hidden="true"
                     />
@@ -406,7 +424,8 @@ export function PmisSidebar({
                     )}
                     inert={!open}
                 >
-                    <div className="overflow-hidden">
+                    {/* Clipped top and bottom only: the edge line sticks out. */}
+                    <div className="min-h-0 min-w-0 overflow-y-clip">
                         <ul
                             className={cn(
                                 'mt-0.5 space-y-0.5',
@@ -418,8 +437,8 @@ export function PmisSidebar({
                         >
                             {g.items.map((e) =>
                                 isGroup(e)
-                                    ? renderGroup(e, true)
-                                    : renderItem(e, true),
+                                    ? renderGroup(e, depth + 1)
+                                    : renderItem(e, depth + 1),
                             )}
                         </ul>
                     </div>
@@ -435,7 +454,7 @@ export function PmisSidebar({
             aria-label="Main"
             className="flex h-full flex-col"
         >
-            <div className="flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] space-y-3 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
+            <div className="flex-1 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] space-y-4 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
                 <ul className={cn('space-y-0.5', toggleGap && 'mt-5')}>
                     {mainEntries.map((e) =>
                         isGroup(e) ? renderGroup(e) : renderItem(e),
@@ -474,7 +493,14 @@ export function PmisSidebar({
                                 collapsed ? 'mx-2' : 'mx-1',
                             )}
                         />
-                        <ul>{renderGroup(adminGroup)}</ul>
+                        <div>
+                            {!collapsed && (
+                                <p className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                                    Manage
+                                </p>
+                            )}
+                            <ul>{renderGroup(adminGroup)}</ul>
+                        </div>
                     </>
                 )}
             </div>

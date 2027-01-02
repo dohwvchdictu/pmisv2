@@ -176,7 +176,7 @@ export function FilterPanel({
         <div className="rounded-xl border bg-card shadow-xs">
             <div
                 className={cn(
-                    'flex flex-wrap items-center gap-1.5 rounded-t-xl bg-pmis-head px-3 py-2 text-pmis-head-foreground',
+                    'flex flex-wrap items-center gap-1.5 rounded-t-xl bg-(--th-bg) px-3 py-2 text-(--th-fg)',
                     !open && 'rounded-b-xl',
                 )}
             >

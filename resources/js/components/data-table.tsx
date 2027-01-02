@@ -119,14 +119,18 @@ type Props<T extends RowData> = {
 };
 
 /** Pinned cells need an opaque background (rows tint with a translucent hover). */
-const HEAD_BG = 'bg-pmis-head';
+const HEAD_BG = 'bg-(--th-bg)';
 /** Header cells stick to the top of the table viewport, above every body cell. */
-const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-1px_0_var(--pmis-head-border)] ${HEAD_BG}`;
+const HEAD_CELL = `sticky top-0 z-20 shadow-[inset_0_-2px_0_var(--th-line)] ${HEAD_BG}`;
 /** Pinned header cells also stick left, above the other header cells. */
 const STICKY_HEAD = `sticky top-0 md:z-30 ${HEAD_BG}`;
 // Columns pin sideways from `md` up: on a phone they would fill the screen.
 const STICKY_CELL =
     'md:sticky md:z-10 bg-card group-hover/row:bg-pmis-hover group-focus-within/row:bg-pmis-hover group-data-[open]/row:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] group-data-[tone=selected]/row:bg-pmis-head group-data-[tone=warning]/row:bg-amber-50 dark:group-data-[tone=warning]/row:bg-amber-950';
+
+/** The pager's quiet outlined buttons. */
+const PAGE_BUTTON =
+    'size-7 border-(--pmis-card-border) bg-card shadow-none hover:bg-(--row-hover) dark:border-(--pmis-card-border) dark:bg-card dark:hover:bg-(--row-hover)';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -349,24 +353,17 @@ export function DataTable<T extends RowData>({
     ) extends { rows: (infer R)[] }
         ? R
         : never;
-    const bodyRow = (
-        t: typeof table,
-        row: BodyRow,
-        position: number,
-        keyPrefix = '',
-    ) => {
+    const bodyRow = (t: typeof table, row: BodyRow, keyPrefix = '') => {
         const sub = renderSubRow?.(row.original);
-        // Striped by position, so expanded panels don't upset the pattern.
-        const alt = position % 2 === 1 && 'bg-pmis-alt';
 
         return (
             <Fragment key={`${keyPrefix}${row.id}`}>
                 <TableRow
+                    data-row
                     data-open={sub != null || undefined}
                     data-tone={rowTone?.(row.original)}
                     className={cn(
                         'group/row border-border/60 transition-colors focus-within:bg-pmis-hover hover:bg-pmis-hover',
-                        alt,
                         'data-[tone=selected]:bg-pmis-head data-[tone=warning]:bg-amber-50 dark:data-[tone=warning]:bg-amber-950',
                         // An expanded row joins the panel under it.
                         sub != null &&
@@ -376,19 +373,14 @@ export function DataTable<T extends RowData>({
                     {row.getAllCells().map((cell, index) => (
                         <TableCell
                             key={cell.id}
-                            {...stickyProps(
-                                cell.column.id,
-                                cn(STICKY_CELL, alt),
-                            )}
+                            {...stickyProps(cell.column.id, STICKY_CELL)}
                             className={cn(
                                 'py-1.5',
                                 // Left accent bar on hover / focus / expanded (first cell).
                                 index === 0 &&
                                     'relative before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-muted-foreground/40 before:opacity-0 before:transition-opacity group-focus-within/row:before:opacity-100 group-hover/row:before:opacity-100 group-data-[open]/row:before:bg-pmis-accent group-data-[open]/row:before:opacity-100 group-data-[tone]/row:before:opacity-100 group-data-[tone=selected]/row:before:bg-pmis-accent group-data-[tone=warning]/row:before:bg-amber-500',
-                                stickyProps(
-                                    cell.column.id,
-                                    cn(STICKY_CELL, alt),
-                                ).className,
+                                stickyProps(cell.column.id, STICKY_CELL)
+                                    .className,
                             )}
                         >
                             <t.FlexRender cell={cell} />
@@ -436,6 +428,7 @@ export function DataTable<T extends RowData>({
                 the viewport. */}
             <div
                 ref={fill.ref}
+                data-rows="calm"
                 className="overflow-clip rounded-xl border bg-card"
                 style={
                     fill.height === null
@@ -461,7 +454,12 @@ export function DataTable<T extends RowData>({
                               : 'max-h-[calc(100dvh-13.5rem)]',
                     )}
                 >
-                    <TableHeader className="bg-pmis-head [&_tr]:border-pmis-head-border">
+                    <TableHeader
+                        className={cn(
+                            HEAD_BG,
+                            '[&_tr]:border-pmis-head-border',
+                        )}
+                    >
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {
@@ -482,7 +480,7 @@ export function DataTable<T extends RowData>({
                                             )}
                                             className={cn(
                                                 HEAD_CELL,
-                                                'h-9 text-xs font-medium whitespace-nowrap text-pmis-head-foreground',
+                                                'h-9 text-xs font-medium whitespace-nowrap text-(--th-fg)',
                                                 direction && 'font-semibold',
                                                 rightAlignedColumns?.includes(
                                                     header.column.id,
@@ -494,7 +492,7 @@ export function DataTable<T extends RowData>({
                                                 // Keep the header's bottom line on the last pinned column too.
                                                 header.column.id ===
                                                     lastStickyId &&
-                                                    'md:shadow-[1px_0_0_var(--pmis-head-border),inset_0_-1px_0_var(--pmis-head-border)]',
+                                                    'md:shadow-[1px_0_0_var(--pmis-head-border),inset_0_-2px_0_var(--th-line)]',
                                             )}
                                             aria-sort={
                                                 direction === 'asc'
@@ -554,11 +552,10 @@ export function DataTable<T extends RowData>({
                                 </TableRow>
                                 {pinnedTable
                                     .getRowModel()
-                                    .rows.map((row, i) =>
+                                    .rows.map((row) =>
                                         bodyRow(
                                             pinnedTable as unknown as typeof table,
                                             row as BodyRow,
-                                            i,
                                             'pin-',
                                         ),
                                     )}
@@ -567,7 +564,7 @@ export function DataTable<T extends RowData>({
                         {table.getRowModel().rows.length > 0 ? (
                             table
                                 .getRowModel()
-                                .rows.map((row, i) => bodyRow(table, row, i))
+                                .rows.map((row) => bodyRow(table, row))
                         ) : (
                             <TableRow>
                                 <TableCell
@@ -620,7 +617,7 @@ export function DataTable<T extends RowData>({
                 </Table>
 
                 {/* Pinned to the bottom of the screen so paging is always in reach. */}
-                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t bg-[color-mix(in_oklab,var(--muted)_20%,var(--card))] px-4 py-2 text-sm text-muted-foreground">
+                <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-(--row-line) bg-card px-4 py-2 text-sm text-muted-foreground">
                     <div>
                         {meta.total > 0 ? (
                             <>
@@ -670,9 +667,9 @@ export function DataTable<T extends RowData>({
                                 aria-label="Pagination"
                             >
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={meta.current_page <= 1 || loading}
                                     onClick={() => visit({ page: 1 })}
                                     aria-label="First page"
@@ -680,9 +677,9 @@ export function DataTable<T extends RowData>({
                                     <ChevronsLeft />
                                 </Button>
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={meta.current_page <= 1 || loading}
                                     onClick={() =>
                                         visit({ page: meta.current_page - 1 })
@@ -706,12 +703,13 @@ export function DataTable<T extends RowData>({
                                     ) : (
                                         <Button
                                             key={p}
-                                            variant="ghost"
+                                            variant="outline"
                                             size="icon"
                                             className={cn(
-                                                'size-7 text-xs tabular-nums',
+                                                PAGE_BUTTON,
+                                                'text-xs tabular-nums',
                                                 p === meta.current_page &&
-                                                    'bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground',
+                                                    'border-pmis-accent bg-(--row-selected) font-bold text-(--th-fg) hover:bg-(--row-selected) hover:text-(--th-fg) dark:border-pmis-accent dark:bg-(--row-selected) dark:hover:bg-(--row-selected)',
                                             )}
                                             disabled={loading}
                                             aria-current={
@@ -726,9 +724,9 @@ export function DataTable<T extends RowData>({
                                     ),
                                 )}
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={
                                         meta.current_page >= meta.last_page ||
                                         loading
@@ -741,9 +739,9 @@ export function DataTable<T extends RowData>({
                                     <ChevronRight />
                                 </Button>
                                 <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="icon"
-                                    className="size-7"
+                                    className={PAGE_BUTTON}
                                     disabled={
                                         meta.current_page >= meta.last_page ||
                                         loading

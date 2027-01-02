@@ -3,6 +3,11 @@ import { IconX as X } from '@tabler/icons-react';
 /** Table tokens shared by the list pages (tinted header, striped rows). */
 export const THEAD =
     'pmis-thead border-pmis-head-border bg-pmis-head text-pmis-head-foreground [&_tr]:border-pmis-head-border [&_th]:text-pmis-head-foreground [&_th]:shadow-[inset_0_-1px_0_var(--pmis-head-border)]';
+/** A table opened under a list row: quieter than the list's header above it. */
+export const SUB_THEAD = 'pmis-thead border-b bg-[#f0f6ec] dark:bg-pmis-alt';
+/** A list's identifying number (PR, NOA, PO): plain bold, green when it opens something. */
+export const ROW_NUMBER = 'text-sm font-bold whitespace-nowrap tabular-nums';
+export const ROW_LINK = `${ROW_NUMBER} text-pmis-accent hover:underline dark:text-pmis-akapulko`;
 export const TH =
     'h-9 px-2.5 text-left text-xs font-medium whitespace-nowrap text-muted-foreground';
 export const TD = 'px-2.5 py-2 text-sm';

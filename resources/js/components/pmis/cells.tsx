@@ -45,18 +45,32 @@ export function NoRemark({ children = 'No Remark' }: { children?: string }) {
     );
 }
 
-/** The remark as plain coloured text (Procurements list): v1's colours, no pill. */
-export function RemarkText({ remark }: { remark: string }) {
-    const tone = remark.includes('Ongoing')
-        ? 'text-amber-700 dark:text-amber-300'
+/**
+ * The remark as plain text (Procurements list): v1's colours, no pill. With
+ * `dot`, the text stays dark and the colour moves to a dot beside it.
+ */
+export function RemarkText({ remark, dot }: { remark: string; dot?: boolean }) {
+    const [tone, mark] = remark.includes('Ongoing')
+        ? ['text-amber-700 dark:text-amber-300', 'bg-amber-600']
         : remark.includes('Awarded')
-          ? 'text-emerald-700 dark:text-emerald-400'
+          ? ['text-emerald-700 dark:text-emerald-400', 'bg-emerald-600']
           : remark.includes('Cancelled')
-            ? 'text-red-600 dark:text-red-400'
-            : 'text-foreground/80';
+            ? ['text-red-600 dark:text-red-400', 'bg-red-600']
+            : ['text-foreground/80', 'bg-muted-foreground'];
 
     return (
-        <span className={cn('text-sm font-medium whitespace-nowrap', tone)}>
+        <span
+            className={cn(
+                'text-sm font-medium whitespace-nowrap',
+                dot ? 'inline-flex items-center gap-1.5 text-foreground' : tone,
+            )}
+        >
+            {dot && (
+                <span
+                    aria-hidden="true"
+                    className={cn('size-2 shrink-0 rounded-full', mark)}
+                />
+            )}
             {remark}
         </span>
     );
@@ -84,7 +98,7 @@ export function Muted({ children }: { children: string }) {
 /** The current mode's IB number (Mode of Procurement), or a muted N/A. */
 export function Ib({ value }: { value: string | null }) {
     return value ? (
-        <span className="inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px text-sm leading-5 font-semibold whitespace-nowrap text-foreground tabular-nums">
+        <span className="text-sm whitespace-nowrap text-foreground/80 tabular-nums">
             {value}
         </span>
     ) : (

@@ -81,15 +81,16 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
 
                 <aside
                     className={cn(
-                        'fixed top-14 bottom-0 left-0 z-35 hidden bg-card shadow-[4px_0_16px_rgb(27_64_52/0.14)] transition-[width] duration-200 lg:block dark:border-r dark:border-(--pmis-card-border)',
+                        'group/aside fixed top-14 bottom-0 left-0 z-35 hidden bg-card shadow-[4px_0_16px_rgb(27_64_52/0.14)] transition-[width] duration-200 lg:block dark:border-r dark:border-(--pmis-card-border)',
                         collapsed ? 'w-14' : 'w-56',
                     )}
                 >
-                    {/* On the sidebar's edge, in the space above Dashboard. */}
+                    {/* On the sidebar's edge, in the space above Dashboard. Quiet
+                        until the pointer is on the sidebar or it has focus. */}
                     <button
                         type="button"
                         onClick={toggleSidebar}
-                        className="absolute top-[3px] -right-[13px] z-10 flex size-6.5 items-center justify-center rounded-full border border-pmis-head-border bg-card text-pmis-head-foreground shadow-md outline-none hover:bg-pmis-head focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="absolute top-[2px] -right-[14px] z-10 flex size-7 scale-[0.857] items-center justify-center rounded-full border border-pmis-head-border bg-card text-muted-foreground transition-[color,background-color,border-color,box-shadow,scale] duration-150 outline-none group-hover/aside:scale-100 group-hover/aside:border-pmis-mid group-hover/aside:bg-pmis-mid group-hover/aside:text-white group-hover/aside:shadow-md focus-visible:scale-100 focus-visible:border-pmis-mid focus-visible:bg-pmis-mid focus-visible:text-white focus-visible:ring-2 focus-visible:ring-ring/50"
                         aria-label={
                             collapsed ? 'Expand sidebar' : 'Collapse sidebar'
                         }
@@ -99,9 +100,9 @@ export default function PmisLayout({ children }: { children: ReactNode }) {
                         aria-controls="app-sidebar"
                     >
                         {collapsed ? (
-                            <ChevronRight className="size-3.5" />
+                            <ChevronRight className="size-4" />
                         ) : (
-                            <ChevronLeft className="size-3.5" />
+                            <ChevronLeft className="size-4" />
                         )}
                     </button>
                     <PmisSidebar collapsed={collapsed} toggleGap />

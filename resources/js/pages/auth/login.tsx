@@ -151,7 +151,7 @@ export default function Login({ status, error }: Props) {
                 <CardHeader className="flex-row items-center gap-3 px-5 pt-5">
                     <div
                         aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-pmis-head text-pmis-head-foreground"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-pmis-head text-pmis-head-foreground dark:bg-[#dcead9] dark:text-pmis-deep"
                     >
                         <LockKeyhole className="size-5" />
                     </div>
@@ -285,7 +285,7 @@ export default function Login({ status, error }: Props) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="mt-1 h-8 w-full"
+                            className="mt-1 h-8 w-full [--button-primary-hover:var(--pmis-deep)] [--button-primary:var(--pmis-mid)]"
                             disabled={form.processing || signedIn}
                             data-test="login-button"
                         >

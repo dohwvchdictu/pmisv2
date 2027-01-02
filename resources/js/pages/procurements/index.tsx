@@ -58,7 +58,7 @@ import { useCan } from '@/hooks/use-can';
 import { cn } from '@/lib/utils';
 import type { Paginated, TableState } from '@/types';
 import { openModal } from '@/components/pmis/modal-visit';
-import { THEAD } from '@/components/pmis/list-ui';
+import { SUB_THEAD, ROW_LINK, ROW_NUMBER } from '@/components/pmis/list-ui';
 
 type Item = {
     prItemID: string;
@@ -187,7 +187,11 @@ function RemarkSummary({
                 remark === null ? (
                     <NoRemarkText key="none">{`${count} No Remark`}</NoRemarkText>
                 ) : (
-                    <RemarkText key={remark} remark={`${count} ${remark}`} />
+                    <RemarkText
+                        key={remark}
+                        remark={`${count} ${remark}`}
+                        dot
+                    />
                 ),
             )}
         </div>
@@ -370,8 +374,6 @@ export default function ProcurementsIndex({
             sortDescFirst: true,
             cell: ({ row }) => {
                 const p = row.original;
-                const chip =
-                    'inline-flex items-center rounded-md border border-border bg-muted/60 px-1.5 py-px tabular-nums text-sm leading-5 font-bold text-foreground';
 
                 return (
                     <div>
@@ -393,17 +395,12 @@ export default function ProcurementsIndex({
                                     e.preventDefault();
                                     openDialog('view', p.procID);
                                 }}
-                                className={cn(
-                                    chip,
-                                    'whitespace-nowrap hover:border-pmis-accent hover:text-pmis-head-foreground',
-                                )}
+                                className={ROW_LINK}
                             >
                                 {p.pr_number}
                             </a>
                         ) : (
-                            <span className={cn(chip, 'whitespace-nowrap')}>
-                                {p.pr_number}
-                            </span>
+                            <span className={ROW_NUMBER}>{p.pr_number}</span>
                         )}
                     </div>
                 );
@@ -459,7 +456,7 @@ export default function ProcurementsIndex({
                 row.original.procurement_type === 'perItem' ? (
                     <RemarkSummary summary={row.original.remark_summary} />
                 ) : row.original.remark ? (
-                    <RemarkText remark={row.original.remark} />
+                    <RemarkText remark={row.original.remark} dot />
                 ) : (
                     <NoRemarkText />
                 ),
@@ -805,7 +802,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
             <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                        <thead className={THEAD}>
+                        <thead className={SUB_THEAD}>
                             <tr className="text-xs font-medium text-muted-foreground">
                                 <th className="w-20 px-3 py-2 text-left">
                                     Item #
@@ -865,6 +862,7 @@ function ItemsPanel({ items }: { items: Item[] }) {
                                             {item.remark ? (
                                                 <RemarkText
                                                     remark={item.remark}
+                                                    dot
                                                 />
                                             ) : (
                                                 <NoRemarkText />
